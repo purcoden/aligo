@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Helpers\LogHelper;
+use App\Models\Customer;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class CustomerController extends Controller
+{
+    private const SORTABLE = ['name', 'username', 'email', 'phone', 'created_at', 'last_login_at'];
+
+    public function index(Request $request)
+    {
+        if ($request->wantsJson()) {
+            return $this->datatable($request);
+        }
+
+        return view('customers.index');
+    }
+
+    private function datatable(Request $request): JsonResponse
+    {
+        $params = $request->validate([
+            'draw'   => 'nullable|integer',
+            'start'  => 'nullable|integer|min:0',
+            'length' => 'nullable|integer|min:1|max:500',
+            'q'      => 'nullable|string|max:100',
+            'active' => 'nullable|boolean',
+        ]);
+
+        $total    = Customer::count();
+        $query    = Customer::filter($params);
+        $filtered = (clone $query)->count();
+
+        $index  = $request->input('order.0.column');
+        $column = $index === null ? null : $request->input("columns.{$index}.data");
+        $dir    = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
+
+        in_array($column, self::SORTABLE, true)
+            ? $query->orderBy($column, $dir)
+            : $query->latest('id');
+
+        $rows = $query->withCount('transactions')
+            ->skip((int) ($params['start'] ?? 0))
+            ->take((int) ($params['length'] ?? 25))
+            ->get()
+            ->map(fn(Customer $c) => $this->row($c));
+
+        return response()->json([
+            'draw'            => (int) ($params['draw'] ?? 0),
+            'recordsTotal'    => $total,
+            'recordsFiltered' => $filtered,
+            'data'            => $rows,
+        ]);
+    }
+
+    /** Dipakai pemilih pelanggan pada modal pemesanan manual. */
+    public function search(Request $request): JsonResponse
+    {
+        $term = trim((string) $request->query('q'));
+
+        $customers = Customer::active()
+            ->when($term !== '', fn($q) => $q->filter(['q' => $term]))
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['id', 'name', 'username', 'email', 'phone']);
+
+        return response()->json(['data' => $customers]);
+    }
+
+    public function show(Customer $customer): JsonResponse
+    {
+        return response()->json(['data' => $this->row($customer->loadCount('transactions'))]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate($this->rules(), $this->messages());
+
+        $customer = Customer::create([
+            'name'      => $data['name'],
+            'username'  => $data['username'],
+            'email'     => $data['email'],
+            'phone'     => Customer::normalizePhone($data['phone']),
+            'password'  => $data['password'],
+            'is_active' => (bool) $data['is_active'],
+        ]);
+
+        LogHelper::storeLog('Create Customer', "Menambah pelanggan {$customer->name} ({$customer->username}).");
+
+        return response()->json(['message' => 'Pelanggan berhasil ditambahkan.'], 201);
+    }
+
+    public function update(Request $request, Customer $customer): JsonResponse
+    {
+        $data = $request->validate($this->rules($customer), $this->messages());
+
+        $customer->fill([
+            'name'      => $data['name'],
+            'username'  => $data['username'],
+            'email'     => $data['email'],
+            'phone'     => Customer::normalizePhone($data['phone']),
+            'is_active' => (bool) $data['is_active'],
+        ]);
+
+        if (!empty($data['password'])) {
+            $customer->password = $data['password'];
+            // Sandi diganti admin: semua sesi pelanggan diputus.
+            $customer->tokens()->delete();
+        }
+
+        $customer->save();
+
+        LogHelper::storeLog('Update Customer', "Mengubah pelanggan {$customer->name}.");
+
+        return response()->json(['message' => 'Data pelanggan berhasil diperbarui.']);
+    }
+
+    public function toggle(Customer $customer): JsonResponse
+    {
+        $customer->update(['is_active' => !$customer->is_active]);
+
+        if (!$customer->is_active) {
+            $customer->tokens()->delete();
+        }
+
+        return response()->json([
+            'message'   => $customer->is_active
+                ? "Akun {$customer->name} diaktifkan."
+                : "Akun {$customer->name} dinonaktifkan dan sesinya diputus.",
+            'is_active' => $customer->is_active,
+        ]);
+    }
+
+    /**
+     * Soft delete: riwayat transaksi tetap utuh karena kontak pembeli sudah
+     * disalin ke baris transaksi saat checkout.
+     */
+    public function destroy(Customer $customer): JsonResponse
+    {
+        $name = $customer->name;
+
+        $customer->tokens()->delete();
+        $customer->delete();
+
+        LogHelper::storeLog('Delete Customer', "Menghapus pelanggan {$name}.");
+
+        return response()->json(['message' => "Pelanggan {$name} dihapus. Riwayat transaksinya tetap tersimpan."]);
+    }
+
+    /** @return array<string, mixed> */
+    private function rules(?Customer $customer = null): array
+    {
+        $id = $customer?->id;
+
+        return [
+            'name'      => 'required|string|max:120',
+            'username'  => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-zA-Z0-9._]+$/', Rule::unique('customers', 'username')->ignore($id)],
+            'email'     => ['required', 'email', 'max:190', Rule::unique('customers', 'email')->ignore($id)],
+            'phone'     => ['required', 'string', 'max:24', Rule::unique('customers', 'phone')->ignore($id)],
+            'password'  => [$id ? 'nullable' : 'required', 'string', 'min:8'],
+            'is_active' => 'required|boolean',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function messages(): array
+    {
+        return [
+            'username.regex'  => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
+            'username.unique' => 'Username sudah dipakai.',
+            'email.unique'    => 'Email sudah terdaftar.',
+            'phone.unique'    => 'Nomor WhatsApp sudah terdaftar.',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function row(Customer $customer): array
+    {
+        return [
+            'id'                 => $customer->id,
+            'name'               => $customer->name,
+            'username'           => $customer->username,
+            'email'              => $customer->email,
+            'phone'              => $customer->phone,
+            'is_active'          => $customer->is_active,
+            'transactions_count' => $customer->transactions_count ?? 0,
+            'last_login_at'      => optional($customer->last_login_at)->format('d/m/Y H:i'),
+            'created_at'         => optional($customer->created_at)->format('d/m/Y'),
+        ];
+    }
+}

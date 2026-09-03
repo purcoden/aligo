@@ -1,0 +1,359 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Helpers\LogHelper;
+use App\Models\Customer;
+use App\Models\VipService;
+use App\Models\VipTransaction;
+use App\Services\Vipayment\OrderService;
+use App\Services\Vipayment\Reconciler;
+use App\Services\Vipayment\VipaymentClient;
+use App\Services\Vipayment\VipaymentRejectedException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
+use Throwable;
+
+class VipTransactionController extends Controller
+{
+    private const SORT_MAP = [
+        1 => 'created_at',
+        2 => 'reference',
+        4 => 'service_name',
+        5 => 'target',
+        6 => 'sell_price',
+        7 => 'status',
+    ];
+
+    public function index(Request $request)
+    {
+        if ($request->wantsJson()) {
+            return $this->datatable($request);
+        }
+
+        return view('transactions.index', [
+            'kinds'    => VipService::kinds(),
+            'payments' => [
+                VipTransaction::PAY_UNPAID  => 'Belum Dibayar',
+                VipTransaction::PAY_PAID    => 'Lunas',
+                VipTransaction::PAY_FAILED  => 'Gagal',
+                VipTransaction::PAY_EXPIRED => 'Kedaluwarsa',
+                VipTransaction::PAY_REFUND  => 'Refund',
+                VipTransaction::PAY_MANUAL  => 'Manual (Admin)',
+            ],
+            'statuses' => [
+                VipTransaction::STATUS_UNPAID     => 'Menunggu Pembayaran',
+            VipTransaction::STATUS_PENDING    => 'Menunggu Konfirmasi',
+                VipTransaction::STATUS_WAITING    => 'Antre',
+                VipTransaction::STATUS_PROCESSING => 'Diproses',
+                VipTransaction::STATUS_SUCCESS    => 'Berhasil',
+                VipTransaction::STATUS_ERROR      => 'Gagal',
+            VipTransaction::STATUS_CANCELED   => 'Batal',
+            ],
+        ]);
+    }
+
+    private function datatable(Request $request): JsonResponse
+    {
+        $params = $request->validate([
+            'draw'   => 'nullable|integer',
+            'start'  => 'nullable|integer|min:0',
+            'length' => 'nullable|integer|min:1|max:500',
+            'q'      => 'nullable|string|max:100',
+            'kind'   => 'nullable|string|max:16',
+            'status' => 'nullable|string|max:16',
+            'from'           => 'nullable|date',
+            'to'             => 'nullable|date',
+            'payment_status' => 'nullable|string|max:16',
+            'channel'        => 'nullable|string|max:16',
+            'customer_id'    => 'nullable|integer',
+        ]);
+
+        $total    = VipTransaction::count();
+        $query    = VipTransaction::query()->filter($params);
+        $filtered = (clone $query)->count();
+
+        $index  = (int) $request->input('order.0.column', -1);
+        $dir    = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
+        $column = self::SORT_MAP[$index] ?? 'created_at';
+
+        $rows = $query->with('customer:id,name,username')->orderBy($column, $dir)->orderBy('id', 'desc')
+            ->skip((int) ($params['start'] ?? 0))
+            ->take((int) ($params['length'] ?? 25))
+            ->get()
+            ->map(fn(VipTransaction $t) => [
+                'id'           => $t->id,
+                'reference'    => $t->reference,
+                'trx_id'       => $t->trx_id,
+                'kind'         => $t->kind,
+                'service_name' => $t->service_name,
+                'service_code' => $t->service_code,
+                'target'       => $t->target,
+                'quantity'     => $t->quantity,
+                'sell_price'   => $t->sell_price,
+                'cost_price'   => $t->cost_price,
+                'profit'       => $t->profit,
+                'status'         => $t->status,
+                'is_final'       => $t->is_final,
+                'payment_status' => $t->payment_status,
+                'payment_method' => $t->payment_method,
+                'channel'        => $t->channel,
+                'buyer'          => $t->buyer_name,
+                'created_at'   => $t->created_at->format('d/m/Y H:i'),
+            ]);
+
+        return response()->json([
+            'draw'            => (int) ($params['draw'] ?? 0),
+            'recordsTotal'    => $total,
+            'recordsFiltered' => $filtered,
+            'data'            => $rows,
+        ]);
+    }
+
+    public function store(Request $request, OrderService $orders): JsonResponse
+    {
+        $data = $request->validate([
+            'service_id'      => ['required', Rule::exists('vip_services', 'id')],
+            'target'          => 'required|string|max:190',
+            'zone'            => 'nullable|string|max:64',
+            'additional_data' => 'nullable|string|max:500',
+            'quantity'        => 'nullable|integer|min:1|max:1000000',
+
+            // Pesanan manual boleh atas nama pelanggan terdaftar, boleh juga
+            // hanya kontak lepas — keduanya disimpan pada baris transaksi.
+            'customer_id'     => ['nullable', Rule::exists('customers', 'id')],
+            'customer_name'   => 'nullable|string|max:120',
+            'customer_phone'  => 'nullable|string|max:24',
+        ]);
+
+        $customer = $data['customer_id'] ? Customer::find($data['customer_id']) : null;
+
+        $buyer = array_filter([
+            'customer_id'    => $customer?->id,
+            'customer_name'  => $customer?->name ?? ($data['customer_name'] ?? null),
+            'customer_email' => $customer?->email,
+            'customer_phone' => Customer::normalizePhone($customer?->phone ?? ($data['customer_phone'] ?? null)),
+        ], fn($v) => $v !== null);
+
+        /** @var VipService $service */
+        $service = VipService::findOrFail($data['service_id']);
+
+        // Klik ganda pada tombol pesan adalah cara termudah kehilangan uang.
+        $lock = Cache::lock('vip-order:' . auth()->id() . ':' . $service->id . ':' . md5($data['target']), 15);
+
+        if (!$lock->get()) {
+            return response()->json(['message' => 'Pesanan yang sama sedang diproses. Tunggu sebentar.'], 429);
+        }
+
+        try {
+            $transaction = $orders->place($service, $data, auth()->id(), $buyer);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } finally {
+            $lock->release();
+        }
+
+        LogHelper::storeLog(
+            'Order Layanan',
+            "Order {$transaction->reference} — {$transaction->service_name} ke {$transaction->target}."
+        );
+
+        return response()->json([
+            'message' => "Pesanan {$transaction->reference} terkirim.",
+            'data'    => ['id' => $transaction->id, 'status' => $transaction->status],
+        ]);
+    }
+
+    public function show(VipTransaction $vipTransaction): JsonResponse
+    {
+        return response()->json([
+            'data' => [
+                'id'              => $vipTransaction->id,
+                'reference'       => $vipTransaction->reference,
+                'trx_id'          => $vipTransaction->trx_id,
+                'kind'            => $vipTransaction->kind,
+                'service_code'    => $vipTransaction->service_code,
+                'service_name'    => $vipTransaction->service_name,
+                'target'          => $vipTransaction->target,
+                'zone'            => $vipTransaction->zone,
+                'additional_data' => $vipTransaction->additional_data,
+                'quantity'        => $vipTransaction->quantity,
+                'cost_price'      => $vipTransaction->cost_price,
+                'sell_price'      => $vipTransaction->sell_price,
+                'profit'          => $vipTransaction->profit,
+                'status'          => $vipTransaction->status,
+                'note'            => $vipTransaction->note,
+                'meta'            => $vipTransaction->meta,
+                'created_at'      => $vipTransaction->created_at->format('d/m/Y H:i:s'),
+                'last_status_at'  => optional($vipTransaction->last_status_at)->format('d/m/Y H:i:s'),
+                'creator'         => optional($vipTransaction->creator)->name,
+                'channel'         => $vipTransaction->channel,
+                'buyer'           => $vipTransaction->buyer_name,
+                'customer_email'  => $vipTransaction->customer_email,
+                'customer_phone'  => $vipTransaction->customer_phone,
+                'payment_status'  => $vipTransaction->payment_status,
+                'payment_method'  => $vipTransaction->payment_method,
+                'payment_amount'  => $vipTransaction->payment_amount,
+                'paid_at'         => optional($vipTransaction->paid_at)->format('d/m/Y H:i'),
+            ],
+        ]);
+    }
+
+    /**
+     * Kirim ulang ke provider transaksi yang gagal terkirim (status error,
+     * trx_id kosong) — kasus paling umum: saldo VIP Reseller habis saat
+     * fulfill() pertama kali dipanggil, padahal pelanggan sudah bayar lunas
+     * lewat Midtrans. Setelah saldo diisi ulang, admin memakai tombol ini
+     * alih-alih membuatkan pesanan manual baru untuk pelanggan yang sama.
+     *
+     * fulfill() sendiri sudah aman dipanggil berulang: baris pertamanya
+     * mengembalikan transaksi apa adanya bila trx_id sudah terisi, sehingga
+     * transaksi yang SUDAH berhasil tidak mungkin terkirim dobel meski
+     * tombol ini tertekan lebih dari sekali.
+     */
+    public function retry(VipTransaction $vipTransaction, OrderService $orders): JsonResponse
+    {
+        if ($vipTransaction->trx_id !== null) {
+            return response()->json([
+                'message' => 'Transaksi ini sudah pernah berhasil diteruskan ke provider.',
+            ], 422);
+        }
+
+        if (!in_array($vipTransaction->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
+            return response()->json([
+                'message' => 'Hanya transaksi yang sudah lunas atau input manual yang bisa dikirim ulang.',
+            ], 422);
+        }
+
+        // Klik ganda pada tombol retry adalah cara termudah mengirim order
+        // dobel ke provider bila keduanya lolos sebelum yang pertama sempat
+        // menyimpan trx_id.
+        $lock = Cache::lock('vip-retry:' . $vipTransaction->id, 15);
+
+        if (!$lock->get()) {
+            return response()->json(['message' => 'Pengiriman ulang sedang diproses. Tunggu sebentar.'], 429);
+        }
+
+        try {
+            $orders->fulfill($vipTransaction);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } finally {
+            $lock->release();
+        }
+
+        $vipTransaction->refresh();
+
+        LogHelper::storeLog(
+            'Kirim Ulang Transaksi',
+            "Transaksi {$vipTransaction->reference} dikirim ulang ke provider — status: {$vipTransaction->status}."
+        );
+
+        return response()->json([
+            'message' => $vipTransaction->trx_id !== null
+                ? "Berhasil dikirim ulang. Status: {$vipTransaction->status}."
+                : 'Pengiriman ulang belum mendapat balasan provider, akan direkonsiliasi otomatis.',
+            'status'  => $vipTransaction->status,
+            'trx_id'  => $vipTransaction->trx_id,
+        ]);
+    }
+
+    /** Tarik status terbaru untuk satu transaksi, atas permintaan pengguna. */
+    public function refresh(VipTransaction $vipTransaction, VipaymentClient $client, Reconciler $reconciler): JsonResponse
+    {
+        if ($vipTransaction->trx_id === null) {
+            return response()->json(['message' => 'Transaksi belum punya ID dari provider.'], 422);
+        }
+
+        try {
+            $row = $client->status($vipTransaction->kind, $vipTransaction->trx_id);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if ($row === null) {
+            return response()->json(['message' => 'Provider tidak mengembalikan data transaksi.'], 422);
+        }
+
+        app(\App\Services\Vipayment\TransactionUpdater::class)->apply($vipTransaction, $row);
+
+        return response()->json([
+            'message' => 'Status diperbarui: ' . $vipTransaction->status,
+            'status'  => $vipTransaction->status,
+        ]);
+    }
+
+    /**
+     * Cek stok layanan game sebelum order.
+     *
+     * Endpoint service-stock hanya bermakna untuk produk berstok (akun
+     * premium, voucher). Untuk layanan yang tidak menyimpan stok, provider
+     * membalas result:false — itu jawaban yang sah, bukan kegagalan sistem,
+     * jadi diteruskan sebagai informasi dan bukan error.
+     */
+    public function stock(VipService $vipService, VipaymentClient $client): JsonResponse
+    {
+        if ($vipService->kind !== VipService::KIND_GAME) {
+            return response()->json(['message' => 'Cek stok hanya tersedia untuk katalog game.'], 422);
+        }
+
+        try {
+            $stock = $client->gameStock($vipService->code);
+        } catch (VipaymentRejectedException $e) {
+            return response()->json([
+                'message'   => $e->getMessage(),
+                'available' => false,
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $value = data_get($stock, 'stock');
+
+        return response()->json([
+            'message'   => $value === null
+                ? 'Provider tidak mengembalikan angka stok untuk layanan ini.'
+                : 'Sisa stok: ' . number_format((int) $value, 0, ',', '.') . ' unit.',
+            'available' => true,
+            'stock'     => $value,
+            'status'    => data_get($stock, 'status'),
+        ]);
+    }
+
+    /**
+     * Validasi ID akun game sebelum order.
+     *
+     * Parameter `code` pada endpoint get-nickname adalah kode GAME milik
+     * provider (mobile-legends, free-fire, ...), bukan kode layanan seperti
+     * ML14-S14. Pemetaannya ada di config/vipayment.php.
+     */
+    public function nickname(Request $request, VipService $vipService, VipaymentClient $client): JsonResponse
+    {
+        $lookup = $vipService->nicknameLookup();
+
+        if ($lookup === null) {
+            return response()->json([
+                'message' => "Provider belum menyediakan pencarian nickname untuk {$vipService->category}.",
+            ], 422);
+        }
+
+        $data = $request->validate([
+            'target' => 'required|string|max:64',
+            'zone'   => [$lookup['zone'] ? 'required' : 'nullable', 'string', 'max:64'],
+        ], [
+            'zone.required' => "Zone / Server ID wajib diisi untuk {$vipService->category}.",
+        ]);
+
+        try {
+            $result = $client->gameNickname($lookup['code'], $data['target'], $data['zone'] ?? null);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $label = $result['country'] ? "{$result['nickname']} ({$result['country']})" : $result['nickname'];
+
+        return response()->json(['message' => $label, 'nickname' => $result['nickname']]);
+    }
+}

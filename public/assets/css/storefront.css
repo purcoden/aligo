@@ -1,0 +1,183 @@
+/* ==========================================================================
+   ALIGO STOREFRONT — lapisan tipis di atas aligo-ui.css.
+
+   Dimuat SETELAH aligo-ui.css. Isinya hanya elemen yang tidak ada di situs
+   statis karena memang tidak ada backend-nya di sana: cek ID ke provider,
+   kunci nominal, tombol pesan yang bisa disabled, dan bar bawah yang jumlah
+   kolomnya mengikuti halaman yang sudah dibuat.
+
+   style.css (bundle Tailwind lama) TIDAK lagi dimuat di storefront, jadi
+   jangan menambahkan utility Tailwind ke berkas Blade mana pun di store/.
+   ========================================================================== */
+
+/* --- Bar bawah mobile -----------------------------------------------------
+   aligo-ui.css memaku 5 kolom. Sebagian menu (invoices, dashboard) belum punya
+   route, dan bar 5 kolom berisi 2 tombol membuat FAB Top Up meleset dari
+   tengah. */
+.ag-scope .ag-bottombar--2 { grid-template-columns: repeat(2, 1fr); }
+.ag-scope .ag-bottombar--3 { grid-template-columns: repeat(3, 1fr); }
+.ag-scope .ag-bottombar--4 { grid-template-columns: repeat(4, 1fr); }
+.ag-scope .ag-bottombar--5 { grid-template-columns: repeat(5, 1fr); }
+
+/* --- Cek ID ke provider ---------------------------------------------------
+   Tidak ada di desain statis: di sana ID tidak pernah divalidasi. */
+.pp-check-id {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.pp-check-id__status {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pp-check-id__status.is-loading { color: var(--ag-muted); }
+.pp-check-id__status.is-ok { color: var(--ag-lime); }
+.pp-check-id__status.is-error { color: var(--ag-pink); }
+
+.pp-field__hint {
+    color: var(--ag-muted);
+    cursor: help;
+}
+
+/* --- Nominal terkunci -----------------------------------------------------
+/* Kode layanan pembeda region (MLBR, MLPH, ...) untuk nominal bernama sama. */
+.pp-nominal-btn__variant {
+    display: block;
+    margin-top: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--ag-muted);
+}
+
+/* --- Tombol pesan ---------------------------------------------------------
+   Dinonaktifkan selama request checkout berjalan: klik ganda adalah cara
+   termudah membuat tagihan kembar (lihat Cache::lock di CheckoutController). */
+.pp-order-btn:disabled {
+    opacity: .6;
+    cursor: progress;
+}
+
+.pp-order-btn.is-loading svg {
+    animation: ag-spin .9s linear infinite;
+}
+
+@keyframes ag-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pp-order-btn.is-loading svg { animation: none; }
+}
+
+/* --- Kolom hanya-desktop di halaman produk --------------------------------
+   Deskripsi & kartu bantuan muncul dua kali di markup: di kolom transaksi
+   (desktop) dan di tab Keterangan (mobile). */
+.pp-desktop-only { display: none; }
+
+@media (min-width: 1024px) {
+    .pp-desktop-only { display: block; }
+}
+
+/* --- Daftar galat di form daftar ------------------------------------------ */
+.ag-scope .ag-notice-alert ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.ag-scope .ag-notice-alert li {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* --- Ticker ---------------------------------------------------------------
+   Isinya transaksi sungguhan, jadi jumlahnya bisa sedikit di instalasi baru.
+   Animasi dimatikan bagi yang meminta gerakan minimal. */
+@media (prefers-reduced-motion: reduce) {
+    .ag-ticker__track { animation: none; }
+}
+
+/* --- Halaman placeholder "segera hadir" ------------------------------------
+   Dipakai StorefrontController::comingSoon() untuk tautan header/footer yang
+   halamannya belum dibangun (invoices, leaderboard, kalkulator, dashboard
+   pelanggan, halaman legal). */
+.ag-coming-soon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 48px 20px;
+}
+
+.ag-coming-soon__icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: rgba(127, 219, 77, .12);
+    color: var(--ag-lime);
+    margin-bottom: 4px;
+}
+
+.ag-coming-soon__icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.ag-coming-soon__text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ag-text);
+    margin: 0;
+}
+
+.ag-coming-soon__help {
+    font-size: 13px;
+    color: var(--ag-muted);
+    margin: 0;
+}
+
+.ag-coming-soon__help a {
+    color: var(--ag-lime);
+    font-weight: 600;
+}
+
+/* --- Filter rentang harga di step "Pilih nominal" --------------------------
+   Hanya dirender JS untuk kategori dengan banyak nominal sekaligus (Mobile
+   Legends dkk); kategori kecil (Free Fire, PLN, dst) tidak pernah menampilkan
+   baris ini sama sekali. Rentangnya dihitung dari sebaran harga kategori itu
+   sendiri, bukan angka tetap. */
+.pp-price-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.pp-price-filter__chip {
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--ag-line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ag-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pp-price-filter__chip.is-active {
+    background: var(--ag-lime);
+    border-color: var(--ag-lime);
+    color: var(--ag-lime-ink);
+}
+

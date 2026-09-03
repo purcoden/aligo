@@ -1,0 +1,384 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class ServiceCategory extends Model
+{
+    use HasFactory;
+
+    protected $table = 'service_categories';
+
+    protected $fillable = [
+        'kind',
+        'name',
+        'label',
+        'publisher',
+        'server_options',
+        'slug',
+        'icon',
+        'image_path',
+        'image_thumb',
+        'sort_order',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active'  => 'boolean',
+        'sort_order' => 'integer',
+    ];
+
+    /**
+     * Boot model events untuk otomatis mengisi kolom slug sebelum disimpan ke database.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (ServiceCategory $category) {
+            if (empty($category->slug)) {
+                $category->slug = $category->uniqueSlug($category->name);
+            }
+        });
+
+        static::updating(function (ServiceCategory $category) {
+            if (empty($category->slug) || $category->isDirty('name')) {
+                $category->slug = $category->uniqueSlug($category->name);
+            }
+        });
+    }
+
+    /**
+     * Slug adalah kunci URL storefront, dan Str::slug() meratakan tanda baca
+     * sehingga "Honkai: Star Rail" dan "Honkai Star Rail" bertabrakan padahal
+     * keduanya sah menurut kunci unik (kind, name).
+     */
+    public function uniqueSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'kategori';
+        $slug = $base;
+        $suffix = 2;
+
+        while (
+            static::where('slug', $slug)
+                ->when($this->exists, fn($query) => $query->whereKeyNot($this->getKey()))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $suffix++;
+        }
+
+        return $slug;
+    }
+
+    /**
+     * Relasi ke VipService
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(VipService::class, 'service_category_id');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SCOPES (Dibutuhkan oleh Controller & DataTables)
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeKind($query, string $kind)
+    {
+        return $query->where('kind', $kind);
+    }
+
+    public function scopeFilter($query, array $params)
+    {
+        return $query
+            ->when(!empty($params['q']), function ($q) use ($params) {
+                $q->where(function ($sub) use ($params) {
+                    $sub->where('name', 'LIKE', '%' . $params['q'] . '%')
+                        ->orWhere('label', 'LIKE', '%' . $params['q'] . '%');
+                });
+            })
+            ->when(isset($params['active']) && $params['active'] !== null, function ($q) use ($params) {
+                $q->where('is_active', (bool) $params['active']);
+            })
+            ->when(!empty($params['image']), function ($q) use ($params) {
+                if ($params['image'] === 'with') {
+                    $q->whereNotNull('image_path');
+                } elseif ($params['image'] === 'without') {
+                    $q->whereNull('image_path');
+                }
+            });
+    }
+
+    public function scopeOrdered($query)
+    {
+        return $query->orderBy('sort_order', 'asc')->orderBy('name', 'asc');
+    }
+
+    /**
+     * Kategori yang layak tampil di storefront: aktif dan punya minimal satu
+     * layanan yang benar-benar bisa dibeli. Kategori aktif yang seluruh
+     * layanannya kosong/nonaktif sengaja tidak ikut, supaya pelanggan tidak
+     * membuka halaman produk yang isinya nihil.
+     */
+    public function scopeStorefront($query)
+    {
+        return $query
+            ->where('service_categories.is_active', true)
+            ->whereHas('services', fn($sub) => $sub->sellable());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ACCESSORS
+    |--------------------------------------------------------------------------
+    */
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+    }
+
+    public function getThumbUrlAttribute(): ?string
+    {
+        return $this->image_thumb ? asset('storage/' . $this->image_thumb) : $this->image_url;
+    }
+
+    /**
+     * Selalu mengembalikan gambar yang bisa dipasang di <img>. Placeholder-nya
+     * SVG lokal berukuran 400x600 (rasio 2:3, sama dengan kartu katalog), jadi
+     * kategori tanpa gambar tidak merusak tinggi baris grid.
+     */
+    public function getDisplayImageAttribute(): string
+    {
+        return $this->thumb_url ?? asset('assets/images/general/category-placeholder.svg');
+    }
+
+    public function getKindLabelAttribute(): string
+    {
+        return (string) config("vipayment.storefront.{$this->kind}.label", $this->kind);
+    }
+
+    /**
+     * Pilihan server untuk dropdown di halaman produk.
+     *
+     * Satu baris per pilihan, "Label|nilai" atau cukup "Label". Baris kosong
+     * diabaikan supaya salah ketik enter di form admin tidak menghasilkan
+     * opsi hantu.
+     *
+     * @return array<int, array{label: string, value: string}>
+     */
+    public function getServerChoicesAttribute(): array
+    {
+        $raw = trim((string) $this->server_options);
+
+        if ($raw === '') {
+            return [];
+        }
+
+        return collect(preg_split('/\R/', $raw) ?: [])
+            ->map(fn(string $line) => trim($line))
+            ->filter()
+            ->map(function (string $line) {
+                [$label, $value] = array_pad(explode('|', $line, 2), 2, null);
+                $label = trim($label);
+                $value = $value === null ? $label : trim($value);
+
+                return ['label' => $label, 'value' => $value];
+            })
+            ->filter(fn(array $option) => $option['label'] !== '' && $option['value'] !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Baris kedua kartu storefront. Penerbit dipakai kalau admin sudah
+     * mengisinya; kalau belum, label katalog jauh lebih baik daripada baris
+     * kosong yang membuat kartu terlihat rusak.
+     */
+    public function getSubtitleAttribute(): string
+    {
+        return $this->publisher ?: $this->kind_label;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOGIC & SINKRONISASI KATEGORI
+    |--------------------------------------------------------------------------
+    */
+
+    public static function uncategorizedQuery(string $kind)
+    {
+        return VipService::where('kind', $kind)
+            ->whereNull('service_category_id')
+            ->where(function ($query) {
+                $query->whereNull('category')
+                    ->orWhere('category', '')
+                    ->orWhere('category', '-');
+            });
+    }
+
+    public static function normalizeCategoryName(string $name, string $kind = 'game'): string
+    {
+        $name = trim($name);
+
+        if ($name === '' || $name === '-') {
+            return '-';
+        }
+
+        // Penggabungan Mobile Legends hanya berlaku jika tipe katalognya adalah Game
+        if ($kind === 'game' && Str::contains(strtolower($name), 'mobile legend')) {
+            return 'Mobile Legends';
+        }
+
+        return $name;
+    }
+
+    public static function syncFromServices(string $kind): array
+    {
+        static::cleanupDuplicates($kind);
+
+        $names = VipService::kind($kind)
+            ->pluck('category')
+            ->map(fn($name) => static::normalizeCategoryName((string) $name, $kind))
+            ->filter(fn(string $name) => $name !== '' && $name !== '-')
+            ->unique()
+            ->values();
+
+        $maxOrder = (int) static::where('kind', $kind)->max('sort_order') ?: 0;
+        $created  = 0;
+
+        foreach ($names as $name) {
+            $category = static::firstOrCreate(
+                [
+                    'kind' => $kind,
+                    'name' => $name,
+                ],
+                [
+                    'label'      => $name,
+                    'slug'       => Str::slug($name),
+                    'sort_order' => ++$maxOrder,
+                    'is_active'  => true,
+                ]
+            );
+
+            if ($category->wasRecentlyCreated) {
+                $created++;
+            }
+        }
+
+        static::relink($kind);
+
+        $totalCategories = static::where('kind', $kind)->count();
+        $linkedServices  = VipService::kind($kind)->whereNotNull('service_category_id')->count();
+        $uncategorized   = static::uncategorizedQuery($kind)->count();
+
+        return [
+            'created'       => $created,
+            'linked'        => $linkedServices,
+            'total'         => $totalCategories,
+            'uncategorized' => $uncategorized,
+        ];
+    }
+
+    public static function relink(string $kind): void
+    {
+        $categories = static::where('kind', $kind)->get();
+
+        foreach ($categories as $category) {
+            if ($kind === 'game' && Str::contains(strtolower($category->name), 'mobile legend')) {
+                VipService::kind($kind)
+                    ->where(function ($query) {
+                        $query->where('category', 'LIKE', '%Mobile Legend%')
+                            ->orWhere('category', 'LIKE', '%Mobile Legends%');
+                    })
+                    ->update([
+                        'service_category_id' => $category->id,
+                        'category'            => 'Mobile Legends',
+                    ]);
+            } else {
+                VipService::kind($kind)
+                    ->where('category', $category->name)
+                    ->update(['service_category_id' => $category->id]);
+            }
+        }
+    }
+
+    public static function cleanupDuplicates(string $kind = 'game'): void
+    {
+        // Jika bukan katalog Game, hapus kategori Mobile Legends kosong yang salah buat di Prepaid/Social Media
+        if ($kind !== 'game') {
+            static::where('kind', $kind)
+                ->where('name', 'LIKE', '%Mobile Legend%')
+                ->whereDoesntHave('services')
+                ->delete();
+
+            return;
+        }
+
+        // Logika khusus penggabungan Mobile Legends untuk katalog Game
+        $mainCategory = static::where('kind', $kind)
+            ->where(function ($query) {
+                $query->where('name', 'Mobile Legends')
+                    ->orWhere('name', 'Mobile Legend');
+            })
+            ->first();
+
+        if (!$mainCategory) {
+            $firstDuplicate = static::where('kind', $kind)
+                ->where('name', 'LIKE', '%Mobile Legend%')
+                ->first();
+
+            if ($firstDuplicate) {
+                $firstDuplicate->update([
+                    'name'  => 'Mobile Legends',
+                    'label' => 'Mobile Legends',
+                    'slug'  => Str::slug('Mobile Legends'),
+                ]);
+                $mainCategory = $firstDuplicate;
+            } else {
+                $mainCategory = static::firstOrCreate(
+                    [
+                        'kind' => $kind,
+                        'name' => 'Mobile Legends',
+                    ],
+                    [
+                        'label'      => 'Mobile Legends',
+                        'slug'       => Str::slug('Mobile Legends'),
+                        'sort_order' => 1,
+                        'is_active'  => true,
+                    ]
+                );
+            }
+        } else {
+            if ($mainCategory->name !== 'Mobile Legends') {
+                $mainCategory->update([
+                    'name'  => 'Mobile Legends',
+                    'label' => 'Mobile Legends',
+                    'slug'  => Str::slug('Mobile Legends'),
+                ]);
+            }
+        }
+
+        $duplicates = static::where('kind', $kind)
+            ->where('id', '!=', $mainCategory->id)
+            ->where('name', 'LIKE', '%Mobile Legend%')
+            ->get();
+
+        foreach ($duplicates as $duplicate) {
+            VipService::where('service_category_id', $duplicate->id)
+                ->update(['service_category_id' => $mainCategory->id]);
+
+            $duplicate->delete();
+        }
+
+        VipService::where('kind', $kind)
+            ->where('category', 'LIKE', '%Mobile Legend%')
+            ->update([
+                'category'            => 'Mobile Legends',
+                'service_category_id' => $mainCategory->id,
+            ]);
+    }
+}

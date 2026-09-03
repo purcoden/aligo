@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta content="IE=edge" http-equiv="X-UA-Compatible">
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>Login - Mamijekz</title>
+
+    <link rel="icon" href="{{ asset('assets/images/logo/favicon.png') }}" type="image/x-icon">
+
+    <link rel="stylesheet" href="{{ asset('assets/vendor/animation/animate.min.css') }}">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..900;1,300..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/flag-icons-master/flag-icon.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/tabler-icons/tabler-icons.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/bootstrap/bootstrap.min.css') }}">
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('build/assets/style-Cuxwy5N_.css') }}" />
+
+    <style>
+        /* KUNCI SUPAYA TIDAK ADA SCROLL (VERTICAL & HORIZONTAL) */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden !important;
+            box-sizing: border-box;
+        }
+
+        *,
+        ::after,
+        ::before {
+            box-sizing: border-box;
+        }
+
+        /* WRAPPER UTAMA MEMENUHI KESELURUHAN LAYAR */
+        .app-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        main {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* LOGIN CONTAINER MEMENUHI WRAPPER AGAR BACKGROUND LEBAR LAYAR */
+        .login-form-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+
+        /* CARD FORM DIBATASI LEBARNYA AGAR RAPI DI DESKTOP DAN BISA MEMBUNGKUS CONTENT */
+        .form_container {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* UKURAN LOGO */
+        .logo-img {
+            max-width: 170px;
+            height: auto;
+            display: inline-block;
+            padding-bottom: 40px;
+        }
+
+        /* PENYESUAIAN MOBILE (HP) */
+        @media (max-width: 576px) {
+            .logo-img {
+                max-width: 190px;
+            }
+
+            .login-form-container {
+                padding-left: 1.25rem !important;
+                padding-right: 1.25rem !important;
+            }
+
+            .mb-4 {
+                margin-bottom: 0.75rem !important;
+            }
+
+            .mb-3 {
+                margin-bottom: 0.5rem !important;
+            }
+        }
+
+        /* ANIMASI POPUP iOS */
+        @keyframes ios-zoom {
+            0% {
+                opacity: 0;
+                transform: scale(1.1);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .animate__ios-zoom {
+            animation-name: ios-zoom;
+            animation-timing-function: cubic-bezier(0.1, 0.7, 0.1, 1);
+        }
+
+        /* CUSTOM SWEETALERT iOS */
+        .ios-popup {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            backdrop-filter: blur(20px) !important;
+            border-radius: 14px !important;
+            width: 270px !important;
+            padding: 0 !important;
+            border: none !important;
+        }
+
+        .ios-icon {
+            width: 45px !important;
+            height: 45px !important;
+            border: 2px solid #f27474 !important;
+            color: #f27474 !important;
+            margin-top: 20px !important;
+            margin-bottom: 5px !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            font-size: 20px !important;
+            animation: none !important;
+        }
+
+        /* Hilangkan elemen animasi default X swal2 */
+        .swal2-icon.swal2-error [class^=swal2-x-mark-line] {
+            display: none !important;
+        }
+
+        div:where(.swal2-icon) .swal2-icon-content {
+            display: flex;
+            align-items: center;
+            font-size: 1.45em;
+        }
+
+        .ios-title {
+            font-size: 17px !important;
+            font-weight: 600 !important;
+            padding: 5px 15px !important;
+        }
+
+        .ios-text {
+            font-size: 14px !important;
+            color: #333 !important;
+            padding: 0 15px 15px 15px !important;
+            border-bottom: 0.5px solid rgba(0, 0, 0, 0.1) !important;
+            width: 100%;
+        }
+
+        .ios-actions {
+            display: flex !important;
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+        .ios-btn-allow,
+        .ios-btn-deny {
+            flex: 1 !important;
+            border: none !important;
+            background: transparent !important;
+            color: #007aff !important;
+            font-size: 15px !important;
+            padding: 12px 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+            -webkit-tap-highlight-color: transparent !important;
+        }
+
+        .ios-btn-allow {
+            order: 2;
+            font-weight: 400 !important;
+            border-left: 0.5px solid rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .ios-btn-deny {
+            order: 1;
+            font-weight: 400 !important;
+        }
+
+        .ios-btn-allow:active,
+        .ios-btn-deny:active {
+            background-color: rgba(0, 0, 0, 0.05) !important;
+        }
+
+        /* FIX UNTUK INPUT PASSWORD */
+        #togglePassword:focus {
+            outline: none !important;
+        }
+
+        .form-control:focus {
+            box-shadow: none;
+            border-color: #0d6efd;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <main class="p-0">
+            <div class="container-fluid p-0 h-100">
+                <div class="row g-0 h-100 justify-content-center align-items-center">
+                    <div class="col-12 h-100">
+                        <div class="login-form-container">
+
+                            <div class="mb-3 text-center">
+                                <a class="logo" href="{{ url('/') }}">
+                                    <img alt="Logo" src="{{ asset('assets/images/logo/logo-aligo.webp') }}"
+                                        class="img-fluid logo-img">
+                                </a>
+                            </div>
+
+                            <div class="form_container">
+                                <form class="app-form" method="POST" action="{{ route('login') }}">
+                                    @csrf
+
+                                    <div class="mb-3 text-center">
+                                        <h3 class="mb-1">Masuk</h3>
+                                        <p class="f-s-12 text-secondary mb-3">Masukkan email dan kata sandi Anda <br />
+                                            dengan benar</p>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label" for="email">Alamat Email</label>
+                                        <input class="form-control @error('email') is-invalid @enderror" type="email"
+                                            name="email" id="email" value="{{ old('email') }}" required
+                                            autofocus placeholder="contoh@email.com">
+                                        @error('email')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label" for="password">Kata Sandi</label>
+                                        <div class="position-relative">
+                                            <input class="form-control @error('password') is-invalid @enderror"
+                                                type="password" name="password" id="password" required
+                                                placeholder="Masukkan kata sandi" style="padding-right: 45px;">
+
+                                            <button type="button" id="togglePassword"
+                                                class="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent pe-3 text-secondary"
+                                                style="z-index: 10; cursor: pointer; outline: none;">
+                                                <i class="ti ti-eye" id="eyeIcon" style="font-size: 1.25rem;"></i>
+                                            </button>
+                                        </div>
+                                        @error('password')
+                                            <div class="invalid-feedback d-block">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+
+                                    <div class="mt-4">
+                                        <button type="submit" class="btn btn-primary w-100">MASUK</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <p class="mt-3 text-center text-secondary f-s-12 mb-0">Copyright ©2026 ALIGO </p>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ asset('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        /* 1. Fungsi Toggle Password (Eye Icon) */
+        const togglePassword = document.querySelector('#togglePassword');
+        const passwordInput = document.querySelector('#password');
+        const eyeIcon = document.querySelector('#eyeIcon');
+
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+
+            // Ganti ikon menggunakan class Tabler
+            if (type === 'password') {
+                eyeIcon.classList.replace('ti-eye-off', 'ti-eye');
+            } else {
+                eyeIcon.classList.replace('ti-eye', 'ti-eye-off');
+            }
+        });
+
+        /* 2. Alert iOS Style untuk Error Login */
+        @if ($errors->any())
+            let errorMsg = '{{ $errors->first() }}';
+            if (errorMsg.includes('credentials do not match')) {
+                errorMsg = 'Email atau kata sandi yang Anda masukkan salah.';
+            }
+
+            Swal.fire({
+                title: 'Login Gagal',
+                text: errorMsg,
+                icon: 'error',
+                iconHtml: '✕',
+                position: 'center',
+                focusConfirm: false,
+                focusCancel: false,
+                returnFocus: false,
+                allowEnterKey: false,
+                buttonsStyling: false,
+                showConfirmButton: true,
+                showCancelButton: true,
+                confirmButtonText: 'Coba Lagi',
+                cancelButtonText: 'Tutup',
+                customClass: {
+                    popup: 'ios-popup',
+                    title: 'ios-title',
+                    htmlContainer: 'ios-text',
+                    actions: 'ios-actions',
+                    confirmButton: 'ios-btn-allow',
+                    cancelButton: 'ios-btn-deny',
+                    icon: 'ios-icon'
+                },
+                showClass: {
+                    popup: 'animate__animated animate__ios-zoom animate__faster'
+                },
+                hideClass: {
+                    popup: 'animate__animated animate__fadeOut animate__faster'
+                }
+            });
+        @endif
+    </script>
+</body>
+
+</html>

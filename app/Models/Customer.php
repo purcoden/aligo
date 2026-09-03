@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
+
+/**
+ * Akun pelanggan storefront. Terpisah dari User (operator panel admin):
+ * keduanya punya siklus hidup, hak akses, dan jalur autentikasi berbeda —
+ * menggabungkannya berarti satu kebocoran izin bisa menembus panel admin.
+ */
+class Customer extends Authenticatable
+{
+    use HasApiTokens, SoftDeletes;
+
+    protected $table = 'customers';
+
+    protected $fillable = [
+        'name',
+        'username',
+        'email',
+        'phone',
+        'password',
+        'is_active',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'password'      => 'hashed',
+            'is_active'     => 'boolean',
+            'last_login_at' => 'datetime',
+        ];
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(VipTransaction::class, 'customer_id');
+    }
+
+    /**
+     * Normalisasi nomor WhatsApp ke format 62xxxx. Nomor dipakai sebagai
+     * identitas login alternatif, jadi "08123", "+628123", dan "628123"
+     * harus menghasilkan satu nilai yang sama.
+     */
+    public static function normalizePhone(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62' . substr($digits, 1);
+        } elseif (!str_starts_with($digits, '62')) {
+            $digits = '62' . ltrim($digits, '62');
+        }
+
+        return $digits;
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    /** @param array<string, mixed> $filters */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when($filters['q'] ?? null, function (Builder $q, string $term) {
+                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+                $q->where(fn(Builder $w) => $w
+                    ->where('name', 'like', $term)
+                    ->orWhere('username', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('phone', 'like', $term));
+            })
+            ->when(
+                ($filters['active'] ?? null) !== null && ($filters['active'] ?? '') !== '',
+                fn(Builder $q) => $q->where('is_active', (bool) $filters['active'])
+            );
+    }
+}

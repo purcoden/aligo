@@ -1,0 +1,47 @@
+{
+    "dummyUser": {
+        "name": "Administrator",
+        "phone": "+62xxxxxxxxxx",
+        "memberSince": "Admin"
+    },
+    "transactionStatusOptions": [
+        "Semua",
+        "Menunggu",
+        "Sedang Diproses",
+        "Selesai",
+        "Dibatalkan",
+        "Gagal"
+    ],
+    "paymentStatusOptions": [
+        "Semua",
+        "Dibayar",
+        "Dikembalikan"
+    ],
+    "navItems": [
+        {
+            "href": "/dashboard",
+            "label": "Dashboard",
+            "icon": "layout-grid"
+        },
+        {
+            "href": "/dashboard/history",
+            "label": "Transaksi",
+            "icon": "package"
+        },
+        {
+            "href": "/dashboard/mutation",
+            "label": "Mutasi",
+            "icon": "droplet"
+        },
+        {
+            "href": "/dashboard/report",
+            "label": "Laporan",
+            "icon": "file-text"
+        },
+        {
+            "href": "/dashboard/affiliate",
+            "label": "Afiliasi",
+            "icon": "cloud"
+        }
+    ]
+}

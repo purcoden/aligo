@@ -1,0 +1,286 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class VipService extends Model
+{
+    protected $table = 'vip_services';
+
+    public const KIND_GAME    = 'game';
+    public const KIND_PREPAID = 'prepaid';
+    public const KIND_SOCIAL  = 'social';
+
+    protected $fillable = [
+        'kind',
+        'service_category_id',
+        'code',
+        'category',
+        'name',
+        'note',
+        'server',
+        'meta',
+        'price_basic',
+        'price_premium',
+        'price_special',
+        'sell_price',
+        'status',
+        'is_active',
+        'margin_type',
+        'margin_value',
+        'last_synced_at',
+    ];
+
+    protected $casts = [
+        'meta'           => 'array',
+        'price_basic'    => 'integer',
+        'price_premium'  => 'integer',
+        'price_special'  => 'integer',
+        'sell_price'     => 'integer',
+        'is_active'      => 'boolean',
+        'margin_value'   => 'float',
+        'last_synced_at' => 'datetime',
+    ];
+
+    /** Kolom yang boleh ditimpa oleh sinkronisasi API. */
+    public const SYNCABLE = [
+        'category',
+        'name',
+        'note',
+        'server',
+        'meta',
+        'price_basic',
+        'price_premium',
+        'price_special',
+        'status',
+        'last_synced_at',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $service) {
+            $service->sell_price = $service->calculateSellPrice();
+        });
+    }
+
+    public function serviceCategory()
+    {
+        return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
+    /** @return array<string, array<string, string>> */
+    public static function kinds(): array
+    {
+        return config('vipayment.kinds', []);
+    }
+
+    public static function isValidKind(?string $kind): bool
+    {
+        return $kind !== null && array_key_exists($kind, static::kinds());
+    }
+
+    /** @return array<string, string> */
+    public function kindConfig(): array
+    {
+        return static::kinds()[$this->kind] ?? [];
+    }
+
+    /**
+     * Kode game untuk endpoint get-nickname, dicocokkan dari kolom `category`.
+     * Null berarti provider tidak menyediakan pencarian nickname untuk game ini.
+     *
+     * @return array{code: string, zone: bool}|null
+     */
+    public function nicknameLookup(): ?array
+    {
+        if ($this->kind !== self::KIND_GAME || data_get($this->meta, 'joki')) {
+            return null;
+        }
+
+        $haystack = mb_strtolower(trim((string) $this->category));
+
+        foreach (config('vipayment.nickname', []) as $entry) {
+            if ($haystack !== '' && str_contains($haystack, mb_strtolower($entry['match']))) {
+                return ['code' => $entry['code'], 'zone' => (bool) $entry['zone']];
+            }
+        }
+
+        return null;
+    }
+
+    // ------------------------------------------------------------------
+    // Harga
+    // ------------------------------------------------------------------
+
+    public static function baseColumn(): string
+    {
+        $tier = config('vipayment.price_tier', 'basic');
+
+        return in_array($tier, ['basic', 'premium', 'special'], true)
+            ? 'price_' . $tier
+            : 'price_basic';
+    }
+
+    public function getBasePriceAttribute(): int
+    {
+        return (int) $this->{static::baseColumn()};
+    }
+
+    /**
+     * Sumber tunggal rumus harga jual. Versi SQL-nya ada di
+     * ServiceCatalogSync::recalculateSellPrices() untuk recompute massal,
+     * dan versi JS-nya di index.blade.php untuk preview live di modal.
+     */
+    public function calculateSellPrice(): int
+    {
+        $base  = $this->base_price;
+        $value = (float) $this->margin_value;
+
+        $price = $this->margin_type === 'flat'
+            ? $base + $value
+            : $base * (1 + $value / 100);
+
+        $price = (int) max(0, ceil($price));
+
+        $step = (int) config('vipayment.price_rounding', 0);
+
+        return $step > 1 ? (int) (ceil($price / $step) * $step) : $price;
+    }
+
+    public function getProfitAttribute(): int
+    {
+        return $this->sell_price - $this->base_price;
+    }
+
+    public function getIsSellableAttribute(): bool
+    {
+        return $this->is_active && $this->status === 'available';
+    }
+
+    // ------------------------------------------------------------------
+    // Field khas per katalog
+    // ------------------------------------------------------------------
+
+    /** Satu kolom tabel yang isinya menyesuaikan katalog. */
+    public function getInfoSummaryAttribute(): ?string
+    {
+        return match ($this->kind) {
+            self::KIND_GAME    => $this->server,
+            self::KIND_PREPAID => data_get($this->meta, 'type'),
+            self::KIND_SOCIAL  => $this->quantityRange(),
+            default            => null,
+        };
+    }
+
+    private function quantityRange(): ?string
+    {
+        $min = data_get($this->meta, 'min');
+        $max = data_get($this->meta, 'max');
+
+        if ($min === null && $max === null) {
+            return null;
+        }
+
+        return number_format((int) $min, 0, ',', '.') . ' - ' . number_format((int) $max, 0, ',', '.');
+    }
+
+    /**
+     * Isi `meta` untuk ditampilkan di modal tanpa view khusus per katalog.
+     *
+     * @return array<int, array{label: string, value: string}>
+     */
+    public function getMetaRowsAttribute(): array
+    {
+        $labels = [
+            'server'      => 'Server',
+            'type'        => 'Tipe',
+            'group'       => 'Kategori Provider',
+            'prepost'     => 'Prabayar / Pascabayar',
+            'multi_trx'   => 'Multi Transaksi',
+            'maintenance' => 'Jam Maintenance',
+            'min'         => 'Minimal Order',
+            'max'         => 'Maksimal Order',
+        ];
+
+        $rows = [];
+
+        foreach ($labels as $key => $label) {
+            $value = $key === 'server' ? $this->server : data_get($this->meta, $key);
+
+            if ($value === null || $value === '' || $value === '-') {
+                continue;
+            }
+
+            if (is_bool($value)) {
+                $value = $value ? 'Ya' : 'Tidak';
+            }
+
+            if (in_array($key, ['min', 'max'], true)) {
+                $value = number_format((int) $value, 0, ',', '.');
+            }
+
+            $rows[] = ['label' => $label, 'value' => (string) $value];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Keterangan dari API datang sebagai potongan HTML tidak seimbang
+     * (mis. "teks</li>\r\n"). Dipecah jadi baris polos supaya aman dirender.
+     *
+     * @return array<int, string>
+     */
+    public function getNoteLinesAttribute(): array
+    {
+        $raw = (string) $this->note;
+
+        if ($raw === '') {
+            return [];
+        }
+
+        $raw = preg_replace('/<\/(li|p|div)>|<br\s*\/?>/i', "\n", $raw) ?? $raw;
+        $raw = html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return collect(preg_split('/\R/', $raw) ?: [])
+            ->map(fn($line) => trim($line))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    // ------------------------------------------------------------------
+    // Query
+    // ------------------------------------------------------------------
+
+    public function scopeKind(Builder $query, string $kind): Builder
+    {
+        return $query->where('kind', $kind);
+    }
+
+    public function scopeSellable(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('status', 'available');
+    }
+
+    /** @param array<string, mixed> $filters */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when($filters['q'] ?? null, function (Builder $q, string $term) {
+                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+                $q->where(fn(Builder $w) => $w
+                    ->where('code', 'like', $term)
+                    ->orWhere('name', 'like', $term)
+                    ->orWhere('category', 'like', $term));
+            })
+            ->when($filters['category'] ?? null, fn(Builder $q, string $c) => $q->where('category', $c))
+            ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->where('status', $s))
+            ->when(
+                ($filters['active'] ?? null) !== null && ($filters['active'] ?? '') !== '',
+                fn(Builder $q) => $q->where('is_active', (bool) $filters['active'])
+            );
+    }
+}

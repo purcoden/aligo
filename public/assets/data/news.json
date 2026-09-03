@@ -1,0 +1,36 @@
+{
+  "news": [
+    {
+      "date": "2026-08-28",
+      "category": "Katalog",
+      "title": "Honor of Kings kini tersedia di ALIGO",
+      "excerpt": "Top up Token langsung dengan ID dan server, proses rata-rata di bawah satu menit.",
+      "image": "/assets/images/games/honor-of-kings.webp",
+      "fit": "cover"
+    },
+    {
+      "date": "2026-08-21",
+      "category": "Pembayaran",
+      "title": "QRIS jadi metode default untuk semua nominal",
+      "excerpt": "Biaya layanan QRIS turun dan kini bisa dipakai mulai transaksi Rp 1.000.",
+      "image": "/assets/images/payment/qris.webp",
+      "fit": "logo"
+    },
+    {
+      "date": "2026-08-14",
+      "category": "Layanan",
+      "title": "Cek transaksi tanpa perlu login",
+      "excerpt": "Cukup masukkan nomor invoice untuk melihat status pesanan dan bukti top up.",
+      "image": "/assets/images/general/hero-banner.webp",
+      "fit": "wide"
+    },
+    {
+      "date": "2026-08-05",
+      "category": "Pemeliharaan",
+      "title": "Jadwal maintenance rutin setiap Selasa dini hari",
+      "excerpt": "Pukul 02.00-03.00 WIB beberapa produk mungkin tertunda beberapa menit.",
+      "image": "/assets/images/general/logo.webp",
+      "fit": "logo"
+    }
+  ]
+}

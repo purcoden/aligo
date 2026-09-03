@@ -1,0 +1,191 @@
+[
+    {
+        "id": "qris",
+        "label": "Qris (All Payment)",
+        "featured": true,
+        "logo": "/assets/images/payment/qris.webp",
+        "badge": "BEST PRICE",
+        "info": "Min. Rp 1.000",
+        "options": []
+    },
+    {
+        "id": "ewallet",
+        "label": "E-Wallet",
+        "options": [
+            {
+                "name": "OVO",
+                "logo": "/assets/images/payment/ovo.webp",
+                "fee": "Rp 3.639",
+                "note": "Pakai Aplikasi OVO"
+            },
+            {
+                "name": "DOKU Wallet",
+                "logo": "/assets/images/payment/doku.jpg",
+                "fee": "Rp 2.500",
+                "note": "Realtime"
+            },
+            {
+                "name": "DANA",
+                "logo": "/assets/images/payment/dana.webp",
+                "fee": "Rp 2.500",
+                "note": "Pakai Aplikasi DANA"
+            },
+            {
+                "name": "GoPay",
+                "logo": "/assets/images/payment/gopay.webp",
+                "fee": "Rp 3.000",
+                "note": "Pakai Aplikasi GoPay"
+            },
+            {
+                "name": "ShopeePay",
+                "logo": "/assets/images/payment/shopeepay.webp",
+                "fee": "Rp 3.000",
+                "note": "Pakai Aplikasi Shopee"
+            },
+            {
+                "name": "LinkAja",
+                "logo": "/assets/images/payment/linkaja.webp",
+                "fee": "Rp 2.000",
+                "note": "Pakai Aplikasi LinkAja"
+            }
+        ]
+    },
+    {
+        "id": "va",
+        "label": "Virtual Account",
+        "options": [
+            {
+                "name": "Maybank",
+                "logo": "/assets/images/payment/maybank-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "BNI",
+                "logo": "/assets/images/payment/bni-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "BSI",
+                "logo": "/assets/images/payment/bsi-va.png",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "BRIVA (BRI)",
+                "logo": "/assets/images/payment/bri-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "Bank Sinarmas",
+                "logo": "/assets/images/payment/sinarmas-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "Bank Neo Commerce",
+                "logo": "/assets/images/payment/bank-neo-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "Danamon",
+                "logo": "/assets/images/payment/danamon-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "PermataBank",
+                "logo": "/assets/images/payment/permata-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "BCA",
+                "logo": "/assets/images/payment/bca-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "Mandiri",
+                "logo": "/assets/images/payment/mandiri-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "OCBC",
+                "logo": "/assets/images/payment/ocbc-va.png",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "DOKU Wallet",
+                "logo": "/assets/images/payment/doku.jpg",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "Bank Muamalat",
+                "logo": "/assets/images/payment/muamalat-va.png",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "CIMB Niaga",
+                "logo": "/assets/images/payment/cimb-niaga-va.webp",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            },
+            {
+                "name": "Bank BTN",
+                "logo": "/assets/images/payment/btn-va.png",
+                "fee": "Rp 4.000",
+                "note": "Min. Rp 10.000"
+            }
+        ]
+    },
+    {
+        "id": "cstore",
+        "label": "Convenience Store",
+        "options": [
+            {
+                "name": "Indomaret",
+                "logo": "/assets/images/payment/indomaret.webp",
+                "fee": "Fee= 2300",
+                "note": "Pengecekan membutuhkan waktu 5-15 menit"
+            },
+            {
+                "name": "Alfamart",
+                "logo": "/assets/images/payment/alfamart.webp",
+                "fee": "Fee= 2300",
+                "note": "Pengecekan membutuhkan waktu 5-15 menit"
+            }
+        ]
+    },
+    {
+        "id": "bank",
+        "label": "Transfer Bank",
+        "options": [
+            {
+                "name": "BRI",
+                "logo": "/assets/images/payment/bri-transfer.webp",
+                "fee": "Rp 5.000",
+                "note": "Konfirmasi manual, cek berkala"
+            },
+            {
+                "name": "BNI",
+                "logo": "/assets/images/payment/bni-transfer.webp",
+                "fee": "Rp 5.000",
+                "note": "Konfirmasi manual, cek berkala"
+            },
+            {
+                "name": "Mandiri",
+                "logo": "/assets/images/payment/mandiri-transfer.webp",
+                "fee": "Rp 5.000",
+                "note": "Konfirmasi manual, cek berkala"
+            }
+        ]
+    }
+]

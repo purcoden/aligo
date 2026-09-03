@@ -1,0 +1,24 @@
+# ============================================================
+# Tambahkan baris berikut ke file .env aplikasi
+# ============================================================
+
+# --- Koneksi toko WooCommerce ---
+WOOCOMMERCE_URL=https://tokoanda.com
+WOOCOMMERCE_KEY=ck_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+WOOCOMMERCE_SECRET=cs_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+WOOCOMMERCE_VERSION=wc/v3
+WOOCOMMERCE_TIMEOUT=60
+WOOCOMMERCE_VERIFY_SSL=true
+
+# Aktifkan bila muncul error "consumer key is missing"
+WOOCOMMERCE_QUERY_STRING_AUTH=false
+
+# --- Application Password WordPress (untuk unggah gambar) ---
+# WP Admin > Users > Profile > Application Passwords
+WP_APP_USER=
+WP_APP_PASSWORD=
+
+# --- Gambar produk rasio 1:1 ---
+PRODUCT_IMAGE_SIZE=1200
+PRODUCT_IMAGE_THUMB=400
+PRODUCT_IMAGE_QUALITY=85

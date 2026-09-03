@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class VipTransaction extends Model
+{
+    protected $table = 'vip_transactions';
+
+    /** Menunggu pembayaran; provider belum disentuh sama sekali. */
+    public const STATUS_UNPAID = 'unpaid';
+
+    /** Pembayaran batal atau kedaluwarsa sebelum diteruskan ke provider. */
+    public const STATUS_CANCELED = 'canceled';
+
+    /** Status lokal sebelum provider membalas. */
+    public const STATUS_PENDING = 'pending';
+
+    /** Status milik provider. */
+    public const STATUS_WAITING    = 'waiting';
+    public const STATUS_PROCESSING = 'processing';
+    public const STATUS_SUCCESS    = 'success';
+    public const STATUS_ERROR      = 'error';
+
+    /** Status yang masih mungkin berubah, jadi layak dipoll. */
+    public const OPEN_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_WAITING,
+        self::STATUS_PROCESSING,
+    ];
+
+    public const FINAL_STATUSES = [
+        self::STATUS_SUCCESS,
+        self::STATUS_ERROR,
+        self::STATUS_CANCELED,
+    ];
+
+    /** Status pembayaran. `manual` = input admin, tidak lewat gateway. */
+    public const PAY_UNPAID  = 'unpaid';
+    public const PAY_PAID    = 'paid';
+    public const PAY_FAILED  = 'failed';
+    public const PAY_EXPIRED = 'expired';
+    public const PAY_REFUND  = 'refund';
+    public const PAY_MANUAL  = 'manual';
+
+    public const CHANNEL_WEB   = 'web';
+    public const CHANNEL_ADMIN = 'admin';
+
+    protected $fillable = [
+        'reference',
+        'trx_id',
+        'kind',
+        'vip_service_id',
+        'service_code',
+        'service_name',
+        'target',
+        'zone',
+        'additional_data',
+        'quantity',
+        'cost_price',
+        'sell_price',
+        'status',
+        'note',
+        'meta',
+        'last_status_at',
+        'created_by',
+        'customer_id',
+        'customer_name',
+        'customer_email',
+        'customer_phone',
+        'channel',
+        'payment_status',
+        'payment_gateway',
+        'payment_reference',
+        'payment_attempt',
+        'payment_method',
+        'payment_amount',
+        'snap_token',
+        'snap_redirect_url',
+        'paid_at',
+        'payment_expired_at',
+    ];
+
+    protected $casts = [
+        'meta'           => 'array',
+        'quantity'       => 'integer',
+        'cost_price'     => 'integer',
+        'sell_price'     => 'integer',
+        'last_status_at'     => 'datetime',
+        'payment_amount'     => 'integer',
+        'payment_attempt'    => 'integer',
+        'paid_at'            => 'datetime',
+        'payment_expired_at' => 'datetime',
+    ];
+
+    public static function newReference(): string
+    {
+        return 'ALG' . now()->format('ymdHis') . Str::upper(Str::random(4));
+    }
+
+    /** Normalisasi status provider; nilai tak dikenal tidak boleh menimpa data. */
+    public static function normalizeStatus(?string $status): ?string
+    {
+        $status = strtolower(trim((string) $status));
+
+        return in_array($status, [
+            self::STATUS_WAITING,
+            self::STATUS_PROCESSING,
+            self::STATUS_SUCCESS,
+            self::STATUS_ERROR,
+        ], true) ? $status : null;
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(VipService::class, 'vip_service_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    /** Sudah dibayar, atau memang tidak perlu bayar (input manual admin). */
+    public function getIsSettledAttribute(): bool
+    {
+        return in_array($this->payment_status, [self::PAY_PAID, self::PAY_MANUAL], true);
+    }
+
+    public function getIsAwaitingPaymentAttribute(): bool
+    {
+        return $this->payment_status === self::PAY_UNPAID;
+    }
+
+    /** Nama tampil: kontak pada transaksi, jatuh ke akun pelanggan bila kosong. */
+    public function getBuyerNameAttribute(): string
+    {
+        return $this->customer_name ?: (optional($this->customer)->name ?? 'Tamu');
+    }
+
+    public function getIsFinalAttribute(): bool
+    {
+        return in_array($this->status, self::FINAL_STATUSES, true);
+    }
+
+    public function getProfitAttribute(): int
+    {
+        return $this->sell_price - $this->cost_price;
+    }
+
+    public function scopeOpen(Builder $query): Builder
+    {
+        return $query->whereIn('status', self::OPEN_STATUSES);
+    }
+
+    /** @param array<string, mixed> $filters */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when($filters['q'] ?? null, function (Builder $q, string $term) {
+                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+                $q->where(fn(Builder $w) => $w
+                    ->where('reference', 'like', $term)
+                    ->orWhere('trx_id', 'like', $term)
+                    ->orWhere('target', 'like', $term)
+                    ->orWhere('service_code', 'like', $term)
+                    ->orWhere('service_name', 'like', $term)
+                    ->orWhere('customer_name', 'like', $term)
+                    ->orWhere('customer_phone', 'like', $term)
+                    ->orWhere('payment_reference', 'like', $term));
+            })
+            ->when($filters['kind'] ?? null, fn(Builder $q, string $k) => $q->where('kind', $k))
+            ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->where('status', $s))
+            ->when($filters['payment_status'] ?? null, fn(Builder $q, string $s) => $q->where('payment_status', $s))
+            ->when($filters['channel'] ?? null, fn(Builder $q, string $c) => $q->where('channel', $c))
+            ->when($filters['customer_id'] ?? null, fn(Builder $q, $id) => $q->where('customer_id', $id))
+            ->when($filters['from'] ?? null, fn(Builder $q, string $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['to'] ?? null, fn(Builder $q, string $d) => $q->whereDate('created_at', '<=', $d));
+    }
+}

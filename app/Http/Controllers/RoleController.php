@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Role;
+use App\Models\Module;
+use App\Models\RolePermission;
+use App\Helpers\LogHelper; // Import Helper
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class RoleController extends Controller
+{
+    public function index()
+    {
+        Module::syncFromRoutes();
+        $roles = Role::withCount('users')->get();
+        $modules = Module::all();
+        return view('roles.index', compact('roles', 'modules'));
+    }
+
+    public function store(Request $request)
+    {
+        try {
+            $request->validate(['name' => 'required|unique:roles,name']);
+            
+            DB::transaction(function () use ($request) {
+                $role = Role::create(['name' => $request->name]);
+                $this->syncPermissions($role, $request->permissions);
+
+                // Catat Log di dalam transaksi
+                LogHelper::storeLog('Create Role', "Membuat role baru: {$role->name} beserta hak aksesnya");
+            });
+
+            return back()->with('success', 'Role dan hak akses berhasil dibuat!');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
+        }
+    }
+
+    public function update(Request $request, $id)
+    {
+        $role = Role::findOrFail($id);
+        $oldName = $role->name;
+        
+        $request->validate(['name' => 'required|unique:roles,name,' . $id]);
+
+        try {
+            DB::transaction(function () use ($request, $role, $oldName) {
+                $role->update(['name' => $request->name]);
+                RolePermission::where('role_id', $role->id)->delete();
+                $this->syncPermissions($role, $request->permissions);
+
+                // Catat Log
+                LogHelper::storeLog('Update Role', "Memperbarui role: {$oldName} menjadi {$role->name} (Hak akses diperbarui)");
+            });
+
+            return back()->with('success', 'Role berhasil diperbarui!');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $role = Role::findOrFail($id);
+            $roleName = $role->name; // Variabel ini ada di luar closure
+
+            // Tambahkan $roleName ke dalam array use()
+            DB::transaction(function () use ($role, $roleName) {
+                RolePermission::where('role_id', $role->id)->delete();
+                $role->delete();
+
+                // Sekarang $roleName sudah bisa diakses di sini
+                LogHelper::storeLog('Delete Role', "Menghapus role: {$roleName}");
+            });
+
+            return back()->with('success', 'Role berhasil dihapus!');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menghapus data: ' . $e->getMessage());
+        }
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        try {
+            $ids = explode(',', $request->ids);
+            $roles = Role::whereIn('id', $ids)->get();
+            $roleNames = $roles->pluck('name')->implode(', ');
+            $count = $roles->count();
+
+            DB::transaction(function () use ($ids, $roleNames, $count) {
+                RolePermission::whereIn('role_id', $ids)->delete();
+                Role::whereIn('id', $ids)->delete();
+
+                // Catat Log
+                LogHelper::storeLog('Bulk Delete Role', "Menghapus {$count} role: ({$roleNames})");
+            });
+
+            return back()->with('success', $count . ' Role berhasil dihapus!');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal melakukan penghapusan massal: ' . $e->getMessage());
+        }
+    }
+
+    public function editJson($id)
+    {
+        return response()->json([
+            'role' => Role::findOrFail($id),
+            'permissions' => RolePermission::where('role_id', $id)->get()
+        ]);
+    }
+
+    private function syncPermissions($role, $permissions)
+    {
+        if ($permissions) {
+            foreach ($permissions as $modId => $acts) {
+                RolePermission::create([
+                    'role_id' => $role->id,
+                    'module_id' => $modId,
+                    'can_view' => isset($acts['view']),
+                    'can_create' => isset($acts['create']),
+                    'can_edit' => isset($acts['edit']),
+                    'can_delete' => isset($acts['delete']),
+                ]);
+            }
+        }
+    }
+}

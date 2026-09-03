@@ -1,0 +1,62 @@
+[
+    {
+        "name": "Pulsa",
+        "slug": "pulsa",
+        "image": "/assets/images/quicklinks/pulsa.svg"
+    },
+    {
+        "name": "Paket Data",
+        "slug": "paket-data",
+        "image": "/assets/images/quicklinks/paket-data.svg"
+    },
+    {
+        "name": "PLN",
+        "slug": "pln",
+        "image": "/assets/images/quicklinks/pln.svg"
+    },
+    {
+        "name": "Netflix",
+        "slug": "netflix",
+        "image": "/assets/images/quicklinks/netflix.svg"
+    },
+    {
+        "name": "Vidio",
+        "slug": "vidio",
+        "image": "/assets/images/quicklinks/vidio.svg"
+    },
+    {
+        "name": "Vision+",
+        "slug": "vision-plus",
+        "image": "/assets/images/quicklinks/vision-plus.svg"
+    },
+    {
+        "name": "Spotify",
+        "slug": "spotify",
+        "image": "/assets/images/quicklinks/spotify.svg"
+    },
+    {
+        "name": "Prime Video",
+        "slug": "prime-video",
+        "image": "/assets/images/quicklinks/prime-video.svg"
+    },
+    {
+        "name": "Canva PRO",
+        "slug": "canva-pro",
+        "image": "/assets/images/quicklinks/canva.svg"
+    },
+    {
+        "name": "CapCut Pro",
+        "slug": "capcut-pro",
+        "image": "/assets/images/quicklinks/capcut.svg"
+    },
+    {
+        "name": "Indomart",
+        "slug": "indomart",
+        "image": "/assets/images/quicklinks/indomaret.svg"
+    },
+    {
+        "name": "Alfamart",
+        "slug": "alfamart",
+        "image": "/assets/images/quicklinks/alfamart.svg"
+    }
+]

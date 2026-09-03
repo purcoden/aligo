@@ -1,0 +1,422 @@
+[
+    {
+        "name": "Mobile Legends",
+        "slug": "mobile-legends",
+        "image": "/assets/images/games/mobile-legends.webp"
+    },
+    {
+        "name": "Free Fire",
+        "slug": "free-fire",
+        "image": "/assets/images/games/free-fire.webp"
+    },
+    {
+        "name": "Free Fire MAX",
+        "slug": "free-fire-max",
+        "image": "/assets/images/games/free-fire-max.jpg"
+    },
+    {
+        "name": "PUBG Mobile",
+        "slug": "pubg-mobile",
+        "image": "/assets/images/games/pubg-mobile.webp"
+    },
+    {
+        "name": "Magic Chess : Go Go",
+        "slug": "magic-chess-go-go",
+        "image": "/assets/images/games/magic-chess-go-go.webp"
+    },
+    {
+        "name": "Octopath Traveler CotC",
+        "slug": "octopath-traveler-cotc",
+        "image": "/assets/images/games/octopath-traveler-cotc.webp"
+    },
+    {
+        "name": "Moonlight Blade M",
+        "slug": "moonlight-blade-m",
+        "image": "/assets/images/games/moonlight-blade-m.webp"
+    },
+    {
+        "name": "Kingdom The Blood",
+        "slug": "kingdom-the-blood",
+        "image": "/assets/images/games/kingdom-the-blood.webp"
+    },
+    {
+        "name": "Tarisland",
+        "slug": "tarisland",
+        "image": "/assets/images/games/tarisland.webp"
+    },
+    {
+        "name": "Arena Breakout",
+        "slug": "arena-breakout",
+        "image": "/assets/images/games/arena-breakout.webp"
+    },
+    {
+        "name": "Arena of Valor",
+        "slug": "arena-of-valor",
+        "image": "/assets/images/games/arena-of-valor.webp"
+    },
+    {
+        "name": "Be The King",
+        "slug": "be-the-king",
+        "image": "/assets/images/games/be-the-king.webp"
+    },
+    {
+        "name": "BLEACH Mobile 3D",
+        "slug": "bleach-mobile-3d",
+        "image": "/assets/images/games/bleach-mobile-3d.webp"
+    },
+    {
+        "name": "Blood Strike",
+        "slug": "blood-strike",
+        "image": "/assets/images/games/blood-strike.webp"
+    },
+    {
+        "name": "Call of Duty Mobile",
+        "slug": "call-of-duty-mobile",
+        "image": "/assets/images/games/call-of-duty-mobile.jpg"
+    },
+    {
+        "name": "Cloud Song : Saga of Skywalkers",
+        "slug": "cloud-song-saga-of-skywalkers",
+        "image": "/assets/images/games/cloud-song-saga-of-skywalkers.webp"
+    },
+    {
+        "name": "Conquer Online",
+        "slug": "conquer-online",
+        "image": "/assets/images/games/conquer-online.webp"
+    },
+    {
+        "name": "Dark Continent Mist",
+        "slug": "dark-continent-mist",
+        "image": "/assets/images/games/dark-continent-mist.webp"
+    },
+    {
+        "name": "Daybreak Legends",
+        "slug": "daybreak-legends",
+        "image": "/assets/images/games/daybreak-legends.jpeg"
+    },
+    {
+        "name": "Dragon Raja",
+        "slug": "dragon-raja",
+        "image": "/assets/images/games/dragon-raja.webp"
+    },
+    {
+        "name": "Dunk City Dynasty",
+        "slug": "dunk-city-dynasty",
+        "image": "/assets/images/games/dunk-city-dynasty.webp"
+    },
+    {
+        "name": "Echocalypse",
+        "slug": "echocalypse",
+        "image": "/assets/images/games/echocalypse.webp"
+    },
+    {
+        "name": "EGGY PARTY",
+        "slug": "eggy-party",
+        "image": "/assets/images/games/eggy-party.webp"
+    },
+    {
+        "name": "Ensemble Stars Music",
+        "slug": "ensemble-stars-music",
+        "image": "/assets/images/games/ensemble-stars-music.webp"
+    },
+    {
+        "name": "Eudemons Online",
+        "slug": "eudemons-online",
+        "image": "/assets/images/games/eudemons-online.webp"
+    },
+    {
+        "name": "Farlight84",
+        "slug": "farlight84",
+        "image": "/assets/images/games/farlight84.jpg"
+    },
+    {
+        "name": "FC Mobile",
+        "slug": "fc-mobile",
+        "image": "/assets/images/games/fc-mobile.webp"
+    },
+    {
+        "name": "Football Master 2",
+        "slug": "football-master-2",
+        "image": "/assets/images/games/football-master-2.webp"
+    },
+    {
+        "name": "Garena Undawn",
+        "slug": "garena-undawn",
+        "image": "/assets/images/games/garena-undawn.webp"
+    },
+    {
+        "name": "Goddess of Victory: Nikke",
+        "slug": "goddess-of-victory-nikke",
+        "image": "/assets/images/games/goddess-of-victory-nikke.webp"
+    },
+    {
+        "name": "Growtopia",
+        "slug": "growtopia",
+        "image": "/assets/images/games/growtopia.webp"
+    },
+    {
+        "name": "Guns of Glory",
+        "slug": "guns-of-glory",
+        "image": "/assets/images/games/guns-of-glory.webp"
+    },
+    {
+        "name": "Harry Potter Magic Awakened",
+        "slug": "harry-potter-magic-awakened",
+        "image": "/assets/images/games/harry-potter-magic-awakened.jpg"
+    },
+    {
+        "name": "Hatsune Miku : Colorful Stage",
+        "slug": "hatsune-miku-colorful-stage",
+        "image": "/assets/images/games/hatsune-miku-colorful-stage.webp"
+    },
+    {
+        "name": "Heroes Evolved",
+        "slug": "heroes-evolved",
+        "image": "/assets/images/games/heroes-evolved.webp"
+    },
+    {
+        "name": "Honkai Impact 3",
+        "slug": "honkai-impact-3",
+        "image": "/assets/images/games/honkai-impact-3.webp"
+    },
+    {
+        "name": "Honor of Kings",
+        "slug": "honor-of-kings",
+        "image": "/assets/images/games/honor-of-kings.webp"
+    },
+    {
+        "name": "Identity V",
+        "slug": "identity-v",
+        "image": "/assets/images/games/identity-v.webp"
+    },
+    {
+        "name": "Idle Legends : GODS SAGA",
+        "slug": "idle-legends-gods-saga",
+        "image": "/assets/images/games/idle-legends-gods-saga.webp"
+    },
+    {
+        "name": "Infinite Borders",
+        "slug": "infinite-borders",
+        "image": "/assets/images/games/infinite-borders.webp"
+    },
+    {
+        "name": "Jade Legends",
+        "slug": "jade-legends",
+        "image": "/assets/images/games/jade-legends.webp"
+    },
+    {
+        "name": "King of Avalon",
+        "slug": "king-of-avalon",
+        "image": "/assets/images/games/king-of-avalon.webp"
+    },
+    {
+        "name": "Kings Choice",
+        "slug": "kings-choice",
+        "image": "/assets/images/games/kings-choice.webp"
+    },
+    {
+        "name": "League of Legends : PC",
+        "slug": "league-of-legends-pc",
+        "image": "/assets/images/games/league-of-legends-pc.webp"
+    },
+    {
+        "name": "Legacy Fate Sacred Fearless",
+        "slug": "legacy-fate-sacred-fearless",
+        "image": "/assets/images/games/legacy-fate-sacred-fearless.webp"
+    },
+    {
+        "name": "Life After",
+        "slug": "life-after",
+        "image": "/assets/images/games/life-after.webp"
+    },
+    {
+        "name": "Life Makeover",
+        "slug": "life-makeover",
+        "image": "/assets/images/games/life-makeover.webp"
+    },
+    {
+        "name": "Light of Thel : New Era",
+        "slug": "light-of-thel-new-era",
+        "image": "/assets/images/games/light-of-thel-new-era.webp"
+    },
+    {
+        "name": "Lords Mobile",
+        "slug": "lords-mobile",
+        "image": "/assets/images/games/lords-mobile.webp"
+    },
+    {
+        "name": "Love and Deepspace",
+        "slug": "love-and-deepspace",
+        "image": "/assets/images/games/love-and-deepspace.webp"
+    },
+    {
+        "name": "Madtale",
+        "slug": "madtale",
+        "image": "/assets/images/games/madtale.webp"
+    },
+    {
+        "name": "Maplestory R Evolution",
+        "slug": "maplestory-r-evolution",
+        "image": "/assets/images/games/maplestory-r-evolution.webp"
+    },
+    {
+        "name": "Marvel Duel",
+        "slug": "marvel-duel",
+        "image": "/assets/images/games/marvel-duel.webp"
+    },
+    {
+        "name": "MARVEL Super War",
+        "slug": "marvel-super-war",
+        "image": "/assets/images/games/marvel-super-war.webp"
+    },
+    {
+        "name": "Metal Slug : Awakening",
+        "slug": "metal-slug-awakening",
+        "image": "/assets/images/games/metal-slug-awakening.webp"
+    },
+    {
+        "name": "Misty Continent",
+        "slug": "misty-continent",
+        "image": "/assets/images/games/misty-continent.webp"
+    },
+    {
+        "name": "MU Origin 2",
+        "slug": "mu-origin-2",
+        "image": "/assets/images/games/mu-origin-2.webp"
+    },
+    {
+        "name": "MU Origin 3",
+        "slug": "mu-origin-3",
+        "image": "/assets/images/games/mu-origin-3.webp"
+    },
+    {
+        "name": "Never After",
+        "slug": "never-after",
+        "image": "/assets/images/games/never-after.webp"
+    },
+    {
+        "name": "Omega Legends",
+        "slug": "omega-legends",
+        "image": "/assets/images/games/omega-legends.webp"
+    },
+    {
+        "name": "One Punch Man : The Strongest",
+        "slug": "one-punch-man-the-strongest",
+        "image": "/assets/images/games/one-punch-man-the-strongest.webp"
+    },
+    {
+        "name": "Perfect World",
+        "slug": "perfect-world",
+        "image": "/assets/images/games/perfect-world.webp"
+    },
+    {
+        "name": "Phantasy Star Online 2 : New Genesis",
+        "slug": "phantasy-star-online-2-new-genesis",
+        "image": "/assets/images/games/phantasy-star-online-2-new-genesis.webp"
+    },
+    {
+        "name": "Pixel Gun 3D",
+        "slug": "pixel-gun-3d",
+        "image": "/assets/images/games/pixel-gun-3d.jpg"
+    },
+    {
+        "name": "Point Blank",
+        "slug": "point-blank",
+        "image": "/assets/images/games/point-blank.webp"
+    },
+    {
+        "name": "Project Entropy",
+        "slug": "project-entropy",
+        "image": "/assets/images/games/project-entropy.webp"
+    },
+    {
+        "name": "PUBG : New State Mobile",
+        "slug": "pubg-new-state-mobile",
+        "image": "/assets/images/games/pubg-new-state-mobile.webp"
+    },
+    {
+        "name": "Punishing Gray Raven",
+        "slug": "punishing-gray-raven",
+        "image": "/assets/images/games/punishing-gray-raven.webp"
+    },
+    {
+        "name": "Ragnarok M : Eternal Love",
+        "slug": "ragnarok-m-eternal-love",
+        "image": "/assets/images/games/ragnarok-m-eternal-love.webp"
+    },
+    {
+        "name": "Ragnarok Origin",
+        "slug": "ragnarok-origin",
+        "image": "/assets/images/games/ragnarok-origin.jpg"
+    },
+    {
+        "name": "Ragnarok X",
+        "slug": "ragnarok-x",
+        "image": "/assets/images/games/ragnarok-x.webp"
+    },
+    {
+        "name": "Revelation : Infinite Journey",
+        "slug": "revelation-infinite-journey",
+        "image": "/assets/images/games/revelation-infinite-journey.webp"
+    },
+    {
+        "name": "Sausage Man",
+        "slug": "sausage-man",
+        "image": "/assets/images/games/sausage-man.webp"
+    },
+    {
+        "name": "Scroll of Onmyoji Sakura Sword",
+        "slug": "scroll-of-onmyoji-sakura-sword",
+        "image": "/assets/images/games/scroll-of-onmyoji-sakura-sword.webp"
+    },
+    {
+        "name": "Speed Drifters",
+        "slug": "speed-drifters",
+        "image": "/assets/images/games/speed-drifters.webp"
+    },
+    {
+        "name": "State of Survival: Zombie War",
+        "slug": "state-of-survival-zombie-war",
+        "image": "/assets/images/games/state-of-survival-zombie-war.webp"
+    },
+    {
+        "name": "Stormshot",
+        "slug": "stormshot",
+        "image": "/assets/images/games/stormshot.webp"
+    },
+    {
+        "name": "Super SUS",
+        "slug": "super-sus",
+        "image": "/assets/images/games/super-sus.webp"
+    },
+    {
+        "name": "Time Raiders",
+        "slug": "time-raiders",
+        "image": "/assets/images/games/time-raiders.webp"
+    },
+    {
+        "name": "Tom and Jerry: Chase",
+        "slug": "tom-and-jerry-chase",
+        "image": "/assets/images/games/tom-and-jerry-chase.webp"
+    },
+    {
+        "name": "Tower Brawl",
+        "slug": "tower-brawl",
+        "image": "/assets/images/games/tower-brawl.webp"
+    },
+    {
+        "name": "Valorant",
+        "slug": "valorant",
+        "image": "/assets/images/games/valorant.jpg"
+    },
+    {
+        "name": "Werewolf (Party Game)",
+        "slug": "werewolf-party-game",
+        "image": "/assets/images/games/werewolf-party-game.webp"
+    },
+    {
+        "name": "Zepeto",
+        "slug": "zepeto",
+        "image": "/assets/images/games/zepeto.webp"
+    }
+]

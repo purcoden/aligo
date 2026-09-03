@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Customer;
+use App\Models\VipTransaction;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class TransactionController extends Controller
+{
+    /** Riwayat milik pelanggan yang sedang login. */
+    public function index(Request $request): JsonResponse
+    {
+        $transactions = VipTransaction::where('customer_id', $request->user()->id)
+            ->latest('id')
+            ->paginate(min(50, (int) $request->integer('per_page', 15)));
+
+        return response()->json([
+            'data' => collect($transactions->items())->map(fn(VipTransaction $t) => $this->row($t)),
+            'meta' => [
+                'current_page' => $transactions->currentPage(),
+                'last_page'    => $transactions->lastPage(),
+                'total'        => $transactions->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Lacak satu transaksi.
+     *
+     * Pesanan tamu tidak punya sesi, jadi nomor invoice saja tidak cukup —
+     * penelusuran wajib disertai email atau nomor WhatsApp yang dipakai saat
+     * checkout. Tanpa itu, siapa pun yang menebak nomor invoice bisa membaca
+     * data pembeli lain.
+     */
+    public function show(Request $request, string $reference): JsonResponse
+    {
+        $transaction = VipTransaction::where('reference', $reference)->first();
+
+        if ($transaction === null) {
+            return response()->json(['message' => 'Transaksi tidak ditemukan.'], 404);
+        }
+
+        if (!$this->authorizedFor($request, $transaction)) {
+            return response()->json([
+                'message' => 'Sertakan email atau nomor WhatsApp yang dipakai saat checkout.',
+            ], 403);
+        }
+
+        return response()->json(['data' => $this->row($transaction, true)]);
+    }
+
+    private function authorizedFor(Request $request, VipTransaction $transaction): bool
+    {
+        $customer = auth('sanctum')->user();
+
+        if ($customer !== null && $transaction->customer_id === $customer->id) {
+            return true;
+        }
+
+        $contact = trim((string) $request->query('contact'));
+
+        if ($contact === '') {
+            return false;
+        }
+
+        return hash_equals((string) $transaction->customer_email, $contact)
+            || hash_equals((string) $transaction->customer_phone, (string) Customer::normalizePhone($contact));
+    }
+
+    /** @return array<string, mixed> */
+    private function row(VipTransaction $t, bool $detailed = false): array
+    {
+        $row = [
+            'reference'      => $t->reference,
+            'service_name'   => $t->service_name,
+            'target'         => $t->target,
+            'zone'           => $t->zone,
+            'quantity'       => $t->quantity,
+            'amount'         => $t->sell_price,
+            'status'         => $t->status,
+            'payment_status' => $t->payment_status,
+            'payment_method' => $t->payment_method,
+            'created_at'     => $t->created_at?->toIso8601String(),
+        ];
+
+        if (!$detailed) {
+            return $row;
+        }
+
+        return $row + [
+            'note'         => $t->note,
+            'paid_at'      => $t->paid_at?->toIso8601String(),
+            'expired_at'   => $t->payment_expired_at?->toIso8601String(),
+            // Token hanya berguna selama tagihan masih hidup; membiarkannya
+            // muncul setelah lunas hanya membuka pintu bayar dua kali.
+            'snap_token'   => $t->is_awaiting_payment ? $t->snap_token : null,
+            'redirect_url' => $t->is_awaiting_payment ? $t->snap_redirect_url : null,
+        ];
+    }
+}
