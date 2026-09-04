@@ -1,19 +1,3 @@
-  var searchItemsPromise = null;
-  function loadSearchItems() {
-    if (!searchItemsPromise) {
-      searchItemsPromise = fetch('/katalog/cari', {
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' },
-      })
-        .then(function (r) { return r.json(); })
-        .catch(function (err) {
-          console.error('Gagal memuat indeks pencarian', err);
-          return [];
-        });
-    }
-    return searchItemsPromise;
-  }
-
 /**
  * main.js — header storefront (nav, drawer, dropdown, toast) + kotak pencarian.
  *
@@ -72,22 +56,22 @@
   window.searchGames = searchGames;
 
   /* =========================================================================
-   * SHARED SEARCH ITEMS CACHE (games.json + vouchers.json merged once, shared
-   * across every [data-js="search-box"] instance on the page — desktop inline
-   * + mobile drawer both use the same fetch/cache).
+   * SHARED SEARCH ITEMS CACHE — hasil GET /katalog/cari, di-cache sekali dan
+   * dipakai bersama oleh setiap [data-js="search-box"] di halaman (desktop
+   * inline + drawer mobile sama-sama pakai fetch/cache yang sama).
    * ========================================================================= */
   var searchItemsPromise = null;
   function loadSearchItems() {
     if (!searchItemsPromise) {
-      searchItemsPromise = Promise.all([
-        fetch('/assets/data/games.json').then(function (r) { return r.json(); }),
-        fetch('/assets/data/vouchers.json').then(function (r) { return r.json(); }),
-      ]).then(function (results) {
-        return results[0].concat(results[1]);
-      }).catch(function (err) {
-        console.error('Failed to load search items', err);
-        return [];
-      });
+      searchItemsPromise = fetch('/katalog/cari', {
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' },
+      })
+        .then(function (r) { return r.json(); })
+        .catch(function (err) {
+          console.error('Gagal memuat indeks pencarian', err);
+          return [];
+        });
     }
     return searchItemsPromise;
   }

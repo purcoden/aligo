@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Mail\NewOrderAdminMail;
 use App\Mail\OrderInvoiceMail;
 use App\Models\Customer;
+use App\Models\ManualTransferAccount;
 use App\Models\VipService;
 use App\Models\VipTransaction;
-use App\Services\Midtrans\MidtransClient;
 use App\Services\Midtrans\PaymentService;
 use App\Services\Vipayment\OrderService;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CheckoutController extends Controller
@@ -24,14 +25,16 @@ class CheckoutController extends Controller
     public function __construct(
         private readonly OrderService $orders,
         private readonly PaymentService $payments,
-        private readonly MidtransClient $midtrans,
     ) {}
 
     /**
-     * Buat pesanan lalu terbitkan tagihan Snap.
+     * Buat pesanan lalu terbitkan pembayaran pada kanal yang sudah dipilih
+     * pelanggan (lihat App\Services\Midtrans\PaymentService — bukan Snap:
+     * kanal dipilih SEBELUM tagihan terbit, bukan di dalam popup).
      *
      * Pesanan TIDAK diteruskan ke VIP Reseller di sini. Saldo baru dipotong
-     * setelah webhook Midtrans mengonfirmasi pembayaran — lihat PaymentService.
+     * setelah pembayaran dikonfirmasi (webhook Midtrans, atau admin approve
+     * untuk transfer manual) — lihat PaymentService.
      */
     public function store(Request $request): JsonResponse
     {
@@ -54,11 +57,28 @@ class CheckoutController extends Controller
             'name'  => [$customer ? 'nullable' : 'required', 'string', 'max:120'],
             'email' => [$customer ? 'nullable' : 'required', 'email', 'max:190'],
             'phone' => [$customer ? 'nullable' : 'required', 'string', 'max:24'],
+
+            'payment_group'   => ['required', Rule::in(array_keys(config('payment_channels.groups')))],
+            'payment_channel' => 'required|string|max:20',
+            'manual_transfer_account_id' => [
+                Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
+                Rule::exists('manual_transfer_accounts', 'id')->where('is_active', true),
+            ],
         ], [
             'name.required'  => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi untuk pengiriman bukti pembayaran.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'payment_group.required'   => 'Pilih metode pembayaran terlebih dahulu.',
+            'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',
+            'manual_transfer_account_id.required' => 'Pilih rekening tujuan transfer.',
         ]);
+
+        $groupConfig = config("payment_channels.groups.{$data['payment_group']}");
+
+        if ($data['payment_group'] !== VipTransaction::GROUP_MANUAL_TRANSFER
+            && !isset($groupConfig['methods'][$data['payment_channel']])) {
+            throw ValidationException::withMessages(['payment_channel' => 'Metode pembayaran tidak dikenal.']);
+        }
 
         $contact = [
             'customer_id'    => $customer?->id,
@@ -87,14 +107,18 @@ class CheckoutController extends Controller
                 'payment_status' => VipTransaction::PAY_UNPAID,
             ]);
 
-            $snap = $this->payments->issue($transaction);
+            $manualAccount = $data['payment_group'] === VipTransaction::GROUP_MANUAL_TRANSFER
+                ? ManualTransferAccount::find($data['manual_transfer_account_id'])
+                : null;
+
+            $this->payments->charge($transaction, $data['payment_group'], $data['payment_channel'], $manualAccount);
 
             // Email adalah efek samping, bukan bagian dari keberhasilan checkout:
-            // pesanan dan tagihan Snap sudah sah terbit di titik ini. Kegagalan
+            // pesanan dan tagihannya sudah sah terbit di titik ini. Kegagalan
             // kirim email dicatat ke log tapi tidak membatalkan response sukses,
-            // karena pelanggan tetap punya snap_token untuk membayar langsung
+            // karena pelanggan tetap bisa membuka halaman pembayaran langsung
             // dari respons API meski emailnya tidak terkirim.
-            $this->notify($transaction, $snap['redirect_url']);
+            $this->notify($transaction->fresh());
         } catch (Throwable $e) {
             // Draft yang gagal diterbitkan tagihannya tidak boleh menggantung
             // sebagai pesanan tak berbayar di riwayat pelanggan.
@@ -112,11 +136,9 @@ class CheckoutController extends Controller
             'data'    => [
                 'reference'    => $transaction->reference,
                 'amount'       => $transaction->sell_price,
-                'snap_token'   => $snap['token'],
-                'redirect_url' => $snap['redirect_url'],
-                'expired_at'   => $snap['expired_at'],
-                'client_key'   => $this->midtrans->clientKey(),
-                'is_production'=> $this->midtrans->isProduction(),
+                'fee'          => $transaction->payment_fee,
+                'total'        => $transaction->payment_amount,
+                'redirect_url' => route('storefront.payment.show', $transaction->reference),
             ],
         ], 201);
     }
@@ -124,14 +146,14 @@ class CheckoutController extends Controller
     /**
      * Kirim tagihan ke pelanggan dan notifikasi ke admin. Dipanggil sesaat
      * setelah checkout dibuat — sebelum pembayaran dikonfirmasi — sehingga
-     * isi email adalah tagihan/link bayar, bukan bukti lunas.
+     * isi email adalah tagihan/instruksi bayar, bukan bukti lunas.
      */
-    private function notify(VipTransaction $transaction, ?string $snapRedirectUrl): void
+    private function notify(VipTransaction $transaction): void
     {
         try {
             if ($transaction->customer_email) {
                 Mail::to($transaction->customer_email)
-                    ->send(new OrderInvoiceMail($transaction, $snapRedirectUrl));
+                    ->send(new OrderInvoiceMail($transaction));
             }
         } catch (Throwable $e) {
             Log::error("Gagal mengirim invoice ke pelanggan untuk {$transaction->reference}: {$e->getMessage()}");

@@ -1,21 +1,28 @@
 @component('mail::message')
 # Order Baru Masuk
 
-@component('mail::panel')
-**No. Referensi:** {{ $transaction->reference }}
-**Pelanggan:** {{ $transaction->buyer_name }}
-**Email:** {{ $transaction->customer_email ?: '-' }}
-**WhatsApp:** {{ $transaction->customer_phone ?: '-' }}
-**Layanan:** {{ $transaction->service_name }} ({{ strtoupper($transaction->kind) }})
-**Tujuan:** {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}
-**Jumlah:** Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}
-**Kanal:** {{ $transaction->channel === 'web' ? 'Storefront' : 'Input Admin' }}
-**Status Bayar:** {{ $transaction->payment_status }}
+@component('mail::table')
+| | |
+|:--|--:|
+| **No. Referensi** | {{ $transaction->reference }} |
+| **Pelanggan** | {{ $transaction->buyer_name }} |
+| **Email** | {{ $transaction->customer_email ?: '-' }} |
+| **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
+| **Layanan** | {{ $transaction->service_name }} ({{ strtoupper($transaction->kind) }}) |
+| **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
+| Harga produk | Rp{{ number_format($transaction->sell_price, 0, ',', '.') }} |
+@if ($transaction->payment_fee > 0)
+| Biaya layanan | Rp{{ number_format($transaction->payment_fee, 0, ',', '.') }} |
+@endif
+| **Total** | **Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}** |
+| **Kanal** | {{ $transaction->channel === 'web' ? 'Storefront' : 'Input Admin' }} |
+| **Metode Bayar** | {{ $transaction->payment_group ? ucwords(str_replace('_', ' ', $transaction->payment_group)) : ($transaction->payment_gateway ?: '-') }} |
+| **Status Bayar** | {{ $transaction->payment_status }} |
 @endcomponent
 
 Pesanan ini {{ $transaction->payment_status === 'unpaid' ? 'masih menunggu pembayaran dari pelanggan' : 'sudah tercatat lunas' }}.
 
-@component('mail::button', ['url' => url('/transactions')])
+@component('mail::button', ['url' => route('transactions.index')])
 Buka Panel Transaksi
 @endcomponent
 

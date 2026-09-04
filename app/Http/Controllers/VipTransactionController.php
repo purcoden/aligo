@@ -6,6 +6,7 @@ use App\Helpers\LogHelper;
 use App\Models\Customer;
 use App\Models\VipService;
 use App\Models\VipTransaction;
+use App\Services\Midtrans\PaymentService;
 use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\Reconciler;
 use App\Services\Vipayment\VipaymentClient;
@@ -37,6 +38,7 @@ class VipTransactionController extends Controller
             'kinds'    => VipService::kinds(),
             'payments' => [
                 VipTransaction::PAY_UNPAID  => 'Belum Dibayar',
+                VipTransaction::PAY_AWAITING_VERIFICATION => 'Menunggu Verifikasi',
                 VipTransaction::PAY_PAID    => 'Lunas',
                 VipTransaction::PAY_FAILED  => 'Gagal',
                 VipTransaction::PAY_EXPIRED => 'Kedaluwarsa',
@@ -196,9 +198,74 @@ class VipTransactionController extends Controller
                 'payment_status'  => $vipTransaction->payment_status,
                 'payment_method'  => $vipTransaction->payment_method,
                 'payment_amount'  => $vipTransaction->payment_amount,
+                'payment_group'   => $vipTransaction->payment_group,
+                'payment_fee'     => $vipTransaction->payment_fee,
+                'payment_proof_url' => $vipTransaction->payment_proof_path
+                    ? asset('storage/' . $vipTransaction->payment_proof_path)
+                    : null,
+                'payment_proof_uploaded_at' => optional($vipTransaction->payment_proof_uploaded_at)->format('d/m/Y H:i'),
+                'manual_transfer_account' => $vipTransaction->manualTransferAccount ? [
+                    'bank_name'      => $vipTransaction->manualTransferAccount->bank_name,
+                    'account_number' => $vipTransaction->manualTransferAccount->account_number,
+                    'account_holder' => $vipTransaction->manualTransferAccount->account_holder,
+                ] : null,
+                'payment_verifier'      => optional($vipTransaction->paymentVerifier)->name,
+                'payment_reject_reason' => $vipTransaction->payment_reject_reason,
                 'paid_at'         => optional($vipTransaction->paid_at)->format('d/m/Y H:i'),
             ],
         ]);
+    }
+
+    /**
+     * Setujui bukti transfer manual — pesanan lunas lalu diteruskan ke
+     * provider persis seperti pembayaran gateway yang baru lunas (lihat
+     * PaymentService::approveManualTransfer()).
+     */
+    public function verifyPayment(VipTransaction $vipTransaction, PaymentService $payments): JsonResponse
+    {
+        if (!$vipTransaction->is_awaiting_verification) {
+            return response()->json([
+                'message' => 'Transaksi ini tidak sedang menunggu verifikasi bukti transfer.',
+            ], 422);
+        }
+
+        $payments->approveManualTransfer($vipTransaction, auth()->user());
+
+        LogHelper::storeLog(
+            'Verifikasi Pembayaran',
+            "Menyetujui bukti transfer {$vipTransaction->reference}."
+        );
+
+        return response()->json([
+            'message' => 'Bukti transfer disetujui. Pesanan diteruskan ke provider.',
+            'payment_status' => $vipTransaction->fresh()->payment_status,
+        ]);
+    }
+
+    /** Tolak bukti transfer manual — pesanan dibatalkan, pelanggan diberi
+     *  tahu lewat email berikut alasannya (lihat ManualTransferRejectedMail). */
+    public function rejectPayment(Request $request, VipTransaction $vipTransaction, PaymentService $payments): JsonResponse
+    {
+        if (!$vipTransaction->is_awaiting_verification) {
+            return response()->json([
+                'message' => 'Transaksi ini tidak sedang menunggu verifikasi bukti transfer.',
+            ], 422);
+        }
+
+        $data = $request->validate([
+            'reason' => 'required|string|max:255',
+        ], [
+            'reason.required' => 'Alasan penolakan wajib diisi — pelanggan akan melihat pesan ini.',
+        ]);
+
+        $payments->rejectManualTransfer($vipTransaction, auth()->user(), $data['reason']);
+
+        LogHelper::storeLog(
+            'Verifikasi Pembayaran',
+            "Menolak bukti transfer {$vipTransaction->reference}: {$data['reason']}"
+        );
+
+        return response()->json(['message' => 'Bukti transfer ditolak. Pelanggan sudah diberi tahu.']);
     }
 
     /**
@@ -251,10 +318,24 @@ class VipTransactionController extends Controller
             "Transaksi {$vipTransaction->reference} dikirim ulang ke provider — status: {$vipTransaction->status}."
         );
 
+        // trx_id masih kosong berarti order TIDAK diterima provider. Alasannya
+        // ada di kolom note — untuk pesanan storefront, fulfill() sengaja tidak
+        // melempar exception saat saldo provider habis (uang pelanggan sudah
+        // masuk, dan mereka tidak bisa berbuat apa-apa soal saldo kami), jadi
+        // tanpa note di sini operator cuma dapat pesan samar dan mengira
+        // sistemnya akan menyelesaikan sendiri.
+        if ($vipTransaction->trx_id === null) {
+            return response()->json([
+                'message' => $vipTransaction->note
+                    ? "Belum terkirim ke provider: {$vipTransaction->note}"
+                    : 'Pengiriman ulang belum mendapat balasan provider. Cek storage/logs/laravel.log untuk detailnya.',
+                'status'  => $vipTransaction->status,
+                'trx_id'  => null,
+            ], 422);
+        }
+
         return response()->json([
-            'message' => $vipTransaction->trx_id !== null
-                ? "Berhasil dikirim ulang. Status: {$vipTransaction->status}."
-                : 'Pengiriman ulang belum mendapat balasan provider, akan direkonsiliasi otomatis.',
+            'message' => "Berhasil dikirim ulang. Status: {$vipTransaction->status}.",
             'status'  => $vipTransaction->status,
             'trx_id'  => $vipTransaction->trx_id,
         ]);

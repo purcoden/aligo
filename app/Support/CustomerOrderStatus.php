@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\VipTransaction;
+
+/**
+ * Terjemahan status transaksi untuk pelanggan.
+ *
+ * Status internal (`pending`, `waiting`, dst) adalah bahasa operasional —
+ * mengekspos itu apa adanya ke pelanggan menimbulkan masalah nyata:
+ * "Menunggu Konfirmasi" pada transaksi yang sudah dibayar terbaca seolah
+ * pembayarannya belum diterima, padahal `pending` di sini justru berarti
+ * SUDAH dibayar dan sedang diteruskan ke provider. TRX ID kosong juga bukan
+ * informasi yang berguna bagi pelanggan — itu id internal milik provider,
+ * dan kosongnya bisa berarti "baru beberapa detik" atau "admin sedang isi
+ * saldo", dua hal yang buat pelanggan seharusnya terlihat sama: "sedang
+ * diproses, tidak perlu tindakan apa pun dari kamu".
+ *
+ * Baik `pending` (baru lunas, belum diteruskan) maupun `pending` yang
+ * sebenarnya macet menunggu saldo admin, DIBERI LABEL SAMA di sisi
+ * pelanggan: "Diproses". Bedanya cuma soal berapa lama — dan itu memang
+ * bukan sesuatu yang perlu diketahui pelanggan; yang perlu mereka tahu
+ * hanya bahwa pembayarannya diterima dan pesanan sedang dikerjakan.
+ *
+ * Kolom TRX ID juga tidak lagi ditampilkan ke pelanggan (lihat
+ * dashboard/partials/transaction-table.blade.php) — itu detail operasional
+ * provider, bukan sesuatu yang pelanggan perlu tindak lanjuti.
+ */
+class CustomerOrderStatus
+{
+    public const TONE_INFO    = 'info';
+    public const TONE_WARNING = 'warning';
+    public const TONE_SUCCESS = 'success';
+    public const TONE_DANGER  = 'danger';
+
+    /**
+     * @return array{label: string, tone: string}
+     */
+    public static function resolve(VipTransaction $transaction): array
+    {
+        return match ($transaction->status) {
+            // warning (kuning), bukan info (biru) — ini satu-satunya status
+            // yang benar-benar butuh tindakan dari pelanggan (bayar), jadi
+            // warnanya sengaja beda dari status "sedang berjalan" lain.
+            VipTransaction::STATUS_UNPAID => [
+                'label' => 'Menunggu Pembayaran',
+                'tone'  => self::TONE_WARNING,
+            ],
+
+            // pending & waiting: pembayaran sudah diterima. Bedanya cuma
+            // tahap internal (baru lunas vs sudah di tangan provider) — dari
+            // sisi pelanggan keduanya sama: sedang diproses.
+            VipTransaction::STATUS_PENDING,
+            VipTransaction::STATUS_WAITING => [
+                'label' => 'Diproses',
+                'tone'  => self::TONE_INFO,
+            ],
+
+            // processing: provider sudah menerima dan mengerjakan pesanan.
+            // Dipisah labelnya dari pending/waiting supaya pelanggan yang
+            // memesan layanan berdurasi (follower, subscriber, joki) melihat
+            // pesanannya benar-benar bergerak maju, bukan diam di kata yang
+            // sama sejak awal.
+            VipTransaction::STATUS_PROCESSING => [
+                'label' => 'Sedang Dikerjakan',
+                'tone'  => self::TONE_INFO,
+            ],
+
+            VipTransaction::STATUS_SUCCESS => [
+                'label' => 'Selesai',
+                'tone'  => self::TONE_SUCCESS,
+            ],
+
+            VipTransaction::STATUS_ERROR => [
+                'label' => 'Gagal',
+                'tone'  => self::TONE_DANGER,
+            ],
+
+            VipTransaction::STATUS_CANCELED => [
+                'label' => 'Dibatalkan',
+                'tone'  => self::TONE_DANGER,
+            ],
+
+            default => [
+                'label' => 'Diproses',
+                'tone'  => self::TONE_INFO,
+            ],
+        };
+    }
+
+    /**
+     * Grup filter untuk halaman riwayat. Key adalah nilai yang dikirim form,
+     * value adalah daftar status internal yang diwakilinya — 'diproses'
+     * mewakili DUA status internal (pending & waiting) sekaligus, karena
+     * dari sisi pelanggan keduanya memang satu hal yang sama.
+     *
+     * @return array<string, array{label: string, statuses: array<int, string>}>
+     */
+    public static function filterGroups(): array
+    {
+        return [
+            'unpaid' => [
+                'label'    => 'Menunggu Pembayaran',
+                'statuses' => [VipTransaction::STATUS_UNPAID],
+            ],
+            'processing' => [
+                'label'    => 'Diproses',
+                'statuses' => [VipTransaction::STATUS_PENDING, VipTransaction::STATUS_WAITING],
+            ],
+            'working' => [
+                'label'    => 'Sedang Dikerjakan',
+                'statuses' => [VipTransaction::STATUS_PROCESSING],
+            ],
+            'success' => [
+                'label'    => 'Selesai',
+                'statuses' => [VipTransaction::STATUS_SUCCESS],
+            ],
+            'failed' => [
+                'label'    => 'Gagal',
+                'statuses' => [VipTransaction::STATUS_ERROR],
+            ],
+            'canceled' => [
+                'label'    => 'Dibatalkan',
+                'statuses' => [VipTransaction::STATUS_CANCELED],
+            ],
+        ];
+    }
+}

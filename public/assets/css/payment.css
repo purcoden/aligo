@@ -1,0 +1,252 @@
+/* ==========================================================================
+   HALAMAN PEMBAYARAN — /pembayaran/{reference}
+   Dimuat hanya di store/payment/show.blade.php, di atas aligo-ui.css +
+   storefront.css (dipakai bersama: .ag-card, .ag-badge, .ag-btn, .ag-mono,
+   .ag-note, .ag-shell, .ag-section — lihat aligo-ui.css/storefront.css).
+   ========================================================================== */
+
+.ag-pay-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ag-pay-head h1 {
+  margin: 0 0 4px;
+  font-family: var(--ag-font-display);
+  font-size: 20px;
+}
+
+.ag-pay-ref {
+  margin: 0;
+  color: var(--ag-muted);
+  font-size: 13px;
+}
+
+.ag-pay-total {
+  text-align: center;
+  padding: 18px 0 22px;
+  border-bottom: 1px dashed var(--ag-line-strong);
+  margin-bottom: 18px;
+}
+
+.ag-pay-total__label {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--ag-muted);
+}
+
+.ag-pay-total__value {
+  margin: 0;
+  font-family: var(--ag-font-display);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.ag-pay-total__fee {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ag-muted);
+}
+
+.ag-pay-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--ag-amber, #e0b544);
+}
+
+.ag-pay-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.ag-pay-box__label {
+  margin: 0 0 3px;
+  font-size: 11.5px;
+  color: var(--ag-muted);
+}
+
+.ag-pay-box__value {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  word-break: break-all;
+}
+
+.ag-pay-copy {
+  flex: none;
+}
+
+.ag-pay-steps {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ag-text);
+}
+
+.ag-pay-qr {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.ag-pay-qr img {
+  width: 220px;
+  height: 220px;
+  border-radius: var(--ag-r-sm);
+  background: #fff;
+  padding: 10px;
+}
+
+.ag-pay-accounts {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.ag-pay-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+}
+
+.ag-pay-account img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px;
+  flex: none;
+}
+
+.ag-pay-account__name { margin: 0; font-weight: 700; font-size: 13.5px; }
+.ag-pay-account__meta { margin: 2px 0 0; font-size: 12.5px; color: var(--ag-muted); }
+
+.ag-pay-upload {
+  border: 1px dashed var(--ag-line-strong);
+  border-radius: var(--ag-r-sm);
+  padding: 16px;
+  margin-top: 8px;
+}
+
+.ag-pay-upload input[type="file"] {
+  width: 100%;
+  margin: 10px 0 14px;
+  font-size: 13px;
+  color: var(--ag-muted);
+}
+
+.ag-pay-proof {
+  margin-top: 14px;
+}
+
+.ag-pay-proof img {
+  max-width: 220px;
+  border-radius: var(--ag-r-sm);
+  border: 1px solid var(--ag-line);
+}
+
+.ag-pay-status-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+}
+
+.ag-pay-center { text-align: center; }
+
+/* ==========================================================================
+   STEP "METODE PEMBAYARAN" — purchase-panel.js, di dalam panel pembelian
+   halaman produk (bukan halaman /pembayaran). Prefiks pp- (bukan ag-pay-)
+   supaya konsisten dengan step lain di panel yang sama (pp-account-step,
+   pp-nominal-step, dst — lihat aligo-ui.css).
+   ========================================================================== */
+
+.pp-pay-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pp-pay-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ag-text);
+}
+
+.pp-pay-group.is-selected {
+  border-color: var(--ag-pink);
+  background: color-mix(in srgb, var(--ag-pink) 12%, var(--ag-panel-2));
+}
+
+.pp-pay-group.is-disabled,
+.pp-pay-group:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.pp-pay-group__label { font-size: 13px; font-weight: 700; }
+.pp-pay-group__fee { font-size: 11.5px; color: var(--ag-muted); }
+.pp-pay-group.is-selected .pp-pay-group__fee { color: var(--ag-pink); }
+
+.pp-pay-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.pp-pay-method {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ag-text);
+  font-size: 12.5px;
+}
+
+.pp-pay-method.is-selected {
+  border-color: var(--ag-pink);
+}
+
+.pp-pay-method__logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fff;
+  padding: 3px;
+  flex: none;
+}

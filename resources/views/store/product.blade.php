@@ -9,6 +9,7 @@
     <meta property="og:url" content="{{ route('storefront.product', $category->slug) }}">
     <meta property="og:image" content="{{ $detail['image'] }}">
     <meta property="og:type" content="product">
+    <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}">
 @endpush
 
 @section('content')
@@ -55,12 +56,16 @@
 
             <div class="pp-grid">
                 <div class="pp-main" data-role="pp-transaksi-col">
-                    {{-- Isi keempat kotak ini dirender purchase-panel.js dari
-                         #product-data. Tidak ada step "Pembayaran": kanal bayar
-                         dipilih di dalam Midtrans Snap, bukan di halaman ini. --}}
+                    {{-- Isi kelima kotak ini dirender purchase-panel.js dari
+                         #product-data, termasuk step "Metode Pembayaran":
+                         kanal (VA/cstore/QRIS/e-wallet/transfer manual) dipilih
+                         DI SINI, sebelum checkout — bukan di dalam popup Snap
+                         seperti versi sebelumnya (lihat catatan panjang di
+                         kepala purchase-panel.js). --}}
                     <div class="pp-step" data-role="pp-account-step"></div>
                     <div class="pp-step" data-role="pp-nominal-step"></div>
                     <div class="pp-step" data-role="pp-quantity-step" hidden></div>
+                    <div class="pp-step" data-role="pp-payment-step"></div>
                     <div class="pp-step" data-role="pp-contact-step"></div>
 
                     <div class="pp-desktop-only">
@@ -93,7 +98,5 @@
 @endsection
 
 @push('scripts')
-    <script src="https://app.{{ config('midtrans.is_production') ? '' : 'sandbox.' }}midtrans.com/snap/snap.js"
-            data-client-key="{{ config('midtrans.client_key') }}"></script>
     <script src="{{ asset('assets/js/purchase-panel.js') }}"></script>
 @endpush

@@ -42,16 +42,15 @@ return [
     */
     'nav' => [
         ['key' => 'home',        'href' => '/',            'label' => 'Top Up',        'icon' => 'bolt',    'enabled' => true],
-        ['key' => 'kabar',       'href' => '/#kabar',      'label' => 'Kabar',         'icon' => 'news',    'enabled' => true],
+        ['key' => 'articles',    'href' => '/informasi',   'label' => 'Informasi & Berita', 'icon' => 'news', 'enabled' => true],
         ['key' => 'invoices',    'href' => '/invoices',    'label' => 'Cek Transaksi', 'icon' => 'receipt', 'enabled' => true],
-        ['key' => 'leaderboard', 'href' => '/leaderboard', 'label' => 'Leaderboard',   'icon' => 'trophy',  'enabled' => true],
     ],
 
-    'calculators' => [
-        ['href' => '/calculator/winrate',     'label' => 'Win Rate',    'icon' => 'chart', 'enabled' => true, 'desc' => 'Hitung jumlah match yang dibutuhkan untuk mencapai target win rate.'],
-        ['href' => '/calculator/magic-wheel', 'label' => 'Magic Wheel', 'icon' => 'wheel', 'enabled' => true, 'desc' => 'Perkirakan diamond yang diperlukan untuk menuntaskan Magic Wheel.'],
-        ['href' => '/calculator/zodiac',      'label' => 'Zodiac',      'icon' => 'star',  'enabled' => true, 'desc' => 'Perkirakan biaya event Zodiac sebelum kamu mulai spin.'],
-    ],
+    // Menu Leaderboard dan Kalkulator dihapus dari nav atas. Route dan
+    // halaman coming-soon-nya (StorefrontController::comingSoon,
+    // routes/web.php) TIDAK dihapus — biar tidak ada link mati kalau ada
+    // yang masih menyimpan URL lama, tapi tidak lagi ditautkan dari mana pun.
+    'calculators' => [],
 
     'account_menu' => [
         ['href' => '/dashboard',           'label' => 'Dashboard',     'icon' => 'grid',    'enabled' => true],
@@ -70,7 +69,7 @@ return [
     */
     'bottom_nav' => [
         ['key' => 'home',     'href' => '/',          'label' => 'Beranda',   'icon' => 'bolt',    'enabled' => true],
-        ['key' => 'kabar',    'href' => '/#kabar',    'label' => 'Kabar',     'icon' => 'news',    'enabled' => true],
+        ['key' => 'articles', 'href' => '/informasi', 'label' => 'Info',      'icon' => 'news',    'enabled' => true],
         ['key' => 'katalog',  'href' => '/#katalog',  'label' => 'Top Up',    'icon' => 'plus',    'enabled' => true, 'main' => true],
         ['key' => 'invoices', 'href' => '/invoices',  'label' => 'Transaksi', 'icon' => 'receipt', 'enabled' => true],
         ['key' => 'akun',     'href' => '/dashboard', 'label' => 'Akun',      'icon' => 'user',    'enabled' => true],
@@ -93,52 +92,12 @@ return [
     | public/assets/images/payment.
     */
     /*
-    | Section "Kabar" (#kabar) di beranda — konten TETAP, sama dengan
-    | aligo-statuc-new/assets/data/news.json, bukan dari database. Tidak ada
-    | modul News di Laravel; ini cara paling murah untuk menampilkan section
-    | yang sudah ada di desain tanpa membangun CRUD berita.
-    |
-    | 'date' format Y-m-d, ditampilkan lewat Carbon di Blade (bukan strtotime
-    | + array bulan manual seperti index.php — Carbon sudah locale 'id' dari
-    | config/app.php). 'image' relatif ke public/assets/images/. 'fit'
-    | menentukan kelas ag-news__thumb--{cover|logo|wide}, mengikuti rasio
-    | gambar yang dipakai (cover = foto produk, logo = logo di atas latar
-    | polos, wide = tangkapan layar UI).
+    | Section "Informasi & Berita" di beranda sekarang berasal dari tabel
+    | articles (modul CRUD admin, App\Http\Controllers\ArticleController) —
+    | BUKAN lagi array tetap di sini. Array 'news' yang sebelumnya ada di
+    | bagian ini sudah dihapus; kalau butuh mengubah konten artikel, lakukan
+    | lewat panel admin (Admin → Informasi & Berita), bukan menyunting file ini.
     */
-    'news' => [
-        [
-            'date'     => '2026-08-28',
-            'category' => 'Katalog',
-            'title'    => 'Honor of Kings kini tersedia di ALIGO',
-            'excerpt'  => 'Top up Token langsung dengan ID dan server, proses rata-rata di bawah satu menit.',
-            'image'    => 'games/honor-of-kings.webp',
-            'fit'      => 'cover',
-        ],
-        [
-            'date'     => '2026-08-21',
-            'category' => 'Pembayaran',
-            'title'    => 'QRIS jadi metode default untuk semua nominal',
-            'excerpt'  => 'Biaya layanan QRIS turun dan kini bisa dipakai mulai transaksi Rp 1.000.',
-            'image'    => 'payment/qris.webp',
-            'fit'      => 'logo',
-        ],
-        [
-            'date'     => '2026-08-14',
-            'category' => 'Layanan',
-            'title'    => 'Cek transaksi tanpa perlu login',
-            'excerpt'  => 'Cukup masukkan nomor invoice untuk melihat status pesanan dan bukti top up.',
-            'image'    => 'general/hero-banner.webp',
-            'fit'      => 'wide',
-        ],
-        [
-            'date'     => '2026-08-05',
-            'category' => 'Pemeliharaan',
-            'title'    => 'Jadwal maintenance rutin setiap Selasa dini hari',
-            'excerpt'  => 'Pukul 02.00-03.00 WIB beberapa produk mungkin tertunda beberapa menit.',
-            'image'    => 'general/logo.webp',
-            'fit'      => 'logo',
-        ],
-    ],
 
     'payment_logos' => [
         ['file' => 'qris.webp',          'name' => 'QRIS'],

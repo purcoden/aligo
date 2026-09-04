@@ -2,14 +2,39 @@
 
 namespace App\Services\Midtrans;
 
+use App\Mail\ManualTransferProofSubmittedMail;
+use App\Mail\ManualTransferRejectedMail;
+use App\Models\ManualTransferAccount;
 use App\Models\MidtransNotification;
+use App\Models\PaymentSetting;
+use App\Models\User;
 use App\Models\VipTransaction;
 use App\Services\Vipayment\OrderService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Pembayaran multi-kanal lewat Core API Midtrans (VA, cstore, QRIS,
+ * e-wallet) + transfer manual (tanpa gateway sama sekali).
+ *
+ * BUKAN Snap. Snap membiarkan pelanggan memilih kanal DI DALAM popup
+ * Midtrans setelah tagihan terbit dengan satu gross_amount tetap — itu
+ * tidak cocok lagi begitu setiap grup kanal punya aturan minimal transaksi
+ * dan biaya layanan sendiri-sendiri (lihat PaymentSetting): kanalnya harus
+ * sudah dipilih SEBELUM gross_amount dihitung. Karena itu pelanggan
+ * memilih kanal di halaman produk (lihat purchase-panel.js), lalu
+ * CheckoutController memanggil charge() di sini dengan kanal yang sudah
+ * pasti, dan hasilnya (nomor VA / kode toko / qr_string / actions)
+ * dirender di halaman /pembayaran/{reference} milik kita sendiri —
+ * bukan di halaman yang di-hosting Midtrans.
+ */
 class PaymentService
 {
     public function __construct(
@@ -18,71 +43,329 @@ class PaymentService
     ) {}
 
     /**
-     * Terbitkan tagihan Snap untuk satu transaksi.
+     * Hitung biaya layanan & kelayakan minimal transaksi untuk satu grup
+     * kanal, TANPA menyentuh database. Dipanggil dua kali dengan input yang
+     * sama: sekali oleh storefront untuk menampilkan biaya sebelum checkout,
+     * sekali lagi oleh charge() sesaat sebelum charge sungguhan — supaya
+     * pelanggan tidak bisa mengubah fee dari sisi klien.
      *
-     * @return array{token: string, redirect_url: string, expired_at: string}
+     * @return array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string}
      */
-    public function issue(VipTransaction $transaction): array
+    public function quote(string $group, int $baseAmount): array
+    {
+        $groupConfig = config("payment_channels.groups.{$group}");
+
+        if ($groupConfig === null) {
+            throw new InvalidArgumentException("Grup kanal pembayaran tidak dikenal: {$group}");
+        }
+
+        if ($group === VipTransaction::GROUP_MANUAL_TRANSFER) {
+            return ['eligible' => true, 'fee' => 0, 'total' => $baseAmount, 'min_amount' => 0, 'message' => null];
+        }
+
+        $settings    = PaymentSetting::current();
+        $settingsKey = $groupConfig['settings_key'];
+        $minAmount   = $settings->minAmountFor($settingsKey);
+        $fee         = $settings->feeFor($settingsKey, $baseAmount);
+        $eligible    = $baseAmount >= $minAmount;
+
+        return [
+            'eligible'   => $eligible,
+            'fee'        => $fee,
+            'total'      => $baseAmount + $fee,
+            'min_amount' => $minAmount,
+            'message'    => $eligible ? null : 'Minimal transaksi untuk metode ini Rp' . number_format($minAmount, 0, ',', '.') . '.',
+        ];
+    }
+
+    /**
+     * Terbitkan pembayaran untuk transaksi pada kanal yang sudah dipilih
+     * pelanggan. Untuk transfer manual: tidak ada panggilan gateway sama
+     * sekali, hanya menyimpan rekening tujuan yang dipilih. Untuk kanal
+     * lain: memanggil Core API charge dan menyimpan detail pembayaran
+     * (VA/kode toko/QR/actions) ke kolom `meta`.
+     *
+     * @return array{va_number?: string, bank?: string, payment_code?: string, store?: string, qr_string?: string, actions?: array, bill_key?: string, biller_code?: string}
+     */
+    public function charge(VipTransaction $transaction, string $group, string $methodCode, ?ManualTransferAccount $manualAccount = null): array
     {
         if ($transaction->is_settled) {
             throw new RuntimeException("Transaksi {$transaction->reference} sudah lunas.");
         }
 
-        $minutes = max(5, (int) config('midtrans.expiry_minutes', 60));
-        $expires = Carbon::now()->addMinutes($minutes);
+        $quote = $this->quote($group, (int) $transaction->sell_price);
 
-        // Midtrans menolak order_id yang pernah dipakai, jadi tagihan ulang
-        // setelah kedaluwarsa harus memakai nomor baru. Reference transaksi
-        // tetap utuh sebagai identitas pesanan.
-        $attempt   = (int) $transaction->payment_attempt + 1;
-        $orderId   = $transaction->reference . '-' . $attempt;
+        if (!$quote['eligible']) {
+            throw new RuntimeException($quote['message']);
+        }
+
+        if ($group === VipTransaction::GROUP_MANUAL_TRANSFER) {
+            return $this->beginManualTransfer($transaction, $manualAccount);
+        }
+
+        $methodConfig = config("payment_channels.groups.{$group}.methods.{$methodCode}");
+
+        if ($methodConfig === null) {
+            throw new InvalidArgumentException("Metode pembayaran tidak dikenal: {$group}.{$methodCode}");
+        }
+
+        $attempt = (int) $transaction->payment_attempt + 1;
+        $orderId = $transaction->reference . '-' . $attempt;
+        $minutes = max(5, (int) config('midtrans.expiry_minutes', 60));
+
+        $response = $this->midtrans->charge($this->buildChargePayload(
+            $transaction,
+            $orderId,
+            $quote['total'],
+            $methodConfig['midtrans'],
+            $minutes
+        ));
+
+        $meta = $this->extractChannelMeta($response);
+
+        $transaction->update([
+            'payment_status'        => VipTransaction::PAY_UNPAID,
+            'payment_gateway'       => 'midtrans',
+            'payment_group'         => $group,
+            'payment_channel_code'  => $methodCode,
+            'payment_reference'     => $orderId,
+            'payment_attempt'       => $attempt,
+            'payment_fee'           => $quote['fee'],
+            'payment_amount'        => $quote['total'],
+            'payment_expired_at'    => Carbon::now()->addMinutes($minutes),
+            'status'                => VipTransaction::STATUS_UNPAID,
+            'meta'                  => array_merge($transaction->meta ?? [], $meta),
+        ]);
+
+        return $meta;
+    }
+
+    /** @param array<string, mixed> $midtransConfig */
+    private function buildChargePayload(VipTransaction $transaction, string $orderId, int $grossAmount, array $midtransConfig, int $expiryMinutes): array
+    {
+        $paymentType = $midtransConfig['payment_type'];
 
         $payload = [
+            'payment_type'        => $paymentType,
             'transaction_details' => [
                 'order_id'     => $orderId,
-                'gross_amount' => $transaction->sell_price,
+                'gross_amount' => $grossAmount,
             ],
-            'item_details' => [[
-                'id'       => $transaction->service_code,
-                'name'     => mb_substr($transaction->service_name, 0, 50),
-                'price'    => $transaction->sell_price,
-                'quantity' => 1,
-            ]],
+            'item_details' => $this->itemDetails($transaction, $grossAmount),
             'customer_details' => array_filter([
                 'first_name' => $transaction->customer_name,
                 'email'      => $transaction->customer_email,
                 'phone'      => $transaction->customer_phone,
             ]),
-            'expiry' => [
-                'unit'     => 'minute',
-                'duration' => $minutes,
+            'custom_expiry' => [
+                'order_time'      => Carbon::now()->format('Y-m-d H:i:s O'),
+                'expiry_duration' => $expiryMinutes,
+                'unit'            => 'minute',
             ],
         ];
 
-        if ($finish = config('midtrans.finish_url')) {
-            $payload['callbacks'] = ['finish' => $finish];
+        $paymentPageUrl = route('storefront.payment.show', $transaction->reference);
+
+        $payload += match ($paymentType) {
+            'bank_transfer' => ['bank_transfer' => ['bank' => $midtransConfig['bank']]],
+            'echannel'      => ['echannel' => ['bill_info1' => 'Pembayaran ALIGO', 'bill_info2' => $transaction->reference]],
+            'cstore'        => ['cstore' => ['store' => $midtransConfig['store'], 'message' => 'Pembayaran ALIGO ' . $transaction->reference]],
+            'qris'          => ['qris' => array_filter(['acquirer' => $midtransConfig['acquirer'] ?? null])],
+            'gopay'         => ['gopay' => ['enable_callback' => true, 'callback_url' => $paymentPageUrl]],
+            'shopeepay'     => ['shopeepay' => ['callback_url' => $paymentPageUrl]],
+            default         => [],
+        };
+
+        return $payload;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function itemDetails(VipTransaction $transaction, int $grossAmount): array
+    {
+        $items = [[
+            'id'       => $transaction->service_code,
+            'name'     => mb_substr($transaction->service_name, 0, 50),
+            'price'    => (int) $transaction->sell_price,
+            'quantity' => 1,
+        ]];
+
+        $fee = $grossAmount - (int) $transaction->sell_price;
+
+        if ($fee > 0) {
+            $items[] = [
+                'id'       => 'BIAYA-LAYANAN',
+                'name'     => 'Biaya Layanan',
+                'price'    => $fee,
+                'quantity' => 1,
+            ];
         }
 
-        if ($enabled = config('midtrans.enabled_payments')) {
-            $payload['enabled_payments'] = $enabled;
+        return $items;
+    }
+
+    /**
+     * Ambil detail pembayaran channel-spesifik dari respons charge, untuk
+     * dirender di halaman /pembayaran/{reference} dan disimpan ke `meta`.
+     *
+     * @param array<string, mixed> $response
+     * @return array<string, mixed>
+     */
+    private function extractChannelMeta(array $response): array
+    {
+        return array_filter([
+            'va_number'      => data_get($response, 'va_numbers.0.va_number') ?? data_get($response, 'permata_va_number'),
+            'va_bank'        => data_get($response, 'va_numbers.0.bank') ?? (data_get($response, 'permata_va_number') ? 'permata' : null),
+            'bill_key'       => data_get($response, 'bill_key'),
+            'biller_code'    => data_get($response, 'biller_code'),
+            'payment_code'   => data_get($response, 'payment_code'),
+            'store'          => data_get($response, 'store'),
+            'qr_string'      => data_get($response, 'qr_string'),
+            'qr_code_url'    => collect(data_get($response, 'actions', []))->firstWhere('name', 'generate-qr-code')['url'] ?? null,
+            'deeplink_url'   => collect(data_get($response, 'actions', []))->firstWhere('name', 'deeplink-redirect')['url'] ?? null,
+            'midtrans_transaction_id' => data_get($response, 'transaction_id'),
+        ], fn($v) => $v !== null);
+    }
+
+    // ------------------------------------------------------------------
+    // Transfer manual — tidak lewat gateway sama sekali
+    // ------------------------------------------------------------------
+
+    /** @return array{} */
+    private function beginManualTransfer(VipTransaction $transaction, ?ManualTransferAccount $account): array
+    {
+        if ($account === null || !$account->is_active) {
+            throw new RuntimeException('Rekening transfer manual tidak tersedia. Pilih metode lain.');
         }
 
-        $snap = $this->midtrans->createSnapTransaction($payload);
+        $minutes = max(60, (int) config('midtrans.manual_transfer_expiry_minutes', 1440));
 
         $transaction->update([
-            'payment_status'     => VipTransaction::PAY_UNPAID,
-            'payment_gateway'    => 'midtrans',
-            'payment_reference'  => $orderId,
-            'payment_attempt'    => $attempt,
-            'payment_amount'     => $transaction->sell_price,
-            'snap_token'         => $snap['token'],
-            'snap_redirect_url'  => $snap['redirect_url'],
-            'payment_expired_at' => $expires,
-            'status'             => VipTransaction::STATUS_UNPAID,
+            'payment_status'             => VipTransaction::PAY_UNPAID,
+            'payment_gateway'            => 'manual_transfer',
+            'payment_group'              => VipTransaction::GROUP_MANUAL_TRANSFER,
+            'payment_channel_code'       => 'manual',
+            'payment_reference'          => $transaction->reference,
+            'payment_fee'                => 0,
+            'payment_amount'             => (int) $transaction->sell_price,
+            'manual_transfer_account_id' => $account->id,
+            'payment_expired_at'         => Carbon::now()->addMinutes($minutes),
+            'payment_proof_path'         => null,
+            'payment_proof_uploaded_at'  => null,
+            'payment_verified_by'        => null,
+            'payment_verified_at'        => null,
+            'payment_reject_reason'      => null,
+            'status'                     => VipTransaction::STATUS_UNPAID,
         ]);
 
-        return $snap + ['expired_at' => $expires->toIso8601String()];
+        return [];
     }
+
+    /**
+     * Pelanggan mengunggah bukti transfer. Ini BELUM berarti lunas — hanya
+     * memindahkan status ke "menunggu verifikasi admin" (lihat
+     * VipTransaction::PAY_AWAITING_VERIFICATION), beda dari PAY_PAID yang
+     * baru boleh disetel lewat approveManualTransfer().
+     */
+    public function submitManualTransferProof(VipTransaction $transaction, UploadedFile $file): void
+    {
+        if ($transaction->payment_group !== VipTransaction::GROUP_MANUAL_TRANSFER) {
+            throw new RuntimeException('Transaksi ini tidak menggunakan transfer manual.');
+        }
+
+        if ($transaction->is_settled) {
+            throw new RuntimeException('Transaksi sudah lunas.');
+        }
+
+        $path = $file->store('payment-proofs', 'public');
+
+        $previous = $transaction->payment_proof_path;
+
+        $transaction->update([
+            'payment_status'            => VipTransaction::PAY_AWAITING_VERIFICATION,
+            'payment_proof_path'        => $path,
+            'payment_proof_uploaded_at' => Carbon::now(),
+            'payment_reject_reason'     => null,
+        ]);
+
+        if ($previous && $previous !== $path && Storage::disk('public')->exists($previous)) {
+            Storage::disk('public')->delete($previous);
+        }
+
+        try {
+            Mail::to(config('mail-notifications.admin_email'), config('mail-notifications.admin_name'))
+                ->send(new ManualTransferProofSubmittedMail($transaction));
+        } catch (Throwable $e) {
+            Log::error("Gagal mengirim notifikasi bukti transfer untuk {$transaction->reference}: {$e->getMessage()}");
+        }
+    }
+
+    /** Admin menyetujui bukti transfer — lunas, lalu diteruskan ke provider
+     *  persis seperti transaksi Midtrans yang baru lunas (lihat apply()). */
+    public function approveManualTransfer(VipTransaction $transaction, User $admin): void
+    {
+        $shouldFulfill = false;
+
+        DB::transaction(function () use ($transaction, $admin, &$shouldFulfill) {
+            /** @var VipTransaction $fresh */
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null || $fresh->is_settled) {
+                return;
+            }
+
+            $fresh->fill([
+                'payment_status'       => VipTransaction::PAY_PAID,
+                'paid_at'              => Carbon::now(),
+                'payment_verified_by'  => $admin->id,
+                'payment_verified_at'  => Carbon::now(),
+                'payment_reject_reason' => null,
+            ]);
+
+            $shouldFulfill = $fresh->trx_id === null;
+            $fresh->save();
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+        });
+
+        if (!$shouldFulfill) {
+            return;
+        }
+
+        try {
+            $this->orders->fulfill($transaction->refresh());
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Admin menolak bukti transfer — pesanan dibatalkan, pelanggan
+     *  diberitahu lewat email berikut alasannya. */
+    public function rejectManualTransfer(VipTransaction $transaction, User $admin, string $reason): void
+    {
+        $transaction->update([
+            'payment_status'        => VipTransaction::PAY_FAILED,
+            'status'                => VipTransaction::STATUS_CANCELED,
+            'payment_verified_by'   => $admin->id,
+            'payment_verified_at'   => Carbon::now(),
+            'payment_reject_reason' => $reason,
+            'note'                  => 'Bukti transfer ditolak: ' . $reason,
+        ]);
+
+        try {
+            if ($transaction->customer_email) {
+                Mail::to($transaction->customer_email)
+                    ->send(new ManualTransferRejectedMail($transaction, $reason));
+            }
+        } catch (Throwable $e) {
+            Log::error("Gagal mengirim notifikasi penolakan bukti transfer untuk {$transaction->reference}: {$e->getMessage()}");
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Notifikasi Midtrans (VA/cstore/QRIS/e-wallet) — tidak berubah dari
+    // versi Snap sebelumnya: transaction_status sudah generik lintas
+    // payment_type, jadi resolve()/apply() tetap sama persis.
+    // ------------------------------------------------------------------
 
     /**
      * Proses notifikasi Midtrans.
@@ -98,6 +381,14 @@ class PaymentService
     {
         $orderId = (string) data_get($payload, 'order_id');
 
+        // Payload yang kita tarik sendiri dari API /status Midtrans tidak
+        // memuat signature_key — memang tidak ada yang perlu diverifikasi di
+        // sana, sumbernya sudah Midtrans langsung lewat koneksi kita sendiri.
+        // Hanya midtrans:reconcile yang boleh menyetel penanda ini; payload
+        // webhook datang dari luar dan selalu melewati pemeriksaan signature.
+        $trusted = (bool) data_get($payload, 'trusted_source', false);
+        unset($payload['trusted_source']);
+
         $log = MidtransNotification::create([
             'order_id'           => $orderId,
             'transaction_status' => data_get($payload, 'transaction_status'),
@@ -106,7 +397,7 @@ class PaymentService
             'gross_amount'       => data_get($payload, 'gross_amount'),
             'payload'            => $payload,
             'ip'                 => $ip,
-            'signature_valid'    => $this->midtrans->signatureValid($payload),
+            'signature_valid'    => $trusted || $this->midtrans->signatureValid($payload),
         ]);
 
         if (!$log->signature_valid) {

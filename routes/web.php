@@ -12,12 +12,19 @@ use App\Http\Controllers\VipServiceController;
 use App\Http\Controllers\VipTransactionController;
 use App\Http\Controllers\ServiceCategoryController;
 use App\Http\Controllers\BannerController;
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\Store\DashboardController as StoreDashboardController;
 use App\Http\Controllers\Webhooks\VipaymentWebhookController;
 use App\Http\Controllers\Webhooks\MidtransWebhookController;
 use App\Http\Controllers\Store\StorefrontController;
 use App\Http\Controllers\Store\AuthController as StoreAuthController;
+use App\Http\Controllers\Store\PasswordResetController;
+use App\Http\Controllers\Store\InvoiceController;
+use App\Http\Controllers\Store\PaymentController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\ManualTransferAccountController;
+use App\Http\Controllers\PaymentSettingController;
 
 /*
 | Dua area di satu domain:
@@ -56,6 +63,51 @@ Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'che
     ->middleware('throttle:30,1')
     ->name('storefront.check-id');
 
+// Halaman yang layout-nya sudah ada di header/footer/bottom-bar (lihat
+// config('storefront')) tapi backend-nya belum dibangun. Semua lewat
+// StorefrontController::comingSoon() — satu view, judul/deskripsi/state-nav
+// beda per rute lewat parameter closure. Tanpa ini nav/footer/bottom-bar
+// menautkan ke rute yang tidak ada dan menampilkan 404.
+// Cek Transaksi — publik, tanpa login. Pencarian dibatasi per IP di dalam
+// controller (RateLimiter), bukan di sini, supaya pesan errornya konsisten.
+Route::get('/invoices', [InvoiceController::class, 'show'])->name('storefront.invoices');
+Route::get('/invoices/cari', [InvoiceController::class, 'search'])->name('storefront.invoices.search');
+
+// Informasi & Berita — publik. /informasi menampilkan daftar lengkap
+// (beranda cuma menampilkan beberapa artikel teratas), /informasi/{slug}
+// halaman detail SEO-friendly (lihat StorefrontController::articleShow()).
+Route::get('/informasi', [StorefrontController::class, 'articles'])->name('storefront.articles.index');
+Route::get('/informasi/{article:slug}', [StorefrontController::class, 'articleShow'])->name('storefront.articles.show');
+
+Route::get('/leaderboard', fn(StorefrontController $c) => $c->comingSoon(
+    'Leaderboard',
+    'Papan peringkat pembeli teraktif ALIGO.',
+    'leaderboard'
+))->name('storefront.leaderboard');
+
+Route::prefix('calculator')->name('storefront.calculator.')->group(function () {
+    Route::get('/winrate', fn(StorefrontController $c) => $c->comingSoon(
+        'Kalkulator Win Rate',
+        'Hitung jumlah match yang dibutuhkan untuk mencapai target win rate.',
+        'calculator'
+    ))->name('winrate');
+
+    Route::get('/magic-wheel', fn(StorefrontController $c) => $c->comingSoon(
+        'Kalkulator Magic Wheel',
+        'Perkirakan diamond yang diperlukan untuk menuntaskan Magic Wheel.',
+        'calculator'
+    ))->name('magic-wheel');
+
+    Route::get('/zodiac', fn(StorefrontController $c) => $c->comingSoon(
+        'Kalkulator Zodiac',
+        'Perkirakan biaya event Zodiac sebelum kamu mulai spin.',
+        'calculator'
+    ))->name('zodiac');
+});
+
+Route::view('/syarat-ketentuan', 'store.legal.terms')->name('storefront.terms');
+Route::view('/kebijakan-privasi', 'store.legal.privacy')->name('storefront.privacy');
+
 // Auth session pelanggan — guard 'customer', terpisah dari guard 'web' panel
 // admin. 'guest:customer' / 'auth:customer' supaya pelanggan yang sudah
 // login tidak bisa membuka /masuk atau /daftar lagi, dan logout hanya bisa
@@ -65,6 +117,15 @@ Route::middleware('guest:customer')->group(function () {
     Route::post('/masuk', [StoreAuthController::class, 'login'])->name('storefront.login.submit');
     Route::get('/daftar', [StoreAuthController::class, 'showRegister'])->name('storefront.register');
     Route::post('/daftar', [StoreAuthController::class, 'register'])->name('storefront.register.submit');
+
+    // Lupa kata sandi. Rate limit permintaan link (per IP) ditangani di
+    // dalam PasswordResetController; endpoint di sini sengaja TIDAK diberi
+    // throttle middleware terpisah supaya pesan errornya konsisten (satu
+    // tempat, bukan dua lapis pembatas dengan pesan berbeda).
+    Route::get('/lupa-password', [PasswordResetController::class, 'showRequest'])->name('storefront.password.request');
+    Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])->name('storefront.password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('storefront.password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('storefront.password.update');
 });
 
 // Checkout dari halaman produk. Controllernya sama persis dengan
@@ -74,9 +135,44 @@ Route::post('/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:20,1')
     ->name('storefront.checkout');
 
+// Halaman pembayaran per transaksi — instruksi VA/QRIS/e-wallet/cstore atau
+// transfer manual, plus polling status. Publik lewat nomor reference (lihat
+// catatan keamanan panjang di App\Http\Controllers\Store\PaymentController).
+Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
+    Route::get('/selesai', [PaymentController::class, 'finish'])->name('finish');
+    Route::get('/gagal', [PaymentController::class, 'failed'])->name('failed');
+    Route::get('/{transaction:reference}', [PaymentController::class, 'show'])->name('show');
+    Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])->name('status');
+    Route::post('/{transaction:reference}/bukti-transfer', [PaymentController::class, 'uploadProof'])
+        ->middleware('throttle:10,1')
+        ->name('proof');
+});
+
 Route::post('/keluar', [StoreAuthController::class, 'logout'])
     ->middleware('auth:customer')
     ->name('storefront.logout');
+
+// Dashboard PELANGGAN — bukan /admin/dashboard. Nama route diberi prefix
+// storefront. supaya tidak bentrok dengan route('dashboard') milik panel
+// admin (didaftarkan terpisah di bawah, di dalam grup /admin).
+//
+// Middleware 'auth.customer' (bukan 'auth:customer' bawaan) — didefinisikan
+// di app/Http/Middleware/RedirectCustomersToLogin.php, dialiaskan di
+// bootstrap/app.php. auth:customer bawaan mengarahkan tamu ke route('login'),
+// yang sudah dipakai panel admin (fisiknya /admin/login); pelanggan yang
+// belum masuk akan salah terdampar di halaman login admin kalau memakai itu.
+Route::prefix('dashboard')
+    ->name('storefront.dashboard.')
+    ->middleware('auth.customer')
+    ->group(function () {
+        Route::get('/', [StoreDashboardController::class, 'index'])->name('index');
+        Route::get('/history', [StoreDashboardController::class, 'history'])->name('history');
+        Route::get('/report', [StoreDashboardController::class, 'report'])->name('report');
+
+        Route::get('/profile', [StoreDashboardController::class, 'profile'])->name('profile');
+        Route::put('/profile', [StoreDashboardController::class, 'updateProfile'])->name('profile.update');
+        Route::put('/password', [StoreDashboardController::class, 'updatePassword'])->name('password.update');
+    });
 
 // ============================================================
 // PANEL ADMIN — dipindah ke /admin, isi tidak diubah dari sebelumnya
@@ -140,7 +236,7 @@ Route::prefix('admin')->group(function () {
         })->whereIn('kind', ['game', 'prepaid', 'social']);
 
         // --- MODUL KATEGORI LAYANAN ---
-                // --- MODUL KATEGORI LAYANAN ---
+        // --- MODUL KATEGORI LAYANAN ---
         Route::prefix('service-categories')
             ->name('service-categories.')
             ->whereIn('kind', ['game', 'prepaid', 'social'])
@@ -176,6 +272,17 @@ Route::prefix('admin')->group(function () {
             Route::delete('/{banner}', [BannerController::class, 'destroy'])->name('destroy')->middleware('checkAccess:banners,delete')->whereNumber('banner');
         });
 
+        // --- MODUL INFORMASI & BERITA ---
+        Route::prefix('articles')->name('articles.')->group(function () {
+            Route::get('/', [ArticleController::class, 'index'])->name('index')->middleware('checkAccess:articles,view');
+            Route::post('/', [ArticleController::class, 'store'])->name('store')->middleware('checkAccess:articles,create');
+            Route::get('/{article}', [ArticleController::class, 'show'])->name('show')->middleware('checkAccess:articles,view')->whereNumber('article');
+            Route::put('/{article}', [ArticleController::class, 'update'])->name('update')->middleware('checkAccess:articles,edit')->whereNumber('article');
+            Route::patch('/{article}/toggle', [ArticleController::class, 'toggle'])->name('toggle')->middleware('checkAccess:articles,edit')->whereNumber('article');
+            Route::patch('/{article}/move', [ArticleController::class, 'move'])->name('move')->middleware('checkAccess:articles,edit')->whereNumber('article');
+            Route::delete('/{article}', [ArticleController::class, 'destroy'])->name('destroy')->middleware('checkAccess:articles,delete')->whereNumber('article');
+        });
+
         // --- MODUL CUSTOMER ---
         Route::prefix('customers')->name('customers.')->whereNumber('customer')->group(function () {
             Route::get('/', [CustomerController::class, 'index'])->name('index')->middleware('checkAccess:customers,view');
@@ -194,6 +301,28 @@ Route::prefix('admin')->group(function () {
             Route::get('/{vipTransaction}', [VipTransactionController::class, 'show'])->name('show')->middleware('checkAccess:transactions,view');
             Route::post('/{vipTransaction}/refresh', [VipTransactionController::class, 'refresh'])->name('refresh')->middleware('checkAccess:transactions,edit');
             Route::post('/{vipTransaction}/retry', [VipTransactionController::class, 'retry'])->name('retry')->middleware('checkAccess:transactions,edit');
+
+            // Verifikasi bukti transfer manual — lihat PaymentService::
+            // approveManualTransfer()/rejectManualTransfer().
+            Route::post('/{vipTransaction}/verify-payment', [VipTransactionController::class, 'verifyPayment'])->name('verify-payment')->middleware('checkAccess:transactions,edit');
+            Route::post('/{vipTransaction}/reject-payment', [VipTransactionController::class, 'rejectPayment'])->name('reject-payment')->middleware('checkAccess:transactions,edit');
+        });
+
+        // --- MODUL TRANSFER MANUAL (rekening tujuan) ---
+        Route::prefix('manual-transfer')->name('manual-transfer.')->whereNumber('manualTransferAccount')->group(function () {
+            Route::get('/', [ManualTransferAccountController::class, 'index'])->name('index')->middleware('checkAccess:manual-transfer,view');
+            Route::post('/', [ManualTransferAccountController::class, 'store'])->name('store')->middleware('checkAccess:manual-transfer,create');
+            Route::get('/{manualTransferAccount}', [ManualTransferAccountController::class, 'show'])->name('show')->middleware('checkAccess:manual-transfer,view');
+            Route::put('/{manualTransferAccount}', [ManualTransferAccountController::class, 'update'])->name('update')->middleware('checkAccess:manual-transfer,edit');
+            Route::patch('/{manualTransferAccount}/toggle', [ManualTransferAccountController::class, 'toggle'])->name('toggle')->middleware('checkAccess:manual-transfer,edit');
+            Route::patch('/{manualTransferAccount}/move', [ManualTransferAccountController::class, 'move'])->name('move')->middleware('checkAccess:manual-transfer,edit');
+            Route::delete('/{manualTransferAccount}', [ManualTransferAccountController::class, 'destroy'])->name('destroy')->middleware('checkAccess:manual-transfer,delete');
+        });
+
+        // --- MODUL PENGATURAN PEMBAYARAN (biaya layanan per grup kanal) ---
+        Route::prefix('pengaturan-pembayaran')->name('payment-settings.')->group(function () {
+            Route::get('/', [PaymentSettingController::class, 'edit'])->name('edit')->middleware('checkAccess:payment-settings,view');
+            Route::put('/', [PaymentSettingController::class, 'update'])->name('update')->middleware('checkAccess:payment-settings,edit');
         });
     });
 

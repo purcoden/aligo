@@ -94,10 +94,9 @@ class TransactionController extends Controller
             'note'         => $t->note,
             'paid_at'      => $t->paid_at?->toIso8601String(),
             'expired_at'   => $t->payment_expired_at?->toIso8601String(),
-            // Token hanya berguna selama tagihan masih hidup; membiarkannya
-            // muncul setelah lunas hanya membuka pintu bayar dua kali.
-            'snap_token'   => $t->is_awaiting_payment ? $t->snap_token : null,
-            'redirect_url' => $t->is_awaiting_payment ? $t->snap_redirect_url : null,
+            // Hanya berguna selama tagihan masih hidup; membiarkannya muncul
+            // setelah lunas hanya membuka pintu bayar dua kali.
+            'payment_page_url' => $t->is_awaiting_payment ? route('storefront.payment.show', $t->reference) : null,
         ];
     }
 }

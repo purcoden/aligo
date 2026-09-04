@@ -34,7 +34,10 @@
                 </label>
 
                 <label class="ag-field">
-                    <span class="ag-field__label">Kata sandi</span>
+                    <span class="ag-field__label-row">
+                        <span class="ag-field__label">Kata sandi</span>
+                        <a href="{{ route('storefront.password.request') }}" class="ag-field__aside-link">Lupa kata sandi?</a>
+                    </span>
                     <span class="ag-input-wrap">
                         <input id="password" name="password" type="password" class="ag-input" required
                                placeholder="Masukkan kata sandi" data-role="password">

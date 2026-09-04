@@ -31,31 +31,31 @@ class MidtransClient
     }
 
     /**
-     * Buat transaksi Snap.
+     * Charge Core API (v2/charge) — dipakai untuk semua kanal selain
+     * transfer manual (VA, cstore, QRIS, e-wallet). Berbeda dari Snap:
+     * kanal sudah dipilih pelanggan SEBELUM permintaan ini, jadi respons
+     * langsung berisi detail pembayaran (nomor VA / kode toko / qr_string /
+     * actions) tanpa popup pihak ketiga — lihat PaymentService::charge().
      *
      * @param  array<string, mixed> $payload
-     * @return array{token: string, redirect_url: string}
+     * @return array<string, mixed>
      */
-    public function createSnapTransaction(array $payload): array
+    public function charge(array $payload): array
     {
-        $json = $this->request('post', $this->snapUrl(), $payload);
+        $json = $this->request('post', $this->apiUrl() . '/charge', $payload);
 
-        $token = (string) data_get($json, 'token');
+        $statusCode = (string) data_get($json, 'status_code');
 
-        if ($token === '') {
-            $errors = (array) data_get($json, 'error_messages', []);
+        // Core API membalas 2xx dengan status_code di body, bukan status
+        // HTTP — 201/200 sukses, selainnya (mis. 400/406 validasi/fraud)
+        // adalah penolakan yang pesannya lebih berguna daripada kode HTTP.
+        if (!in_array($statusCode, ['200', '201'], true)) {
+            $message = (string) data_get($json, 'status_message', 'Midtrans menolak permintaan charge.');
 
-            throw new RuntimeException(
-                $errors !== []
-                    ? 'Midtrans menolak permintaan: ' . implode(' ', $errors)
-                    : 'Midtrans tidak mengembalikan token pembayaran.'
-            );
+            throw new RuntimeException($message);
         }
 
-        return [
-            'token'        => $token,
-            'redirect_url' => (string) data_get($json, 'redirect_url'),
-        ];
+        return $json;
     }
 
     /**
@@ -92,11 +92,6 @@ class MidtransClient
         );
 
         return hash_equals($expected, $signature);
-    }
-
-    protected function snapUrl(): string
-    {
-        return (string) config('midtrans.snap_url.' . ($this->isProduction() ? 'production' : 'sandbox'));
     }
 
     protected function apiUrl(): string

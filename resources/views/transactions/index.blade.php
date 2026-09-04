@@ -142,6 +142,7 @@
             const canRefresh = {{ $perms->can_edit ?? false ? 'true' : 'false' }};
 
             let trxTable;
+            let currentTrxId = null;
 
             function esc(v) {
                 if (v === null || v === undefined) return '';
@@ -245,12 +246,28 @@
             }
 
             function actionsHtml(row) {
-                const refresh = canRefresh && !row.is_final ?
-                    `<button type="button" class="icon-action text-success" title="Tarik Status"
-                        onclick="refreshStatus(${row.id})"><i class="fa-solid fa-rotate"></i></button>` : '';
+                // Dua aksi berbeda di balik ikon yang sama sebelumnya:
+                // - trx_id KOSONG -> pesanan belum pernah diteruskan ke
+                //   provider (biasanya saldo VIP Reseller habis saat lunas).
+                //   Aksinya "Kirim Ulang" (POST .../retry).
+                // - trx_id TERISI -> pesanan sudah ada di provider, tinggal
+                //   ditanya statusnya. Aksinya "Tarik Status" (POST .../refresh).
+                // Sebelumnya tombol ini SELALU memanggil /refresh, jadi baris
+                // dengan trx_id kosong selalu dibalas "Transaksi belum punya
+                // ID dari provider" — bukan salah, tapi memanggil endpoint
+                // yang salah untuk kondisi itu.
+                let action = '';
+
+                if (canRefresh && !row.is_final) {
+                    action = row.trx_id
+                        ? `<button type="button" class="icon-action text-success" title="Tarik Status"
+                            onclick="refreshStatus(${row.id})"><i class="fa-solid fa-rotate"></i></button>`
+                        : `<button type="button" class="icon-action text-warning" title="Kirim Ulang ke Provider"
+                            onclick="retryOrder(${row.id})"><i class="fa-solid fa-paper-plane"></i></button>`;
+                }
 
                 return `<button type="button" class="icon-action text-primary" title="Detail"
-                            onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${refresh}`;
+                            onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${action}`;
             }
 
             function renderMobileCards(api) {
@@ -340,6 +357,47 @@
                 const noteWrap = $('#trxNoteWrap');
                 $('#trxNote').text(t.note || '');
                 noteWrap.toggleClass('d-none', !t.note);
+
+                // ---- Pembayaran ----
+                currentTrxId = t.id;
+
+                const paymentLabels = {
+                    unpaid: 'Belum Dibayar',
+                    awaiting_verification: 'Menunggu Verifikasi',
+                    paid: 'Lunas',
+                    failed: 'Gagal',
+                    expired: 'Kedaluwarsa',
+                    refund: 'Refund',
+                    manual: 'Manual (Admin)',
+                };
+                const groupLabels = {
+                    virtual_account: 'Virtual Account',
+                    cstore: 'Gerai Retail (Alfamart/Indomaret)',
+                    qris: 'QRIS',
+                    ewallet: 'E-Wallet',
+                    manual_transfer: 'Transfer Manual',
+                };
+
+                $('#trxPaymentStatus').text(paymentLabels[t.payment_status] || t.payment_status || '-');
+                $('#trxPaymentGroup').text(groupLabels[t.payment_group] || (t.payment_method || '-'));
+
+                $('#trxPaymentFeeRow').toggleClass('d-none', !t.payment_fee);
+                $('#trxPaymentFee').text(rupiah(t.payment_fee));
+
+                $('#trxManualAccountRow').toggleClass('d-none', !t.manual_transfer_account);
+                if (t.manual_transfer_account) {
+                    $('#trxManualAccount').text(`${t.manual_transfer_account.bank_name} — ${t.manual_transfer_account.account_number} a.n. ${t.manual_transfer_account.account_holder}`);
+                }
+
+                $('#trxPaymentRejectRow').toggleClass('d-none', !t.payment_reject_reason);
+                $('#trxPaymentReject').text(t.payment_reject_reason || '-');
+
+                const awaitingVerification = t.payment_status === 'awaiting_verification';
+                $('#trxVerifyWrap').toggleClass('d-none', !awaitingVerification || !canRefresh);
+                if (awaitingVerification && t.payment_proof_url) {
+                    $('#trxProofImage').attr('src', t.payment_proof_url);
+                    $('#trxProofLink').attr('href', t.payment_proof_url);
+                }
             }
 
             function refreshStatus(id) {
@@ -361,8 +419,109 @@
                 });
             }
 
+            // Untuk baris yang trx_id-nya masih kosong: pesanan sudah lunas
+            // tapi belum diterima provider (paling sering saldo VIP Reseller
+            // habis saat percobaan pertama). Dikonfirmasi dulu karena aksi ini
+            // benar-benar mengirim order ke provider, bukan cuma menarik
+            // status seperti refreshStatus().
+            function retryOrder(id) {
+                confirmAction({
+                    title: 'Kirim Ulang ke Provider?',
+                    text: 'Pastikan saldo VIP Reseller sudah cukup. Pelanggan sudah membayar — ini mencoba lagi mengirim pesanannya.',
+                    confirmText: 'Ya, Kirim Ulang'
+                }, () => {
+                    showLoadingIos('Mengirim ulang ke provider...');
+
+                    $.ajax({
+                        url: `${routes.base}/${id}/retry`,
+                        type: 'POST',
+                        data: { _token: csrfToken },
+                        timeout: 120000,
+                        success: function(res) {
+                            Swal.close();
+                            if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                            reloadTable(true);
+                        },
+                        error: function(xhr) {
+                            Swal.close();
+                            swalError(xhr);
+                        }
+                    });
+                });
+            }
+
+            // Setuju bukti transfer manual — pesanan lunas, diteruskan ke
+            // provider (lihat PaymentService::approveManualTransfer()).
+            function verifyPayment() {
+                if (!currentTrxId) return;
+
+                confirmAction({
+                    title: 'Setujui Pembayaran?',
+                    text: 'Pastikan nominal transfer sudah sesuai dengan mutasi rekening. Pesanan akan langsung diteruskan ke provider.',
+                    confirmText: 'Ya, Setujui'
+                }, () => {
+                    showLoadingIos('Menyetujui pembayaran...');
+
+                    $.ajax({
+                        url: `${routes.base}/${currentTrxId}/verify-payment`,
+                        type: 'POST',
+                        data: { _token: csrfToken },
+                        success: function(res) {
+                            Swal.close();
+                            if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                            $('#trxModal').modal('hide');
+                            reloadTable(true);
+                        },
+                        error: function(xhr) {
+                            Swal.close();
+                            swalError(xhr);
+                        }
+                    });
+                });
+            }
+
+            // Tolak bukti transfer manual — alasan wajib diisi, dikirim ke
+            // pelanggan lewat email (lihat ManualTransferRejectedMail).
+            function rejectPayment() {
+                if (!currentTrxId) return;
+                $('#rejectReason').val('');
+                $('#rejectPaymentModal').modal('show');
+            }
+
+            function submitRejectPayment() {
+                const reason = $('#rejectReason').val().trim();
+
+                if (!reason) {
+                    Swal.fire({ ...iosConfig, icon: 'warning', title: 'Perhatian', text: 'Alasan penolakan wajib diisi.' });
+                    return;
+                }
+
+                showLoadingIos('Menolak bukti transfer...');
+
+                $.ajax({
+                    url: `${routes.base}/${currentTrxId}/reject-payment`,
+                    type: 'POST',
+                    data: { _token: csrfToken, reason },
+                    success: function(res) {
+                        Swal.close();
+                        if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                        $('#rejectPaymentModal').modal('hide');
+                        $('#trxModal').modal('hide');
+                        reloadTable(true);
+                    },
+                    error: function(xhr) {
+                        Swal.close();
+                        swalError(xhr);
+                    }
+                });
+            }
+
             $(document).ready(function() {
                 initTable();
+
+                $('#btnVerifyPayment').on('click', verifyPayment);
+                $('#btnRejectPayment').on('click', rejectPayment);
+                $('#btnConfirmRejectPayment').on('click', submitRejectPayment);
 
                 let searchTimer;
                 $('#filterSearch').on('keyup', function() {

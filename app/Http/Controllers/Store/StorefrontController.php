@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Article;
 use App\Models\Banner;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
+use App\Support\PaymentChannelCatalog;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +34,9 @@ class StorefrontController extends Controller
     /** Kartu yang langsung terlihat per tab; sisanya disembunyikan sampai "Tampilkan Lainnya". */
     private const CATALOG_PAGE_SIZE = 18;
 
+    /** Berapa banyak artikel ditampilkan di beranda — sisanya ada di /informasi. */
+    private const HOME_ARTICLES_LIMIT = 4;
+
     public function home(): View
     {
         return view('store.home', [
@@ -40,6 +45,46 @@ class StorefrontController extends Controller
             'quickLinks' => $this->quickLinks(),
             'tabs'       => $this->catalogTabs(),
             'perPage'    => self::CATALOG_PAGE_SIZE,
+            'articles'   => Article::published()->ordered()->limit(self::HOME_ARTICLES_LIMIT)->get(),
+        ]);
+    }
+
+    /**
+     * Daftar lengkap "Informasi & Berita" (/informasi). Beranda hanya
+     * menampilkan beberapa artikel teratas (lihat home()); halaman ini
+     * menampilkan semuanya, dipaginasi.
+     */
+    public function articles(): View
+    {
+        return view('store.articles.index', [
+            'page'     => 'articles',
+            'articles' => Article::published()->ordered()->paginate(12),
+        ]);
+    }
+
+    /**
+     * Halaman detail artikel — SEO-friendly: meta title/description dari
+     * Article::seo_title/seo_description (fallback ke title/excerpt bila
+     * admin tidak mengisi field SEO), Open Graph, dan JSON-LD Article
+     * schema. Lihat resources/views/store/articles/show.blade.php.
+     */
+    public function articleShow(Article $article): View
+    {
+        // Artikel yang dinonaktifkan atau dijadwalkan ke masa depan tidak
+        // boleh bisa dibuka langsung lewat URL, meski slug-nya diketahui —
+        // draft.
+        abort_unless($article->is_active && $article->published_at <= now(), 404);
+
+        $related = Article::published()
+            ->whereKeyNot($article->id)
+            ->ordered()
+            ->limit(3)
+            ->get();
+
+        return view('store.articles.show', [
+            'page'    => 'articles',
+            'article' => $article,
+            'related' => $related,
         ]);
     }
 
@@ -331,6 +376,7 @@ class StorefrontController extends Controller
             'categories' => $this->nominalGroups($category, $services),
 
             'checkoutUrl' => route('storefront.checkout'),
+            'paymentChannels' => PaymentChannelCatalog::forStorefront(),
             'customer'    => $customer ? [
                 'name'  => $customer->name,
                 'email' => $customer->email,

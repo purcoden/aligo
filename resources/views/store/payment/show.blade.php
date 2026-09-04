@@ -1,0 +1,247 @@
+@extends('store.layouts.app', ['page' => 'payment'])
+
+@section('title', 'Pembayaran ' . $transaction->reference . ' — ALIGO')
+@section('description', 'Selesaikan pembayaran pesanan ' . $transaction->reference . ' di ALIGO.')
+
+@push('head')
+    <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}">
+@endpush
+
+@php
+    use App\Models\VipTransaction;
+
+    $isGatewayUnpaid = $transaction->payment_status === VipTransaction::PAY_UNPAID
+        && $transaction->payment_group !== VipTransaction::GROUP_MANUAL_TRANSFER
+        && !$localExpired;
+
+    $isManualUnpaid = $transaction->payment_status === VipTransaction::PAY_UNPAID
+        && $transaction->payment_group === VipTransaction::GROUP_MANUAL_TRANSFER
+        && !$localExpired;
+
+    $isPaid = $transaction->is_settled;
+    $isAwaitingVerification = $transaction->is_awaiting_verification;
+    $isRejected = $transaction->payment_status === VipTransaction::PAY_FAILED && $transaction->payment_reject_reason;
+    $isDeadEnd = !$isGatewayUnpaid && !$isManualUnpaid && !$isPaid && !$isAwaitingVerification;
+
+    $badge = match (true) {
+        $localExpired, $transaction->payment_status === VipTransaction::PAY_EXPIRED => ['Kedaluwarsa', 'danger'],
+        $isRejected => ['Bukti Ditolak', 'danger'],
+        $transaction->payment_status === VipTransaction::PAY_FAILED => ['Gagal', 'danger'],
+        $transaction->payment_status === VipTransaction::PAY_REFUND => ['Refund', 'info'],
+        $isAwaitingVerification => ['Menunggu Verifikasi', 'info'],
+        $isPaid => ['Lunas', 'success'],
+        default => ['Menunggu Pembayaran', 'warning'],
+    };
+
+    $meta = $transaction->meta ?? [];
+@endphp
+
+@section('content')
+    <main class="ag-main">
+        <section class="ag-section ag-section--tight">
+            <div class="ag-shell" style="max-width:600px">
+                <div class="ag-card">
+
+                    <div class="ag-pay-head">
+                        <div>
+                            <h1>{{ $transaction->service_name }}</h1>
+                            <p class="ag-pay-ref">No. Referensi <span class="ag-mono">{{ $transaction->reference }}</span></p>
+                        </div>
+                        <span class="ag-badge ag-badge--{{ $badge[1] }}">{{ $badge[0] }}</span>
+                    </div>
+
+                    <div class="ag-pay-total">
+                        <p class="ag-pay-total__label">Total Pembayaran</p>
+                        <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
+                        @if ($transaction->payment_fee > 0)
+                            <p class="ag-pay-total__fee">
+                                Harga produk Rp {{ number_format($transaction->sell_price, 0, ',', '.') }}
+                                + biaya layanan Rp {{ number_format($transaction->payment_fee, 0, ',', '.') }}
+                            </p>
+                        @endif
+
+                        @if ($isGatewayUnpaid || $isManualUnpaid)
+                            <p class="ag-pay-countdown" data-role="pay-countdown"></p>
+                        @endif
+                    </div>
+
+                    {{-- ================= LUNAS ================= --}}
+                    @if ($isPaid)
+                        <div class="ag-pay-center">
+                            <x-ag-icon name="shield" class="ag-pay-status-icon" style="color:var(--ag-lime)" />
+                            <p>Pembayaran diterima. Pesanan kamu sedang diproses.</p>
+                            <a href="{{ route('storefront.invoices') }}?reference={{ $transaction->reference }}" class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">
+                                Lihat Status Pesanan
+                            </a>
+                        </div>
+
+                    {{-- ============ MENUNGGU VERIFIKASI ADMIN ============ --}}
+                    @elseif ($isAwaitingVerification)
+                        <div class="ag-pay-center">
+                            <x-ag-icon name="clock" class="ag-pay-status-icon" style="color:var(--ag-amber)" />
+                            <p>Bukti transfer sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
+                            @if ($transaction->payment_proof_path)
+                                <div class="ag-pay-proof">
+                                    <img src="{{ asset('storage/' . $transaction->payment_proof_path) }}" alt="Bukti transfer">
+                                </div>
+                            @endif
+                        </div>
+
+                    {{-- ============ BUKTI TRANSFER DITOLAK ============ --}}
+                    @elseif ($isRejected)
+                        <div class="ag-pay-center">
+                            <x-ag-icon name="info" class="ag-pay-status-icon" style="color:var(--ag-pink)" />
+                            <p><strong>Bukti transfer ditolak.</strong></p>
+                            <p class="ag-note">{{ $transaction->payment_reject_reason }}</p>
+                            <p class="ag-muted" style="font-size:13px">Pesanan ini dibatalkan. Silakan lakukan pemesanan baru dari halaman produk.</p>
+                        </div>
+
+                    {{-- ============ KANAL GATEWAY (VA/CSTORE/QRIS/E-WALLET) ============ --}}
+                    @elseif ($isGatewayUnpaid)
+                        @if ($transaction->payment_group === VipTransaction::GROUP_VIRTUAL_ACCOUNT)
+                            <div class="ag-pay-box">
+                                <div>
+                                    <p class="ag-pay-box__label">{{ strtoupper($meta['va_bank'] ?? $transaction->payment_channel_code) }} Virtual Account</p>
+                                    <p class="ag-pay-box__value ag-mono">{{ $meta['va_number'] ?? $meta['bill_key'] ?? '-' }}</p>
+                                </div>
+                                @if (!empty($meta['va_number']))
+                                    <button type="button" class="ag-btn ag-btn--ghost ag-pay-copy" data-copy="{{ $meta['va_number'] }}">Salin</button>
+                                @endif
+                            </div>
+
+                            @if (!empty($meta['bill_key']))
+                                <div class="ag-pay-box">
+                                    <div>
+                                        <p class="ag-pay-box__label">Kode Perusahaan (Biller Code)</p>
+                                        <p class="ag-pay-box__value ag-mono">{{ $meta['biller_code'] }}</p>
+                                    </div>
+                                    <button type="button" class="ag-btn ag-btn--ghost ag-pay-copy" data-copy="{{ $meta['biller_code'] }}">Salin</button>
+                                </div>
+                            @endif
+
+                            <ol class="ag-pay-steps">
+                                <li>Buka aplikasi m-banking, internet banking, atau ATM {{ strtoupper($meta['va_bank'] ?? '') }}.</li>
+                                <li>Pilih menu Transfer &rarr; Virtual Account{{ !empty($meta['bill_key']) ? ' / Bill Payment' : '' }}.</li>
+                                <li>Masukkan nomor {{ !empty($meta['bill_key']) ? 'Kode Perusahaan & Bill Key' : 'Virtual Account' }} di atas.</li>
+                                <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
+                            </ol>
+
+                        @elseif ($transaction->payment_group === VipTransaction::GROUP_CSTORE)
+                            <div class="ag-pay-box">
+                                <div>
+                                    <p class="ag-pay-box__label">Kode Bayar {{ ucfirst($meta['store'] ?? $transaction->payment_channel_code) }}</p>
+                                    <p class="ag-pay-box__value ag-mono">{{ $meta['payment_code'] ?? '-' }}</p>
+                                </div>
+                                @if (!empty($meta['payment_code']))
+                                    <button type="button" class="ag-btn ag-btn--ghost ag-pay-copy" data-copy="{{ $meta['payment_code'] }}">Salin</button>
+                                @endif
+                            </div>
+
+                            <ol class="ag-pay-steps">
+                                <li>Datangi gerai {{ ucfirst($meta['store'] ?? '') }} terdekat.</li>
+                                <li>Beri tahu kasir kamu ingin membayar dengan kode pembayaran di atas.</li>
+                                <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk.</li>
+                            </ol>
+
+                        @elseif ($transaction->payment_group === VipTransaction::GROUP_QRIS)
+                            @if (!empty($meta['qr_code_url']))
+                                <div class="ag-pay-qr">
+                                    <img src="{{ $meta['qr_code_url'] }}" alt="QRIS">
+                                </div>
+                            @endif
+
+                            <ol class="ag-pay-steps">
+                                <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS.</li>
+                                <li>Pilih menu Scan QR / Bayar.</li>
+                                <li>Arahkan kamera ke kode QR di atas.</li>
+                                <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
+                            </ol>
+
+                        @elseif ($transaction->payment_group === VipTransaction::GROUP_EWALLET)
+                            @if (!empty($meta['deeplink_url']))
+                                <a href="{{ $meta['deeplink_url'] }}" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg" style="margin-bottom:16px">
+                                    Buka Aplikasi {{ ucfirst($transaction->payment_channel_code) }}
+                                </a>
+                            @endif
+
+                            @if (!empty($meta['qr_code_url']))
+                                <div class="ag-pay-qr">
+                                    <img src="{{ $meta['qr_code_url'] }}" alt="{{ ucfirst($transaction->payment_channel_code) }} QR">
+                                </div>
+                                <p class="ag-note">Buka lewat tombol di atas jika kamu membuka halaman ini dari HP. Kalau dari laptop/PC, scan kode QR memakai aplikasi {{ ucfirst($transaction->payment_channel_code) }}.</p>
+                            @endif
+                        @endif
+
+                    {{-- ============ TRANSFER MANUAL ============ --}}
+                    @elseif ($isManualUnpaid)
+                        @if ($transaction->manualTransferAccount)
+                            <div class="ag-pay-accounts">
+                                <div class="ag-pay-account">
+                                    <img src="{{ $transaction->manualTransferAccount->logo_url }}" alt="{{ $transaction->manualTransferAccount->bank_name }}">
+                                    <div style="flex:1">
+                                        <p class="ag-pay-account__name">{{ $transaction->manualTransferAccount->bank_name }}</p>
+                                        <p class="ag-pay-account__meta ag-mono">{{ $transaction->manualTransferAccount->account_number }}</p>
+                                        <p class="ag-pay-account__meta">a.n. {{ $transaction->manualTransferAccount->account_holder }}</p>
+                                    </div>
+                                    <button type="button" class="ag-btn ag-btn--ghost ag-pay-copy" data-copy="{{ $transaction->manualTransferAccount->account_number }}">Salin</button>
+                                </div>
+                            </div>
+                        @endif
+
+                        <ol class="ag-pay-steps">
+                            <li>Transfer tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong> ke rekening di atas.</li>
+                            <li>Simpan bukti transfer (screenshot/foto struk).</li>
+                            <li>Unggah bukti transfer lewat form di bawah.</li>
+                        </ol>
+
+                        @if ($errors->any())
+                            <p class="ag-form-error" role="alert">
+                                <x-ag-icon name="info" />
+                                {{ $errors->first() }}
+                            </p>
+                        @endif
+
+                        <form class="ag-pay-upload" method="POST" enctype="multipart/form-data"
+                              action="{{ route('storefront.payment.proof', $transaction->reference) }}">
+                            @csrf
+                            <label for="proof" class="ag-field__label">Bukti Transfer (JPG/PNG/WebP, maks 4MB)</label>
+                            <input id="proof" type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
+                            <button type="submit" class="ag-btn ag-btn--primary ag-btn--block">Kirim Bukti Transfer</button>
+                        </form>
+
+                    {{-- ============ KEDALUWARSA / GAGAL LAIN ============ --}}
+                    @elseif ($isDeadEnd)
+                        <div class="ag-pay-center">
+                            <x-ag-icon name="info" class="ag-pay-status-icon" style="color:var(--ag-pink)" />
+                            <p>
+                                @if ($localExpired || $transaction->payment_status === VipTransaction::PAY_EXPIRED)
+                                    Waktu pembayaran untuk pesanan ini sudah habis.
+                                @else
+                                    Pembayaran untuk pesanan ini tidak berhasil diselesaikan.
+                                @endif
+                            </p>
+                            <p class="ag-muted" style="font-size:13px">Silakan lakukan pemesanan baru dari halaman produk.</p>
+                        </div>
+                    @endif
+
+                </div>
+
+                <p class="ag-muted" style="text-align:center;font-size:12.5px;margin-top:16px">
+                    Butuh bantuan? <a href="{{ config('storefront.whatsapp.link') }}" class="ag-mono">Hubungi kami via WhatsApp</a>.
+                </p>
+            </div>
+        </section>
+
+        <script type="application/json" id="payment-data">
+            {!! json_encode([
+                'expiresAt'     => ($isGatewayUnpaid || $isManualUnpaid) ? optional($transaction->payment_expired_at)->toIso8601String() : null,
+                'statusUrl'     => route('storefront.payment.status', $transaction->reference),
+                'currentStatus' => $transaction->payment_status,
+            ], JSON_UNESCAPED_SLASHES) !!}
+        </script>
+    </main>
+@endsection
+
+@push('scripts')
+    <script src="{{ asset('assets/js/payment-page.js') }}"></script>
+@endpush

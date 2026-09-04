@@ -48,6 +48,20 @@ class Customer extends Authenticatable
     }
 
     /**
+     * Override bawaan Authenticatable: tanpa ini, link reset akan menunjuk
+     * ke route('password.reset', $token) yang TIDAK ADA untuk pelanggan
+     * (route dengan nama itu, kalau ada, milik panel admin) — link di email
+     * akan 404. Diarahkan ke halaman reset storefront, dan memakai
+     * notifikasi custom (bukan Illuminate\Auth\Notifications\ResetPassword
+     * bawaan) supaya emailnya berbahasa Indonesia dan bermerek ALIGO,
+     * konsisten dengan email transaksi lain (lihat app/Mail).
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\CustomerResetPassword($token));
+    }
+
+    /**
      * Normalisasi nomor WhatsApp ke format 62xxxx. Nomor dipakai sebagai
      * identitas login alternatif, jadi "08123", "+628123", dan "628123"
      * harus menghasilkan satu nilai yang sama.

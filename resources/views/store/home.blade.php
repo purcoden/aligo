@@ -4,9 +4,61 @@
 @section('description', 'Top up diamond, UC, dan voucher game dengan proses otomatis. Buka 24 jam, harga bersaing, dan metode pembayaran terlengkap di Indonesia.')
 @section('canonical', route('storefront.home'))
 
+@push('head')
+    {{-- Open Graph & Twitter Card — dipisah dari <title>/<meta description>
+         supaya preview link beranda di WhatsApp/Facebook/Twitter terkontrol,
+         bukan mengambil <h1>/paragraf pertama secara acak seperti kalau
+         tidak diisi sama sekali. --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('storefront.brand') }}">
+    <meta property="og:title" content="ALIGO — Top Up Game & Voucher Otomatis 24 Jam">
+    <meta property="og:description" content="Top up diamond, UC, dan voucher game dengan proses otomatis. Buka 24 jam, harga bersaing, dan metode pembayaran terlengkap di Indonesia.">
+    <meta property="og:url" content="{{ route('storefront.home') }}">
+    <meta property="og:image" content="{{ asset('assets/images/general/hero-banner.webp') }}">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ALIGO — Top Up Game & Voucher Otomatis 24 Jam">
+    <meta name="twitter:description" content="Top up diamond, UC, dan voucher game dengan proses otomatis. Buka 24 jam, harga bersaing.">
+    <meta name="twitter:image" content="{{ asset('assets/images/general/hero-banner.webp') }}">
+
+    {{-- JSON-LD Organization — membantu Google memahami identitas brand.
+         Tidak ada input pengguna yang masuk ke sini (semua nilai berasal
+         dari config), jadi json_encode polos aman dipakai tanpa perlu
+         flag JSON_HEX_* seperti di halaman artikel/produk.
+
+         Skema WebSite + SearchAction ("sitelinks search box") sengaja TIDAK
+         disertakan: itu skema yang menjanjikan Google bahwa
+         /?q={search_term_string} adalah endpoint pencarian yang bisa
+         dipakai langsung dari hasil pencarian. Pencarian di situs ini
+         berupa dropdown JavaScript yang memanggil /katalog/cari, bukan
+         halaman yang menerima query string — mengklaim skema itu berarti
+         menjanjikan sesuatu yang tidak benar-benar berfungsi. --}}
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            'name' => config('storefront.brand'),
+            'url' => route('storefront.home'),
+            'logo' => asset('assets/images/general/logo.webp'),
+            'sameAs' => array_values(array_filter([
+                config('storefront.instagram'),
+                config('storefront.tiktok'),
+                config('storefront.facebook'),
+            ])),
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer service',
+                'url' => config('storefront.whatsapp.link'),
+                'availableLanguage' => ['Indonesian'],
+            ],
+        ]) !!}
+    </script>
+@endpush
+
 @section('content')
     <main class="ag-main">
         <h1 class="ag-sr">ALIGO — Top Up Game Online Termurah</h1>
+
 
         {{-- ======================= BANNER ======================= --}}
         <section class="ag-banner">
@@ -164,49 +216,41 @@
                 </div>
             </section>
 
-            {{-- ======================= KABAR =======================
-                 Konten TETAP dari config('storefront.news') — lihat catatan
-                 di config/storefront.php. Bukan modul berita database. --}}
+            {{-- ======================= INFORMASI & BERITA =======================
+                 Sebelumnya konten tetap dari config('storefront.news'); sekarang
+                 dari tabel articles (modul CRUD admin) — lihat
+                 StorefrontController::home()/articles()/articleShow(). --}}
             @php
-                $newsItems = config('storefront.news', []);
                 $monthShortId = [
-                    '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
-                    '05' => 'Mei', '06' => 'Jun', '07' => 'Jul', '08' => 'Agu',
-                    '09' => 'Sep', '10' => 'Okt', '11' => 'Nov', '12' => 'Des',
+                    1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+                    7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
                 ];
             @endphp
-            @if (filled($newsItems))
+            @if ($articles->isNotEmpty())
                 <section class="ag-section" id="kabar">
                     <div class="ag-shell">
                         <div class="ag-sechead">
                             <div>
-                                <h2>&#128226; Pusat Informasi &amp; Berita</h2>
+                                <h2>&#128226; Informasi &amp; Berita</h2>
                                 <p>Pantau update produk, pilihan pembayaran terbaru, dan informasi penting lainnya di sini.</p>
                             </div>
+                            <a href="{{ route('storefront.articles.index') }}">Lihat semua</a>
                         </div>
 
                         <div class="ag-news">
-                            @foreach ($newsItems as $item)
-                                @php
-                                    $ts = strtotime($item['date']);
-                                    $fit = $item['fit'] ?? 'cover';
-                                @endphp
+                            @foreach ($articles as $item)
                                 <article class="ag-news__card">
-                                    @if (!empty($item['image']))
-                                        <div class="ag-news__thumb ag-news__thumb--{{ $fit }}">
-                                            <img src="{{ asset('assets/images/' . $item['image']) }}" alt="" loading="lazy">
-                                            <span class="ag-news__cat">{{ $item['category'] }}</span>
-                                        </div>
-                                    @endif
+                                    <a href="{{ route('storefront.articles.show', $item->slug) }}" class="ag-news__thumb ag-news__thumb--cover">
+                                        <img src="{{ $item->thumb_url }}" alt="{{ $item->title }}" loading="lazy">
+                                        <span class="ag-news__cat">{{ $item->category }}</span>
+                                    </a>
 
                                     <div class="ag-news__body">
-                                        <time class="ag-news__date" datetime="{{ $item['date'] }}">
-                                            {{ date('d', $ts) }} {{ $monthShortId[date('m', $ts)] ?? '' }} {{ date('Y', $ts) }}
+                                        <time class="ag-news__date" datetime="{{ $item->published_at->toDateString() }}">
+                                            {{ $item->published_at->format('d') }} {{ $monthShortId[(int) $item->published_at->format('n')] }} {{ $item->published_at->format('Y') }}
                                         </time>
-                                        {{-- Belum ada halaman detail berita, jadi judul tidak ditautkan
-                                             ke mana pun — href="#" akan terlihat seperti tombol rusak. --}}
-                                        <h3>{{ $item['title'] }}</h3>
-                                        <p>{{ $item['excerpt'] }}</p>
+                                        <h3><a href="{{ route('storefront.articles.show', $item->slug) }}">{{ $item->title }}</a></h3>
+                                        <p>{{ $item->excerpt }}</p>
                                     </div>
                                 </article>
                             @endforeach

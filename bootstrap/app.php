@@ -15,13 +15,23 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([
-            'checkAccess' => \App\Http\Middleware\CheckAccess::class,
+            'checkAccess'   => \App\Http\Middleware\CheckAccess::class,
+            // Dipakai rute /dashboard/* di routes/web.php. Middleware kecil
+            // yang mengarahkan tamu ke /masuk (storefront.login), bukan ke
+            // route('login') bawaan yang sudah dipakai panel admin.
+            'auth.customer' => \App\Http\Middleware\RedirectCustomersToLogin::class,
         ]);
 
+        // Endpoint yang dipanggil server lain, bukan browser. Semuanya
+        // diverifikasi lewat signature masing-masing, bukan token CSRF.
+        // Midtrans WAJIB ada di sini: tanpa itu notifikasi pembayarannya
+        // ditolak 419 sebelum controller sempat jalan, dan transaksi yang
+        // sudah dibayar akan tetap berstatus "Menunggu Pembayaran".
         $middleware->validateCsrfTokens(except: [
             'accurate/callback',
             'api/accurate/webhook',
-            'webhooks/vipayment'
+            'webhooks/vipayment',
+            'webhooks/midtrans',
         ]);
 
         $middleware->statefulApi();

@@ -3,16 +3,27 @@
  *
  * PENTING: berkas ini BUKAN salinan versi statis (aligo-static). Versi statis
  * hanya demo — ia membaca payment-groups.json, punya step "Pilih Pembayaran"
- * dan "Kode Promo" palsu, lalu berhenti di showToast('Fitur pembayaran belum
- * tersedia.'). Yang di bawah ini terhubung ke backend:
+ * palsu dan "Kode Promo" palsu, lalu berhenti di showToast('Fitur pembayaran
+ * belum tersedia.'). Yang di bawah ini terhubung ke backend:
  *
  *   - cek ID/nickname     -> POST {detail.nicknameUrl}   (throttle:30,1)
  *   - checkout            -> POST {detail.checkoutUrl}   (throttle:20,1)
- *   - pembayaran          -> Midtrans Snap (snap.pay)
+ *   - pembayaran          -> redirect ke halaman /pembayaran/{reference} milik
+ *                            sendiri (lihat App\Http\Controllers\Store\
+ *                            PaymentController) — BUKAN Midtrans Snap.
  *
- * Tidak ada step "Pilih Pembayaran": kanal bayar dipilih di dalam Snap. Tidak
- * ada step promo: backend belum punya modul voucher, dan input yang selalu
- * menolak kode lebih buruk daripada tidak ada input sama sekali.
+ * ADA step "Pilih Pembayaran" (STEP_PAYMENT) — dan ini SUNGGUHAN, beda dari
+ * versi statis: kanal (VA/cstore/QRIS/e-wallet/transfer manual) harus dipilih
+ * DI SINI, sebelum checkout, karena tiap grup kanal punya minimal transaksi
+ * dan biaya layanan sendiri (lihat detail.paymentChannels, dikirim dari
+ * App\Support\PaymentChannelCatalog) yang menentukan gross_amount yang
+ * ditagihkan — beda dari Snap lama yang membiarkan pelanggan pilih kanal
+ * SETELAH tagihan terbit. Fee yang dihitung di sini (estimateFee()) MURNI
+ * untuk tampilan; App\Services\Midtrans\PaymentService::quote() menghitung
+ * ulang secara otoritatif di server saat checkout.
+ *
+ * Tidak ada step promo: backend belum punya modul voucher, dan input yang
+ * selalu menolak kode lebih buruk daripada tidak ada input sama sekali.
  *
  * Cek ID OTOMATIS — tidak ada tombol "Cek ID". Begitu ID (dan Server, bila
  * ada) terisi lengkap, permintaan dikirim sendiri setelah jeda singkat
@@ -29,9 +40,9 @@
  * internal provider, bukan sesuatu yang berarti bagi pelanggan).
  *
  * Semua angka yang menentukan uang (harga, batas jumlah, layanan yang boleh
- * dipesan) datang dari #product-data — dirender server. Nilai di state klien
- * hanya untuk tampilan; server memvalidasi ulang seluruhnya di
- * CheckoutController.
+ * dipesan, biaya layanan) datang dari #product-data — dirender server. Nilai
+ * di state klien hanya untuk tampilan; server memvalidasi ulang seluruhnya di
+ * CheckoutController + PaymentService.
  *
  * Kontrak DOM (lihat store/product.blade.php):
  *   [data-js="purchase-panel"]                    root
@@ -39,7 +50,7 @@
  *   pp-toast / pp-toast-text                      toast 3 detik
  *   pp-tabs, pp-tab-transaksi, pp-tab-keterangan  tab mobile
  *   pp-transaksi-col, pp-keterangan-col, pp-sidebar
- *   pp-account-step, pp-nominal-step, pp-quantity-step, pp-contact-step
+ *   pp-account-step, pp-nominal-step, pp-quantity-step, pp-payment-step, pp-contact-step
  *   pp-order-summary, pp-order-button
  */
 (function () {
@@ -124,6 +135,7 @@
 
     var customer = detail.customer || null;
     var quantityRules = detail.quantity || { enabled: false, min: 1, max: null };
+    var paymentChannels = detail.paymentChannels || {};
 
     var state = {
       target: '',
@@ -139,6 +151,9 @@
       submitting: false,
       activeTab: 'transaksi',
       priceFilterKey: null,
+      paymentGroup: null,
+      paymentMethod: null,
+      manualAccountId: null,
     };
 
     var hasZoneField = Boolean(detail.zoneLabel);
@@ -150,6 +165,7 @@
 
     var toastEl = root.querySelector('[data-role="pp-toast"]');
     var toastTextEl = root.querySelector('[data-role="pp-toast-text"]');
+    var paymentStepEl = root.querySelector('[data-role="pp-payment-step"]');
     var tabTransaksiBtn = root.querySelector('[data-role="pp-tab-transaksi"]');
     var tabKeteranganBtn = root.querySelector('[data-role="pp-tab-keterangan"]');
     var transaksiCol = root.querySelector('[data-role="pp-transaksi-col"]');
@@ -189,6 +205,22 @@
       return state.selectedNominal ? state.selectedNominal.price * state.quantity : 0;
     }
 
+    /**
+     * Estimasi biaya layanan untuk satu grup kanal pada total() saat ini —
+     * MURNI untuk tampilan (lihat catatan besar di kepala berkas ini).
+     * group tanpa 'fee_type' (mis. belum ada di paymentChannels) -> 0.
+     */
+    function estimateFee(group) {
+      var rule = paymentChannels[group];
+      if (!rule) return 0;
+      if (rule.fee_type === 'percent') return Math.ceil(total() * (rule.fee_value / 100));
+      return rule.fee_value || 0;
+    }
+
+    function grandTotal() {
+      return state.paymentGroup ? total() + estimateFee(state.paymentGroup) : total();
+    }
+
     function quantityBounds() {
       var item = state.selectedNominal;
       var min = Math.max(1, quantityRules.min || 1);
@@ -221,7 +253,8 @@
     var STEP_ACCOUNT = 1;
     var STEP_NOMINAL = 2;
     var STEP_QUANTITY = quantityRules.enabled ? 3 : null;
-    var STEP_CONTACT = quantityRules.enabled ? 4 : 3;
+    var STEP_PAYMENT = quantityRules.enabled ? 4 : 3;
+    var STEP_CONTACT = STEP_PAYMENT + 1;
 
     function stepHeaderHtml(number, title) {
       return (
@@ -584,8 +617,16 @@
       state.selectedNominal = findNominal(id);
       state.quantity = clampQuantity(state.quantity);
 
+      // Nominal baru bisa mengubah kelayakan grup kanal (minimal transaksi) —
+      // pilihan sebelumnya dilepas alih-alih diam-diam dipertahankan padahal
+      // mungkin sudah tidak lagi memenuhi syarat.
+      state.paymentGroup = null;
+      state.paymentMethod = null;
+      state.manualAccountId = null;
+
       renderNominalStep();
       renderQuantityStep();
+      renderPaymentStep();
       renderOrderSummary();
     }
 
@@ -620,12 +661,146 @@
       function commit(value) {
         state.quantity = clampQuantity(value);
         input.value = state.quantity;
+        renderPaymentStep();
         renderOrderSummary();
       }
 
       input.addEventListener('input', function (e) { commit(e.target.value); });
       quantityStepEl.querySelector('[data-role="pp-qty-inc"]').addEventListener('click', function () { commit(state.quantity + 1); });
       quantityStepEl.querySelector('[data-role="pp-qty-dec"]').addEventListener('click', function () { commit(state.quantity - 1); });
+    }
+
+    /* ----------------------------------------------- step: pembayaran */
+
+    // Urutan tampil tetap, terlepas dari urutan key di JSON.
+    var PAYMENT_GROUP_ORDER = ['virtual_account', 'cstore', 'qris', 'ewallet', 'manual_transfer'];
+
+    function feeLabel(group) {
+      var rule = paymentChannels[group];
+      if (!rule) return '';
+      var fee = estimateFee(group);
+      if (fee <= 0) return 'Gratis';
+      return rule.fee_type === 'percent'
+        ? '+Rp ' + formatIDR(fee) + ' (' + rule.fee_value + '%)'
+        : '+Rp ' + formatIDR(fee);
+    }
+
+    /** Estimasi kelayakan MURNI untuk tampilan (mengaktifkan/menonaktifkan
+     *  tombol grup) — server tetap menolak dengan pesan yang sama persis
+     *  bila state klien ini basi (mis. total berubah tanpa render ulang). */
+    function groupEligible(group) {
+      var rule = paymentChannels[group];
+      if (!rule) return false;
+      if (group === 'manual_transfer') return (rule.accounts || []).length > 0;
+      if (!rule.methods || !rule.methods.length) return false;
+      return total() >= (rule.min_amount || 0);
+    }
+
+    function selectPaymentGroup(group) {
+      if (!groupEligible(group) || state.paymentGroup === group) return;
+
+      state.paymentGroup = group;
+      state.paymentMethod = null;
+      state.manualAccountId = null;
+
+      // Satu-satunya pilihan dalam grup langsung terpilih — satu klik lebih
+      // sedikit untuk QRIS/manual transfer bila cuma ada satu opsi.
+      var rule = paymentChannels[group] || {};
+      if (group === 'manual_transfer') {
+        if ((rule.accounts || []).length === 1) state.manualAccountId = rule.accounts[0].id;
+      } else if ((rule.methods || []).length === 1) {
+        state.paymentMethod = rule.methods[0].code;
+      }
+
+      renderPaymentStep();
+      renderOrderSummary();
+    }
+
+    function selectPaymentMethod(code) {
+      state.paymentMethod = code;
+      renderPaymentStep();
+      renderOrderSummary();
+    }
+
+    function selectManualAccount(id) {
+      state.manualAccountId = id;
+      renderPaymentStep();
+      renderOrderSummary();
+    }
+
+    function renderPaymentStep() {
+      if (!paymentStepEl) return;
+
+      if (!state.selectedNominal) {
+        paymentStepEl.innerHTML =
+          stepHeaderHtml(STEP_PAYMENT, 'Metode pembayaran') +
+          '<div class="pp-step__body"><div class="pp-note">Pilih nominal terlebih dahulu.</div></div>';
+        return;
+      }
+
+      var groupsHtml = PAYMENT_GROUP_ORDER.filter(function (g) { return paymentChannels[g]; }).map(function (group) {
+        var rule = paymentChannels[group];
+        var eligible = groupEligible(group);
+        var selected = state.paymentGroup === group;
+        var note = eligible
+          ? feeLabel(group)
+          : (group === 'manual_transfer' ? 'Belum tersedia' : 'Minimal Rp ' + formatIDR(rule.min_amount));
+
+        return (
+          '<button type="button" class="pp-pay-group' + (selected ? ' is-selected' : '') + (!eligible ? ' is-disabled' : '') +
+          '" data-pay-group="' + group + '"' + (!eligible ? ' disabled' : '') + '>' +
+          '<span class="pp-pay-group__label">' + escapeHtml(rule.label) + '</span>' +
+          '<span class="pp-pay-group__fee">' + escapeHtml(note) + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      var methodsHtml = '';
+
+      if (state.paymentGroup === 'manual_transfer') {
+        var accounts = (paymentChannels.manual_transfer && paymentChannels.manual_transfer.accounts) || [];
+        methodsHtml = '<div class="pp-pay-methods">' + accounts.map(function (acc) {
+          var selected = state.manualAccountId === acc.id;
+          return (
+            '<button type="button" class="pp-pay-method' + (selected ? ' is-selected' : '') +
+            '" data-manual-account="' + acc.id + '">' +
+            '<img src="' + escapeHtml(acc.logo) + '" alt="" class="pp-pay-method__logo">' +
+            '<span>' + escapeHtml(acc.bank_name) + '<br><small>' + escapeHtml(acc.account_number) + '</small></span>' +
+            '</button>'
+          );
+        }).join('') + '</div>';
+      } else if (state.paymentGroup) {
+        var methods = (paymentChannels[state.paymentGroup] || {}).methods || [];
+        if (methods.length > 1) {
+          methodsHtml = '<div class="pp-pay-methods">' + methods.map(function (m) {
+            var selected = state.paymentMethod === m.code;
+            return (
+              '<button type="button" class="pp-pay-method' + (selected ? ' is-selected' : '') +
+              '" data-pay-method="' + m.code + '">' +
+              '<img src="' + escapeHtml(m.logo) + '" alt="" class="pp-pay-method__logo">' +
+              '<span>' + escapeHtml(m.label) + '</span>' +
+              '</button>'
+            );
+          }).join('') + '</div>';
+        }
+      }
+
+      paymentStepEl.innerHTML =
+        stepHeaderHtml(STEP_PAYMENT, 'Metode pembayaran') +
+        '<div class="pp-step__body">' +
+        '<div class="pp-pay-groups">' + groupsHtml + '</div>' +
+        methodsHtml +
+        '</div>';
+
+      paymentStepEl.querySelectorAll('[data-pay-group]').forEach(function (btn) {
+        btn.addEventListener('click', function () { selectPaymentGroup(btn.getAttribute('data-pay-group')); });
+      });
+      paymentStepEl.querySelectorAll('[data-pay-method]').forEach(function (btn) {
+        btn.addEventListener('click', function () { selectPaymentMethod(btn.getAttribute('data-pay-method')); });
+      });
+      paymentStepEl.querySelectorAll('[data-manual-account]').forEach(function (btn) {
+        btn.addEventListener('click', function () { selectManualAccount(Number(btn.getAttribute('data-manual-account'))); });
+      });
     }
 
     /* --------------------------------------------------- step: kontak */
@@ -668,13 +843,16 @@
         return;
       }
 
+      var fee = state.paymentGroup ? estimateFee(state.paymentGroup) : 0;
+
       orderSummaryEl.innerHTML =
         '<div class="pp-order-summary__body">' +
         '<p class="pp-order-summary__name">' + escapeHtml(state.selectedNominal.name) + '</p>' +
         (state.nickname ? '<p class="pp-order-summary__qty">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
         '<p class="pp-order-summary__qty">Jumlah: ' + formatIDR(state.quantity) + '</p>' +
+        (fee > 0 ? '<p class="pp-order-summary__qty">Biaya layanan: Rp ' + formatIDR(fee) + '</p>' : '') +
         '<div class="pp-order-summary__total"><span>Total</span>' +
-        '<span class="pp-order-summary__total-value">Rp ' + formatIDR(total()) + '</span></div>' +
+        '<span class="pp-order-summary__total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
         '</div>';
     }
 
@@ -691,6 +869,9 @@
       if (accountMissing()) return 'Isi data akun terlebih dahulu.';
       if (requireCheck && !state.idVerified) return 'ID belum terverifikasi. Periksa kembali data akun.';
       if (!state.selectedNominal) return 'Pilih nominal terlebih dahulu.';
+      if (!state.paymentGroup) return 'Pilih metode pembayaran terlebih dahulu.';
+      if (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) return 'Pilih rekening tujuan transfer.';
+      if (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod) return 'Pilih metode pembayaran terlebih dahulu.';
 
       if (!customer) {
         if (!state.name.trim()) return 'Nama wajib diisi.';
@@ -716,6 +897,9 @@
         target: state.target.trim(),
         zone: state.zone.trim() || null,
         quantity: quantityRules.enabled ? state.quantity : 1,
+        payment_group: state.paymentGroup,
+        payment_channel: state.paymentGroup === 'manual_transfer' ? 'manual' : state.paymentMethod,
+        manual_transfer_account_id: state.paymentGroup === 'manual_transfer' ? state.manualAccountId : null,
       };
 
       if (!customer) {
@@ -738,35 +922,17 @@
     }
 
     /**
-     * Snap dimuat dari CDN Midtrans dan bisa gagal (adblock, jaringan kantor).
-     * Kalau window.snap tidak ada, redirect_url dari server tetap membawa
-     * pelanggan ke halaman pembayaran — tagihannya sudah sah terbit di titik
-     * ini, jadi menampilkan pesan error saja akan menyesatkan.
+     * Pesanan dan tagihannya sudah sah terbit di titik ini (lihat
+     * CheckoutController) — redirect_url selalu ada pada respons sukses,
+     * menuju halaman /pembayaran/{reference} milik sendiri (bukan Midtrans
+     * Snap — lihat App\Http\Controllers\Store\PaymentController).
      */
     function openPayment(data) {
-      if (!window.snap || !data.snap_token) {
-        if (data.redirect_url) {
-          window.location.href = data.redirect_url;
-          return;
-        }
-        showToast('Pesanan dibuat, tapi halaman pembayaran gagal dibuka. Cek email untuk link bayarnya.');
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
         return;
       }
-
-      window.snap.pay(data.snap_token, {
-        onSuccess: function () {
-          showToast('Pembayaran diterima. Pesanan ' + (data.reference || '') + ' segera diproses.');
-        },
-        onPending: function () {
-          showToast('Menunggu pembayaran. Pesanan diproses setelah pembayaran dikonfirmasi.');
-        },
-        onError: function () {
-          showToast('Pembayaran gagal. Link bayarnya juga dikirim ke email kamu.');
-        },
-        onClose: function () {
-          showToast('Pembayaran belum selesai. Link bayarnya sudah dikirim ke email kamu.');
-        },
-      });
+      showToast('Pesanan dibuat, tapi halaman pembayaran gagal dibuka. Cek email untuk link bayarnya.');
     }
 
     /* ------------------------------------------------- tab + responsif */
@@ -800,6 +966,7 @@
     renderAccountStep();
     renderNominalStep();
     renderQuantityStep();
+    renderPaymentStep();
     renderContactStep();
     renderOrderSummary();
     applyTabUI();

@@ -154,6 +154,16 @@
                 </li>
             @endif
 
+            {{-- MENU INFORMASI & BERITA --}}
+            @if ($currentUser->hasAccess('articles', 'view'))
+                <li class="no-sub {{ request()->routeIs('articles.*') ? 'active' : '' }}">
+                    <a href="{{ route('articles.index') }}">
+                        <i class="ph-bold ph-newspaper" style="width:24px; font-size: 20px;"></i>
+                        <span> Informasi & Berita</span>
+                    </a>
+                </li>
+            @endif
+
             {{-- MENU TRANSAKSI --}}
             @if ($currentUser->hasAccess('transactions', 'view'))
                 <li class="no-sub {{ request()->is('transactions*') ? 'active' : '' }}">
@@ -171,6 +181,31 @@
                         <i class="ph-bold ph-users" style="width:24px; font-size: 20px;"></i>
                         <span> Customer</span>
                     </a>
+                </li>
+            @endif
+
+            {{-- MENU PEMBAYARAN (PARENT) --}}
+            @if ($currentUser->hasAccess('manual-transfer', 'view') || $currentUser->hasAccess('payment-settings', 'view'))
+                <li>
+                    <a aria-expanded="false" data-bs-toggle="collapse" href="#payment-management">
+                        <i class="ph-bold ph-wallet" style="width:24px; font-size: 20px;"></i>
+                        <span> Pembayaran</span>
+                    </a>
+                    <ul class="collapse {{ request()->is('manual-transfer*') || request()->is('pengaturan-pembayaran*') ? 'show' : '' }}"
+                        id="payment-management">
+
+                        @if ($currentUser->hasAccess('manual-transfer', 'view'))
+                            <li class="{{ request()->is('manual-transfer*') ? 'active' : '' }}">
+                                <a href="{{ route('manual-transfer.index') }}">Transfer Manual</a>
+                            </li>
+                        @endif
+
+                        @if ($currentUser->hasAccess('payment-settings', 'view'))
+                            <li class="{{ request()->is('pengaturan-pembayaran*') ? 'active' : '' }}">
+                                <a href="{{ route('payment-settings.edit') }}">Biaya Layanan</a>
+                            </li>
+                        @endif
+                    </ul>
                 </li>
             @endif
 

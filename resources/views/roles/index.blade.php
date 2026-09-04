@@ -372,12 +372,12 @@
 
             function editRole(id) {
                 showLoadingIos();
-                $.get(`/roles/${id}/edit_json`, function(data) {
+                $.get(`{{ url('/admin/roles') }}/${id}/edit_json`, function(data) {
                     Swal.close();
                     $('#roleForm')[0].reset();
                     $('#roleMethodPlaceholder').html('@method('PUT')');
                     $('#roleModalTitle').text('Edit Role: ' + data.role.name);
-                    $('#roleForm').attr('action', `/roles/${id}`);
+                    $('#roleForm').attr('action', `{{ url('/admin/roles') }}/${id}`);
                     $('#in_role_name').val(data.role.name);
 
                     $('.check-item').prop('checked', false);
@@ -417,7 +417,7 @@
                     isDanger: true,
                     confirmText: 'Ya, Hapus'
                 }, () => {
-                    executeDelete(`/roles/${id}`, {
+                    executeDelete(`{{ url('/admin/roles') }}/${id}`, {
                         _token: "{{ csrf_token() }}",
                         _method: 'DELETE'
                     });

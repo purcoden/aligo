@@ -47,8 +47,20 @@ class VipTransaction extends Model
     public const PAY_REFUND  = 'refund';
     public const PAY_MANUAL  = 'manual';
 
+    /** Pelanggan sudah unggah bukti transfer manual, menunggu admin
+     *  approve/reject — beda dari PAY_MANUAL (order input admin, tidak
+     *  lewat gateway sama sekali, tidak pernah butuh verifikasi). */
+    public const PAY_AWAITING_VERIFICATION = 'awaiting_verification';
+
     public const CHANNEL_WEB   = 'web';
     public const CHANNEL_ADMIN = 'admin';
+
+    /** Grup kanal pembayaran — lihat config/payment_channels.php. */
+    public const GROUP_VIRTUAL_ACCOUNT = 'virtual_account';
+    public const GROUP_CSTORE          = 'cstore';
+    public const GROUP_QRIS            = 'qris';
+    public const GROUP_EWALLET         = 'ewallet';
+    public const GROUP_MANUAL_TRANSFER = 'manual_transfer';
 
     protected $fillable = [
         'reference',
@@ -79,6 +91,15 @@ class VipTransaction extends Model
         'payment_attempt',
         'payment_method',
         'payment_amount',
+        'payment_group',
+        'payment_channel_code',
+        'payment_fee',
+        'manual_transfer_account_id',
+        'payment_proof_path',
+        'payment_proof_uploaded_at',
+        'payment_verified_by',
+        'payment_verified_at',
+        'payment_reject_reason',
         'snap_token',
         'snap_redirect_url',
         'paid_at',
@@ -92,9 +113,12 @@ class VipTransaction extends Model
         'sell_price'     => 'integer',
         'last_status_at'     => 'datetime',
         'payment_amount'     => 'integer',
+        'payment_fee'        => 'integer',
         'payment_attempt'    => 'integer',
         'paid_at'            => 'datetime',
         'payment_expired_at' => 'datetime',
+        'payment_proof_uploaded_at' => 'datetime',
+        'payment_verified_at'       => 'datetime',
     ];
 
     public static function newReference(): string
@@ -128,6 +152,21 @@ class VipTransaction extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    public function manualTransferAccount(): BelongsTo
+    {
+        return $this->belongsTo(ManualTransferAccount::class, 'manual_transfer_account_id');
+    }
+
+    public function paymentVerifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payment_verified_by');
+    }
+
+    public function getIsAwaitingVerificationAttribute(): bool
+    {
+        return $this->payment_status === self::PAY_AWAITING_VERIFICATION;
     }
 
     /** Sudah dibayar, atau memang tidak perlu bayar (input manual admin). */

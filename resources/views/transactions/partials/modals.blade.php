@@ -92,12 +92,92 @@
                         <span class="value text-pink-brand" id="trxProfit">-</span>
                     </div>
                 </div>
+
+                <div class="ios-group-title">Pembayaran</div>
+                <div class="ios-group">
+                    <div class="ios-row">
+                        <span class="label">Status Bayar</span>
+                        <span class="value" id="trxPaymentStatus">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Kanal</span>
+                        <span class="value" id="trxPaymentGroup">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxPaymentFeeRow">
+                        <span class="label">Biaya Layanan</span>
+                        <span class="value" id="trxPaymentFee">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxManualAccountRow">
+                        <span class="label">Rekening Tujuan</span>
+                        <span class="value" id="trxManualAccount">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxPaymentRejectRow">
+                        <span class="label">Alasan Ditolak</span>
+                        <span class="value text-danger" id="trxPaymentReject">-</span>
+                    </div>
+                </div>
+
+                {{-- Muncul HANYA saat payment_status = awaiting_verification (lihat
+                     fillModal() di transactions/index.blade.php). Verifikasi bukti
+                     transfer manual — lihat VipTransactionController::verifyPayment()/
+                     rejectPayment() & PaymentService::approveManualTransfer()/rejectManualTransfer(). --}}
+                <div id="trxVerifyWrap" class="d-none">
+                    <div class="ios-group-title">Verifikasi Bukti Transfer</div>
+                    <div class="ios-group">
+                        <div class="ios-item">
+                            <a id="trxProofLink" href="#" target="_blank" rel="noopener">
+                                <img id="trxProofImage" src="" alt="Bukti transfer"
+                                     style="max-width:100%; border-radius:10px; border:1px solid #eee; display:block;">
+                            </a>
+                            <span class="ios-hint">Klik gambar untuk memperbesar di tab baru.</span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="btn btn-ios-confirm flex-fill" id="btnVerifyPayment">
+                            <i class="fa-solid fa-check me-1"></i> Setujui
+                        </button>
+                        <button type="button" class="btn btn-ios-danger flex-fill" id="btnRejectPayment">
+                            <i class="fa-solid fa-xmark me-1"></i> Tolak
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="modal-footer">
                 <button type="button" class="btn btn-ios-cancel" data-bs-dismiss="modal">Tutup</button>
             </div>
 
+        </div>
+    </div>
+</div>
+
+{{-- Alasan penolakan bukti transfer — modal terpisah supaya admin wajib
+     mengisi alasan (pelanggan akan melihat pesan ini lewat email). --}}
+<div class="modal fade modal-ios" id="rejectPaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title">Tolak Bukti Transfer</h6>
+                <button type="button" class="btn-close-ios" data-bs-dismiss="modal" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="ios-group">
+                    <div class="ios-item">
+                        <label for="rejectReason">Alasan Penolakan</label>
+                        <textarea id="rejectReason" class="form-control" rows="3"
+                                  placeholder="Mis. nominal tidak sesuai / bukti tidak jelas / rekening tujuan salah"></textarea>
+                        <span class="ios-hint">Pelanggan menerima alasan ini lewat email.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ios-cancel" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-ios-danger" id="btnConfirmRejectPayment">
+                    <i class="fa-solid fa-xmark me-1"></i> Tolak Bukti
+                </button>
+            </div>
         </div>
     </div>
 </div>

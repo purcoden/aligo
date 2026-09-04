@@ -8,16 +8,18 @@ return [
     'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
 
     /*
-    | Snap dipanggil langsung lewat HTTP client Laravel, bukan lewat SDK
+    | Core API dipanggil langsung lewat HTTP client Laravel, bukan lewat SDK
     | midtrans/midtrans-php. Alasannya sama dengan VipaymentClient: SDK-nya
     | memakai state global statis (Config::$serverKey) yang menyulitkan
     | pengujian, dan tidak memberi kendali atas timeout di jalur uang.
+    |
+    | TIDAK memakai Snap: kanal pembayaran (VA/cstore/QRIS/e-wallet) dipilih
+    | pelanggan di halaman produk SEBELUM tagihan terbit — lihat
+    | App\Services\Midtrans\PaymentService — karena setiap grup kanal punya
+    | aturan minimal transaksi & biaya layanan sendiri (App\Models\
+    | PaymentSetting) yang harus sudah pasti sebelum gross_amount dihitung,
+    | bukan dipilih belakangan di dalam popup Midtrans.
     */
-    'snap_url' => [
-        'sandbox'    => 'https://app.sandbox.midtrans.com/snap/v1/transactions',
-        'production' => 'https://app.midtrans.com/snap/v1/transactions',
-    ],
-
     'api_url' => [
         'sandbox'    => 'https://api.sandbox.midtrans.com/v2',
         'production' => 'https://api.midtrans.com/v2',
@@ -26,23 +28,16 @@ return [
     'timeout' => (int) env('MIDTRANS_TIMEOUT', 30),
 
     /*
-    | Masa berlaku tagihan. Lewat dari ini Snap menolak pembayaran dan
-    | transaksi lokal ditandai kedaluwarsa oleh perintah payments:expire.
+    | Masa berlaku tagihan (custom_expiry pada charge). Lewat dari ini
+    | Midtrans menolak pembayaran dan status transaksi berubah 'expire' —
+    | terdeteksi lewat webhook atau midtrans:reconcile.
     */
     'expiry_minutes' => (int) env('MIDTRANS_EXPIRY_MINUTES', 60),
 
     /*
-    | Halaman storefront tempat pelanggan dikembalikan setelah Snap selesai.
-    | Kosongkan bila storefront memakai popup dan menangani callback sendiri.
+    | Batas waktu unggah bukti transfer manual — tidak lewat gateway,
+    | jadi tidak ada expiry dari Midtrans untuk kanal ini. Default 24 jam.
     */
-    'finish_url' => env('MIDTRANS_FINISH_URL'),
-
-    /*
-    | Batasi metode pembayaran yang muncul di Snap. Kosong = semua yang aktif
-    | di akun Midtrans. Contoh: MIDTRANS_ENABLED_PAYMENTS="qris,gopay,bca_va"
-    */
-    'enabled_payments' => array_values(array_filter(
-        array_map('trim', explode(',', (string) env('MIDTRANS_ENABLED_PAYMENTS', '')))
-    )),
+    'manual_transfer_expiry_minutes' => (int) env('MANUAL_TRANSFER_EXPIRY_MINUTES', 1440),
 
 ];

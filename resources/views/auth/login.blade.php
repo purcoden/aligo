@@ -134,29 +134,50 @@
             border: none !important;
         }
 
+        /* Ikon error iOS-style — SATU lingkaran bersih, bukan menimpa ikon
+           bawaan SweetAlert2. Sebelumnya iconHtml: '✕' disisipkan DI ATAS
+           ikon error bawaan swal2 (yang punya garis X animasinya sendiri),
+           lalu garis itu coba disembunyikan lewat [class^=swal2-x-mark-line]
+           — hasilnya dua lapis ikon X yang saling tumpang tindih dan
+           border lingkaran yang tidak center, persis seperti yang terlihat
+           rusak di layar login. Perbaikannya: matikan seluruh render ikon
+           bawaan swal2 (border/background di elemen .swal2-icon sendiri
+           dilucuti), sisakan HANYA glyph ✕ yang disuntik lewat iconHtml,
+           lalu gambar satu lingkaran bersih di sekelilingnya di sini. */
         .ios-icon {
             width: 45px !important;
             height: 45px !important;
             border: 2px solid #f27474 !important;
+            border-radius: 50% !important;
+            background: transparent !important;
             color: #f27474 !important;
-            margin-top: 20px !important;
-            margin-bottom: 5px !important;
+            margin: 20px auto 5px !important;
+            padding: 0 !important;
             display: flex !important;
             justify-content: center !important;
             align-items: center !important;
             font-size: 20px !important;
+            line-height: 1 !important;
             animation: none !important;
         }
 
-        /* Hilangkan elemen animasi default X swal2 */
-        .swal2-icon.swal2-error [class^=swal2-x-mark-line] {
+        /* Matikan seluruhnya elemen ikon bawaan swal2 (garis X animasi,
+           lingkaran belah dua warna, dsb) — .ios-icon di atas yang jadi
+           satu-satunya elemen visual ikon. */
+        .ios-icon [class^="swal2-x-mark-line"],
+        .ios-icon .swal2-success-ring,
+        .ios-icon .swal2-success-fix,
+        .ios-icon .swal2-success-circular-line-left,
+        .ios-icon .swal2-success-circular-line-right {
             display: none !important;
         }
 
-        div:where(.swal2-icon) .swal2-icon-content {
-            display: flex;
-            align-items: center;
-            font-size: 1.45em;
+        .ios-icon .swal2-icon-content {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 20px !important;
+            line-height: 1 !important;
         }
 
         .ios-title {
