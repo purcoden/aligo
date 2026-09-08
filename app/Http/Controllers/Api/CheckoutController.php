@@ -58,11 +58,26 @@ class CheckoutController extends Controller
             'email' => [$customer ? 'nullable' : 'required', 'email', 'max:190'],
             'phone' => [$customer ? 'nullable' : 'required', 'string', 'max:24'],
 
-            'payment_group'   => ['required', Rule::in(array_keys(config('payment_channels.groups')))],
+            'payment_group'   => [
+                'required',
+                Rule::in(array_keys(config('payment_channels.groups'))),
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $settingsKey = config("payment_channels.groups.{$value}.settings_key");
+                    if ($settingsKey && !\App\Models\PaymentSetting::current()->isActive($settingsKey)) {
+                        $fail('Metode pembayaran ini sedang tidak tersedia.');
+                    }
+                },
+            ],
             'payment_channel' => 'required|string|max:20',
             'manual_transfer_account_id' => [
+                'nullable',
                 Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
                 Rule::exists('manual_transfer_accounts', 'id')->where('is_active', true),
+            ],
+            'card_token' => [
+                'nullable',
+                Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_CREDIT_CARD),
+                'string', 'max:100',
             ],
         ], [
             'name.required'  => 'Nama wajib diisi.',
@@ -71,6 +86,7 @@ class CheckoutController extends Controller
             'payment_group.required'   => 'Pilih metode pembayaran terlebih dahulu.',
             'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',
             'manual_transfer_account_id.required' => 'Pilih rekening tujuan transfer.',
+            'card_token.required' => 'Data kartu belum diverifikasi. Coba masukkan ulang.',
         ]);
 
         $groupConfig = config("payment_channels.groups.{$data['payment_group']}");
@@ -111,7 +127,13 @@ class CheckoutController extends Controller
                 ? ManualTransferAccount::find($data['manual_transfer_account_id'])
                 : null;
 
-            $this->payments->charge($transaction, $data['payment_group'], $data['payment_channel'], $manualAccount);
+            $paymentMeta = $this->payments->charge(
+                $transaction,
+                $data['payment_group'],
+                $data['payment_channel'],
+                $manualAccount,
+                $data['card_token'] ?? null
+            );
 
             // Email adalah efek samping, bukan bagian dari keberhasilan checkout:
             // pesanan dan tagihannya sudah sah terbit di titik ini. Kegagalan
@@ -139,6 +161,11 @@ class CheckoutController extends Controller
                 'fee'          => $transaction->payment_fee,
                 'total'        => $transaction->payment_amount,
                 'redirect_url' => route('storefront.payment.show', $transaction->reference),
+                // Hanya terisi untuk kartu kredit yang butuh verifikasi 3DS —
+                // lihat getCreditCardToken()/openPayment() di purchase-panel.js.
+                // Browser harus membuka ini via MidtransNew3ds.redirect() dulu
+                // SEBELUM pindah ke redirect_url di atas.
+                'three_ds_redirect_url' => $paymentMeta['redirect_url'] ?? null,
             ],
         ], 201);
     }

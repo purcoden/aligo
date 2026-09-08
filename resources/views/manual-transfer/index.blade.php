@@ -12,28 +12,18 @@
             ->first();
 
         $bankLabels = [
-            'bca' => 'BCA',
-            'bni' => 'BNI',
-            'bri' => 'BRI',
-            'mandiri' => 'Mandiri',
-            'permata' => 'Permata',
-            'cimb' => 'CIMB Niaga',
-            'bsi' => 'BSI',
-            'danamon' => 'Danamon',
-            'btn' => 'BTN',
-            'ocbc' => 'OCBC',
-            'other' => 'Lainnya',
+            'bca' => 'BCA', 'bni' => 'BNI', 'bri' => 'BRI', 'mandiri' => 'Mandiri',
+            'permata' => 'Permata', 'cimb' => 'CIMB Niaga', 'bsi' => 'BSI',
+            'danamon' => 'Danamon', 'btn' => 'BTN', 'ocbc' => 'OCBC', 'other' => 'Lainnya',
         ];
     @endphp
-
 
     <div class="container-fluid">
         <div class="header-box d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
             <div>
                 <h5 class="mb-0 fw-bold">Transfer Manual</h5>
                 <span class="text-muted small">
-                    Rekening tujuan yang ditawarkan ke pelanggan sebagai metode transfer manual (gratis, tanpa biaya
-                    layanan)
+                    Rekening tujuan yang ditawarkan ke pelanggan sebagai metode transfer manual (gratis, tanpa biaya layanan)
                 </span>
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
@@ -83,31 +73,6 @@
 
     @push('js')
         <script>
-            // Tambahkan di bagian atas blok <script> pada index.blade.php
-            if (typeof showLoading !== 'function') {
-                window.showLoading = function(title = 'Memproses...') {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            ...(typeof iosConfig !== 'undefined' ? iosConfig : {}),
-                            title: title || 'Mohon tunggu...',
-                            allowOutsideClick: false,
-                            allowEscapeKey: false,
-                            showConfirmButton: false,
-                            didOpen: () => {
-                                Swal.showLoading();
-                            }
-                        });
-                    }
-                };
-            }
-
-            if (typeof hideLoading !== 'function') {
-                window.hideLoading = function() {
-                    if (typeof Swal !== 'undefined' && Swal.isVisible()) {
-                        Swal.close();
-                    }
-                };
-            }
             const csrfToken = "{{ csrf_token() }}";
             const routes = {
                 index: "{{ route('manual-transfer.index') }}",
@@ -124,30 +89,18 @@
 
             function esc(v) {
                 if (v === null || v === undefined) return '';
-                return String(v).replace(/[&<>"']/g, m => ({
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#39;'
-                } [m]));
+                return String(v).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
             }
 
             function statusPill(active) {
-                return active ? '<span class="stage-pill available">Active</span>' :
-                    '<span class="stage-pill empty">Inactive</span>';
+                return active ? '<span class="stage-pill available">Active</span>' : '<span class="stage-pill empty">Inactive</span>';
             }
 
             function swalError(xhr) {
                 hideLoading();
                 const errors = xhr.responseJSON?.errors;
                 const firstError = errors ? Object.values(errors)[0]?.[0] : null;
-                Swal.fire({
-                    ...iosConfig,
-                    icon: 'error',
-                    title: 'Gagal',
-                    text: firstError || xhr.responseJSON?.message || 'Terjadi kesalahan.'
-                });
+                Swal.fire({ ...iosConfig, icon: 'error', title: 'Gagal', text: firstError || xhr.responseJSON?.message || 'Terjadi kesalahan.' });
             }
 
             function reloadTable(keepPage = true) {
@@ -171,12 +124,8 @@
             }
 
             function actionsHtml(row) {
-                const edit = canEdit ?
-                    `<button type="button" class="icon-action text-primary" title="Ubah" onclick="openAccountForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` :
-                    '';
-                const remove = canDelete ?
-                    `<button type="button" class="icon-action text-danger" title="Hapus" onclick="deleteAccount(${row.id})"><i class="fa-solid fa-trash"></i></button>` :
-                    '';
+                const edit = canEdit ? `<button type="button" class="icon-action text-primary" title="Ubah" onclick="openAccountForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
+                const remove = canDelete ? `<button type="button" class="icon-action text-danger" title="Hapus" onclick="deleteAccount(${row.id})"><i class="fa-solid fa-trash"></i></button>` : '';
                 return `${edit}${remove}`;
             }
 
@@ -191,55 +140,23 @@
                     ajax: {
                         url: routes.index,
                         type: 'GET',
-                        headers: {
-                            'Accept': 'application/json'
-                        },
-                        dataSrc: function(json) {
+                        headers: { 'Accept': 'application/json' },
+                        dataSrc: function (json) {
                             rowCount = json.recordsTotal;
                             return json.data;
                         },
-                        error: function() {
-                            Swal.fire({
-                                ...iosConfig,
-                                icon: 'error',
-                                title: 'Gagal',
-                                text: 'Gagal memuat daftar rekening.'
-                            });
+                        error: function () {
+                            Swal.fire({ ...iosConfig, icon: 'error', title: 'Gagal', text: 'Gagal memuat daftar rekening.' });
                         }
                     },
-                    columns: [{
-                            data: null,
-                            className: 'text-center',
-                            render: (d, t, r, m) => (m.settings._iDisplayStart || 0) + m.row + 1
-                        },
-                        {
-                            data: 'bank_name',
-                            render: (d, t, row) =>
-                                `<img src="${esc(row.logo)}" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;margin-right:8px;vertical-align:middle;"> ${esc(d)}`
-                        },
-                        {
-                            data: 'account_number',
-                            render: (d) => `<span class="font-monospace">${esc(d)}</span>`
-                        },
-                        {
-                            data: 'account_holder',
-                            render: (d) => esc(d)
-                        },
-                        {
-                            data: null,
-                            className: 'text-center',
-                            render: (d, t, row) => orderHtml(row)
-                        },
-                        {
-                            data: 'is_active',
-                            className: 'text-center',
-                            render: (d, t, row) => toggleHtml(row)
-                        },
-                        {
-                            data: null,
-                            className: 'text-center',
-                            render: (d, t, row) => actionsHtml(row)
-                        },
+                    columns: [
+                        { data: null, className: 'text-center', render: (d, t, r, m) => (m.settings._iDisplayStart || 0) + m.row + 1 },
+                        { data: 'bank_name', render: (d, t, row) => `<img src="${esc(row.logo)}" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;margin-right:8px;vertical-align:middle;"> ${esc(d)}` },
+                        { data: 'account_number', render: (d) => `<span class="font-monospace">${esc(d)}</span>` },
+                        { data: 'account_holder', render: (d) => esc(d) },
+                        { data: null, className: 'text-center', render: (d, t, row) => orderHtml(row) },
+                        { data: 'is_active', className: 'text-center', render: (d, t, row) => toggleHtml(row) },
+                        { data: null, className: 'text-center', render: (d, t, row) => actionsHtml(row) },
                     ],
                     language: {
                         processing: '<i class="fa-solid fa-circle-notch fa-spin text-pink-brand"></i>',
@@ -253,17 +170,13 @@
                             next: '<i class="fa-solid fa-chevron-right"></i>'
                         }
                     },
-                    drawCallback: function() {
-                        renderMobileCards(this.api());
-                    }
+                    drawCallback: function () { renderMobileCards(this.api()); }
                 });
             }
 
             function renderMobileCards(api) {
                 const container = $('#cardListContainer').empty();
-                const data = api.rows({
-                    page: 'current'
-                }).data();
+                const data = api.rows({ page: 'current' }).data();
 
                 if (data.length === 0) {
                     container.append('<div class="col-12 text-center py-5 text-muted">Rekening tidak ditemukan</div>');
@@ -271,7 +184,7 @@
                     return;
                 }
 
-                data.each(function(r) {
+                data.each(function (r) {
                     container.append(`
                     <div class="col-12">
                         <div class="card mobile-task-card">
@@ -293,12 +206,10 @@
                 });
 
                 const info = api.page.info();
-                $('#mobilePager').html(
-                    `
+                $('#mobilePager').html(`
                 <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} onclick="accountTable.page('previous').draw('page')"><i class="fa-solid fa-chevron-left"></i></button>
                 <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} onclick="accountTable.page('next').draw('page')"><i class="fa-solid fa-chevron-right"></i></button>`
-                );
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} onclick="accountTable.page('next').draw('page')"><i class="fa-solid fa-chevron-right"></i></button>`);
             }
 
             function rowById(id) {
@@ -311,21 +222,17 @@
                 $.ajax({
                     url: `${routes.item}/${id}/toggle`,
                     type: 'PATCH',
-                    data: {
-                        _token: csrfToken
-                    },
-                    success: function(res) {
+                    data: { _token: csrfToken },
+                    success: function (res) {
                         checkbox.prop('disabled', false).prop('checked', res.is_active);
                         if (typeof toastSuccess === 'function') toastSuccess(res.message);
                         reloadTable();
                     },
-                    error: function(xhr) {
+                    error: function (xhr) {
                         checkbox.prop('disabled', false).prop('checked', !checkbox.prop('checked'));
                         swalError(xhr);
                     },
-                    complete: function() {
-                        hideLoading();
-                    }
+                    complete: function () { hideLoading(); }
                 });
             }
 
@@ -334,18 +241,13 @@
                 $.ajax({
                     url: `${routes.item}/${id}/move`,
                     type: 'PATCH',
-                    data: {
-                        _token: csrfToken,
-                        direction
-                    },
-                    success: function(res) {
+                    data: { _token: csrfToken, direction },
+                    success: function (res) {
                         if (typeof toastSuccess === 'function') toastSuccess(res.message);
                         reloadTable();
                     },
                     error: swalError,
-                    complete: function() {
-                        hideLoading();
-                    }
+                    complete: function () { hideLoading(); }
                 });
             }
 
@@ -360,17 +262,13 @@
                     $.ajax({
                         url: `${routes.item}/${id}`,
                         type: 'DELETE',
-                        data: {
-                            _token: csrfToken
-                        },
-                        success: function(res) {
+                        data: { _token: csrfToken },
+                        success: function (res) {
                             if (typeof toastSuccess === 'function') toastSuccess(res.message);
                             reloadTable();
                         },
                         error: swalError,
-                        complete: function() {
-                            hideLoading();
-                        }
+                        complete: function () { hideLoading(); }
                     });
                 });
             }
@@ -411,29 +309,26 @@
                     url: editingId ? `${routes.item}/${editingId}` : routes.store,
                     type: 'POST',
                     data: payload,
-                    success: function(res) {
+                    success: function (res) {
                         $('#accountModal').modal('hide');
                         if (typeof toastSuccess === 'function') toastSuccess(res.message);
                         reloadTable(!!editingId);
                     },
                     error: swalError,
-                    complete: function() {
+                    complete: function () {
                         btn.prop('disabled', false);
                         hideLoading();
                     }
                 });
             }
 
-            $(document).ready(function() {
+            $(document).ready(function () {
                 initTable();
                 $('#btnSaveAccount').on('click', saveAccount);
 
-                $(document).on('hidden.bs.modal', '.modal-ios', function() {
+                $(document).on('hidden.bs.modal', '.modal-ios', function () {
                     if ($('.modal.show').length === 0) {
-                        $('body').removeClass('modal-open').css({
-                            'overflow': '',
-                            'padding-right': ''
-                        });
+                        $('body').removeClass('modal-open').css({ 'overflow': '', 'padding-right': '' });
                         $('.modal-backdrop').remove();
                     }
                 });

@@ -85,9 +85,14 @@ class PaymentService
      * lain: memanggil Core API charge dan menyimpan detail pembayaran
      * (VA/kode toko/QR/actions) ke kolom `meta`.
      *
-     * @return array{va_number?: string, bank?: string, payment_code?: string, store?: string, qr_string?: string, actions?: array, bill_key?: string, biller_code?: string}
+     * $cardToken WAJIB diisi untuk group=credit_card — token_id hasil
+     * tokenisasi kartu di BROWSER pelanggan (lihat purchase-panel.js
+     * getCreditCardToken()), bukan nomor kartu mentah. Nomor kartu asli
+     * tidak pernah menyentuh server ALIGO sama sekali.
+     *
+     * @return array{va_number?: string, bank?: string, payment_code?: string, store?: string, qr_string?: string, actions?: array, bill_key?: string, biller_code?: string, redirect_url?: string}
      */
-    public function charge(VipTransaction $transaction, string $group, string $methodCode, ?ManualTransferAccount $manualAccount = null): array
+    public function charge(VipTransaction $transaction, string $group, string $methodCode, ?ManualTransferAccount $manualAccount = null, ?string $cardToken = null): array
     {
         if ($transaction->is_settled) {
             throw new RuntimeException("Transaksi {$transaction->reference} sudah lunas.");
@@ -101,6 +106,10 @@ class PaymentService
 
         if ($group === VipTransaction::GROUP_MANUAL_TRANSFER) {
             return $this->beginManualTransfer($transaction, $manualAccount);
+        }
+
+        if ($group === VipTransaction::GROUP_CREDIT_CARD && !$cardToken) {
+            throw new RuntimeException('Token kartu tidak ditemukan. Coba masukkan ulang data kartu.');
         }
 
         $methodConfig = config("payment_channels.groups.{$group}.methods.{$methodCode}");
@@ -118,7 +127,8 @@ class PaymentService
             $orderId,
             $quote['total'],
             $methodConfig['midtrans'],
-            $minutes
+            $minutes,
+            $cardToken
         ));
 
         $meta = $this->extractChannelMeta($response);
@@ -141,7 +151,7 @@ class PaymentService
     }
 
     /** @param array<string, mixed> $midtransConfig */
-    private function buildChargePayload(VipTransaction $transaction, string $orderId, int $grossAmount, array $midtransConfig, int $expiryMinutes): array
+    private function buildChargePayload(VipTransaction $transaction, string $orderId, int $grossAmount, array $midtransConfig, int $expiryMinutes, ?string $cardToken = null): array
     {
         $paymentType = $midtransConfig['payment_type'];
 
@@ -157,12 +167,18 @@ class PaymentService
                 'email'      => $transaction->customer_email,
                 'phone'      => $transaction->customer_phone,
             ]),
-            'custom_expiry' => [
+        ];
+
+        // custom_expiry TIDAK dipakai untuk kartu kredit: masa berlaku
+        // token_id (3 menit) dan redirect_url 3DS (10 menit) sudah ditetapkan
+        // Midtrans sendiri dan tidak bisa dikustomisasi lewat parameter ini.
+        if ($paymentType !== 'credit_card') {
+            $payload['custom_expiry'] = [
                 'order_time'      => Carbon::now()->format('Y-m-d H:i:s O'),
                 'expiry_duration' => $expiryMinutes,
                 'unit'            => 'minute',
-            ],
-        ];
+            ];
+        }
 
         $paymentPageUrl = route('storefront.payment.show', $transaction->reference);
 
@@ -173,6 +189,7 @@ class PaymentService
             'qris'          => ['qris' => array_filter(['acquirer' => $midtransConfig['acquirer'] ?? null])],
             'gopay'         => ['gopay' => ['enable_callback' => true, 'callback_url' => $paymentPageUrl]],
             'shopeepay'     => ['shopeepay' => ['callback_url' => $paymentPageUrl]],
+            'credit_card'   => ['credit_card' => ['token_id' => $cardToken, 'authentication' => true]],
             default         => [],
         };
 
@@ -222,6 +239,7 @@ class PaymentService
             'qr_string'      => data_get($response, 'qr_string'),
             'qr_code_url'    => collect(data_get($response, 'actions', []))->firstWhere('name', 'generate-qr-code')['url'] ?? null,
             'deeplink_url'   => collect(data_get($response, 'actions', []))->firstWhere('name', 'deeplink-redirect')['url'] ?? null,
+            'redirect_url'   => data_get($response, 'redirect_url'),
             'midtrans_transaction_id' => data_get($response, 'transaction_id'),
         ], fn($v) => $v !== null);
     }

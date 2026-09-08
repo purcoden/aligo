@@ -47,10 +47,15 @@ class MidtransClient
         $statusCode = (string) data_get($json, 'status_code');
 
         // Core API membalas 2xx dengan status_code di body, bukan status
-        // HTTP — 201/200 sukses, selainnya (mis. 400/406 validasi/fraud)
-        // adalah penolakan yang pesannya lebih berguna daripada kode HTTP.
+        // HTTP — 201/200 sukses, selainnya (mis. 400/406 validasi/fraud,
+        // atau 5xx kanal belum aktif di akun merchant) adalah penolakan yang
+        // pesannya lebih berguna daripada kode HTTP semata.
         if (!in_array($statusCode, ['200', '201'], true)) {
-            $message = (string) data_get($json, 'status_message', 'Midtrans menolak permintaan charge.');
+            $errorMessages = (array) data_get($json, 'error_messages', []);
+
+            $message = $errorMessages !== []
+                ? implode(' ', $errorMessages)
+                : (string) data_get($json, 'status_message', 'Midtrans menolak permintaan charge.');
 
             throw new RuntimeException($message);
         }
@@ -128,12 +133,12 @@ class MidtransClient
             throw new RuntimeException("Midtrans membalas HTTP {$response->status()} dengan format bukan JSON.");
         }
 
-        // 4xx tetap dikembalikan supaya pemanggil bisa membaca error_messages
-        // milik Midtrans, yang jauh lebih berguna daripada kode status saja.
-        if ($response->serverError()) {
-            throw new RuntimeException("Midtrans membalas HTTP {$response->status()}.");
-        }
-
+        // 4xx DAN 5xx tetap dikembalikan ke pemanggil (charge() yang membaca
+        // status_message) — bukan dilempar generik di sini. Midtrans hampir
+        // selalu menyertakan status_message/error_messages yang jauh lebih
+        // berguna daripada sekadar kode status, termasuk pada error 5xx
+        // (mis. kanal belum diaktifkan di akun merchant) yang sebelumnya
+        // sempat tertelan di sini dan hanya tampil sebagai "HTTP 500".
         return $json;
     }
 }

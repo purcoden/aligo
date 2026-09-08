@@ -17,7 +17,8 @@
                         Transaksi tidak selesai atau dibatalkan. Kamu bisa memeriksa status pesananmu lewat halaman
                         Cek Transaksi, atau kembali ke katalog untuk memesan ulang.
                     </p>
-                    <a href="{{ route('storefront.invoices') }}" class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">
+                    <a href="{{ auth('customer')->check() ? route('storefront.dashboard.history') : route('storefront.invoices') }}"
+                       class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">
                         Cek Status Transaksi
                     </a>
                     <a href="{{ route('storefront.home') }}" class="ag-btn ag-btn--ghost ag-btn--block" style="margin-top:10px">

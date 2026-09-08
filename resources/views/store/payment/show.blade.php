@@ -70,7 +70,14 @@
                         <div class="ag-pay-center">
                             <x-ag-icon name="shield" class="ag-pay-status-icon" style="color:var(--ag-lime)" />
                             <p>Pembayaran diterima. Pesanan kamu sedang diproses.</p>
-                            <a href="{{ route('storefront.invoices') }}?reference={{ $transaction->reference }}" class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">
+                            {{-- Member sudah login -> riwayat pesanan di dashboard-nya sendiri
+                                 (semua pesanan langsung terlihat). Tamu tidak punya dashboard,
+                                 jadi diarahkan ke Cek Transaksi dengan nomor referensi ini
+                                 sudah terisi otomatis (storefront.invoices.search, bukan
+                                 storefront.invoices — itu cuma form kosong, tidak mencari apa pun
+                                 dari query string). --}}
+                            <a href="{{ auth('customer')->check() ? route('storefront.dashboard.history') : route('storefront.invoices.search', ['reference' => $transaction->reference]) }}"
+                               class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">
                                 Lihat Status Pesanan
                             </a>
                         </div>
@@ -170,6 +177,19 @@
                                 </div>
                                 <p class="ag-note">Buka lewat tombol di atas jika kamu membuka halaman ini dari HP. Kalau dari laptop/PC, scan kode QR memakai aplikasi {{ ucfirst($transaction->payment_channel_code) }}.</p>
                             @endif
+
+                        @elseif ($transaction->payment_group === VipTransaction::GROUP_CREDIT_CARD)
+                            {{-- Normalnya pelanggan tidak lama di sini: setelah checkout mereka
+                                 langsung diarahkan ke verifikasi 3DS Midtrans, baru kembali ke
+                                 halaman ini (lihat openPayment() di purchase-panel.js). Kalau
+                                 statusnya masih unpaid di sini, berarti verifikasi 3DS belum
+                                 selesai / belum terkonfirmasi webhook — polling di bawah akan
+                                 me-refresh otomatis begitu statusnya berubah. --}}
+                            <div class="ag-pay-center">
+                                <x-ag-icon name="clock" class="ag-pay-status-icon" style="color:var(--ag-amber)" />
+                                <p>Menunggu konfirmasi pembayaran kartu. Halaman ini otomatis diperbarui begitu verifikasi selesai.</p>
+                                <p class="ag-muted" style="font-size:13px">Kalau proses verifikasi 3DS sempat tertutup atau gagal, silakan pesan ulang dan coba lagi.</p>
+                            </div>
                         @endif
 
                     {{-- ============ TRANSFER MANUAL ============ --}}

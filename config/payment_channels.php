@@ -79,6 +79,24 @@ return [
             'settings_key' => null,
             'methods'      => [], // diisi dinamis dari ManualTransferAccount aktif
         ],
+
+        /*
+        | Kartu kredit BEDA dari kanal lain: tidak dicharge langsung dengan
+        | payment_type tetap seperti VA/QRIS. Alurnya nomor kartu di-tokenize
+        | di BROWSER lewat midtrans-new-3ds.min.js (lihat purchase-panel.js
+        | getCreditCardToken()), baru token_id-nya dikirim ke server untuk
+        | di-charge (lihat PaymentService::charge()) — nomor kartu asli TIDAK
+        | PERNAH menyentuh server ALIGO. Hasil charge biasanya berisi
+        | redirect_url untuk verifikasi 3DS yang wajib diselesaikan pelanggan
+        | sebelum transaksi dianggap sah.
+        */
+        'credit_card' => [
+            'label'        => 'Kartu Kredit/Debit',
+            'settings_key' => 'credit_card',
+            'methods'      => [
+                'credit_card' => ['label' => 'Visa / Mastercard / JCB', 'logo' => 'credit-card.svg', 'midtrans' => ['payment_type' => 'credit_card']],
+            ],
+        ],
     ],
 
     /*

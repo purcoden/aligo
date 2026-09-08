@@ -15,11 +15,6 @@
                 <span>{{ session('status') }}</span>
             </div>
         @endif
-
-        <a href="{{ route('storefront.home') }}" class="ag-auth__logo">
-            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="180" height="120">
-        </a>
-
         <div class="ag-auth__card">
             <h1 class="ag-auth__title">Lupa Kata Sandi</h1>
             <p class="ag-auth__subtitle">
@@ -35,7 +30,7 @@
                 <label class="ag-field">
                     <span class="ag-field__label">Alamat email</span>
                     <input id="email" name="email" type="email" class="ag-input" required autofocus
-                           value="{{ old('email') }}" placeholder="nama@email.com">
+                        value="{{ old('email') }}" placeholder="nama@email.com">
                 </label>
 
                 @if ($errors->any())

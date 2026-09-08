@@ -3,24 +3,27 @@
         <div class="row">
             <div class="col-lg-12 col-xxl-3 eshop-cards-container">
                 <div class="row">
-                    {{-- 
-                        STATISTIK KAIN (SPK, Kain Keluar, Roll Kain)
-                        Hanya tampil jika user punya akses 'view' pada modul 'kain'
+                    {{--
+                        KARTU RINGKASAN — disesuaikan ke bisnis ALIGO (voucher
+                        game). Sebelumnya menampilkan statistik kain/produksi
+                        (SPK, Kain Keluar, Roll Kain) yang bukan bisnis ALIGO
+                        sama sekali dan angkanya hardcode "10". Sekarang dari
+                        $stats (DashboardController::index()).
                     --}}
 
                     <div class="col-3 col-md-3 col-lg-3">
                         <div class="card">
                             <span class="bg-pink h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph ph-currency-circle-dollar f-s-24"></i>
+                                <i class="ph ph-receipt f-s-24"></i>
                             </span>
                             <div class="card-body eshop-cards text-center">
                                 <span class="ripple-effect"></span>
                                 <div class="overflow-hidden">
                                     <h3 class="text-pink mb-0 font-weight-bold" style="color: #d63384 !important;">
-                                        10
+                                        {{ number_format($stats['total_transaksi'], 0, ',', '.') }}
                                     </h3>
-                                    <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total SPK</p>
-                                    <a href="#" class="badge bg-light-pink text-pink">View Report</a>
+                                    <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Transaksi</p>
+                                    <a href="{{ route('transactions.index') }}" class="badge bg-light-pink text-pink">Lihat Semua</a>
                                 </div>
                             </div>
                         </div>
@@ -29,15 +32,15 @@
                     <div class="col-3 col-md-3 col-lg-3">
                         <div class="card">
                             <span class="bg-blue h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph-duotone ph-arrow-fat-lines-right f-s-24"></i>
+                                <i class="ph-duotone ph-currency-circle-dollar f-s-24"></i>
                             </span>
                             <div class="card-body eshop-cards text-center">
                                 <span class="ripple-effect"></span>
                                 <h3 class="text-blue mb-0 font-weight-bold" style="color: #0d6efd !important;">
-                                    10
+                                    Rp{{ number_format($stats['total_pendapatan'], 0, ',', '.') }}
                                 </h3>
-                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Kain Keluar</p>
-                                <a href="#" class="badge bg-light-blue text-blue">View Report</a>
+                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Pendapatan</p>
+                                <a href="{{ route('transactions.index') }}" class="badge bg-light-blue text-blue">Lihat Semua</a>
                             </div>
                         </div>
                     </div>
@@ -45,16 +48,15 @@
                     <div class="col-3 col-md-3 col-lg-3">
                         <div class="card">
                             <span class="bg-orange h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph-duotone ph-scroll f-s-24"></i>
+                                <i class="ph-duotone ph-clock-countdown f-s-24"></i>
                             </span>
                             <div class="card-body eshop-cards text-center">
                                 <span class="ripple-effect"></span>
                                 <h3 class="text-orange mb-0 font-weight-bold" style="color: #fd7e14 !important;">
-                                    10
+                                    {{ number_format($stats['perlu_verifikasi'], 0, ',', '.') }}
                                 </h3>
-                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Roll Kain</p>
-                                <a href="#" class="badge bg-light-orange text-orange">View
-                                    Report</a>
+                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Perlu Verifikasi</p>
+                                <a href="{{ route('transactions.index') }}" class="badge bg-light-orange text-orange">Lihat Semua</a>
                             </div>
                         </div>
                     </div>
@@ -67,10 +69,10 @@
                             <div class="card-body eshop-cards text-center">
                                 <span class="ripple-effect"></span>
                                 <h3 class="text-green mb-0 font-weight-bold" style="color: #198754 !important;">
-                                    10
+                                    {{ number_format($stats['total_customer'], 0, ',', '.') }}
                                 </h3>
                                 <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Customer</p>
-                                <a href="#" class="badge bg-light-green text-green">View Report</a>
+                                <a href="{{ route('customers.index') }}" class="badge bg-light-green text-green">Lihat Semua</a>
                             </div>
                         </div>
                     </div>
@@ -105,7 +107,12 @@
                                     @foreach ($logs as $index => $log)
                                         <tr>
                                             <td class="text-center">{{ $index + 1 }}</td>
-                                            <td>{{ $log->created_at->format('d/m/Y H:i') }}</td>
+                                            {{-- data-order pakai timestamp mentah: teks "31/08/2026 16:24" kalau
+                                                 diurutkan sebagai STRING oleh DataTables salah total (mis. "05/09"
+                                                 dianggap lebih kecil dari "31/08" karena '0' < '3'), dan itu yang
+                                                 sebelumnya membuat nomor "No" tampil melompat (52, 53, 54, ...)
+                                                 begitu baris ditata ulang mengikuti urutan string yang keliru. --}}
+                                            <td data-order="{{ $log->created_at->timestamp }}">{{ $log->created_at->format('d/m/Y H:i') }}</td>
 
                                             {{-- Data kolom hanya tampil untuk Administrator --}}
                                             @if (auth()->user()->role->name === 'Administrator')
@@ -150,8 +157,17 @@
             $(function() {
                 $('#example').DataTable({
                     autoWidth: false,
-                    order: [
-                        [1, 'desc']
+                    // Data sudah datang terurut dari server (created_at desc).
+                    // TIDAK diberi 'order' awal supaya DataTables tidak menata
+                    // ulang baris saat render pertama — sebelumnya
+                    // `order: [[1, 'desc']]` di sini justru memicu DataTables
+                    // mengurutkan ulang kolom Date sebagai STRING (bukan
+                    // tanggal), yang berantakan lintas bulan dan membuat
+                    // nomor "No" pada kolom pertama (angka statis dari Blade)
+                    // tidak lagi cocok dengan urutan baris yang tampil.
+                    order: [],
+                    columnDefs: [
+                        { orderable: false, targets: 0 } // "No" cuma nomor urut tampilan, bukan data untuk diurutkan
                     ],
                     dom: 'Blfrtip',
                     buttons: ['copy', 'csv', 'excel', 'pdf', 'print']

@@ -36,6 +36,19 @@ function showLoadingIos(message = 'Memproses...') {
     });
 }
 
+// 2b. Helper: Loading Spinner (alias standar dipakai di seluruh modul admin).
+// Dipanggil di banyak tempat sebagai showLoading('') — string kosong tetap
+// harus jatuh ke pesan default, bukan title kosong tanpa teks.
+function showLoading(message) {
+    showLoadingIos(message && message.trim() ? message : 'Memproses...');
+}
+
+function hideLoading() {
+    if (typeof Swal !== 'undefined' && Swal.isVisible && Swal.isVisible()) {
+        Swal.close();
+    }
+}
+
 // 3. Helper: Konfirmasi Aksi (Umum)
 function confirmAction(options, callback) {
     Swal.fire({

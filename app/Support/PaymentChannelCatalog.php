@@ -26,6 +26,14 @@ class PaymentChannelCatalog
         foreach (config('payment_channels.groups') as $key => $group) {
             $settingsKey = $group['settings_key'];
 
+            // Grup dengan settings_key (semua kecuali Transfer Manual) bisa
+            // dimatikan admin dari halaman Pengaturan Pembayaran — kalau
+            // nonaktif, tidak dikirim sama sekali ke storefront supaya
+            // purchase-panel.js tidak perlu tahu soal status aktif/nonaktif.
+            if ($settingsKey && !$settings->isActive($settingsKey)) {
+                continue;
+            }
+
             $groups[$key] = [
                 'label'      => $group['label'],
                 'min_amount' => $settingsKey ? $settings->minAmountFor($settingsKey) : 0,
@@ -55,19 +63,21 @@ class PaymentChannelCatalog
     private static function feeType(PaymentSetting $settings, ?string $settingsKey): string
     {
         return match ($settingsKey) {
-            'qris'    => $settings->qris_fee_type,
-            'ewallet' => $settings->ewallet_fee_type,
-            default   => 'flat',
+            'qris'        => $settings->qris_fee_type,
+            'ewallet'     => $settings->ewallet_fee_type,
+            'credit_card' => $settings->cc_fee_type,
+            default       => 'flat',
         };
     }
 
     private static function feeValue(PaymentSetting $settings, ?string $settingsKey): float
     {
         return match ($settingsKey) {
-            'va_cstore' => (float) $settings->va_cstore_fee,
-            'qris'      => (float) $settings->qris_fee_value,
-            'ewallet'   => (float) $settings->ewallet_fee_value,
-            default     => 0.0,
+            'va_cstore'   => (float) $settings->va_cstore_fee,
+            'qris'        => (float) $settings->qris_fee_value,
+            'ewallet'     => (float) $settings->ewallet_fee_value,
+            'credit_card' => (float) $settings->cc_fee_value,
+            default       => 0.0,
         };
     }
 }

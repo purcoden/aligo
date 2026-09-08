@@ -602,3 +602,302 @@ a.ag-news__thumb { display: block; }
     font-size: 15px;
     margin: 20px 0 8px;
 }
+
+/* ==========================================================================
+   RESPONSIVE / MOBILE-FRIENDLY PASS  (storefront only)
+
+   Semua aturan di bawah adalah OVERRIDE tambahan hasil audit responsive
+   storefront. Sengaja ditaruh di akhir berkas dan memakai prefiks .ag-scope
+   supaya menang spesifisitas atas aligo-ui.css DAN payment.css tanpa perlu
+   menyunting kedua berkas itu — jadi seluruh perubahan pass ini bisa
+   di-rollback hanya dengan `git checkout public/assets/css/storefront.css`.
+
+   Tidak menyentuh markup Blade, JavaScript, konfigurasi, maupun tampilan
+   desktop (>=1024px) kecuali disebut eksplisit. Target: 320 / 375 / 390 /
+   414 / 768 / 1280 px.
+   ========================================================================== */
+
+/* --- A. Guard overflow horizontal global --------------------------------
+   Akar overflow tetap diperbaiki di bagian B, C, F, G, J di bawah; ini
+   jaring pengaman supaya satu elemen nakal tidak membuat SELURUH halaman
+   bisa digeser ke samping di mobile.
+   `clip` dipilih (bukan `hidden`) karena tidak membuat scroll container,
+   jadi `position: sticky` pada header tetap berfungsi. `hidden` ditulis
+   lebih dulu sebagai fallback untuk browser lama yang belum kenal `clip`.
+   storefront.css tidak pernah dimuat di /admin, jadi selektor `html`
+   di sini hanya berlaku untuk storefront. */
+html {
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+.ag-body {
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+/* --- B. Tab katalog beranda (.catalog-tabs) ----------------------------
+   Sebelumnya flex satu baris tanpa wrap -> 3 tab ("Game & Streaming",
+   "Prepaid", "Social Media") mendorong lebar halaman di <=390px.
+   Izinkan membungkus; rapatkan sedikit di layar sangat kecil. Tinggi tetap
+   >=34px supaya nyaman disentuh. Desktop tidak berubah (3 tab tetap muat
+   satu baris di >=400px). */
+.ag-scope .catalog-tabs {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 400px) {
+    .ag-scope .catalog-tabs {
+        gap: 6px;
+    }
+
+    .ag-scope .catalog-tab {
+        height: 34px;
+        padding: 0 12px;
+        font-size: 12.5px;
+    }
+}
+
+/* --- C. Header / logo -------------------------------------------------
+   `.ag-bar` tingginya 60px (var(--ag-header)) tetapi `.ag-brand img`
+   di-set height:75px -> logo menembus/melewati batas bawah header di semua
+   viewport, paling terasa sempit di mobile. Turunkan tinggi logo agar
+   benar-benar muat di dalam bar. Ini satu-satunya perubahan yang juga
+   menyentuh tampilan desktop, dan sifatnya perbaikan bug (logo jadi tidak
+   "bocor" dari header). Rasio logo dijaga oleh width:auto bawaan. */
+.ag-scope .ag-brand img {
+    height: 40px;
+}
+
+@media (min-width: 900px) {
+    .ag-scope .ag-brand img {
+        height: 52px;
+    }
+}
+
+/* --- D. Header berpotensi terlalu tinggi di layar kecil ---------------
+   Setelah logo dikecilkan, samakan tinggi visual bar dengan logo supaya
+   tidak ada ruang kosong berlebih di atas konten pada mobile. */
+@media (max-width: 560px) {
+    .ag-scope .ag-header {
+        padding-top: 4px;
+        padding-bottom: 8px;
+    }
+}
+
+/* --- E. Section header beranda (.ag-sechead) padat di mobile ----------
+   Judul + subjudul di kiri bersaing dengan tautan "Lihat semua" di kanan.
+   Susun bertumpuk di layar kecil. Desktop (>560px) tidak berubah. */
+@media (max-width: 560px) {
+    .ag-scope .ag-sechead {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+}
+
+/* --- F. Grid produk beranda terlalu sempit di mobile -----------------
+   Base aligo-ui.css = 3 kolom. Di <=400px tiap kartu hanya ~85px sehingga
+   nama game hampir tak terbaca. Turunkan ke 2 kolom di bawah 400px saja;
+   401px ke atas (termasuk 414px -> 3 kolom, 640px -> 4, desktop -> 6)
+   tidak berubah sama sekali. */
+@media (max-width: 400px) {
+    .ag-scope .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+/* --- G. Konten artikel: cegah overflow dari HTML admin ---------------
+   Body artikel diisi HTML bebas dari editor admin. Tanpa guard, satu
+   <table>, <iframe> (embed YouTube), <pre>, atau URL panjang tanpa spasi
+   membuat halaman detail artikel bisa digeser horizontal di mobile.
+   Hanya CSS — isi artikel di database tidak disentuh. */
+.ag-article__body {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.ag-article__body :is(table, pre) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ag-article__body :is(iframe, video, embed, object) {
+    max-width: 100%;
+}
+
+.ag-article__body img {
+    height: auto;
+}
+
+/* --- H. Judul panjang di halaman lain -------------------------------- */
+.ag-coming-soon__text,
+.ag-coming-soon__help {
+    overflow-wrap: anywhere;
+}
+
+.ag-scope .product-hero__title {
+    overflow-wrap: anywhere;
+}
+
+/* --- I. Drawer mobile: kurangi kebocoran scroll ke <body> -----------
+   `.ag-drawer__body` sudah overflow-y:auto. Tambahkan overscroll-behavior
+   supaya gulir di dalam drawer tidak "menembus" dan menggerakkan halaman di
+   belakangnya (terutama iOS Safari). Murni CSS; JS drawer tidak diubah. */
+.ag-drawer .drawer-panel,
+.ag-drawer__body {
+    overscroll-behavior: contain;
+}
+
+/* --- J. Dashboard pelanggan: sidebar ringkas di mobile -------------
+   Di <900px sidebar (4 tautan + keluar) dirender penuh setinggi kolom DI
+   ATAS konten sehingga user harus menggulir melewatinya tiap membuka
+   halaman. Ubah menjadi strip horizontal yang bisa digeser. Ini bukan
+   redesain — struktur & tautan sama, hanya arah flex + scroll. Desktop
+   (>=900px, grid 240px + 1fr, sidebar sticky) tidak tersentuh. */
+@media (max-width: 899px) {
+    .ag-scope .ag-dashboard__sidebar {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .ag-scope .ag-dashboard__sidebar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ag-scope .ag-dashboard__link {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .ag-scope .ag-dashboard__sep {
+        width: 1px;
+        height: 22px;
+        margin: 0 2px;
+        flex: none;
+    }
+
+    .ag-scope .ag-dashboard__sidebar form {
+        flex: 0 0 auto;
+        margin: 0;
+    }
+}
+
+/* --- J2. Kartu profil dashboard di layar sangat kecil -------------- */
+@media (max-width: 400px) {
+    .ag-scope .ag-profile-card {
+        flex-wrap: wrap;
+    }
+
+    .ag-scope .ag-profile-card .ag-btn {
+        width: 100%;
+    }
+}
+
+/* --- K. Footer: proporsi tipografi di mobile ----------------------
+   Nilai aslinya inline-style di store/partials/footer.blade.php
+   (tagline 1.15rem, copyright 16px) yang terlalu besar untuk footer di
+   layar kecil. `!important` dipakai KHUSUS di sini semata untuk menimpa
+   inline-style tanpa menyunting Blade. Isi/informasi footer tidak diubah,
+   hanya ukuran font di <=480px. */
+@media (max-width: 480px) {
+    .ag-footer__brand p {
+        font-size: 0.95rem !important;
+        line-height: 1.55 !important;
+        margin-bottom: 16px !important;
+    }
+
+    .ag-footer__bottom {
+        font-size: 13px !important;
+    }
+}
+
+/* --- L. Modal Kartu Kredit di mobile (D & E pada audit) -----------
+   payment.css memakai selektor 1-kelas (.pp-cc-modal*) dan dimuat SETELAH
+   storefront.css di halaman produk, jadi override di sini sengaja diberi
+   prefiks `.ag-scope` agar spesifisitasnya lebih tinggi dan tetap menang.
+   Tujuan: modal tidak keluar viewport, punya tinggi maksimum sesuai layar,
+   body-nya bisa digulir sendiri, dan tombol Simpan/Batal selalu terjangkau
+   — termasuk saat papan ketik mobile muncul (pakai satuan dvh). Tidak ada
+   perubahan perilaku/flow pembayaran. */
+.ag-scope .pp-cc-modal {
+    align-items: flex-start;
+    padding: 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ag-scope .pp-cc-modal__box {
+    display: flex;
+    flex-direction: column;
+    margin: auto;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+}
+
+.ag-scope .pp-cc-modal__head,
+.ag-scope .pp-cc-modal__foot {
+    flex: 0 0 auto;
+}
+
+.ag-scope .pp-cc-modal__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Baris Bulan / Tahun / CVV (grid 3 kolom) terlalu sempit di <=420px:
+   turunkan ke 2 kolom (CVV jatuh ke baris berikutnya, setengah lebar). */
+@media (max-width: 420px) {
+    .ag-scope .pp-cc-modal__row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* --- M. Modal pilih metode pembayaran: sesuaikan ke layar kecil ----
+   `.pp-method-modal__box` sudah max-height:80vh; tambahkan padding overlay
+   dan satuan dinamis supaya aman saat address bar / keyboard mobile aktif.
+   Daftar metode (.pp-method-modal__list) sudah scroll internal. */
+.ag-scope .pp-method-modal {
+    padding: 12px;
+}
+
+.ag-scope .pp-method-modal__box {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+}
+
+/* --- N. Panel pembelian produk: cegah "min-width blowout" di 320px ----
+   `.pp-grid` adalah CSS Grid; anak-anaknya (`.pp-main`, `.pp-sidebar`,
+   `.pp-keterangan`) default `min-width: auto` sehingga tidak bisa menyusut
+   di bawah lebar min-content isinya. Di 320px `.pp-main` jadi ~313px di
+   dalam kolom grid ~254px, dan guard `overflow-x: clip` memotong ~32px sisi
+   kanan (input ID/Server, kolom kanan tombol nominal, chip filter harga).
+   `min-width: 0` mengizinkan grid item menyusut mengikuti kolomnya —
+   perbaikan standar untuk kasus ini, tidak berpengaruh di layar lebih besar
+   karena di sana kolom grid memang sudah cukup lebar. */
+.ag-scope .pp-grid > *,
+.ag-scope .pp-main,
+.ag-scope .pp-keterangan,
+.ag-scope .pp-sidebar {
+    min-width: 0;
+}
+
+/* Di layar sangat sempit, dua kolom tombol nominal pun masih terlalu rapat
+   (nama nominal + kode + harga). Satu kolom di <=360px. 361px ke atas tetap
+   2 kolom (>=480px tetap 3, seperti semula). */
+@media (max-width: 360px) {
+    .ag-scope .pp-nominal-grid {
+        grid-template-columns: 1fr;
+    }
+}

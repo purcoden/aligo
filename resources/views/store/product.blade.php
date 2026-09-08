@@ -49,6 +49,94 @@
                 <span data-role="pp-toast-text"></span>
             </div>
 
+            {{-- Modal input kartu kredit — statis di sini (bukan ikut dirender
+                 ulang oleh renderPaymentStep() di purchase-panel.js) supaya
+                 listener-nya cukup dipasang sekali. Nomor kartu tidak pernah
+                 dikirim ke server ALIGO, hanya ditokenisasi ke Midtrans dari
+                 browser — lihat getCreditCardToken() di purchase-panel.js. --}}
+            {{-- Modal iframe verifikasi 3DS kartu kredit — WAJIB berbentuk
+                 iframe (bukan pindah halaman penuh), karena
+                 MidtransNew3ds.authenticate() mengirim hasil verifikasi
+                 balik lewat postMessage ke jendela yang memanggilnya. Kalau
+                 halaman ini di-redirect penuh, jendela pemanggilnya hilang
+                 dan hasil verifikasi gagal disampaikan (pesan generik
+                 "system is recovering" dari Midtrans). --}}
+            <div class="pp-3ds-modal" data-role="pp-3ds-modal" hidden>
+                <div class="pp-3ds-modal__backdrop"></div>
+                <div class="pp-3ds-modal__box">
+                    <div class="pp-3ds-modal__head">
+                        <span>Verifikasi Kartu (3DS)</span>
+                    </div>
+                    <iframe data-role="pp-3ds-frame" class="pp-3ds-modal__frame" title="Verifikasi 3DS"></iframe>
+                </div>
+            </div>
+
+            <div class="pp-cc-modal" data-role="pp-cc-modal" hidden>
+                <div class="pp-cc-modal__backdrop" data-role="pp-cc-modal-close"></div>
+                <div class="pp-cc-modal__box">
+                    <div class="pp-cc-modal__head">
+                        <div class="pp-cc-modal__head-text">
+                            <h3>Detail Kartu</h3>
+                            <p>Visa, Mastercard, atau JCB</p>
+                        </div>
+                        <button type="button" class="pp-cc-modal__x" data-role="pp-cc-modal-close" aria-label="Tutup">&times;</button>
+                    </div>
+                    <div class="pp-cc-modal__body">
+                        <label class="pp-cc-field__label" for="ppCcNumber">Nomor Kartu</label>
+                        <input id="ppCcNumber" type="text" inputmode="numeric" autocomplete="cc-number"
+                               maxlength="23" placeholder="0000 0000 0000 0000" class="pp-cc-input pp-cc-input--number"
+                               data-role="cc-number-modal">
+
+                        <div class="pp-cc-modal__row">
+                            <div>
+                                <label class="pp-cc-field__label" for="ppCcExpMonth">Bulan</label>
+                                <input id="ppCcExpMonth" type="text" inputmode="numeric" autocomplete="cc-exp-month"
+                                       maxlength="2" placeholder="MM" class="pp-cc-input" data-role="cc-exp-month-modal">
+                            </div>
+                            <div>
+                                <label class="pp-cc-field__label" for="ppCcExpYear">Tahun</label>
+                                <input id="ppCcExpYear" type="text" inputmode="numeric" autocomplete="cc-exp-year"
+                                       maxlength="4" placeholder="YYYY" class="pp-cc-input" data-role="cc-exp-year-modal">
+                            </div>
+                            <div>
+                                <label class="pp-cc-field__label" for="ppCcCvv">CVV</label>
+                                <input id="ppCcCvv" type="password" inputmode="numeric" autocomplete="cc-csc"
+                                       maxlength="4" placeholder="123" class="pp-cc-input" data-role="cc-cvv-modal">
+                            </div>
+                        </div>
+
+                        <p class="pp-cc-modal__error" data-role="pp-cc-modal-error" hidden></p>
+
+                        <p class="pp-hint pp-cc-modal__hint">
+                            <x-ag-icon name="lock" />
+                            Nomor kartu diproses langsung oleh Midtrans lewat koneksi terenkripsi — tidak pernah
+                            tersimpan atau lewat server ALIGO. Pembayaran memerlukan verifikasi 3DS (OTP/App bank)
+                            setelah ini.
+                        </p>
+                    </div>
+                    <div class="pp-cc-modal__foot">
+                        <button type="button" class="ag-btn ag-btn--ghost" data-role="pp-cc-modal-close">Batal</button>
+                        <button type="button" class="ag-btn ag-btn--primary" data-role="pp-cc-modal-save">Simpan Kartu</button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Modal pilih sub-metode (bank VA, gerai retail, e-wallet,
+                 rekening transfer manual) — daftar opsi diisi JS lewat
+                 renderMethodModalList() di purchase-panel.js, karena
+                 jumlah & isinya beda per grup dan bisa berubah dari admin
+                 (rekening transfer manual, biaya, dst). --}}
+            <div class="pp-method-modal" data-role="pp-method-modal" hidden>
+                <div class="pp-method-modal__backdrop" data-role="pp-method-modal-close"></div>
+                <div class="pp-method-modal__box">
+                    <div class="pp-method-modal__head">
+                        <h3 data-role="pp-method-modal-title">Pilih Metode</h3>
+                        <button type="button" class="pp-cc-modal__x" data-role="pp-method-modal-close" aria-label="Tutup">&times;</button>
+                    </div>
+                    <div class="pp-method-modal__list" data-role="pp-method-modal-list"></div>
+                </div>
+            </div>
+
             <div class="pp-tabs" data-role="pp-tabs">
                 <button type="button" class="pp-tab is-active" data-role="pp-tab-transaksi" data-tab="transaksi">Transaksi</button>
                 <button type="button" class="pp-tab" data-role="pp-tab-keterangan" data-tab="keterangan">Keterangan</button>
@@ -98,5 +186,14 @@
 @endsection
 
 @push('scripts')
+    {{-- Wajib untuk kartu kredit: tokenisasi nomor kartu di browser +
+         verifikasi 3DS (lihat getCreditCardToken() di purchase-panel.js).
+         Nomor kartu TIDAK PERNAH dikirim ke server ALIGO, hanya ke Midtrans
+         lewat script ini. Aman dimuat untuk semua pengunjung meski mereka
+         tidak memakai kartu kredit — hanya menambah satu request JS kecil. --}}
+    <script id="midtrans-script"
+            src="https://api.midtrans.com/v2/assets/js/midtrans-new-3ds.min.js"
+            data-environment="{{ config('midtrans.is_production') ? 'production' : 'sandbox' }}"
+            data-client-key="{{ config('midtrans.client_key') }}"></script>
     <script src="{{ asset('assets/js/purchase-panel.js') }}"></script>
 @endpush

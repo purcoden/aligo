@@ -61,6 +61,7 @@ class VipTransaction extends Model
     public const GROUP_QRIS            = 'qris';
     public const GROUP_EWALLET         = 'ewallet';
     public const GROUP_MANUAL_TRANSFER = 'manual_transfer';
+    public const GROUP_CREDIT_CARD     = 'credit_card';
 
     protected $fillable = [
         'reference',

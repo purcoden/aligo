@@ -215,3 +215,33 @@ nav .nav-profile a[role="button"]:hover i {
     background: var(--aligo-pink) !important;
     color: #fff !important;
 }
+
+/* Dipakai di banyak modul (manual-transfer, payment-settings, users, dst)
+   sebagai tombol aksi utama — sebelumnya tanpa definisi CSS sama sekali
+   sehingga jatuh ke default abu-abu Bootstrap. */
+.btn-ios-pink-shadow {
+    background: var(--aligo-pink);
+    border: 1px solid var(--aligo-pink);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(233, 30, 140, 0.28);
+    transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.btn-ios-pink-shadow:hover {
+    background: #d31680;
+    border-color: #d31680;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(233, 30, 140, 0.35);
+    transform: translateY(-1px);
+}
+
+.btn-ios-pink-shadow:active {
+    transform: translateY(0);
+}
+
+.btn-ios-pink-shadow:disabled,
+.btn-ios-pink-shadow.disabled {
+    opacity: .6;
+    box-shadow: none;
+    transform: none;
+}

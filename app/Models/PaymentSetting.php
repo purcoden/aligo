@@ -21,33 +21,53 @@ class PaymentSetting extends Model
     protected $fillable = [
         'va_cstore_min_amount',
         'va_cstore_fee',
+        'va_cstore_active',
         'qris_fee_type',
         'qris_fee_value',
         'qris_min_amount',
+        'qris_active',
         'ewallet_fee_type',
         'ewallet_fee_value',
         'ewallet_min_amount',
+        'ewallet_active',
+        'cc_fee_type',
+        'cc_fee_value',
+        'cc_min_amount',
+        'cc_active',
         'updated_by',
     ];
 
     protected $casts = [
         'va_cstore_min_amount' => 'integer',
         'va_cstore_fee'        => 'integer',
+        'va_cstore_active'     => 'boolean',
         'qris_fee_value'       => 'float',
         'qris_min_amount'      => 'integer',
+        'qris_active'          => 'boolean',
         'ewallet_fee_value'    => 'float',
         'ewallet_min_amount'   => 'integer',
+        'ewallet_active'       => 'boolean',
+        'cc_fee_value'         => 'float',
+        'cc_min_amount'        => 'integer',
+        'cc_active'            => 'boolean',
     ];
 
     private const DEFAULTS = [
         'va_cstore_min_amount' => 200000,
         'va_cstore_fee'        => 2000,
+        'va_cstore_active'     => true,
         'qris_fee_type'        => 'percent',
         'qris_fee_value'       => 0.7,
         'qris_min_amount'      => 0,
+        'qris_active'          => true,
         'ewallet_fee_type'     => 'percent',
         'ewallet_fee_value'    => 2,
         'ewallet_min_amount'   => 0,
+        'ewallet_active'       => true,
+        'cc_fee_type'          => 'percent',
+        'cc_fee_value'         => 3,
+        'cc_min_amount'        => 0,
+        'cc_active'            => true,
     ];
 
     /** Baris pertama (satu-satunya yang seharusnya ada), atau instance
@@ -72,7 +92,24 @@ class PaymentSetting extends Model
             'ewallet' => $this->ewallet_fee_type === 'percent'
                 ? (int) ceil($amount * ((float) $this->ewallet_fee_value / 100))
                 : (int) $this->ewallet_fee_value,
+            'credit_card' => $this->cc_fee_type === 'percent'
+                ? (int) ceil($amount * ((float) $this->cc_fee_value / 100))
+                : (int) $this->cc_fee_value,
             default => 0,
+        };
+    }
+
+    /** Status aktif/nonaktif satu grup kanal. Grup tanpa settings_key
+     *  (mis. Transfer Manual) tidak melewati sini — lihat
+     *  PaymentChannelCatalog untuk aturan ketersediaannya sendiri. */
+    public function isActive(string $settingsKey): bool
+    {
+        return (bool) match ($settingsKey) {
+            'va_cstore'   => $this->va_cstore_active,
+            'qris'        => $this->qris_active,
+            'ewallet'     => $this->ewallet_active,
+            'credit_card' => $this->cc_active,
+            default       => true,
         };
     }
 
@@ -82,6 +119,7 @@ class PaymentSetting extends Model
             'va_cstore' => (int) $this->va_cstore_min_amount,
             'qris'      => (int) $this->qris_min_amount,
             'ewallet'   => (int) $this->ewallet_min_amount,
+            'credit_card' => (int) $this->cc_min_amount,
             default     => 0,
         };
     }

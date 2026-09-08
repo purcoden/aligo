@@ -250,3 +250,442 @@
   padding: 3px;
   flex: none;
 }
+
+/* Form nomor kartu — hanya muncul saat grup "credit_card" dipilih (lihat
+   renderPaymentStep() di purchase-panel.js). Nomor kartu tidak pernah
+   dikirim ke server ALIGO, hanya diketik ke input ini lalu ditokenisasi
+   langsung ke Midtrans lewat MidtransNew3ds.getCardToken(). */
+.pp-cc-form {
+  margin-top: 10px;
+}
+
+.pp-cc-input {
+  width: 100%;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  padding: 10px 12px;
+  color: var(--ag-text);
+  font-size: 13.5px;
+  margin-bottom: 8px;
+}
+
+.pp-cc-input:focus {
+  outline: none;
+  border-color: var(--ag-pink);
+}
+
+.pp-cc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.pp-cc-row .pp-cc-input {
+  margin-bottom: 0;
+}
+
+/* ==========================================================================
+   MODAL KARTU KREDIT — markup statis di product.blade.php (pp-cc-modal),
+   dibuka/ditutup oleh purchase-panel.js (openCardModal/closeCardModal).
+   ========================================================================== */
+
+.pp-cc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pp-cc-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 15, .72);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+.pp-cc-modal__box {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: var(--ag-panel);
+  border: 1px solid var(--ag-line-strong);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  transform: translateY(12px) scale(.98);
+  opacity: 0;
+  transition: transform .2s ease, opacity .2s ease;
+  overflow: hidden;
+}
+
+.pp-cc-modal.is-open .pp-cc-modal__backdrop { opacity: 1; }
+.pp-cc-modal.is-open .pp-cc-modal__box { transform: translateY(0) scale(1); opacity: 1; }
+
+.pp-cc-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 4px;
+}
+
+.pp-cc-modal__head-text h3 {
+  margin: 0 0 2px;
+  font-family: var(--ag-font-display);
+  font-size: 17px;
+}
+
+.pp-cc-modal__head-text p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ag-muted);
+}
+
+.pp-cc-modal__x {
+  background: none;
+  border: none;
+  color: var(--ag-muted);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.pp-cc-modal__x:hover { color: var(--ag-text); }
+
+.pp-cc-modal__body {
+  padding: 12px 20px 4px;
+}
+
+.pp-cc-field__label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ag-muted);
+  margin-bottom: 4px;
+}
+
+.pp-cc-input--number {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 1px;
+}
+
+.pp-cc-modal__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.pp-cc-modal__row .pp-cc-field__label { margin-bottom: 4px; }
+
+.pp-cc-modal__error {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  background: rgba(224, 92, 92, .12);
+  border: 1px solid rgba(224, 92, 92, .35);
+  border-radius: var(--ag-r-sm);
+  color: #f28b8b;
+  font-size: 12.5px;
+}
+
+.pp-cc-modal__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 14px 0 4px;
+}
+
+.pp-cc-modal__hint svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--ag-muted);
+}
+
+.pp-cc-modal__foot {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+
+.pp-cc-modal__foot .ag-btn { flex: 1; }
+
+/* Ringkasan kartu setelah tersimpan (menggantikan tombol "+ Isi Data Kartu") */
+.pp-cc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  margin-top: 4px;
+}
+
+.pp-cc-summary__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-cc-summary__mask {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  letter-spacing: .5px;
+}
+
+.pp-cc-summary__exp {
+  font-size: 11.5px;
+  color: var(--ag-muted);
+}
+
+/* ==========================================================================
+   MODAL PILIH SUB-METODE (bank VA / gerai / e-wallet / rekening manual) —
+   markup statis di product.blade.php (pp-method-modal), dibuka/ditutup oleh
+   purchase-panel.js (openMethodModal/closeMethodModal). Struktur overlay
+   sama persis dengan pp-cc-modal, isinya beda: daftar pilihan, bukan form.
+   ========================================================================== */
+
+.pp-method-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pp-method-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 15, .72);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+.pp-method-modal__box {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ag-panel);
+  border: 1px solid var(--ag-line-strong);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  transform: translateY(12px) scale(.98);
+  opacity: 0;
+  transition: transform .2s ease, opacity .2s ease;
+  overflow: hidden;
+}
+
+.pp-method-modal.is-open .pp-method-modal__backdrop { opacity: 1; }
+.pp-method-modal.is-open .pp-method-modal__box { transform: translateY(0) scale(1); opacity: 1; }
+
+.pp-method-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ag-line);
+  flex: none;
+}
+
+.pp-method-modal__head h3 {
+  margin: 0;
+  font-family: var(--ag-font-display);
+  font-size: 16px;
+}
+
+.pp-method-modal__list {
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-method-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ag-text);
+  font-family: inherit;
+}
+
+.pp-method-row + .pp-method-row {
+  border-top: 1px solid var(--ag-line);
+}
+
+.pp-method-row:hover { background: var(--ag-panel-2); }
+
+.pp-method-row.is-selected {
+  background: color-mix(in srgb, var(--ag-pink) 8%, transparent);
+}
+
+.pp-method-row__logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px;
+  flex: none;
+}
+
+.pp-method-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-method-row__label {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-method-row__sub {
+  font-size: 11.5px;
+  color: var(--ag-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-method-row__check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ag-line-strong);
+  flex: none;
+}
+
+.pp-method-row.is-selected .pp-method-row__check {
+  border-color: var(--ag-pink);
+  background: var(--ag-pink);
+  box-shadow: inset 0 0 0 3px var(--ag-panel);
+}
+
+/* Ringkasan sub-metode terpilih (menggantikan grid inline lama), tampil di
+   bawah kartu grup — tombol "Ganti" membuka lagi pp-method-modal. */
+.pp-method-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  margin-top: 8px;
+}
+
+.pp-method-summary__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pp-method-summary__logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px;
+  flex: none;
+}
+
+.pp-method-summary__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-method-summary__label {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-method-summary__sub {
+  font-size: 11.5px;
+  color: var(--ag-muted);
+}
+
+/* ==========================================================================
+   MODAL IFRAME VERIFIKASI 3DS KARTU KREDIT — lihat catatan panjang di
+   product.blade.php soal kenapa ini HARUS iframe, bukan pindah halaman.
+   ========================================================================== */
+
+.pp-3ds-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300; /* di atas pp-cc-modal/pp-method-modal (z-index 200) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pp-3ds-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 15, .82);
+}
+
+.pp-3ds-modal__box {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  height: min(640px, 88vh);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+}
+
+.pp-3ds-modal__head {
+  flex: none;
+  padding: 12px 16px;
+  background: var(--ag-panel);
+  color: var(--ag-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pp-3ds-modal__frame {
+  flex: 1;
+  width: 100%;
+  border: none;
+}

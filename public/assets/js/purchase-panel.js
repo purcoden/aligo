@@ -76,6 +76,20 @@
     return new Intl.NumberFormat('id-ID').format(value);
   }
 
+  /** "4811111111111114" -> "•••• •••• •••• 1114" — dipakai HANYA untuk
+   *  ringkasan tampilan setelah kartu disimpan, tidak pernah dikirim ke
+   *  server dalam bentuk apa pun (state.card cuma hidup di tab browser ini). */
+  function maskCardNumber(number) {
+    var digits = String(number || '').replace(/\D/g, '');
+    var last4 = digits.slice(-4);
+    return '•••• •••• •••• ' + (last4 || '----');
+  }
+
+  /** "4811111111111114" -> "4811 1111 1111 1114" — kosmetik saat mengetik. */
+  function formatCardNumberInput(value) {
+    return String(value || '').replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
+  }
+
   function readJSON(id) {
     var el = document.getElementById(id);
     if (!el) return null;
@@ -154,6 +168,7 @@
       paymentGroup: null,
       paymentMethod: null,
       manualAccountId: null,
+      card: { number: '', expMonth: '', expYear: '', cvv: '' },
     };
 
     var hasZoneField = Boolean(detail.zoneLabel);
@@ -178,6 +193,23 @@
     var orderSummaryEl = root.querySelector('[data-role="pp-order-summary"]');
     var orderButtonEl = root.querySelector('[data-role="pp-order-button"]');
 
+    // Modal kartu kredit hidup DI LUAR root (lihat product.blade.php —
+    // ditaruh sekali secara statis, bukan dirender ulang oleh
+    // renderPaymentStep()) supaya listener-nya cukup dipasang sekali di boot(),
+    // tidak dobel setiap kali step pembayaran digambar ulang.
+    var ccModalEl = document.querySelector('[data-role="pp-cc-modal"]');
+    var ccModalErrorEl = ccModalEl ? ccModalEl.querySelector('[data-role="pp-cc-modal-error"]') : null;
+    var ccNumberInput = ccModalEl ? ccModalEl.querySelector('[data-role="cc-number-modal"]') : null;
+    var ccExpMonthInput = ccModalEl ? ccModalEl.querySelector('[data-role="cc-exp-month-modal"]') : null;
+    var ccExpYearInput = ccModalEl ? ccModalEl.querySelector('[data-role="cc-exp-year-modal"]') : null;
+    var ccCvvInput = ccModalEl ? ccModalEl.querySelector('[data-role="cc-cvv-modal"]') : null;
+
+    // Modal generik pilih sub-metode (bank VA/gerai/e-wallet/rekening manual)
+    // — sama seperti ccModalEl, statis di luar root, listener dipasang sekali.
+    var methodModalEl = document.querySelector('[data-role="pp-method-modal"]');
+    var methodModalTitleEl = methodModalEl ? methodModalEl.querySelector('[data-role="pp-method-modal-title"]') : null;
+    var methodModalListEl = methodModalEl ? methodModalEl.querySelector('[data-role="pp-method-modal-list"]') : null;
+
     /* ---------------------------------------------------------------- toast */
 
     function showToast(message) {
@@ -195,10 +227,14 @@
       return !state.target.trim() || (hasZoneField && !state.zone.trim());
     }
 
-    /** Nominal terkunci sampai ID terverifikasi bila provider mendukung cek ID:
-     *  pesanan yang sudah diteruskan ke provider tidak bisa dibatalkan. */
+    /** Nominal & metode pembayaran ditampilkan langsung tanpa menunggu data
+     *  akun/ID — pelanggan bisa lihat harga & cara bayar lebih dulu. ID tetap
+     *  auto-dicek begitu diisi (lihat onAccountFieldChanged/checkId), dan
+     *  untuk provider yang mewajibkannya (requireCheck) verifikasi baru
+     *  ditegakkan sebagai syarat submit di validateBeforeOrder() — bukan
+     *  syarat untuk sekadar melihat pilihan. */
     function nominalLocked() {
-      return accountMissing() || (requireCheck && !state.idVerified);
+      return false;
     }
 
     function total() {
@@ -349,12 +385,10 @@
         state.nickname = null;
       }
 
-      // Nominal disembunyikan/ditampilkan berdasarkan accountMissing() dan
-      // idVerified, dan keduanya baru saja bisa berubah di atas — render
-      // ulang SELALU di sini, bukan hanya saat verifikasi dibatalkan.
-      // Sebelumnya nominal tidak pernah terbuka untuk layanan yang tidak
-      // punya cek ID (prepaid/social): early return di bawah membuat
-      // render ulang tidak pernah tercapai begitu ID selesai diisi.
+      // Nominal tidak lagi terkunci oleh status akun/ID (lihat
+      // nominalLocked()), tapi tetap dirender ulang di sini karena nickname
+      // yang ditampilkan di ringkasan pesanan (state.nickname) baru saja
+      // direset di atas.
       renderNominalStep();
 
       if (!canCheckId || accountMissing()) {
@@ -605,15 +639,6 @@
     }
 
     function selectNominal(id) {
-      if (accountMissing()) {
-        showToast('Isi data akun terlebih dahulu.');
-        return;
-      }
-      if (requireCheck && !state.idVerified) {
-        showToast('ID belum terverifikasi. Periksa kembali data akun.');
-        return;
-      }
-
       state.selectedNominal = findNominal(id);
       state.quantity = clampQuantity(state.quantity);
 
@@ -623,6 +648,7 @@
       state.paymentGroup = null;
       state.paymentMethod = null;
       state.manualAccountId = null;
+      state.card = { number: '', expMonth: '', expYear: '', cvv: '' };
 
       renderNominalStep();
       renderQuantityStep();
@@ -673,7 +699,7 @@
     /* ----------------------------------------------- step: pembayaran */
 
     // Urutan tampil tetap, terlepas dari urutan key di JSON.
-    var PAYMENT_GROUP_ORDER = ['virtual_account', 'cstore', 'qris', 'ewallet', 'manual_transfer'];
+    var PAYMENT_GROUP_ORDER = ['virtual_account', 'cstore', 'qris', 'ewallet', 'credit_card', 'manual_transfer'];
 
     function feeLabel(group) {
       var rule = paymentChannels[group];
@@ -696,36 +722,206 @@
       return total() >= (rule.min_amount || 0);
     }
 
+    /** Kelayakan pilihan LENGKAP untuk grup yang butuh sub-metode — dipakai
+     *  untuk memutuskan apakah menampilkan ringkasan atau tombol "+ Pilih",
+     *  dan apakah modal boleh ditutup tanpa membatalkan grup yang dipilih. */
+    function hasCompleteSelection(group) {
+      if (group === 'manual_transfer') return Boolean(state.manualAccountId);
+      if (group === 'credit_card') return Boolean(state.card.number && state.card.expMonth && state.card.expYear && state.card.cvv);
+      return Boolean(state.paymentMethod);
+    }
+
     function selectPaymentGroup(group) {
       if (!groupEligible(group) || state.paymentGroup === group) return;
 
       state.paymentGroup = group;
       state.paymentMethod = null;
       state.manualAccountId = null;
+      state.card = { number: '', expMonth: '', expYear: '', cvv: '' };
 
-      // Satu-satunya pilihan dalam grup langsung terpilih — satu klik lebih
-      // sedikit untuk QRIS/manual transfer bila cuma ada satu opsi.
       var rule = paymentChannels[group] || {};
-      if (group === 'manual_transfer') {
-        if ((rule.accounts || []).length === 1) state.manualAccountId = rule.accounts[0].id;
-      } else if ((rule.methods || []).length === 1) {
-        state.paymentMethod = rule.methods[0].code;
+      var optionCount = group === 'manual_transfer' ? (rule.accounts || []).length : (rule.methods || []).length;
+
+      // Satu-satunya pilihan dalam grup langsung terpilih — tidak perlu buka
+      // modal segala kalau memang cuma ada satu opsi (mis. QRIS, atau
+      // transfer manual saat rekeningnya baru satu).
+      if (optionCount === 1) {
+        if (group === 'manual_transfer') state.manualAccountId = rule.accounts[0].id;
+        else state.paymentMethod = rule.methods[0].code;
+      }
+
+      renderPaymentStep();
+      renderOrderSummary();
+
+      // Grup yang masih butuh input lanjutan langsung membuka modalnya saat
+      // itu juga — bukan menampilkan tombol tambahan yang berarti klik
+      // ekstra, dan bukan pula ditunda sampai "Pesan Sekarang" (bikin tombol
+      // itu terasa tidak konsisten: kadang langsung checkout, kadang malah
+      // membuka modal dulu).
+      if (group === 'credit_card') {
+        openCardModal();
+      } else if (optionCount > 1) {
+        openMethodModal(group);
+      }
+    }
+
+    function selectPaymentMethod(code) {
+      state.paymentMethod = code;
+    }
+
+    function selectManualAccount(id) {
+      state.manualAccountId = id;
+    }
+
+    /* ------------------------------------------------- modal kartu kredit */
+
+    function openCardModal() {
+      if (!ccModalEl) return;
+
+      // Draft field diisi dari state.card saat modal dibuka (bukan dua arah
+      // langsung ke state.card) supaya klik "Batal" tidak diam-diam
+      // menyimpan ketikan yang belum disetujui.
+      ccNumberInput.value = formatCardNumberInput(state.card.number);
+      ccExpMonthInput.value = state.card.expMonth;
+      ccExpYearInput.value = state.card.expYear;
+      ccCvvInput.value = state.card.cvv;
+      setCardModalError('');
+
+      ccModalEl.hidden = false;
+      requestAnimationFrame(function () { ccModalEl.classList.add('is-open'); });
+      document.body.style.overflow = 'hidden';
+      ccNumberInput.focus();
+    }
+
+    function closeCardModal() {
+      if (!ccModalEl) return;
+      ccModalEl.classList.remove('is-open');
+      document.body.style.overflow = '';
+      setTimeout(function () { ccModalEl.hidden = true; }, 200);
+
+      // Batal/tutup tanpa kartu tersimpan tidak boleh membuat kartu "Kartu
+      // Kredit/Debit" tetap kelihatan terpilih padahal checkout-nya pasti
+      // ditolak validasi server (card_token wajib untuk grup ini).
+      if (state.paymentGroup === 'credit_card' && !hasCompleteSelection('credit_card')) {
+        state.paymentGroup = null;
+        state.paymentMethod = null;
       }
 
       renderPaymentStep();
       renderOrderSummary();
     }
 
-    function selectPaymentMethod(code) {
-      state.paymentMethod = code;
+    function setCardModalError(message) {
+      if (!ccModalErrorEl) return;
+      ccModalErrorEl.textContent = message;
+      ccModalErrorEl.hidden = !message;
+    }
+
+    function saveCardModal() {
+      var number = ccNumberInput.value.replace(/\D/g, '');
+      var expMonth = ccExpMonthInput.value.trim();
+      var expYear = ccExpYearInput.value.trim();
+      var cvv = ccCvvInput.value.trim();
+
+      if (number.length < 13 || number.length > 19) return setCardModalError('Nomor kartu tidak valid.');
+      if (!/^(0[1-9]|1[0-2])$/.test(expMonth)) return setCardModalError('Bulan berlaku harus 01–12.');
+      if (!/^\d{4}$/.test(expYear)) return setCardModalError('Tahun berlaku harus 4 digit, mis. 2028.');
+      if (!/^\d{3,4}$/.test(cvv)) return setCardModalError('CVV harus 3–4 digit.');
+
+      state.card = { number: number, expMonth: expMonth, expYear: expYear, cvv: cvv };
+      closeCardModal(); // hasCompleteSelection sudah benar di titik ini -> tidak akan deselect grup
+    }
+
+    /* ---------------------------------------- modal pilih sub-metode ---- */
+
+    function openMethodModal(group) {
+      if (!methodModalEl) return;
+
+      var rule = paymentChannels[group] || {};
+      if (methodModalTitleEl) methodModalTitleEl.textContent = 'Pilih ' + (rule.label || 'Metode');
+
+      var items = group === 'manual_transfer'
+        ? (rule.accounts || []).map(function (acc) {
+          return { key: String(acc.id), logo: acc.logo, label: acc.bank_name, sub: acc.account_number, selected: state.manualAccountId === acc.id };
+        })
+        : (rule.methods || []).map(function (m) {
+          return { key: m.code, logo: m.logo, label: m.label, sub: '', selected: state.paymentMethod === m.code };
+        });
+
+      methodModalListEl.innerHTML = items.map(function (item) {
+        return (
+          '<button type="button" class="pp-method-row' + (item.selected ? ' is-selected' : '') + '" data-method-key="' + escapeHtml(item.key) + '">' +
+          '<img src="' + escapeHtml(item.logo) + '" alt="" class="pp-method-row__logo">' +
+          '<span class="pp-method-row__text">' +
+          '<span class="pp-method-row__label">' + escapeHtml(item.label) + '</span>' +
+          (item.sub ? '<span class="pp-method-row__sub">' + escapeHtml(item.sub) + '</span>' : '') +
+          '</span>' +
+          '<span class="pp-method-row__check"></span>' +
+          '</button>'
+        );
+      }).join('');
+
+      methodModalListEl.querySelectorAll('[data-method-key]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-method-key');
+          if (group === 'manual_transfer') selectManualAccount(Number(key));
+          else selectPaymentMethod(key);
+          closeMethodModal();
+        });
+      });
+
+      methodModalEl.hidden = false;
+      requestAnimationFrame(function () { methodModalEl.classList.add('is-open'); });
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMethodModal() {
+      if (!methodModalEl) return;
+      methodModalEl.classList.remove('is-open');
+      document.body.style.overflow = '';
+      setTimeout(function () { methodModalEl.hidden = true; }, 200);
+
+      // Ditutup tanpa memilih apa pun -> grup ini dianggap batal terpilih,
+      // sama seperti perlakuan modal kartu kredit (lihat closeCardModal()).
+      if (state.paymentGroup && state.paymentGroup !== 'credit_card' && !hasCompleteSelection(state.paymentGroup)) {
+        state.paymentGroup = null;
+      }
+
       renderPaymentStep();
       renderOrderSummary();
     }
 
-    function selectManualAccount(id) {
-      state.manualAccountId = id;
-      renderPaymentStep();
-      renderOrderSummary();
+    /** Ringkasan sub-metode terpilih (atau tombol buka modal bila belum ada)
+     *  untuk grup yang punya lebih dari satu opsi — lihat openMethodModal(). */
+    function methodSummaryHtml(group) {
+      var rule = paymentChannels[group] || {};
+
+      if (!hasCompleteSelection(group)) {
+        return '<button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-role="pp-method-open">+ Pilih ' + escapeHtml(rule.label || 'Metode') + '</button>';
+      }
+
+      var logo = '', label = '', sub = '';
+
+      if (group === 'manual_transfer') {
+        var acc = (rule.accounts || []).filter(function (a) { return a.id === state.manualAccountId; })[0];
+        if (acc) { logo = acc.logo; label = acc.bank_name; sub = acc.account_number; }
+      } else {
+        var m = (rule.methods || []).filter(function (x) { return x.code === state.paymentMethod; })[0];
+        if (m) { logo = m.logo; label = m.label; }
+      }
+
+      return (
+        '<div class="pp-method-summary">' +
+        '<div class="pp-method-summary__info">' +
+        '<img src="' + escapeHtml(logo) + '" alt="" class="pp-method-summary__logo">' +
+        '<span class="pp-method-summary__text">' +
+        '<span class="pp-method-summary__label">' + escapeHtml(label) + '</span>' +
+        (sub ? '<span class="pp-method-summary__sub">' + escapeHtml(sub) + '</span>' : '') +
+        '</span>' +
+        '</div>' +
+        '<button type="button" class="ag-btn ag-btn--ghost" data-role="pp-method-open">Ganti</button>' +
+        '</div>'
+      );
     }
 
     function renderPaymentStep() {
@@ -755,52 +951,47 @@
         );
       }).join('');
 
-      var methodsHtml = '';
+      var extraHtml = '';
 
-      if (state.paymentGroup === 'manual_transfer') {
-        var accounts = (paymentChannels.manual_transfer && paymentChannels.manual_transfer.accounts) || [];
-        methodsHtml = '<div class="pp-pay-methods">' + accounts.map(function (acc) {
-          var selected = state.manualAccountId === acc.id;
-          return (
-            '<button type="button" class="pp-pay-method' + (selected ? ' is-selected' : '') +
-            '" data-manual-account="' + acc.id + '">' +
-            '<img src="' + escapeHtml(acc.logo) + '" alt="" class="pp-pay-method__logo">' +
-            '<span>' + escapeHtml(acc.bank_name) + '<br><small>' + escapeHtml(acc.account_number) + '</small></span>' +
-            '</button>'
-          );
-        }).join('') + '</div>';
+      if (state.paymentGroup === 'credit_card') {
+        // Kartu kredit tidak punya beberapa metode untuk dipilih (satu-
+        // satunya opsi otomatis terpilih di selectPaymentGroup()) — di
+        // sinilah ringkasan kartu / tombol buka modal ditampilkan sebagai
+        // gantinya. Input nomor kartu sungguhan ada di modal statis (lihat
+        // product.blade.php pp-cc-modal), bukan di sini.
+        extraHtml = hasCompleteSelection('credit_card')
+          ? (
+            '<div class="pp-cc-summary">' +
+            '<div class="pp-cc-summary__info">' +
+            '<span class="pp-cc-summary__mask">' + escapeHtml(maskCardNumber(state.card.number)) + '</span>' +
+            '<span class="pp-cc-summary__exp">Exp ' + escapeHtml(state.card.expMonth) + '/' + escapeHtml(state.card.expYear) + '</span>' +
+            '</div>' +
+            '<button type="button" class="ag-btn ag-btn--ghost" data-role="pp-cc-open">Ubah</button>' +
+            '</div>'
+          )
+          : '<button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-role="pp-cc-open">+ Isi Data Kartu</button>';
       } else if (state.paymentGroup) {
-        var methods = (paymentChannels[state.paymentGroup] || {}).methods || [];
-        if (methods.length > 1) {
-          methodsHtml = '<div class="pp-pay-methods">' + methods.map(function (m) {
-            var selected = state.paymentMethod === m.code;
-            return (
-              '<button type="button" class="pp-pay-method' + (selected ? ' is-selected' : '') +
-              '" data-pay-method="' + m.code + '">' +
-              '<img src="' + escapeHtml(m.logo) + '" alt="" class="pp-pay-method__logo">' +
-              '<span>' + escapeHtml(m.label) + '</span>' +
-              '</button>'
-            );
-          }).join('') + '</div>';
-        }
+        var rule = paymentChannels[state.paymentGroup] || {};
+        var optionCount = state.paymentGroup === 'manual_transfer' ? (rule.accounts || []).length : (rule.methods || []).length;
+        if (optionCount > 1) extraHtml = methodSummaryHtml(state.paymentGroup);
       }
 
       paymentStepEl.innerHTML =
         stepHeaderHtml(STEP_PAYMENT, 'Metode pembayaran') +
         '<div class="pp-step__body">' +
         '<div class="pp-pay-groups">' + groupsHtml + '</div>' +
-        methodsHtml +
+        extraHtml +
         '</div>';
 
       paymentStepEl.querySelectorAll('[data-pay-group]').forEach(function (btn) {
         btn.addEventListener('click', function () { selectPaymentGroup(btn.getAttribute('data-pay-group')); });
       });
-      paymentStepEl.querySelectorAll('[data-pay-method]').forEach(function (btn) {
-        btn.addEventListener('click', function () { selectPaymentMethod(btn.getAttribute('data-pay-method')); });
-      });
-      paymentStepEl.querySelectorAll('[data-manual-account]').forEach(function (btn) {
-        btn.addEventListener('click', function () { selectManualAccount(Number(btn.getAttribute('data-manual-account'))); });
-      });
+
+      var openCcBtn = paymentStepEl.querySelector('[data-role="pp-cc-open"]');
+      if (openCcBtn) openCcBtn.addEventListener('click', openCardModal);
+
+      var openMethodBtn = paymentStepEl.querySelector('[data-role="pp-method-open"]');
+      if (openMethodBtn) openMethodBtn.addEventListener('click', function () { openMethodModal(state.paymentGroup); });
     }
 
     /* --------------------------------------------------- step: kontak */
@@ -873,12 +1064,44 @@
       if (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) return 'Pilih rekening tujuan transfer.';
       if (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod) return 'Pilih metode pembayaran terlebih dahulu.';
 
+      if (state.paymentGroup === 'credit_card') {
+        var c = state.card;
+        if (!c.number.trim() || !c.expMonth.trim() || !c.expYear.trim() || !c.cvv.trim()) {
+          return 'Lengkapi data kartu terlebih dahulu.';
+        }
+        if (!window.MidtransNew3ds) {
+          return 'Modul pembayaran kartu gagal dimuat. Muat ulang halaman lalu coba lagi.';
+        }
+      }
+
       if (!customer) {
         if (!state.name.trim()) return 'Nama wajib diisi.';
         if (!state.email.trim()) return 'Email wajib diisi untuk pengiriman bukti pembayaran.';
         if (!state.phone.trim()) return 'Nomor WhatsApp wajib diisi.';
       }
       return null;
+    }
+
+    /**
+     * Tokenisasi kartu lewat Midtrans (window.MidtransNew3ds, dimuat dari
+     * script midtrans-new-3ds.min.js di product.blade.php) — nomor kartu
+     * dikirim LANGSUNG dari browser ke Midtrans, tidak pernah singgah di
+     * server ALIGO. token_id yang dikembalikan hanya berlaku ~3 menit
+     * (batas dari Midtrans), jadi dipanggil tepat sebelum checkout, bukan
+     * lebih awal.
+     */
+    function getCreditCardToken() {
+      return new Promise(function (resolve, reject) {
+        window.MidtransNew3ds.getCardToken({
+          card_number: state.card.number.replace(/\s+/g, ''),
+          card_exp_month: state.card.expMonth.trim(),
+          card_exp_year: state.card.expYear.trim(),
+          card_cvv: state.card.cvv.trim(),
+        }, {
+          onSuccess: function (res) { resolve(res.token_id); },
+          onFailure: function (res) { reject(new Error((res.status_message) || 'Data kartu ditolak. Periksa kembali nomor/masa berlaku/CVV.')); },
+        });
+      });
     }
 
     function handleOrder() {
@@ -892,23 +1115,31 @@
 
       setSubmitting(true);
 
-      var payload = {
-        service_id: state.selectedNominal.id,
-        target: state.target.trim(),
-        zone: state.zone.trim() || null,
-        quantity: quantityRules.enabled ? state.quantity : 1,
-        payment_group: state.paymentGroup,
-        payment_channel: state.paymentGroup === 'manual_transfer' ? 'manual' : state.paymentMethod,
-        manual_transfer_account_id: state.paymentGroup === 'manual_transfer' ? state.manualAccountId : null,
-      };
+      var tokenize = state.paymentGroup === 'credit_card'
+        ? getCreditCardToken()
+        : Promise.resolve(null);
 
-      if (!customer) {
-        payload.name = state.name.trim();
-        payload.email = state.email.trim();
-        payload.phone = state.phone.trim();
-      }
+      tokenize
+        .then(function (cardToken) {
+          var payload = {
+            service_id: state.selectedNominal.id,
+            target: state.target.trim(),
+            zone: state.zone.trim() || null,
+            quantity: quantityRules.enabled ? state.quantity : 1,
+            payment_group: state.paymentGroup,
+            payment_channel: state.paymentGroup === 'manual_transfer' ? 'manual' : state.paymentMethod,
+            manual_transfer_account_id: state.paymentGroup === 'manual_transfer' ? state.manualAccountId : null,
+            card_token: cardToken,
+          };
 
-      postJSON(detail.checkoutUrl, payload)
+          if (!customer) {
+            payload.name = state.name.trim();
+            payload.email = state.email.trim();
+            payload.phone = state.phone.trim();
+          }
+
+          return postJSON(detail.checkoutUrl, payload);
+        })
         .then(function (body) {
           var data = body.data || {};
           openPayment(data);
@@ -921,13 +1152,56 @@
         });
     }
 
+    /* ------------------------------------------------- popup iframe 3DS -- */
+
+    var threeDsModalEl = document.querySelector('[data-role="pp-3ds-modal"]');
+    var threeDsFrameEl = threeDsModalEl ? threeDsModalEl.querySelector('[data-role="pp-3ds-frame"]') : null;
+
+    /**
+     * Wajib iframe, BUKAN pindah halaman penuh — lihat catatan di
+     * product.blade.php. Ini mengikuti persis contoh resmi Midtrans
+     * (popupModal.openPopup(redirect_url) pada dokumentasi/README
+     * midtrans-nodejs-client & midtrans-python-client mereka).
+     */
+    function open3dsPopup(url) {
+      if (!threeDsModalEl || !threeDsFrameEl) return;
+      threeDsFrameEl.src = url;
+      threeDsModalEl.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function close3dsPopup() {
+      if (!threeDsModalEl || !threeDsFrameEl) return;
+      threeDsModalEl.hidden = true;
+      threeDsFrameEl.src = 'about:blank';
+      document.body.style.overflow = '';
+    }
+
     /**
      * Pesanan dan tagihannya sudah sah terbit di titik ini (lihat
      * CheckoutController) — redirect_url selalu ada pada respons sukses,
      * menuju halaman /pembayaran/{reference} milik sendiri (bukan Midtrans
      * Snap — lihat App\Http\Controllers\Store\PaymentController).
+     *
+     * Kartu kredit adalah satu-satunya kanal yang butuh langkah tambahan:
+     * three_ds_redirect_url dibuka lewat MidtransNew3ds.authenticate() di
+     * DALAM IFRAME (open3dsPopup) — bukan window.location.href. Apa pun
+     * hasilnya, pelanggan tetap diarahkan ke halaman pembayaran milik
+     * sendiri sesudahnya — status akhirnya ditentukan webhook, bukan
+     * callback ini (callback bisa saja tidak sempat jalan kalau pelanggan
+     * menutup tab di tengah verifikasi).
      */
     function openPayment(data) {
+      if (data.three_ds_redirect_url && window.MidtransNew3ds) {
+        window.MidtransNew3ds.authenticate(data.three_ds_redirect_url, {
+          performAuthentication: function (redirectUrl) { open3dsPopup(redirectUrl); },
+          onSuccess: function () { close3dsPopup(); window.location.href = data.redirect_url; },
+          onPending: function () { close3dsPopup(); window.location.href = data.redirect_url; },
+          onFailure: function () { close3dsPopup(); window.location.href = data.redirect_url; },
+        });
+        return;
+      }
+
       if (data.redirect_url) {
         window.location.href = data.redirect_url;
         return;
@@ -960,6 +1234,33 @@
     else if (desktopQuery.addListener) desktopQuery.addListener(applyTabUI); // Safari < 14
 
     if (orderButtonEl) orderButtonEl.addEventListener('click', handleOrder);
+
+    if (ccModalEl) {
+      ccModalEl.querySelectorAll('[data-role="pp-cc-modal-close"]').forEach(function (el) {
+        el.addEventListener('click', closeCardModal);
+      });
+      ccModalEl.querySelector('[data-role="pp-cc-modal-save"]').addEventListener('click', saveCardModal);
+      ccNumberInput.addEventListener('input', function () {
+        ccNumberInput.value = formatCardNumberInput(ccNumberInput.value);
+      });
+      // Enter di field mana pun langsung submit modal, kecuali sedang
+      // mengetik nomor kartu (Enter di situ lebih sering salah pencet).
+      [ccExpMonthInput, ccExpYearInput, ccCvvInput].forEach(function (input) {
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveCardModal(); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !ccModalEl.hidden) closeCardModal();
+      });
+    }
+
+    if (methodModalEl) {
+      methodModalEl.querySelectorAll('[data-role="pp-method-modal-close"]').forEach(function (el) {
+        el.addEventListener('click', closeMethodModal);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !methodModalEl.hidden) closeMethodModal();
+      });
+    }
 
     /* ----------------------------------------------------------- boot */
 

@@ -184,39 +184,14 @@
                 </li>
             @endif
 
-            {{-- MENU PEMBAYARAN (PARENT) --}}
-            @if ($currentUser->hasAccess('manual-transfer', 'view') || $currentUser->hasAccess('payment-settings', 'view'))
-                <li>
-                    <a aria-expanded="false" data-bs-toggle="collapse" href="#payment-management">
-                        <i class="ph-bold ph-wallet" style="width:24px; font-size: 20px;"></i>
-                        <span> Pembayaran</span>
-                    </a>
-                    <ul class="collapse {{ request()->is('manual-transfer*') || request()->is('pengaturan-pembayaran*') ? 'show' : '' }}"
-                        id="payment-management">
-
-                        @if ($currentUser->hasAccess('manual-transfer', 'view'))
-                            <li class="{{ request()->is('manual-transfer*') ? 'active' : '' }}">
-                                <a href="{{ route('manual-transfer.index') }}">Transfer Manual</a>
-                            </li>
-                        @endif
-
-                        @if ($currentUser->hasAccess('payment-settings', 'view'))
-                            <li class="{{ request()->is('pengaturan-pembayaran*') ? 'active' : '' }}">
-                                <a href="{{ route('payment-settings.edit') }}">Biaya Layanan</a>
-                            </li>
-                        @endif
-                    </ul>
-                </li>
-            @endif
-
             {{-- MENU CONFIG (PARENT) --}}
-            @if ($currentUser->hasAccess('users', 'view') || $currentUser->hasAccess('roles', 'view')) {{-- Tambahkan companies di sini --}}
+            @if ($currentUser->hasAccess('users', 'view') || $currentUser->hasAccess('roles', 'view') || $currentUser->hasAccess('manual-transfer', 'view') || $currentUser->hasAccess('payment-settings', 'view')) {{-- Tambahkan companies di sini --}}
                 <li>
                     <a aria-expanded="false" data-bs-toggle="collapse" href="#config-management">
                         <i class="ph-bold ph-gear" style="width:24px; font-size: 20px;"></i>
                         <span> Config</span>
                     </a>
-                    <ul class="collapse {{ request()->is('users*') || request()->is('roles*') || request()->is('units*') || request()->is('companies*') ? 'show' : '' }}"
+                    <ul class="collapse {{ request()->is('users*') || request()->is('roles*') || request()->is('units*') || request()->is('companies*') || request()->is('manual-transfer*') || request()->is('pengaturan-pembayaran*') ? 'show' : '' }}"
                         id="config-management">
 
                         {{-- Sub-menu List User --}}
@@ -230,6 +205,20 @@
                         @if ($currentUser->hasAccess('roles', 'view'))
                             <li class="{{ request()->is('roles*') ? 'active' : '' }}">
                                 <a href="{{ route('roles.index') }}">Role Permission</a>
+                            </li>
+                        @endif
+
+                        {{-- Sub-menu Transfer Manual (rekening tujuan) --}}
+                        @if ($currentUser->hasAccess('manual-transfer', 'view'))
+                            <li class="{{ request()->is('manual-transfer*') ? 'active' : '' }}">
+                                <a href="{{ route('manual-transfer.index') }}">Transfer Manual</a>
+                            </li>
+                        @endif
+
+                        {{-- Sub-menu Biaya Layanan Pembayaran --}}
+                        @if ($currentUser->hasAccess('payment-settings', 'view'))
+                            <li class="{{ request()->is('pengaturan-pembayaran*') ? 'active' : '' }}">
+                                <a href="{{ route('payment-settings.edit') }}">Biaya Layanan</a>
                             </li>
                         @endif
                     </ul>

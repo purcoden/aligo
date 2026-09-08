@@ -16,10 +16,6 @@
             </div>
         @endif
 
-        <a href="{{ route('storefront.home') }}" class="ag-auth__logo">
-            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="180" height="120">
-        </a>
-
         <div class="ag-auth__card">
             <h1 class="ag-auth__title">Masuk</h1>
             <p class="ag-auth__subtitle">Masuk untuk mulai top up game favoritmu.</p>
@@ -30,21 +26,35 @@
                 <label class="ag-field">
                     <span class="ag-field__label">Email, username, atau no. WhatsApp</span>
                     <input id="login" name="login" type="text" class="ag-input" required autofocus
-                           value="{{ old('login') }}" placeholder="Masukkan email, username, atau nomor WhatsApp">
+                        value="{{ old('login') }}" placeholder="Masukkan email, username, atau nomor WhatsApp">
                 </label>
 
                 <label class="ag-field">
                     <span class="ag-field__label-row">
                         <span class="ag-field__label">Kata sandi</span>
-                        <a href="{{ route('storefront.password.request') }}" class="ag-field__aside-link">Lupa kata sandi?</a>
+                        <a href="{{ route('storefront.password.request') }}" class="ag-field__aside-link">Lupa kata
+                            sandi?</a>
                     </span>
                     <span class="ag-input-wrap">
                         <input id="password" name="password" type="password" class="ag-input" required
-                               placeholder="Masukkan kata sandi" data-role="password">
+                            placeholder="Masukkan kata sandi" data-role="password">
                         <button type="button" class="ag-input-toggle" data-role="password-toggle"
-                                aria-label="Tampilkan kata sandi">
-                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+                            aria-label="Tampilkan kata sandi">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path
+                                    d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path
+                                    d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+                                <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                                <path
+                                    d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+                                <path d="m2 2 20 20" />
+                            </svg>
                         </button>
                     </span>
                 </label>
