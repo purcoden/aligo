@@ -40,18 +40,19 @@ return [
     | Navigasi utama (header desktop + drawer mobile). 'key' menandai halaman
     | aktif: tiap view mengirim $page dengan nilai yang sama.
     */
-    // Urutan render di header: item 'articles' diikuti dropdown "Kalkulator"
+    // Urutan render di header: item 'articles' diikuti dropdown "Lainnya"
     // (lihat header.blade.php), lalu sisanya. Jadi urutan tampil:
-    // Top Up | Informasi & Berita | Kalkulator ▾ | Leaderboard | Cek Transaksi.
+    // Top Up | Informasi & Berita | Lainnya ▾ | Cek Transaksi.
+    // Kalkulator & Leaderboard TIDAK jadi menu utama — hanya di dalam "Lainnya".
     'nav' => [
         ['key' => 'home',        'href' => '/',            'label' => 'Top Up',        'icon' => 'bolt',    'enabled' => true],
         ['key' => 'articles',    'href' => '/informasi',   'label' => 'Informasi & Berita', 'icon' => 'news', 'enabled' => true],
-        ['key' => 'leaderboard', 'href' => '/leaderboard', 'label' => 'Leaderboard',   'icon' => 'trophy',  'enabled' => true],
         ['key' => 'invoices',    'href' => '/invoices',    'label' => 'Cek Transaksi', 'icon' => 'receipt', 'enabled' => true],
     ],
 
-    // Dropdown "Kalkulator" (header desktop + submenu drawer). Kosongkan array
-    // untuk menyembunyikan menunya sepenuhnya. Route-nya di routes/web.php.
+    // Isi grup "Kalkulator" di dalam dropdown "Lainnya" (header desktop +
+    // submenu drawer). Kosongkan array untuk menyembunyikan grupnya. Item
+    // "Leaderboard" pada dropdown itu di-render langsung di header.blade.php.
     'calculators' => [
         ['href' => '/calculator/winrate',     'label' => 'Win Rate',    'desc' => 'Match untuk capai target win rate', 'icon' => 'calculator', 'enabled' => true],
         ['href' => '/calculator/magic-wheel', 'label' => 'Magic Wheel', 'desc' => 'Estimasi diamond event Magic Wheel', 'icon' => 'calculator', 'enabled' => true],

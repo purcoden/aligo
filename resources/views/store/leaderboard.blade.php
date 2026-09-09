@@ -1,60 +1,46 @@
 @extends('store.layouts.app', ['page' => 'leaderboard'])
 
-@section('title', 'Leaderboard — Pembeli Teraktif ALIGO')
-@section('description', 'Peringkat pembeli teraktif di ALIGO untuk periode hari ini, minggu ini, dan bulan ini.')
+@section('title', 'Leaderboard — Top 10 Pembelian Terbanyak di ALIGO')
+@section('description', 'Peringkat 10 pembelian terbanyak pelanggan ALIGO untuk periode hari ini, minggu ini, dan bulan ini.')
 @section('canonical', route('storefront.leaderboard'))
 
 @section('content')
     <main class="ag-page">
         <div class="ag-shell">
-            <div class="ag-page__head">
-                <h1>Leaderboard Pembeli Teraktif</h1>
-                <p>Peringkat total pembelian pelanggan ALIGO. Nama sengaja ditampilkan singkat demi privasi.</p>
-            </div>
-
-            <div class="ag-leaderboard" data-js="leaderboard">
-                <div class="ag-period-tabs" role="tablist" aria-label="Pilih periode leaderboard">
-                    @foreach ($periods as $i => $period)
-                        <button type="button"
-                                class="ag-period-tab{{ $i === 0 ? ' is-active' : '' }}"
-                                role="tab"
-                                id="lb-tab-{{ $period['key'] }}"
-                                aria-controls="lb-panel-{{ $period['key'] }}"
-                                aria-selected="{{ $i === 0 ? 'true' : 'false' }}"
-                                tabindex="{{ $i === 0 ? '0' : '-1' }}"
-                                data-period-tab="{{ $period['key'] }}">
-                            {{ $period['label'] }}
-                        </button>
-                    @endforeach
+            <div class="ag-lb">
+                <div class="ag-lb__head">
+                    <p class="ag-lb__eyebrow">Leaderboard</p>
+                    <h1 class="ag-lb__title">Top 10 Pembelian Terbanyak di ALIGO</h1>
+                    <p class="ag-lb__lead">
+                        Berikut daftar 10 pembelian terbanyak yang dilakukan pelanggan ALIGO. Papan peringkat ini diperbarui berkala.
+                    </p>
                 </div>
 
-                @foreach ($periods as $i => $period)
-                    <section class="ag-rank-list"
-                             role="tabpanel"
-                             id="lb-panel-{{ $period['key'] }}"
-                             aria-labelledby="lb-tab-{{ $period['key'] }}"
-                             tabindex="0"
-                             data-period-panel="{{ $period['key'] }}">
-                        <p class="ag-rank-list__caption">Peringkat &middot; {{ $period['label'] }}</p>
-
-                        @foreach ($period['rows'] as $row)
-                            <div class="ag-rank-row">
-                                <span class="ag-rank-row__num{{ $row['rank'] <= 3 ? ' is-top' . $row['rank'] : '' }}">
-                                    {{ $row['rank'] }}
-                                </span>
-                                <div class="ag-rank-row__body">
-                                    <p class="ag-rank-row__name">{{ $row['name'] }}</p>
-                                </div>
-                                <span class="ag-rank-row__value">Rp&nbsp;{{ number_format($row['amount'], 0, ',', '.') }}</span>
+                <div class="ag-lb__grid">
+                    @foreach ($periods as $period)
+                        <div class="ag-board">
+                            <h2 class="ag-board__tab">Top 10 &middot; {{ $period['label'] }}</h2>
+                            <div class="ag-board__card">
+                                <ol class="ag-board__list">
+                                    @foreach ($period['rows'] as $row)
+                                        <li class="ag-board__row">
+                                            <span class="ag-board__player">
+                                                <span class="ag-board__rank">{{ $row['rank'] }}.</span>
+                                                {{ $row['name'] }}
+                                                @if ($row['rank'] === 1) 🥇
+                                                @elseif ($row['rank'] === 2) 🥈
+                                                @elseif ($row['rank'] === 3) 🥉
+                                                @endif
+                                            </span>
+                                            <span class="ag-board__amount">Rp&nbsp;{{ number_format($row['amount'], 0, ',', '.') }}</span>
+                                        </li>
+                                    @endforeach
+                                </ol>
                             </div>
-                        @endforeach
-                    </section>
-                @endforeach
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </div>
     </main>
 @endsection
-
-@push('scripts')
-    <script src="{{ asset('assets/js/leaderboard.js') }}"></script>
-@endpush

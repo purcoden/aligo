@@ -1135,104 +1135,330 @@ html {
     }
 }
 
-/* --- T. Leaderboard (/leaderboard) -----------------------------------
-   Halaman baru; memakai .ag-page / .ag-period-tabs / .ag-rank-row yang
-   sudah ada di aligo-ui.css. Yang ditambah di sini hanya: pembungkus daftar
-   peringkat (kartu tanpa padding supaya .ag-rank-row menempel rapi) dan
-   penyesuaian tab periode di layar sempit. Pengalih periode: leaderboard.js. */
-.ag-scope .ag-leaderboard {
-    max-width: 640px;
+
+/* --- T. Leaderboard (/leaderboard) — mengikuti struktur XINNSTORE -------
+   Eyebrow + judul + subtitle center, lalu grid papan peringkat:
+   1 kolom (mobile) -> 2 (>=768px) -> 3 (>=1100px). Tiap papan = pill "Top 10 -
+   <periode>" nempel di atas kartu daftar. Ketiga papan (Hari/Minggu/Bulan)
+   selalu tampil berurutan di SEMUA viewport — persis XINNSTORE, tanpa JS.
+   Warna/tema/typography tetap ALIGO. */
+.ag-scope .ag-lb {
+    max-width: 1120px;
+    margin: 0 auto;
 }
 
-.ag-scope .ag-rank-list {
-    background: var(--ag-panel);
-    border: 1px solid var(--ag-line);
-    border-radius: var(--ag-r);
-    overflow: hidden;
+.ag-scope .ag-lb__head {
+    max-width: 720px;
+    margin: 0 auto 30px;
+    text-align: center;
 }
 
-.ag-scope .ag-rank-list + .ag-rank-list {
-    margin-top: 14px;
-}
-
-/* Dengan JS aktif hanya satu panel tampil, jarak antar-panel tidak terpakai. */
-.ag-scope .ag-rank-list[hidden] {
-    display: none;
-}
-
-.ag-scope .ag-rank-list__caption {
-    margin: 0;
-    padding: 12px 16px;
-    font-size: 11.5px;
+.ag-scope .ag-lb__eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--ag-font-display);
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: .04em;
+    letter-spacing: .06em;
     text-transform: uppercase;
-    color: var(--ag-muted);
-    background: rgba(255, 255, 255, .03);
-    border-bottom: 1px solid var(--ag-line);
+    color: var(--ag-lime);
 }
 
-.ag-scope .ag-rank-row__value {
-    white-space: nowrap;
-}
-
-/* .ag-period-tabs bawaan inline-flex; di layar sempit 3 tab bisa mepet /
-   melebihi lebar. Jadikan full-width & bagi rata. */
-@media (max-width: 560px) {
-    .ag-scope .ag-period-tabs {
-        display: flex;
-        width: 100%;
-    }
-
-    .ag-scope .ag-period-tab {
-        flex: 1;
-        padding: 8px 6px;
-        text-align: center;
-    }
-}
-
-/* --- U. Halaman kalkulator (/calculator/*) -------------------------------
-   Memakai .ag-calc-form / .ag-calc-result-panel / .ag-slider / .ag-diamond-result
-   yang sudah ada di aligo-ui.css. Tambahan di sini: pembungkus halaman
-   (lebar nyaman), catatan kecil, skala slider, dan perataan tombol aksi di
-   layar sempit. Logika: public/assets/js/calculator.js (sudah ada). */
-.ag-scope .ag-calc-page {
-    max-width: 560px;
-}
-
-.ag-scope .ag-calc-result-panel {
-    margin-top: 4px;
-}
-
-.ag-scope .ag-calc-result-panel__text {
+.ag-scope .ag-lb__title {
     margin: 0;
+    font-family: var(--ag-font-display);
+    font-size: clamp(21px, 4.5vw, 30px);
+    font-weight: 700;
+    line-height: 1.25;
 }
 
-.ag-scope .ag-calc-note {
+.ag-scope .ag-lb__lead {
     margin: 14px 0 0;
-    font-size: 12px;
+    font-size: 13.5px;
     line-height: 1.6;
     color: var(--ag-muted);
 }
 
-.ag-scope .ag-slider-scale {
-    display: flex;
-    justify-content: space-between;
+.ag-scope .ag-lb__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+    .ag-scope .ag-lb__grid {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 780px;
+    }
+}
+
+@media (min-width: 1100px) {
+    .ag-scope .ag-lb__grid {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: none;
+    }
+}
+
+.ag-scope .ag-board__tab {
+    display: inline-flex;
+    margin: 0 0 -1px 14px;
+    padding: 5px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ag-text);
+    background: var(--ag-panel-2);
+    border: 1px solid var(--ag-line-strong);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+}
+
+.ag-scope .ag-board__card {
+    padding: 14px 18px;
+    background: var(--ag-panel);
+    border: 1px solid var(--ag-line-strong);
+    border-radius: 10px;
+}
+
+.ag-scope .ag-board__list {
     margin: 0;
-    font-size: 11px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.ag-scope .ag-board__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ag-scope .ag-board__player {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ag-scope .ag-board__rank {
+    color: var(--ag-muted);
+    font-weight: 700;
+    margin-right: 2px;
+}
+
+.ag-scope .ag-board__amount {
+    flex: none;
+    font-weight: 700;
+    color: var(--ag-lime);
+    white-space: nowrap;
+}
+
+/* --- U. Halaman kalkulator (/calculator/*) — mengikuti struktur XINNSTORE
+   Logo ALIGO + judul + deskripsi center dalam kolom sempit, lalu kontrol.
+   Namespace .ag-calcpage* sengaja dipakai (BUKAN .ag-calc* yang sudah ada di
+   aligo-ui.css). Logika: calculator.js — TIDAK diubah; kontrak
+   [data-role="total-match|win-rate-now|target|result-panel|result-text"] dan
+   [data-role="poin-slider|poin-value|diamond-value"] dipertahankan. */
+.ag-scope .ag-calcpage {
+    max-width: 560px;
+    padding-top: 8px;
+}
+
+.ag-scope .ag-calcpage__intro {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.ag-scope .ag-calcpage__logo {
+    width: auto;
+    height: 76px;
+    margin: 0 auto 4px;
+}
+
+.ag-scope .ag-calcpage__title {
+    margin: 0;
+    font-family: var(--ag-font-display);
+    font-size: clamp(21px, 5vw, 28px);
+    font-weight: 700;
+}
+
+.ag-scope .ag-calcpage__lead {
+    margin: 10px auto 0;
+    max-width: 460px;
+    font-size: 13px;
+    line-height: 1.6;
     color: var(--ag-muted);
 }
 
-.ag-scope .ag-diamond-result + .ag-btn {
-    margin-top: 16px;
+.ag-scope .ag-calcpage__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
 }
 
-@media (max-width: 480px) {
-    .ag-scope .ag-calc__actions {
+.ag-scope .ag-calcpage__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ag-scope .ag-calcpage__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ag-text);
+}
+
+.ag-scope .ag-calcpage__input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--ag-line-strong);
+    background: rgba(255, 255, 255, .03);
+    color: var(--ag-text);
+    font-size: 14px;
+    font-family: var(--ag-font-body);
+}
+
+.ag-scope .ag-calcpage__input:focus {
+    outline: none;
+    border-color: var(--ag-lime);
+}
+
+.ag-scope .ag-calcpage__actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.ag-scope .ag-calcpage__actions .ag-btn {
+    flex: 1;
+}
+
+.ag-scope .ag-calcpage__result {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.ag-scope .ag-calcpage__result.result-success {
+    background: rgba(127, 219, 77, .1);
+    border: 1px solid rgba(127, 219, 77, .3);
+    color: var(--ag-lime);
+}
+
+.ag-scope .ag-calcpage__result.result-error {
+    background: rgba(255, 77, 141, .1);
+    border: 1px solid rgba(255, 77, 141, .25);
+    color: var(--ag-pink);
+}
+
+.ag-scope .ag-calcpage__result-text {
+    margin: 0;
+}
+
+.ag-scope .ag-calcpage__slider {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .1);
+    accent-color: var(--ag-lime);
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    margin: 6px 0 0;
+}
+
+.ag-scope .ag-calcpage__slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--ag-lime);
+    border: 3px solid var(--ag-bg);
+    cursor: pointer;
+}
+
+.ag-scope .ag-calcpage__slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--ag-lime);
+    border: 3px solid var(--ag-bg);
+    cursor: pointer;
+}
+
+.ag-scope .ag-calcpage__stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ag-scope .ag-calcpage__stat strong {
+    color: var(--ag-lime);
+    font-size: 15px;
+}
+
+@media (max-width: 460px) {
+    .ag-scope .ag-calcpage__actions {
         flex-direction: column;
     }
 
-    .ag-scope .ag-calc__actions .ag-btn {
-        width: 100%;
+    .ag-scope .ag-calcpage__stats {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
     }
+}
+
+/* --- V. Dropdown "Lainnya" di header (grup Kalkulator + Leaderboard) ----
+   Memakai komponen .ag-menu / .ag-drawer__sub yang sudah ada; tambahan di
+   sini hanya label grup di dalamnya. */
+.ag-scope .ag-menu__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 4px 2px;
+    padding: 6px 6px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ag-muted);
+}
+
+.ag-scope .ag-menu__label svg {
+    width: 14px;
+    height: 14px;
+    color: var(--ag-lime);
+}
+
+.ag-scope .ag-menu__item--sub {
+    padding-left: 30px;
+}
+
+.ag-scope .ag-drawer__sublabel {
+    margin: 10px 0 2px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--ag-muted);
+}
+
+.ag-scope .ag-drawer__sublabel:first-child {
+    margin-top: 4px;
 }
