@@ -157,21 +157,23 @@ return [
     | isian yang lebih tepat berdasarkan metadata yang MEMANG sudah ada:
     |
     |   - game   : hasil VipService::nicknameLookup() (daftar resmi 8 game yang
-    |              didukung provider get-nickname). Di luar itu -> preset
-    |              generik + instruksi dari vip_services.note.
+    |              didukung provider get-nickname). Di luar itu -> preset generik.
     |   - prepaid: kolom meta.type milik provider (token-pln, pulsa-reguler,
     |              saldo-emoney, ...). Slug kategori dipakai hanya untuk e-wallet
     |              yang formatnya sudah pasti nomor HP.
     |   - social : kata kunci pada nama kategori (followers vs likes/views vs live).
     |
-    | Instruksi spesifik per nominal TETAP diambil dari vip_services.note (lihat
-    | StorefrontController::nominalItem) dan ditampilkan di dekat field — blok ini
-    | hanya menentukan label/placeholder/heading, bukan meng-override note.
+    | Keterangan mentah dari provider (vip_services.note) TIDAK pernah ditampilkan
+    | apa adanya di dekat field — sering panjang, campur aduk, dan berisi info
+    | operasional internal. VipService::accountNotice() menyaringnya lewat
+    | `notice_rules` di bawah menjadi satu-dua kalimat baku, ditampilkan sebagai
+    | kotak "Informasi" amber yang terpisah dari input. Note yang cuma mengulang
+    | cara mengisi field, atau yang tak cocok pola apa pun, tidak memunculkan
+    | kotak itu sama sekali.
     |
     | Format target untuk kategori yang provider-nya BELUM jelas (kartu e-money,
     | TV/decoder, sebagian voucher, topup luar negeri) sengaja dibiarkan
-    | 'prepaid_generic': label netral, tanpa placeholder yang menyesatkan —
-    | pelanggan diarahkan mengikuti instruksi produk.
+    | 'prepaid_generic': label netral, tanpa placeholder yang menyesatkan.
     */
     'account_fields' => [
 
@@ -203,8 +205,8 @@ return [
             'game_generic' => [
                 'heading'     => 'Data Akun',
                 'label'       => 'Data Akun',
-                'placeholder' => 'Isi sesuai instruksi produk',
-                'hint'        => 'Ikuti instruksi produk di bawah sebelum mengisi.',
+                'placeholder' => 'Masukkan data akun game kamu',
+                'hint'        => 'Periksa kembali sebelum melanjutkan. Pesanan yang sudah diproses tidak bisa dibatalkan.',
             ],
             'phone' => [
                 'heading'     => 'Nomor Tujuan',
@@ -220,9 +222,9 @@ return [
             ],
             'prepaid_generic' => [
                 'heading'     => 'Nomor Tujuan',
-                'label'       => 'Nomor Tujuan',
-                'placeholder' => 'Isi sesuai instruksi produk',
-                'hint'        => 'Ikuti instruksi produk di bawah sebelum mengisi.',
+                'label'       => 'Nomor / ID Tujuan',
+                'placeholder' => 'Masukkan nomor atau ID tujuan',
+                'hint'        => 'Periksa kembali sebelum melanjutkan. Pesanan yang sudah diproses tidak bisa dibatalkan.',
             ],
             'social_profile' => [
                 'heading'     => 'Data Target',
@@ -296,6 +298,45 @@ return [
             'reels'       => 'social_content',
             'repost'      => 'social_content',
             'vote'        => 'social_content',
+        ],
+
+        /*
+        | Penyaring keterangan provider (vip_services.note) -> kalimat "Informasi".
+        |
+        | Dipakai VipService::accountNotice(). SENGAJA konservatif: hanya pola yang
+        | jelas bernilai bagi pembeli yang diterjemahkan, dan selalu menjadi
+        | kalimat baku kita sendiri — bukan potongan teks provider. Note yang tak
+        | cocok pola mana pun menghasilkan null (tidak ada kotak Informasi). Cek
+        | berurutan; maksimal 2 kalimat pertama yang cocok yang ditampilkan.
+        |
+        | `when` : regex (PCRE, case-insensitive) diuji ke seluruh note.
+        | `say`  : kalimat hasil; `{1}`,`{2}`,... diganti capture group dari regex.
+        */
+        'notice_rules' => [
+            [
+                'when' => '/\bmanual\s*process\b|proses\s*manual|dikerjakan\s*(?:secara\s*)?manual|not\s*instant/i',
+                'say'  => 'Pesanan diproses manual, tidak instan.',
+            ],
+            [
+                'when' => '/(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})\s*(?:wib|wita|wit|gmt\s*\+?\s*7)?/i',
+                'say'  => 'Jam layanan {1}–{2} GMT+7.',
+            ],
+            [
+                'when' => '/pending.*(?:whatsapp|admin|cs)|push\s*ke\s*whatsapp|hubungi\s*(?:admin|cs)/i',
+                'say'  => 'Jika pesanan tertahan, hubungi admin lewat WhatsApp.',
+            ],
+            [
+                'when' => '/via\s*login|butuh\s*login|login\s*(?:akun|game)|email\s*(?:&|dan|\/)\s*password/i',
+                'say'  => 'Perlu login akun. Siapkan email & kata sandi sesuai instruksi produk.',
+            ],
+            [
+                'when' => '/jangan.*(?:privat|private|gembok)|un[-\s]?privat|non[-\s]?privat/i',
+                'say'  => 'Pastikan akun tidak dikunci (private) selama pesanan diproses.',
+            ],
+            [
+                'when' => '/maintenance|maintenence|pemeliharaan/i',
+                'say'  => 'Pengisian dapat tertunda saat game sedang maintenance.',
+            ],
         ],
     ],
 

@@ -395,12 +395,13 @@
         zoneFieldHtml() +
         '</div>' +
         statusHtml +
-        // Instruksi dari provider untuk nominal yang dipilih (vip_services.note).
-        // Ditampilkan jelas di sini, bukan sekadar tooltip ⓘ pada tombol nominal.
-        '<div class="pp-account-note" data-role="pp-account-note" hidden></div>' +
+        // Kotak "Informasi" amber — ringkasan keterangan provider yang penting
+        // bagi pembeli (jam layanan, proses manual, dsb). Terpisah jelas dari
+        // input; isinya diisi renderAccountNotice(), disembunyikan bila kosong.
+        '<div class="pp-account-notice" data-role="pp-account-notice" hidden></div>' +
         '</div>';
 
-      renderAccountNote();
+      renderAccountNotice();
 
       var targetInput = accountStepEl.querySelector('[data-role="pp-target"]');
       targetInput.value = state.target;
@@ -425,27 +426,42 @@
       }
     }
 
+    // Ikon peringatan (inline SVG, sejalan dengan ikon lain di storefront —
+    // bukan emoji Unicode). Tidak berasal dari data, jadi aman disuntik.
+    var NOTICE_ICON =
+      '<svg class="pp-account-notice__icon" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>' +
+      '</svg>';
+
     /**
-     * Instruksi provider (vip_services.note) untuk nominal yang sedang dipilih.
-     * Sekadar ditampilkan — TIDAK dipakai untuk logika order, karena teksnya
-     * bisa berubah setiap sinkronisasi katalog provider.
+     * Kotak "Informasi" — ringkasan keterangan provider yang sudah disaring
+     * server (detail.accountNotice / selectedNominal.notice) menjadi 1-2 kalimat
+     * baku. Sekadar ditampilkan, TIDAK dipakai untuk logika order. Tidak muncul
+     * bila tidak ada informasi tambahan yang relevan.
      */
-    function renderAccountNote() {
-      var el = accountStepEl.querySelector('[data-role="pp-account-note"]');
+    function renderAccountNotice() {
+      var el = accountStepEl.querySelector('[data-role="pp-account-notice"]');
       if (!el) return;
 
-      var note = state.selectedNominal && state.selectedNominal.note
-        ? String(state.selectedNominal.note).trim()
-        : '';
+      var notice = (state.selectedNominal && state.selectedNominal.notice)
+        || detail.accountNotice
+        || '';
+      notice = String(notice).trim();
 
-      if (!note) {
+      if (!notice) {
         el.hidden = true;
-        el.textContent = '';
+        el.innerHTML = '';
         return;
       }
 
       el.hidden = false;
-      el.textContent = 'Instruksi produk: ' + note;
+      el.innerHTML = NOTICE_ICON +
+        '<div class="pp-account-notice__body">' +
+        '<p class="pp-account-notice__title">Informasi</p>' +
+        '<p class="pp-account-notice__text">' + escapeHtml(notice) + '</p>' +
+        '</div>';
     }
 
     var checkIdTimer = null;
@@ -652,7 +668,7 @@
           return (
             '<button type="button" class="pp-nominal-btn' + (selected ? ' is-selected' : '') +
             '" data-nominal-id="' + escapeHtml(item.id) + '">' +
-            (item.note ? '<span class="pp-nominal-btn__note" title="' + escapeHtml(item.note) + '">&#9432;</span>' : '') +
+            (item.notice ? '<span class="pp-nominal-btn__note" title="' + escapeHtml(item.notice) + '">&#9432;</span>' : '') +
             '<div class="pp-nominal-btn__body">' +
             // item.badgesHtml: <svg> ikon pengganti emoji marketing provider,
             // dibangun server dari daftar ikon tetap (App\Support\ServiceLabel) —
@@ -734,7 +750,7 @@
       renderQuantityStep();
       renderPaymentStep();
       renderOrderSummary();
-      renderAccountNote();
+      renderAccountNotice();
     }
 
     /* --------------------------------------------------- step: jumlah */

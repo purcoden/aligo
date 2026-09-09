@@ -364,6 +364,13 @@ class StorefrontController extends Controller
             'idPlaceholder'  => $preset['placeholder'],
             'idTooltip'      => $preset['hint'] ?? null,
 
+            // Ringkasan keterangan provider yang benar-benar perlu diketahui
+            // pembeli (jam layanan, proses manual, dsb) — sudah disaring jadi
+            // 1-2 kalimat oleh VipService::accountNotice(). null = tidak ada
+            // kotak "Informasi". Nominal yang dipilih bisa menimpanya (lihat
+            // 'notice' di nominalItem) karena note melekat per layanan.
+            'accountNotice'  => $services->first()?->accountNotice(),
+
             // Kolom Server hanya muncul untuk game yang provider memang
             // mewajibkannya. Bentuknya dropdown bila daftar pilihannya ada,
             // selain itu kolom teks bebas — dan teks memang yang benar untuk
@@ -542,7 +549,10 @@ class StorefrontController extends Controller
             'badgesHtml' => ServiceLabel::badgesHtml($service->name),
             'variant'    => $ambiguous ? $service->code : null,
             'price'      => $service->sell_price,
-            'note'       => Str::limit(ServiceLabel::clean(implode(' ', $service->note_lines)), 300) ?: null,
+            // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku
+            // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.
+            // Teks mentah provider tidak pernah dikirim ke klien.
+            'notice'     => $service->accountNotice(),
             'min'        => $min === null ? null : (int) $min,
             'max'        => $max === null ? null : (int) $max,
         ];

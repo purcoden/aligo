@@ -276,6 +276,53 @@ class VipService extends Model
             ->all();
     }
 
+    /**
+     * Ringkasan singkat & aman-tampil dari keterangan provider (kolom `note`),
+     * untuk kotak "Informasi" di halaman produk storefront.
+     *
+     * Konservatif: teks provider TIDAK pernah diteruskan apa adanya. Hanya pola
+     * yang terdaftar di config('vipayment.account_fields.notice_rules') yang
+     * diubah menjadi kalimat baku milik kita. Note yang cuma mengulang cara
+     * mengisi field — atau yang tak cocok pola apa pun — menghasilkan null,
+     * sehingga tidak ada kotak Informasi yang muncul.
+     */
+    public function accountNotice(): ?string
+    {
+        $raw = trim(ServiceLabel::clean(implode("\n", $this->note_lines)));
+
+        if ($raw === '') {
+            return null;
+        }
+
+        $said = [];
+
+        foreach (config('vipayment.account_fields.notice_rules', []) as $rule) {
+            $pattern = $rule['when'] ?? null;
+
+            if (! is_string($pattern) || ! preg_match($pattern, $raw, $matches)) {
+                continue;
+            }
+
+            $sentence = preg_replace_callback(
+                '/\{(\d+)\}/',
+                static fn(array $m): string => trim($matches[(int) $m[1]] ?? ''),
+                (string) ($rule['say'] ?? ''),
+            );
+
+            $sentence = trim((string) $sentence);
+
+            if ($sentence !== '') {
+                $said[$sentence] = true;
+            }
+
+            if (count($said) >= 2) {
+                break;
+            }
+        }
+
+        return $said === [] ? null : implode(' ', array_keys($said));
+    }
+
     // ------------------------------------------------------------------
     // Query
     // ------------------------------------------------------------------
