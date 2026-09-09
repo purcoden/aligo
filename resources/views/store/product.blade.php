@@ -175,10 +175,20 @@
                         <span data-role="pp-order-summary-empty">Belum ada item produk yang dipilih.</span>
                     </div>
 
-                    <button type="button" class="pp-order-btn" data-role="pp-order-button">
-                        <x-ag-icon name="coins" />
-                        Pesan sekarang
-                    </button>
+                    {{-- Satu CTA yang isinya berubah menurut state pilihan nominal
+                         (purchase-panel.js: renderStickyCta). Di <1024px `.pp-cta`
+                         adalah elemen sticky-nya (storefront.css bagian R); di
+                         >=1024px `.pp-cta` display:contents — tombol tetap mengalir
+                         di sidebar sticky seperti sebelumnya dan `.pp-cta__summary`
+                         disembunyikan. Tombol & listener checkout TIDAK diduplikasi:
+                         tetap satu [data-role="pp-order-button"]. --}}
+                    <div class="pp-cta" data-role="pp-cta" data-state="empty">
+                        <div class="pp-cta__summary" data-role="pp-cta-summary" aria-live="polite"></div>
+                        <button type="button" class="pp-order-btn" data-role="pp-order-button">
+                            <x-ag-icon name="coins" />
+                            <span class="pp-order-btn__label" data-role="pp-order-button-label">Pilih Nominal Top Up</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

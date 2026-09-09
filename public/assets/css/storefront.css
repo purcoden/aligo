@@ -1009,67 +1009,202 @@ html {
     vertical-align: baseline;
 }
 
-/* --- R. CTA "Pesan sekarang" sticky di dalam panel (mobile & tablet) -----
-   Di <1024px seluruh isi `.pp-grid` menumpuk satu kolom dan urutannya:
-   Data Akun -> Pilih Nominal -> (Jumlah) -> Metode Pembayaran -> Kontak ->
-   ringkasan order -> tombol "Pesan sekarang". Tombolnya jadi jauh di bawah.
+/* --- R. Sticky CTA halaman produk (mobile & tablet) ---------------------
+   Di <1024px seluruh isi `.pp-grid` menumpuk satu kolom (Data Akun -> Pilih
+   Nominal -> ... -> tombol), jadi CTA-nya jauh di bawah. Solusi: `.pp-cta`
+   dibuat `position: sticky; bottom: <di atas bar bawah>` sehingga selalu
+   terjangkau saat menggulir area checkout, TAPI berhenti sendiri di batas
+   bawah `.pp-grid` (tidak menutup footer, bukan `position: fixed`).
 
-   Solusi: tombol dibuat `position: sticky; bottom: <di atas bar bawah>` supaya
-   selalu terjangkau saat menggulir area checkout, TAPI berhenti sendiri di
-   batas bawah `.pp-grid` (tidak pernah menutup footer, tanpa `position:
-   fixed`, tanpa JS, tanpa tombol/handler kedua — tombol & listener tetap
-   yang di product.blade.php).
+   `.pp-cta` aslinya anak `.pp-sidebar` (kotak pendek). Di <1024px
+   `.pp-sidebar` diberi `display: contents` sehingga anak2nya naik jadi item
+   langsung `.pp-grid` -> containing-block `.pp-cta` = `.pp-grid` (setinggi
+   seluruh area checkout). `:not([hidden])` supaya toggle tab "Keterangan"
+   (purchase-panel.js men-set `.pp-sidebar[hidden]`) tetap menyembunyikan CTA.
 
-   Batas sticky butuh kontainer setinggi seluruh area checkout. `.pp-order-btn`
-   aslinya anak `.pp-sidebar` (kotak pendek: ringkasan + tombol). Karena itu di
-   <1024px `.pp-sidebar` diberi `display: contents` — kotaknya lenyap, anak2nya
-   (ringkasan order + tombol) naik jadi item langsung `.pp-grid`, jadi
-   containing-block tombol = `.pp-grid`. Ringkasan order tetap mengalir normal
-   (tidak ikut melayang) supaya bar tetap ringkas: hanya tombol yang sticky.
+   ISI CTA berubah menurut state (purchase-panel.js: renderStickyCta):
+     - data-state="empty"    -> hanya tombol "Pilih Nominal Top Up"
+     - data-state="selected" -> kartu ringkas (nama nominal, harga, catatan
+                                pajak) + tombol "Beli sekarang"
+   Tombol & listener checkout TETAP satu ([data-role="pp-order-button"]);
+   hanya teks & konten sekitarnya yang berubah. Full `.pp-order-summary`
+   disembunyikan di <1024px karena digantikan `.pp-cta__summary`.
 
-   Desktop (>=1024px, bagian O: `.pp-sidebar` sticky sendiri) TIDAK tersentuh.
-   Guard `overflow-x: clip` di bagian A memang tidak membuat scroll-container,
-   jadi sticky tetap bekerja (sama seperti `.ag-header` & sidebar desktop). */
+   Desktop (>=1024px, bagian O: `.pp-sidebar` sticky) TIDAK berubah: `.pp-cta`
+   jadi `display: contents` -> tombol mengalir di sidebar seperti sebelumnya,
+   `.pp-cta__summary` disembunyikan, `.pp-order-summary` tetap tampil.
+   Guard `overflow-x: clip` (bagian A) tidak membuat scroll-container jadi
+   sticky tetap bekerja (sama seperti `.ag-header` & sidebar desktop). */
+
+@media (min-width: 1024px) {
+    .ag-scope .pp-cta { display: contents; }
+    .ag-scope .pp-cta__summary { display: none; }
+}
+
 @media (max-width: 1023.98px) {
-    /* `:not([hidden])` supaya toggle tab mobile tetap jalan: saat tab
-       "Keterangan" aktif, purchase-panel.js men-set `.pp-sidebar[hidden]`
-       dan baris ini berhenti berlaku (sidebar + CTA ikut tersembunyi,
-       persis seperti sebelumnya). */
-    .ag-scope .pp-sidebar:not([hidden]) {
-        display: contents;
-    }
+    .ag-scope .pp-sidebar:not([hidden]) { display: contents; }
 
-    .ag-scope .pp-order-btn {
+    /* Ringkasan panjang digantikan .pp-cta__summary yang ringkas di bar. */
+    .ag-scope .pp-order-summary { display: none; }
+
+    .ag-scope .pp-cta {
         position: sticky;
         bottom: calc(env(safe-area-inset-bottom) + 14px);
         z-index: 20;
-        /* Napas visual dari konten di belakangnya saat melayang; bukan bar
-           tinggi — tombol hijau existing apa adanya, hanya diangkat. */
+        display: flex;
+        flex-direction: column;
+        /* Chrome kartu selalu ada tapi transparan di state "empty" -> materialisasi
+           mulus, selaras dengan ringkasan yang membuka. padding ikut ditransisikan
+           (0 -> 12px) supaya tidak ada lompatan. */
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        background: transparent;
+        transition: padding .22s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+
+    /* State "empty": praktis sama dengan implementasi sticky sebelum update ini
+       — bar setipis tombolnya, hanya diangkat + shadow di tombol. */
+    .ag-scope .pp-cta[data-state="empty"] .pp-order-btn {
         box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
     }
-}
 
-/* <768px: `.ag-bottombar` (fixed, ~62px + safe-area) masih tampil — tombol
-   harus berhenti DI ATASNYA, bukan di belakangnya. */
-@media (max-width: 767.98px) {
-    .ag-scope .pp-order-btn {
-        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 10px);
+    /* State "selected": kartu (design language ALIGO: panel + line + radius). */
+    .ag-scope .pp-cta[data-state="selected"] {
+        padding: 12px;
+        background: var(--ag-panel);
+        border-color: var(--ag-line-strong);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    }
+    /* Jarak ringkasan -> tombol hanya saat kartu terbuka. */
+    .ag-scope .pp-cta[data-state="selected"] .pp-order-btn {
+        margin-top: 10px;
+    }
+
+    /* Animasi buka/tutup ringkasan: max-height + opacity (tanpa layout jump,
+       tanpa JS animation loop). scrollHeight dipakai JS untuk --pp-cta-h jadi
+       nilai clamp di sini boleh longgar. */
+    .ag-scope .pp-cta__summary {
+        overflow: hidden;
+        max-height: 0;
+        opacity: 0;
+        transition: max-height .28s ease, opacity .2s ease;
+    }
+    .ag-scope .pp-cta[data-state="selected"] .pp-cta__summary {
+        max-height: 300px;
+        opacity: 1;
+    }
+
+    /* Ganti nominal (State 3): tiap <p> baru fade-in halus saat innerHTML
+       ditukar. */
+    .ag-scope .pp-cta__summary > * { animation: pp-cta-in .22s ease both; }
+
+    .ag-scope .pp-cta__name {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+    .ag-scope .pp-cta__from {
+        margin: 5px 0 0;
+        font-size: 11px;
+        color: var(--ag-muted);
+    }
+    .ag-scope .pp-cta__price {
+        margin: 1px 0 0;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--ag-lime);
+    }
+    .ag-scope .pp-cta__tax {
+        margin: 3px 0 0;
+        font-size: 10.5px;
+        color: var(--ag-muted);
+    }
+
+    /* FAB WhatsApp & toast dekoratif menghindari bar CTA. --pp-cta-h ditulis
+       JS (tinggi bar aktual, 0 bila bar tersembunyi/di desktop); fallback
+       ~62px sebelum JS jalan. */
+    .ag-scope.pp-has-sticky-cta .ag-wa,
+    .ag-scope.pp-has-sticky-cta .ag-order-toast {
+        transition: bottom .28s ease;
     }
 }
 
-/* FAB WhatsApp (.ag-wa) & toast dekoratif (.ag-order-toast) dinaikkan supaya
-   tidak bertumpuk dengan tombol sticky — HANYA di halaman produk
-   (body.pp-has-sticky-cta). Halaman storefront lain tidak berubah.
-   +76px ~= tinggi tombol CTA (48px) + jarak aman (~28px). */
+@keyframes pp-cta-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* <768px: `.ag-bottombar` (fixed, ~62px + safe-area) masih tampil — bar CTA
+   berhenti DI ATASNYA. */
 @media (max-width: 767.98px) {
+    .ag-scope .pp-cta {
+        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 10px);
+    }
+
     .ag-scope.pp-has-sticky-cta .ag-wa,
     .ag-scope.pp-has-sticky-cta .ag-order-toast {
-        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 76px);
+        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 14px + var(--pp-cta-h, 62px));
     }
 }
 
 @media (min-width: 768px) and (max-width: 1023.98px) {
     .ag-scope.pp-has-sticky-cta .ag-wa {
-        bottom: calc(env(safe-area-inset-bottom) + 78px);
+        bottom: calc(env(safe-area-inset-bottom) + 20px + var(--pp-cta-h, 62px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ag-scope .pp-cta,
+    .ag-scope .pp-cta__summary,
+    .ag-scope .pp-nominal-btn { transition: none; }
+    .ag-scope .pp-cta__summary > * { animation: none; }
+    .ag-scope.pp-has-sticky-cta .ag-wa,
+    .ag-scope.pp-has-sticky-cta .ag-order-toast { transition: none; }
+    .ag-scope .pp-nominal-btn--pop { animation: none; }
+}
+
+/* Highlight kartu nominal terpilih — memperkuat state yang sudah ada
+   (.is-selected: border + bg lime di aligo-ui.css) dengan ring + pop sekali
+   saat diklik. aria-pressed di-set purchase-panel.js (bukan hanya warna). */
+.ag-scope .pp-nominal-btn {
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease, transform .12s ease;
+}
+.ag-scope .pp-nominal-btn.is-selected {
+    box-shadow: 0 0 0 1px var(--ag-lime), 0 6px 18px rgba(127, 219, 77, .16);
+}
+.ag-scope .pp-nominal-btn--pop {
+    animation: pp-nominal-pop .22s ease;
+}
+@keyframes pp-nominal-pop {
+    40% { transform: scale(.97); }
+}
+
+/* --- S. Smart validation nudge ----------------------------------------
+   Saat "Beli sekarang" diklik dengan syarat belum lengkap, purchase-panel.js
+   menggulir ke .pp-step yang bersangkutan, memfokuskan kolomnya, dan memberi
+   kelas .pp-step--nudge sesaat. scroll-margin-top menjaga step tidak
+   ketutup .ag-header yang sticky (~60px + padding). */
+.ag-scope .pp-step {
+    scroll-margin-top: calc(var(--ag-header, 60px) + 24px);
+    scroll-margin-bottom: 96px;
+}
+
+.ag-scope .pp-step--nudge {
+    animation: pp-step-nudge 1.8s ease;
+}
+@keyframes pp-step-nudge {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(127, 219, 77, 0); border-color: var(--ag-line); }
+    12%, 46% { box-shadow: 0 0 0 3px rgba(127, 219, 77, .38); border-color: var(--ag-lime); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Tanpa animasi denyut: sorotan statis singkat (dilepas JS setelah 1.8s). */
+    .ag-scope .pp-step--nudge {
+        animation: none;
+        box-shadow: 0 0 0 3px rgba(127, 219, 77, .38);
+        border-color: var(--ag-lime);
     }
 }

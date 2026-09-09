@@ -239,6 +239,9 @@
     var contactStepEl = root.querySelector('[data-role="pp-contact-step"]');
     var orderSummaryEl = root.querySelector('[data-role="pp-order-summary"]');
     var orderButtonEl = root.querySelector('[data-role="pp-order-button"]');
+    var orderButtonLabelEl = root.querySelector('[data-role="pp-order-button-label"]');
+    var ctaEl = root.querySelector('[data-role="pp-cta"]');
+    var ctaSummaryEl = root.querySelector('[data-role="pp-cta-summary"]');
 
     // Modal kartu kredit hidup DI LUAR root (lihat product.blade.php —
     // ditaruh sekali secara statis, bukan dirender ulang oleh
@@ -667,6 +670,7 @@
           var selected = state.selectedNominal && state.selectedNominal.id === item.id;
           return (
             '<button type="button" class="pp-nominal-btn' + (selected ? ' is-selected' : '') +
+            '" aria-pressed="' + (selected ? 'true' : 'false') +
             '" data-nominal-id="' + escapeHtml(item.id) + '">' +
             (item.notice ? '<span class="pp-nominal-btn__note" title="' + escapeHtml(item.notice) + '">&#9432;</span>' : '') +
             '<div class="pp-nominal-btn__body">' +
@@ -734,6 +738,28 @@
       return found;
     }
 
+    /** Sinkronkan kelas .is-selected + aria-pressed pada tombol nominal yang
+     *  sudah ada di DOM — tanpa merender ulang seluruh grid, supaya transisi
+     *  CSS "selected" berjalan mulus dan tidak ada flicker. `pop` hanya true
+     *  saat pilihan datang dari klik pengguna (animasi highlight sekali). */
+    function markSelectedNominal(pop) {
+      var selectedBtn = null;
+      nominalStepEl.querySelectorAll('[data-nominal-id]').forEach(function (btn) {
+        var on = Boolean(state.selectedNominal) &&
+          String(btn.getAttribute('data-nominal-id')) === String(state.selectedNominal.id);
+        btn.classList.toggle('is-selected', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on) selectedBtn = btn;
+      });
+
+      // Satu reflow saja (bukan di dalam loop) untuk me-restart animasi highlight.
+      if (pop && selectedBtn) {
+        selectedBtn.classList.remove('pp-nominal-btn--pop');
+        void selectedBtn.offsetWidth;
+        selectedBtn.classList.add('pp-nominal-btn--pop');
+      }
+    }
+
     function selectNominal(id) {
       state.selectedNominal = findNominal(id);
       state.quantity = clampQuantity(state.quantity);
@@ -746,7 +772,9 @@
       state.manualAccountId = null;
       state.card = { number: '', expMonth: '', expYear: '', cvv: '' };
 
-      renderNominalStep();
+      // Grid nominal TIDAK dirender ulang di sini (dulu renderNominalStep()):
+      // cukup tandai tombol terpilih supaya highlight-nya beranimasi.
+      markSelectedNominal(true);
       renderQuantityStep();
       renderPaymentStep();
       renderOrderSummary();
@@ -1125,7 +1153,56 @@
 
     /* -------------------------------------------------- ringkasan pesanan */
 
+    /* Nomor & harga di bar CTA selalu diambil dari state.selectedNominal —
+       tidak ada teks/harga yang di-hardcode. */
+    var lastCtaKey = null;
+
+    function renderStickyCta() {
+      var nominal = state.selectedNominal;
+      var key = nominal ? (nominal.id + '|' + nominal.price) : 'empty';
+
+      // Desktop (>=1024px): label statis "Pesan sekarang" seperti sebelumnya.
+      var texts = desktopQuery.matches
+        ? { empty: 'Pesan sekarang', selected: 'Pesan sekarang' }
+        : { empty: 'Pilih Nominal Top Up', selected: 'Beli sekarang' };
+
+      if (orderButtonLabelEl) {
+        orderButtonLabelEl.textContent = nominal ? texts.selected : texts.empty;
+      }
+      if (ctaEl) ctaEl.setAttribute('data-state', nominal ? 'selected' : 'empty');
+
+      if (ctaSummaryEl && key !== lastCtaKey) {
+        ctaSummaryEl.innerHTML = nominal
+          ? '<p class="pp-cta__name">' + (nominal.badgesHtml || '') + escapeHtml(nominal.name) + '</p>' +
+            '<p class="pp-cta__from">Dari</p>' +
+            '<p class="pp-cta__price">Rp ' + formatIDR(nominal.price) + '</p>' +
+            '<p class="pp-cta__tax">Pajak akan dikenakan saat checkout</p>'
+          : '';
+      }
+      lastCtaKey = key;
+      measureCta();
+    }
+
+    /* Tinggi bar CTA ditulis ke --pp-cta-h supaya FAB WhatsApp & toast bisa
+       menghindarinya lewat CSS (storefront.css bagian R). `scrollHeight`
+       ringkasan dipakai agar nilainya sudah benar walau animasi max-height
+       masih berjalan. `offsetParent === null` -> bar sedang display:none
+       (tab "Keterangan") atau display:contents (desktop) -> anggap 0. */
+    function measureCta() {
+      if (!ctaEl) return;
+      var h = 0;
+      if (ctaEl.offsetParent !== null) {
+        var btn = orderButtonEl ? orderButtonEl.offsetHeight : 48;
+        var summary = state.selectedNominal && ctaSummaryEl ? ctaSummaryEl.scrollHeight : 0;
+        var chrome = state.selectedNominal ? 34 : 0; // padding + gap saat kartu tampil
+        h = btn + summary + chrome + 16;
+      }
+      document.documentElement.style.setProperty('--pp-cta-h', h ? h + 'px' : '0px');
+    }
+
     function renderOrderSummary() {
+      renderStickyCta();
+
       if (!state.selectedNominal) {
         orderSummaryEl.innerHTML = '<span data-role="pp-order-summary-empty">Belum ada item produk yang dipilih.</span>';
         return;
@@ -1180,6 +1257,89 @@
     }
 
     /**
+     * Persyaratan pertama yang belum lengkap — URUTANNYA WAJIB sama dengan
+     * validateBeforeOrder() supaya sorotan cocok dengan pesan toast. Hanya
+     * memetakan "mana yang harus diisi", tidak memvalidasi ulang / mengubah
+     * apa pun. { step } = kontainer .pp-step (selalu ada di markup Blade),
+     * { focus } = kolom/tombol yang paling relevan (boleh null).
+     */
+    function firstUnmetTarget() {
+      if (!state.target.trim()) {
+        return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };
+      }
+      if (hasZoneField && !state.zone.trim()) {
+        return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-zone"]') };
+      }
+      if (requireCheck && !state.idVerified) {
+        return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };
+      }
+      if (!state.selectedNominal) {
+        return { step: nominalStepEl, focus: nominalStepEl.querySelector('.pp-nominal-btn:not([disabled])') };
+      }
+
+      var paymentUnmet =
+        !state.paymentGroup ||
+        (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) ||
+        (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod) ||
+        (state.paymentGroup === 'credit_card' && (
+          !state.card.number.trim() || !state.card.expMonth.trim() ||
+          !state.card.expYear.trim() || !state.card.cvv.trim()
+        ));
+      if (paymentUnmet) {
+        var pf = paymentStepEl.querySelector('[data-role="pp-cc-open"]') ||
+          paymentStepEl.querySelector('[data-role="pp-method-open"]') ||
+          paymentStepEl.querySelector('[data-pay-group]:not([disabled])');
+        return { step: paymentStepEl, focus: pf };
+      }
+
+      if (!customer) {
+        if (!state.name.trim()) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-name"]') };
+        if (!state.email.trim()) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-email"]') };
+        if (!state.phone.trim()) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-phone"]') };
+      }
+      return null;
+    }
+
+    var nudgeTimer = null;
+
+    /** Selain toast: bawa mata (dan kursor) user ke bagian yang harus diisi. */
+    function guideToUnmet() {
+      var t = firstUnmetTarget();
+      if (!t || !t.step) return;
+
+      // Step transaksi tinggal di kolom "Transaksi"; pastikan tab itu aktif
+      // di mobile (defensif — CTA memang tersembunyi di tab "Keterangan").
+      if (!desktopQuery.matches && state.activeTab !== 'transaksi') {
+        state.activeTab = 'transaksi';
+        applyTabUI();
+      }
+
+      var smooth = !reduceMotionQuery.matches;
+      try {
+        t.step.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      } catch (e) {
+        t.step.scrollIntoView();
+      }
+
+      // Lepas sorotan dari step mana pun sebelumnya (klik beruntun ke syarat
+      // yang berbeda) — timer-nya tunggal.
+      if (nudgeTimer) clearTimeout(nudgeTimer);
+      root.querySelectorAll('.pp-step--nudge').forEach(function (s) { s.classList.remove('pp-step--nudge'); });
+      void t.step.offsetWidth; // reflow: restart animasi sorotan
+      t.step.classList.add('pp-step--nudge');
+      nudgeTimer = setTimeout(function () {
+        root.querySelectorAll('.pp-step--nudge').forEach(function (s) { s.classList.remove('pp-step--nudge'); });
+      }, 1800);
+
+      if (t.focus) {
+        setTimeout(function () {
+          try { t.focus.focus({ preventScroll: true }); }
+          catch (e) { try { t.focus.focus(); } catch (e2) {} }
+        }, smooth ? 320 : 0);
+      }
+    }
+
+    /**
      * Tokenisasi kartu lewat Midtrans (window.MidtransNew3ds, dimuat dari
      * script midtrans-new-3ds.min.js di product.blade.php) — nomor kartu
      * dikirim LANGSUNG dari browser ke Midtrans, tidak pernah singgah di
@@ -1207,6 +1367,7 @@
       var error = validateBeforeOrder();
       if (error) {
         showToast(error);
+        guideToUnmet();
         return;
       }
 
@@ -1309,6 +1470,7 @@
     /* ------------------------------------------------- tab + responsif */
 
     var desktopQuery = window.matchMedia('(min-width: 1024px)');
+    var reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function applyTabUI() {
       var isDesktop = desktopQuery.matches;
@@ -1319,6 +1481,18 @@
       if (keteranganCol) keteranganCol.hidden = isDesktop || state.activeTab !== 'keterangan';
       if (tabTransaksiBtn) tabTransaksiBtn.classList.toggle('is-active', state.activeTab === 'transaksi');
       if (tabKeteranganBtn) tabKeteranganBtn.classList.toggle('is-active', state.activeTab === 'keterangan');
+
+      // Bar CTA bisa jadi baru saja disembunyikan/ditampilkan oleh toggle di
+      // atas — perbarui --pp-cta-h supaya WhatsApp/toast ikut menyesuaikan.
+      measureCta();
+    }
+
+    // Label CTA & tinggi bar berbeda antara mobile dan desktop — hitung ulang
+    // saat menyeberangi breakpoint 1024px, dan saat lebar viewport berubah
+    // (nama nominal panjang bisa berganti jumlah baris).
+    function onViewportChange() {
+      applyTabUI();
+      renderStickyCta();
     }
 
     if (tabTransaksiBtn) {
@@ -1327,8 +1501,14 @@
     if (tabKeteranganBtn) {
       tabKeteranganBtn.addEventListener('click', function () { state.activeTab = 'keterangan'; applyTabUI(); });
     }
-    if (desktopQuery.addEventListener) desktopQuery.addEventListener('change', applyTabUI);
-    else if (desktopQuery.addListener) desktopQuery.addListener(applyTabUI); // Safari < 14
+    if (desktopQuery.addEventListener) desktopQuery.addEventListener('change', onViewportChange);
+    else if (desktopQuery.addListener) desktopQuery.addListener(onViewportChange); // Safari < 14
+
+    var ctaResizeRaf = null;
+    window.addEventListener('resize', function () {
+      if (ctaResizeRaf) cancelAnimationFrame(ctaResizeRaf);
+      ctaResizeRaf = requestAnimationFrame(measureCta);
+    });
 
     if (orderButtonEl) orderButtonEl.addEventListener('click', handleOrder);
 
