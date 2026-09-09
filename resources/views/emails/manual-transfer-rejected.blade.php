@@ -7,7 +7,7 @@ Mohon maaf, bukti transfer yang Anda kirim untuk pesanan berikut belum bisa kami
 
 @component('mail::panel')
 **No. Referensi:** {{ $transaction->reference }}
-**Layanan:** {{ $transaction->service_name }}
+**Layanan:** {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}
 **Alasan:** {{ $reason }}
 @endcomponent
 

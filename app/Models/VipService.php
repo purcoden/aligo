@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ServiceLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -157,6 +158,25 @@ class VipService extends Model
     public function getIsSellableAttribute(): bool
     {
         return $this->is_active && $this->status === 'available';
+    }
+
+    // ------------------------------------------------------------------
+    // Tampilan — nama/keterangan tanpa emoji provider (lihat App\Support\ServiceLabel)
+    // ------------------------------------------------------------------
+
+    /** Nama layanan siap tampil: emoji provider dibuang. Kolom DB tidak diubah. */
+    public function getDisplayNameAttribute(): string
+    {
+        return ServiceLabel::clean($this->name);
+    }
+
+    /** @return array<int, string> note_lines tanpa emoji provider. */
+    public function getDisplayNoteLinesAttribute(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn(string $line): string => ServiceLabel::clean($line),
+            $this->note_lines,
+        )));
     }
 
     // ------------------------------------------------------------------

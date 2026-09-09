@@ -696,14 +696,23 @@ html {
     }
 }
 
-/* --- F. Grid produk beranda terlalu sempit di mobile -----------------
-   Base aligo-ui.css = 3 kolom. Di <=400px tiap kartu hanya ~85px sehingga
-   nama game hampir tak terbaca. Turunkan ke 2 kolom di bawah 400px saja;
-   401px ke atas (termasuk 414px -> 3 kolom, 640px -> 4, desktop -> 6)
-   tidak berubah sama sekali. */
-@media (max-width: 400px) {
+/* --- F. Grid produk beranda ("Pilih & Transaksi Sekali Klik") ---------
+   Base aligo-ui.css = 3 kolom di mobile (4 @640px, 5 @1024px, 6 @1280px).
+   Hanya layar yang benar-benar sempit (<360px, mis. iPhone SE 320px) yang
+   diturunkan ke 2 kolom supaya kartu tidak terlalu ciut untuk nama produk.
+   360px ke atas — termasuk 360 / 375 / 390 / 393 (iPhone 15) / 414 —
+   tetap 3 kolom seperti base; di rentang 360-414px gap sedikit dirapatkan
+   ke 12px agar tiap kartu cukup lebar, gambar tetap rasio 4/6, dan tidak
+   ada overflow horizontal. Breakpoint murni berbasis lebar, bukan device. */
+@media (max-width: 359.98px) {
     .ag-scope .product-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (min-width: 360px) and (max-width: 429.98px) {
+    .ag-scope .product-grid {
         gap: 12px;
     }
 }
@@ -957,4 +966,45 @@ html {
         gap: 8px 16px;
         margin-top: 10px;
     }
+}
+
+/* --- Q. Badge ikon nama layanan (pengganti emoji provider) ------------
+   Provider VIPayment menempel emoji (⚡ 🔥 ⛔ 💧 …) di nama layanan.
+   App\Support\ServiceLabel membuangnya dan menyisipkan ikon SVG dari icon
+   system Aligo: `.pp-nominal-btn__badge` di tombol nominal storefront
+   (disuntik purchase-panel.js), `.ag-svc-badge` lewat <x-service-name> di
+   halaman bayar / dashboard / cek transaksi. Ukurannya mengikuti teks
+   (1em), inline, dengan warna aksen — tidak menambah tinggi baris dan
+   tetap rapi saat nama membungkus di 320px. */
+.ag-scope .pp-nominal-btn__badge,
+.ag-scope .ag-svc-badge {
+    width: 1em;
+    height: 1em;
+    flex: none;
+    vertical-align: -0.15em;
+    color: var(--ag-lime, #a3e635);
+}
+
+.ag-scope .pp-nominal-btn__badge {
+    margin-right: 4px;
+}
+
+/* Badge bermakna batasan ("No Refill" ⛔/🚫 -> ikon `ban`) tidak boleh
+   memakai warna aksen positif — pakai warna muted supaya tidak terbaca
+   sebagai status baik. Badge lain tetap warna aksen. */
+.ag-scope .pp-nominal-btn__badge[data-badge="ban"],
+.ag-scope .ag-svc-badge[data-badge="ban"] {
+    color: var(--ag-muted, #8ea4bc);
+}
+
+.ag-scope .ag-svc-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+    vertical-align: -0.15em;
+}
+
+.ag-scope .ag-svc-badges .ag-svc-badge {
+    vertical-align: baseline;
 }

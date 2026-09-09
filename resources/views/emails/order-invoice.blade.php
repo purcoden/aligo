@@ -9,7 +9,7 @@ Terima kasih sudah memesan di ALIGO. Pesanan Anda sudah kami catat dan menunggu 
 | | |
 |:--|--:|
 | **No. Referensi** | {{ $transaction->reference }} |
-| **Layanan** | {{ $transaction->service_name }} |
+| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} |
 | **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
 | Harga produk | Rp{{ number_format($transaction->sell_price, 0, ',', '.') }} |
 @if ($transaction->payment_fee > 0)

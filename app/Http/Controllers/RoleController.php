@@ -32,9 +32,11 @@ class RoleController extends Controller
                 LogHelper::storeLog('Create Role', "Membuat role baru: {$role->name} beserta hak aksesnya");
             });
 
-            return back()->with('success', 'Role dan hak akses berhasil dibuat!');
+            return back()->with('success', 'Role dan hak akses berhasil dibuat.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
+            report($e);
+
+            return back()->with('error', 'Role gagal disimpan. Periksa kembali data yang diisi lalu coba lagi.');
         }
     }
 
@@ -55,9 +57,11 @@ class RoleController extends Controller
                 LogHelper::storeLog('Update Role', "Memperbarui role: {$oldName} menjadi {$role->name} (Hak akses diperbarui)");
             });
 
-            return back()->with('success', 'Role berhasil diperbarui!');
+            return back()->with('success', 'Role berhasil diperbarui.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+            report($e);
+
+            return back()->with('error', 'Perubahan role gagal disimpan. Coba lagi beberapa saat lagi.');
         }
     }
 
@@ -76,9 +80,11 @@ class RoleController extends Controller
                 LogHelper::storeLog('Delete Role', "Menghapus role: {$roleName}");
             });
 
-            return back()->with('success', 'Role berhasil dihapus!');
+            return back()->with('success', 'Role berhasil dihapus.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus data: ' . $e->getMessage());
+            report($e);
+
+            return back()->with('error', 'Role gagal dihapus. Coba lagi beberapa saat lagi.');
         }
     }
 
@@ -98,9 +104,11 @@ class RoleController extends Controller
                 LogHelper::storeLog('Bulk Delete Role', "Menghapus {$count} role: ({$roleNames})");
             });
 
-            return back()->with('success', $count . ' Role berhasil dihapus!');
+            return back()->with('success', $count . ' role berhasil dihapus.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal melakukan penghapusan massal: ' . $e->getMessage());
+            report($e);
+
+            return back()->with('error', 'Sebagian atau seluruh role gagal dihapus. Coba lagi beberapa saat lagi.');
         }
     }
 

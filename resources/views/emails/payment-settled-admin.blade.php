@@ -6,7 +6,7 @@
 **Pelanggan:** {{ $transaction->buyer_name }}
 **Email:** {{ $transaction->customer_email ?: '-' }}
 **WhatsApp:** {{ $transaction->customer_phone ?: '-' }}
-**Layanan:** {{ $transaction->service_name }} ({{ strtoupper($transaction->kind) }})
+**Layanan:** {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }})
 **Tujuan:** {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}
 **Harga Jual:** Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}
 **Harga Modal:** Rp{{ number_format($transaction->cost_price, 0, ',', '.') }}

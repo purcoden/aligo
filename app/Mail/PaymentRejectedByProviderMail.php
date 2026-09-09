@@ -29,7 +29,7 @@ class PaymentRejectedByProviderMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "‼️ PERLU TINDAKAN: {$this->transaction->reference} — Provider Menolak Order Setelah Lunas",
+            subject: "[PERLU TINDAKAN] {$this->transaction->reference} — Provider Menolak Order Setelah Lunas",
         );
     }
 

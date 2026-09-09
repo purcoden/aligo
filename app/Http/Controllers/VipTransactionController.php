@@ -11,6 +11,8 @@ use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\Reconciler;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
+use App\Support\SafeMessage;
+use App\Support\ServiceLabel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -90,7 +92,7 @@ class VipTransactionController extends Controller
                 'reference'    => $t->reference,
                 'trx_id'       => $t->trx_id,
                 'kind'         => $t->kind,
-                'service_name' => $t->service_name,
+                'service_name' => ServiceLabel::clean($t->service_name),
                 'service_code' => $t->service_code,
                 'target'       => $t->target,
                 'quantity'     => $t->quantity,
@@ -152,7 +154,14 @@ class VipTransactionController extends Controller
         try {
             $transaction = $orders->place($service, $data, auth()->id(), $buyer);
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Pesanan gagal dibuat. Coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         } finally {
             $lock->release();
         }
@@ -177,7 +186,7 @@ class VipTransactionController extends Controller
                 'trx_id'          => $vipTransaction->trx_id,
                 'kind'            => $vipTransaction->kind,
                 'service_code'    => $vipTransaction->service_code,
-                'service_name'    => $vipTransaction->service_name,
+                'service_name'    => ServiceLabel::clean($vipTransaction->service_name),
                 'target'          => $vipTransaction->target,
                 'zone'            => $vipTransaction->zone,
                 'additional_data' => $vipTransaction->additional_data,
@@ -306,7 +315,14 @@ class VipTransactionController extends Controller
         try {
             $orders->fulfill($vipTransaction);
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Pengiriman ulang gagal. Coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         } finally {
             $lock->release();
         }
@@ -328,7 +344,7 @@ class VipTransactionController extends Controller
             return response()->json([
                 'message' => $vipTransaction->note
                     ? "Belum terkirim ke provider: {$vipTransaction->note}"
-                    : 'Pengiriman ulang belum mendapat balasan provider. Cek storage/logs/laravel.log untuk detailnya.',
+                    : 'Pengiriman ulang belum mendapat balasan dari provider. Periksa log sistem untuk detailnya.',
                 'status'  => $vipTransaction->status,
                 'trx_id'  => null,
             ], 422);
@@ -351,7 +367,14 @@ class VipTransactionController extends Controller
         try {
             $row = $client->status($vipTransaction->kind, $vipTransaction->trx_id);
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Status transaksi tidak dapat diperbarui saat ini. Coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         }
 
         if ($row === null) {
@@ -388,7 +411,14 @@ class VipTransactionController extends Controller
                 'available' => false,
             ]);
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Cek stok sedang tidak dapat dilakukan. Coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         }
 
         $value = data_get($stock, 'stock');
@@ -430,7 +460,14 @@ class VipTransactionController extends Controller
         try {
             $result = $client->gameNickname($lookup['code'], $data['target'], $data['zone'] ?? null);
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Cek ID sedang tidak dapat dilakukan. Coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         }
 
         $label = $result['country'] ? "{$result['nickname']} ({$result['country']})" : $result['nickname'];

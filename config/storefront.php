@@ -197,6 +197,47 @@ return [
         'instagram' => '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
         'tiktok' => '<path d="M15.2 4c.4 2 1.9 3.4 3.9 3.6v2.7c-1.3 0-2.6-.4-3.7-1.1v5.6a5.4 5.4 0 1 1-5.4-5.4c.3 0 .5 0 .8.1v2.8a2.6 2.6 0 1 0 1.8 2.5V4z"/>',
         'facebook' => '<path d="M14.5 8.5h-1.6c-.5 0-.9.4-.9.9v1.8h2.4l-.4 2.6h-2v6.7H9.4v-6.7H7.5v-2.6h1.9V9c0-2.1 1.3-3.5 3.3-3.5h1.8z"/>',
+
+        /*
+        | Badge layanan. Dipakai App\Support\ServiceLabel untuk mengganti emoji
+        | marketing yang ditempel provider VIPayment di nama layanan (⚡🔥⭐💧♻⛔…)
+        | dengan ikon SVG yang seragam. Gaya mengikuti ikon lain di daftar ini.
+        */
+        'flame' => '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2 2.5z"/>',
+        'droplet' => '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z"/>',
+        'refresh' => '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+        'ban' => '<circle cx="12" cy="12" r="9.5"/><path d="M5.3 5.3l13.4 13.4"/>',
+        'rocket' => '<path d="M12 2.5c2.9 2.6 4.3 6.2 4.3 10.3l-1.8 3.2H9.5l-1.8-3.2C7.7 8.7 9.1 5.1 12 2.5z"/><path d="M9.5 16 6.5 19l3.4-1.1M14.5 16l3 3-3.4-1.1"/><circle cx="12" cy="10" r="1.7"/>',
+        'sparkles' => '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/>',
+    ],
+
+    /*
+    | Emoji marketing dari provider → nama ikon di 'icons' di atas.
+    | Sumber tunggal untuk App\Support\ServiceLabel; jangan menaruh pemetaan
+    | ini di JS/Blade. Emoji yang TIDAK ada di sini (emoji reaksi Love/Angry,
+    | bendera negara, dsb.) tetap dihapus dari tampilan tetapi tanpa ikon
+    | pengganti — maknanya sudah ada di teks nama layanan.
+    */
+    'service_badges' => [
+        "\u{26A1}"  => 'bolt',      // ⚡ instant / fast start
+        "\u{1F525}" => 'flame',     // 🔥 populer / best-seller
+        "\u{2B50}"  => 'star',      // ⭐ kualitas / HQ
+        "\u{1F31F}" => 'star',      // 🌟
+        "\u{1F48E}" => 'star',      // 💎
+        "\u{1F4A7}" => 'droplet',   // 💧 drip-feed
+        "\u{267B}"  => 'refresh',   // ♻ refill / auto-refill
+        "\u{1F504}" => 'refresh',   // 🔄
+        "\u{26D4}"  => 'ban',       // ⛔ no refill / restricted
+        "\u{1F6AB}" => 'ban',       // 🚫
+        "\u{1F680}" => 'rocket',    // 🚀 super cepat
+        "\u{1F929}" => 'sparkles',  // 🤩 unggulan
+        "\u{2728}"  => 'sparkles',  // ✨
+        "\u{1F389}" => 'sparkles',  // 🎉 promo / bonus
+        "\u{1F3C6}" => 'trophy',    // 🏆
+
+        // Emoji reaksi (Like 👍 / Love ❤️ / Haha 😆 …) & bendera negara
+        // SENGAJA tidak dipetakan: kata "Like"/"Love"/"Haha"/region-nya sudah
+        // tertera di nama layanan, jadi cukup dihapus tanpa ikon pengganti.
     ],
 
 ];

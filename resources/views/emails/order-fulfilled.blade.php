@@ -7,7 +7,7 @@ Pembayaran Anda sudah kami terima dan pesanan sedang diproses ke penyedia layana
 
 @component('mail::panel')
 **No. Referensi:** {{ $transaction->reference }}
-**Layanan:** {{ $transaction->service_name }}
+**Layanan:** {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}
 **Tujuan:** {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}
 **Jumlah Dibayar:** Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}
 **Status:** {{ $transaction->status === 'success' ? 'Berhasil' : 'Sedang diproses' }}

@@ -483,21 +483,21 @@
           if (body.found === false) {
             state.idVerified = false;
             state.nickname = null;
-            // Pesan mentah dari provider sering berbunyi teknis ("Failed",
-            // kode internal) — diseragamkan jadi satu kalimat yang jelas bagi
-            // pelanggan, bukan diteruskan apa adanya.
-            renderCheckStatus({ type: 'error', message: 'ID Anda tidak ditemukan.' });
+            // Server sudah menyeragamkan pesan "tidak ditemukan" — pesan
+            // mentah provider (sering teknis / Bahasa Inggris) tidak diteruskan.
+            renderCheckStatus({ type: 'error', message: body.message || 'ID tujuan tidak ditemukan. Periksa lagi ID yang kamu masukkan.' });
           } else {
             state.idVerified = true;
             state.nickname = body.nickname || null;
             renderCheckStatus({ type: 'ok', message: body.message || body.nickname });
           }
         })
-        .catch(function () {
+        .catch(function (err) {
           if (requestedTarget !== state.target || requestedZone !== state.zone) return;
           state.idVerified = false;
           state.nickname = null;
-          renderCheckStatus({ type: 'error', message: 'ID Anda tidak ditemukan.' });
+          // Gagal cek bukan berarti ID salah — tampilkan pesan dari server bila ada.
+          renderCheckStatus({ type: 'error', message: (err && err.message) || 'Cek ID sedang tidak bisa dilakukan. Coba lagi sebentar lagi.' });
         })
         .then(function () {
           if (requestedTarget !== state.target || requestedZone !== state.zone) return;
@@ -624,7 +624,10 @@
             '" data-nominal-id="' + escapeHtml(item.id) + '">' +
             (item.note ? '<span class="pp-nominal-btn__note" title="' + escapeHtml(item.note) + '">&#9432;</span>' : '') +
             '<div class="pp-nominal-btn__body">' +
-            '<p class="pp-nominal-btn__name">' + escapeHtml(item.name) +
+            // item.badgesHtml: <svg> ikon pengganti emoji marketing provider,
+            // dibangun server dari daftar ikon tetap (App\Support\ServiceLabel) —
+            // bukan dari string provider, jadi aman disuntik tanpa escape.
+            '<p class="pp-nominal-btn__name">' + (item.badgesHtml || '') + escapeHtml(item.name) +
             // Nominal dengan nama identik antar-region hanya dibedakan kodenya.
             // Menyembunyikan kode berarti menjual layanan region lain ke pemain
             // Indonesia, dan pesanannya ditolak provider.

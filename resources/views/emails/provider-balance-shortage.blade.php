@@ -1,5 +1,5 @@
 @component('mail::message')
-# 💰 Saldo VIP Reseller Habis
+# [SALDO HABIS] Saldo VIP Reseller Perlu Diisi
 
 Pesanan ini **sudah dibayar pelanggan** lewat Midtrans, tetapi belum bisa diteruskan ke VIP Reseller karena saldo reseller tidak mencukupi.
 
@@ -10,7 +10,7 @@ Pesanan sengaja dibiarkan berstatus **pending**, bukan gagal — begitu saldo di
 **Pelanggan:** {{ $transaction->customer_name ?: '-' }}
 **Email:** {{ $transaction->customer_email ?: '-' }}
 **WhatsApp:** {{ $transaction->customer_phone ?: '-' }}
-**Layanan:** {{ $transaction->service_name }} ({{ strtoupper($transaction->kind) }})
+**Layanan:** {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }})
 **Kode Layanan:** {{ $transaction->service_code }}
 **Tujuan:** {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}
 **Sudah Dibayar Pelanggan:** Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}

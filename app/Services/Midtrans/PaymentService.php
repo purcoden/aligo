@@ -201,7 +201,7 @@ class PaymentService
     {
         $items = [[
             'id'       => $transaction->service_code,
-            'name'     => mb_substr($transaction->service_name, 0, 50),
+            'name'     => mb_substr(\App\Support\ServiceLabel::clean($transaction->service_name), 0, 50),
             'price'    => (int) $transaction->sell_price,
             'quantity' => 1,
         ]];

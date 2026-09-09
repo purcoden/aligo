@@ -11,6 +11,7 @@ use App\Models\VipTransaction;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
 use App\Support\PaymentChannelCatalog;
+use App\Support\ServiceLabel;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -210,9 +211,11 @@ class StorefrontController extends Controller
             // yang sah, bukan kegagalan, jadi dikirim sebagai 200 — memakai 422
             // membuat setiap salah ketik pelanggan muncul sebagai error merah di
             // console dan tidak bisa dibedakan dari gangguan yang sebenarnya.
+            // Pesan mentah provider (sering Bahasa Inggris) diganti kalimat baku.
             return response()->json([
                 'found'   => false,
-                'message' => $e->getMessage() ?: 'ID tidak ditemukan di dalam game ini.',
+                'message' => 'ID tujuan tidak ditemukan. Periksa kembali ID'
+                    . ($lookup['zone'] ? ' dan Server/Zone.' : '.'),
             ]);
         } catch (Throwable $e) {
             // Sisanya kesalahan nyata: jaringan putus, IP server belum
@@ -226,7 +229,10 @@ class StorefrontController extends Controller
                 'message'  => $e->getMessage(),
             ]);
 
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json([
+                'message' => 'Cek ID sedang tidak dapat dilakukan. Silakan coba lagi beberapa saat lagi, '
+                    . 'atau lanjutkan pesanan dan pastikan ID tujuan sudah benar.',
+            ], 422);
         }
 
         return response()->json([
@@ -451,14 +457,17 @@ class StorefrontController extends Controller
         $min = data_get($service->meta, 'min');
         $max = data_get($service->meta, 'max');
 
+        // Emoji marketing dari provider dibuang dari nama; yang punya makna badge
+        // (⚡ 🔥 ⛔ 💧 …) dikirim sebagai HTML <svg> siap tempel. Kolom DB utuh.
         return [
-            'id'      => $service->id,
-            'name'    => $service->name,
-            'variant' => $ambiguous ? $service->code : null,
-            'price'   => $service->sell_price,
-            'note'    => Str::limit(implode(' ', $service->note_lines), 300) ?: null,
-            'min'     => $min === null ? null : (int) $min,
-            'max'     => $max === null ? null : (int) $max,
+            'id'         => $service->id,
+            'name'       => ServiceLabel::clean($service->name),
+            'badgesHtml' => ServiceLabel::badgesHtml($service->name),
+            'variant'    => $ambiguous ? $service->code : null,
+            'price'      => $service->sell_price,
+            'note'       => Str::limit(ServiceLabel::clean(implode(' ', $service->note_lines)), 300) ?: null,
+            'min'        => $min === null ? null : (int) $min,
+            'max'        => $max === null ? null : (int) $max,
         ];
     }
 

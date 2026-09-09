@@ -26,7 +26,7 @@
                 @php $orderStatus = \App\Support\CustomerOrderStatus::resolve($trx); @endphp
                 <tr>
                     <td><span class="ag-mono">{{ $trx->reference }}</span></td>
-                    <td>{{ $trx->service_name }}</td>
+                    <td><x-service-name :value="$trx->service_name" /></td>
                     <td>
                         {{ $trx->target }}@if ($trx->zone)<span class="ag-muted"> ({{ $trx->zone }})</span>@endif
                     </td>

@@ -3,6 +3,7 @@
 namespace App\Services\Midtrans;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -53,11 +54,24 @@ class MidtransClient
         if (!in_array($statusCode, ['200', '201'], true)) {
             $errorMessages = (array) data_get($json, 'error_messages', []);
 
-            $message = $errorMessages !== []
+            $detail = $errorMessages !== []
                 ? implode(' ', $errorMessages)
-                : (string) data_get($json, 'status_message', 'Midtrans menolak permintaan charge.');
+                : (string) data_get($json, 'status_message', 'no status_message');
 
-            throw new RuntimeException($message);
+            // Detail mentah Midtrans (biasanya Bahasa Inggris, mis. "Payment
+            // channel is not activated") berguna untuk developer, bukan untuk
+            // pelanggan — dicatat ke log, lalu dilempar pesan yang aman.
+            Log::warning('Midtrans charge ditolak', [
+                'status_code' => $statusCode,
+                'detail'      => $detail,
+                'order_id'    => data_get($payload, 'transaction_details.order_id'),
+                'payment_type' => data_get($payload, 'payment_type'),
+            ]);
+
+            throw new RuntimeException(
+                'Metode pembayaran yang dipilih sedang tidak dapat diproses. '
+                . 'Silakan pilih metode lain atau coba lagi beberapa saat lagi.'
+            );
         }
 
         return $json;

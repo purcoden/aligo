@@ -6,6 +6,7 @@ use App\Helpers\LogHelper;
 use App\Models\GameService;
 use App\Services\Vipayment\GameServiceSyncService;
 use App\Services\Vipayment\VipaymentClient;
+use App\Support\SafeMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -179,7 +180,12 @@ class GameServiceController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Sinkronisasi katalog gagal. Layanan provider sedang tidak dapat dihubungi — coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         }
 
         LogHelper::storeLog(
@@ -198,7 +204,14 @@ class GameServiceController extends Controller
         try {
             $info = $client->ping();
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Tidak dapat terhubung ke VIP Reseller. Periksa kembali kredensial API dan whitelist IP di dashboard provider.'
+                ),
+            ], 422);
         }
 
         return response()->json([

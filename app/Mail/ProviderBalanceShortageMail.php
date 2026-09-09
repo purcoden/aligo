@@ -29,7 +29,7 @@ class ProviderBalanceShortageMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "💰 SALDO HABIS: {$this->transaction->reference} menunggu diisi ulang",
+            subject: "[SALDO HABIS] {$this->transaction->reference} menunggu diisi ulang",
         );
     }
 

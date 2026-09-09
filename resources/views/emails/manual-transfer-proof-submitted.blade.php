@@ -10,7 +10,7 @@ Pelanggan sudah mengunggah bukti transfer manual untuk pesanan berikut. Periksa 
 | **Pelanggan** | {{ $transaction->buyer_name }} |
 | **Email** | {{ $transaction->customer_email ?: '-' }} |
 | **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
-| **Layanan** | {{ $transaction->service_name }} |
+| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} |
 | **Rekening Tujuan** | {{ optional($transaction->manualTransferAccount)->bank_name }} — {{ optional($transaction->manualTransferAccount)->account_number }} |
 | **Jumlah Ditransfer** | Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }} |
 | **Diunggah** | {{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB |

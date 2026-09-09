@@ -8,7 +8,7 @@
 | **Pelanggan** | {{ $transaction->buyer_name }} |
 | **Email** | {{ $transaction->customer_email ?: '-' }} |
 | **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
-| **Layanan** | {{ $transaction->service_name }} ({{ strtoupper($transaction->kind) }}) |
+| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }}) |
 | **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
 | Harga produk | Rp{{ number_format($transaction->sell_price, 0, ',', '.') }} |
 @if ($transaction->payment_fee > 0)

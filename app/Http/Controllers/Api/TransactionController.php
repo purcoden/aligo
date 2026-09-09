@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\VipTransaction;
+use App\Support\ServiceLabel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -75,7 +76,7 @@ class TransactionController extends Controller
     {
         $row = [
             'reference'      => $t->reference,
-            'service_name'   => $t->service_name,
+            'service_name'   => ServiceLabel::clean($t->service_name),
             'target'         => $t->target,
             'zone'           => $t->zone,
             'quantity'       => $t->quantity,

@@ -44,7 +44,7 @@
 
                     <div class="ag-pay-head">
                         <div>
-                            <h1>{{ $transaction->service_name }}</h1>
+                            <h1><x-service-name :value="$transaction->service_name" /></h1>
                             <p class="ag-pay-ref">No. Referensi <span class="ag-mono">{{ $transaction->reference }}</span></p>
                         </div>
                         <span class="ag-badge ag-badge--{{ $badge[1] }}">{{ $badge[0] }}</span>

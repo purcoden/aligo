@@ -11,6 +11,7 @@ use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Midtrans\PaymentService;
 use App\Services\Vipayment\OrderService;
+use App\Support\SafeMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -148,7 +149,14 @@ class CheckoutController extends Controller
                 $transaction->delete();
             }
 
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Pesanan gagal dibuat. Silakan coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         } finally {
             $lock->release();
         }

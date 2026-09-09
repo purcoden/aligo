@@ -135,15 +135,16 @@
         }
 
         /* Ikon error iOS-style — SATU lingkaran bersih, bukan menimpa ikon
-           bawaan SweetAlert2. Sebelumnya iconHtml: '✕' disisipkan DI ATAS
-           ikon error bawaan swal2 (yang punya garis X animasinya sendiri),
-           lalu garis itu coba disembunyikan lewat [class^=swal2-x-mark-line]
-           — hasilnya dua lapis ikon X yang saling tumpang tindih dan
-           border lingkaran yang tidak center, persis seperti yang terlihat
-           rusak di layar login. Perbaikannya: matikan seluruh render ikon
-           bawaan swal2 (border/background di elemen .swal2-icon sendiri
-           dilucuti), sisakan HANYA glyph ✕ yang disuntik lewat iconHtml,
-           lalu gambar satu lingkaran bersih di sekelilingnya di sini. */
+           bawaan SweetAlert2. Sebelumnya iconHtml diisi ikon error bawaan
+           swal2 (yang punya garis X animasinya sendiri) DAN sebuah tanda X
+           tambahan, lalu garis bawaan coba disembunyikan lewat
+           [class^=swal2-x-mark-line] — hasilnya dua lapis ikon X yang saling
+           tumpang tindih dan border lingkaran yang tidak center, persis
+           seperti yang terlihat rusak di layar login. Perbaikannya: matikan
+           seluruh render ikon bawaan swal2 (border/background di elemen
+           .swal2-icon sendiri dilucuti), sisakan HANYA satu <svg> tanda X
+           (bukan emoji/glyph Unicode) yang disuntik lewat iconHtml, lalu
+           gambar satu lingkaran bersih di sekelilingnya di sini. */
         .ios-icon {
             width: 45px !important;
             height: 45px !important;
@@ -341,7 +342,7 @@
                 title: 'Login Gagal',
                 text: errorMsg,
                 icon: 'error',
-                iconHtml: '✕',
+                iconHtml: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
                 position: 'center',
                 focusConfirm: false,
                 focusCancel: false,

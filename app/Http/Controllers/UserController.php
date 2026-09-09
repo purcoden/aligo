@@ -53,9 +53,11 @@ class UserController extends Controller
             // Catat Log
             LogHelper::storeLog('Create User', "Menambah user baru: {$user->name} ({$user->email})");
 
-            return back()->with('success', 'User berhasil ditambahkan!');
+            return back()->with('success', 'User berhasil ditambahkan.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menyimpan data user: ' . $e->getMessage());
+            report($e);
+
+            return back()->with('error', 'User gagal disimpan. Periksa kembali data yang diisi lalu coba lagi.');
         }
     }
 
@@ -84,9 +86,11 @@ class UserController extends Controller
             // Catat Log
             LogHelper::storeLog('Update User', "Memperbarui data user: {$user->name} ({$user->email})");
 
-            return back()->with('success', 'Data user berhasil diperbarui!');
+            return back()->with('success', 'Data user berhasil diperbarui.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Terjadi kesalahan saat memperbarui data.');
+            report($e);
+
+            return back()->with('error', 'Perubahan data user gagal disimpan. Coba lagi beberapa saat lagi.');
         }
     }
 

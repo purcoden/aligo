@@ -3,7 +3,7 @@
 
 Halo {{ $name }},
 
-Kami menerima permintaan untuk mengatur ulang kata sandi akun ALIGO kamu.
+Kami menerima permintaan untuk mengatur ulang kata sandi akun ALIGO Anda.
 
 @component('mail::button', ['url' => $url])
 Atur Ulang Kata Sandi
@@ -11,7 +11,7 @@ Atur Ulang Kata Sandi
 
 Tautan ini berlaku selama {{ $expire }} menit sejak email ini dikirim.
 
-Kalau kamu tidak merasa meminta ini, abaikan saja email ini — kata sandi akun kamu tidak akan berubah.
+Jika Anda tidak merasa meminta ini, abaikan email ini — kata sandi akun Anda tidak akan berubah.
 
 Terima kasih,<br>
 {{ config('app.name') }}

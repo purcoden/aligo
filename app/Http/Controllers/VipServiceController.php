@@ -6,6 +6,7 @@ use App\Helpers\LogHelper;
 use App\Models\VipService;
 use App\Services\Vipayment\ServiceCatalogSync;
 use App\Services\Vipayment\VipaymentClient;
+use App\Support\SafeMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -72,7 +73,7 @@ class VipServiceController extends Controller
                 'id'           => $s->id,
                 'code'         => $s->code,
                 'category'     => $s->category,
-                'name'         => $s->name,
+                'name'         => $s->display_name,
                 'info'         => $s->info_summary,
                 'status'       => $s->status,
                 'is_active'    => $s->is_active,
@@ -121,7 +122,7 @@ class VipServiceController extends Controller
                 'kind'           => $vipService->kind,
                 'code'           => $vipService->code,
                 'category'       => $vipService->category,
-                'name'           => $vipService->name,
+                'name'           => $vipService->display_name,
                 'status'         => $vipService->status,
                 'is_active'      => $vipService->is_active,
                 'price_basic'    => $vipService->price_basic,
@@ -138,7 +139,7 @@ class VipServiceController extends Controller
                 'min'            => data_get($vipService->meta, 'min'),
                 'max'            => data_get($vipService->meta, 'max'),
                 'meta_rows'      => $vipService->meta_rows,
-                'note_lines'     => $vipService->note_lines,
+                'note_lines'     => $vipService->display_note_lines,
                 'last_synced_at' => optional($vipService->last_synced_at)->format('d/m/Y H:i'),
             ],
         ]);
@@ -190,7 +191,12 @@ class VipServiceController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Sinkronisasi katalog gagal. Layanan provider sedang tidak dapat dihubungi — coba lagi beberapa saat lagi.'
+                ),
+            ], 422);
         }
 
         $label = VipService::kinds()[$kind]['label'];
@@ -211,7 +217,14 @@ class VipServiceController extends Controller
         try {
             $info = $client->ping();
         } catch (Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser(
+                    $e,
+                    'Tidak dapat terhubung ke VIP Reseller. Periksa kembali kredensial API dan whitelist IP di dashboard provider.'
+                ),
+            ], 422);
         }
 
         return response()->json([

@@ -60,7 +60,7 @@
                             <div class="ag-invoice-result__grid">
                                 <div>
                                     <p class="ag-invoice-result__label">Layanan</p>
-                                    <p>{{ $transaction->service_name }}</p>
+                                    <p><x-service-name :value="$transaction->service_name" /></p>
                                 </div>
                                 <div>
                                     <p class="ag-invoice-result__label">Tujuan</p>

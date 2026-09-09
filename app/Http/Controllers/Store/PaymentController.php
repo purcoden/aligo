@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\VipTransaction;
 use App\Services\Midtrans\PaymentService;
 use App\Support\CustomerOrderStatus;
+use App\Support\SafeMessage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -64,7 +65,12 @@ class PaymentController extends Controller
         try {
             $payments->submitManualTransferProof($transaction, $data['proof']);
         } catch (Throwable $e) {
-            return back()->withErrors(['proof' => $e->getMessage()]);
+            report($e);
+
+            return back()->withErrors(['proof' => SafeMessage::forUser(
+                $e,
+                'Bukti transfer gagal dikirim. Silakan coba lagi beberapa saat lagi.'
+            )]);
         }
 
         return redirect()

@@ -36,7 +36,7 @@ class StorefrontTicker
                 ->get()
                 ->map(fn(VipTransaction $trx) => [
                     'user' => $this->maskName($trx->customer_name),
-                    'text' => 'membeli ' . Str::limit((string) $trx->service?->name, 48),
+                    'text' => 'membeli ' . ServiceLabel::short($trx->service?->name, 48),
                 ])
                 ->filter(fn(array $row) => $row['user'] !== '' && $row['text'] !== 'membeli ')
                 ->values()
