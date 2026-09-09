@@ -1423,25 +1423,46 @@ html {
     }
 }
 
-/* --- V. Dropdown "Lainnya" di header (grup Kalkulator + Leaderboard) ----
-   Memakai komponen .ag-menu / .ag-drawer__sub yang sudah ada; tambahan di
-   sini hanya label grup di dalamnya. */
+/* --- V. Dropdown header ("Lainnya" desktop, grup Kalkulator drawer) ----
+   1) Panel dropdown: warna panel tema yang sedikit lebih terang dari
+      .ag-panel supaya "terangkat" dari halaman + shadow tegas — bukan kotak
+      polos yang terbaca putih. Judul item dibuat TERANG (bukan --ag-muted
+      warisan .ag-menu__item span) dan hover-nya jelas (aksen lime). */
+.ag-scope .ag-menu {
+    background: var(--ag-panel-2);
+    border-color: var(--ag-line-strong);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, .55);
+}
+
+.ag-scope .ag-menu__item:not(.ag-menu__item--danger) strong {
+    color: var(--ag-text);
+}
+
+.ag-scope .ag-menu__item:not(.ag-menu__item--danger):hover {
+    background: rgba(127, 219, 77, .12);
+}
+
+.ag-scope .ag-menu__item:not(.ag-menu__item--danger):hover strong {
+    color: var(--ag-lime);
+}
+
 .ag-scope .ag-menu__label {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 4px 4px 2px;
-    padding: 6px 6px 4px;
-    font-size: 11px;
+    margin: 2px 4px 4px;
+    padding: 8px 8px 6px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: .04em;
+    letter-spacing: .05em;
     text-transform: uppercase;
     color: var(--ag-muted);
+    border-bottom: 1px solid var(--ag-line);
 }
 
 .ag-scope .ag-menu__label svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     color: var(--ag-lime);
 }
 
@@ -1449,16 +1470,13 @@ html {
     padding-left: 30px;
 }
 
-.ag-scope .ag-drawer__sublabel {
-    margin: 10px 0 2px;
-    padding: 0 10px;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--ag-muted);
-}
-
-.ag-scope .ag-drawer__sublabel:first-child {
-    margin-top: 4px;
+/* 2) Kontras teks tombol .ag-btn ber-tag <a>.
+   `.ag-scope a { color: inherit }` (spesifisitas 0,1,1) menang atas
+   `.ag-btn--primary { color: var(--ag-lime-ink) }` (0,1,0), jadi tombol hijau
+   yang di-render sebagai <a> ("Daftar", "Buat akun gratis", "Pesan Joki", CTA
+   kalkulator, deeplink pembayaran) mewarisi teks terang dan nyaris tak terbaca
+   di atas lime. Kembalikan ke tinta gelap kontras-tinggi (~9.8:1) — sama
+   seperti tombol <button> yang sudah benar. */
+.ag-scope a.ag-btn--primary {
+    color: var(--ag-lime-ink);
 }

@@ -185,25 +185,30 @@
                     <x-ag-icon :name="$item['icon']" /><span>{{ $item['label'] }}</span>
                 </a>
 
-                {{-- Submenu "Lainnya" tepat setelah "Informasi & Berita" (samakan
-                     dengan header desktop): grup Kalkulator + Leaderboard. --}}
-                @if ($item['key'] === 'articles')
-                    <button type="button" class="ag-drawer__link{{ in_array($page, ['calculator', 'leaderboard'], true) ? ' is-active' : '' }}"
+                {{-- Mobile BERBEDA dari desktop: di drawer, Kalkulator jadi
+                     submenu sendiri dan Leaderboard jadi menu utama sendiri —
+                     keduanya TIDAK dibungkus "Lainnya". Disisipkan setelah
+                     "Informasi & Berita". Hook data-role tetap sama (dipakai
+                     main.js + aligo-ui.js) — tidak ada handler baru. --}}
+                @if ($item['key'] === 'articles' && $calcItems->isNotEmpty())
+                    <button type="button" class="ag-drawer__link{{ $page === 'calculator' ? ' is-active' : '' }}"
                             data-role="mobile-calc-toggle" aria-expanded="false">
-                        <x-ag-icon name="grid" /><span>Lainnya</span><x-ag-icon name="caret" class="ag-chevron" />
+                        <x-ag-icon name="calculator" /><span>Kalkulator</span><x-ag-icon name="caret" class="ag-chevron" />
                     </button>
                     <div class="ag-drawer__sub" data-role="mobile-calc-panel">
                         <div>
-                            @if ($calcItems->isNotEmpty())
-                                <p class="ag-drawer__sublabel">Kalkulator</p>
-                                @foreach ($calcItems as $calc)
-                                    <a href="{{ $calc['href'] }}" data-role="mobile-drawer-link">{{ $calc['label'] }}</a>
-                                @endforeach
-                            @endif
-                            <p class="ag-drawer__sublabel">Papan Peringkat</p>
-                            <a href="{{ route('storefront.leaderboard') }}" data-role="mobile-drawer-link">Leaderboard</a>
+                            @foreach ($calcItems as $calc)
+                                <a href="{{ $calc['href'] }}" data-role="mobile-drawer-link">{{ $calc['label'] }}</a>
+                            @endforeach
                         </div>
                     </div>
+                @endif
+
+                @if ($item['key'] === 'articles')
+                    <a href="{{ route('storefront.leaderboard') }}" data-role="mobile-drawer-link"
+                       class="ag-drawer__link{{ $page === 'leaderboard' ? ' is-active' : '' }}">
+                        <x-ag-icon name="trophy" /><span>Leaderboard</span>
+                    </a>
                 @endif
             @endforeach
 
