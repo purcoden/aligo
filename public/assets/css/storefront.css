@@ -893,6 +893,25 @@ html {
     min-width: 0;
 }
 
+/* --- O. Sidebar produk: sticky di desktop ------------------------------
+   Berlaku untuk SEMUA halaman detail produk (game/social/prepaid/voucher/
+   dst.) karena semuanya memakai layout `.pp-grid` / `.pp-sidebar` yang sama.
+   Di >=1024px `.pp-grid` sudah 2 kolom dengan `align-items: start`, jadi
+   `.pp-sidebar` ("Butuh bantuan?", ringkasan order, tombol "Pesan sekarang")
+   boleh menempel ke viewport selama kolom kiri (daftar nominal) di-scroll.
+   Kontainer sticky-nya `.pp-grid` sendiri — sidebar berhenti natural di
+   batas bawah grid, tidak menutup footer, tanpa `position: fixed`.
+   `top` diberi jarak dari `.ag-header` yang juga sticky: var(--ag-header)
+   (60px tinggi bar) + 20px padding header + 8px napas.
+   <1024px tidak tersentuh: tetap 1 kolom, mengalir normal (mobile). */
+@media (min-width: 1024px) {
+    .ag-scope .pp-sidebar {
+        position: sticky;
+        top: calc(var(--ag-header) + 28px);
+        align-self: start;
+    }
+}
+
 /* Di layar sangat sempit, dua kolom tombol nominal pun masih terlalu rapat
    (nama nominal + kode + harga). Satu kolom di <=360px. 361px ke atas tetap
    2 kolom (>=480px tetap 3, seperti semula). */

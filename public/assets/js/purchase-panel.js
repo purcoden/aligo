@@ -56,7 +56,31 @@
 (function () {
   'use strict';
 
-  var DEFAULT_NOMINAL_ICON = '/assets/images/general/diamond-icon.png';
+  // Ikon mata uang di baris harga nominal. TIDAK ADA fallback universal:
+  // ikon hanya dipasang bila nama nominal jelas menyebut mata uang yang
+  // aset ikonnya memang sudah tersedia di /assets/images/general/. Currency
+  // asing/tak dikenal, langganan (Netflix/Spotify), pulsa, dan social =>
+  // harga tampil polos tanpa ikon. Cocokkan dari NAMA NOMINAL, bukan nama
+  // game/kategori. Urutan penting: aturan spesifik didahulukan, "diamond"
+  // paling akhir supaya mata uang lain tidak keburu tertangkap.
+  var NOMINAL_ICON_BASE = '/assets/images/general/';
+  var NOMINAL_ICON_RULES = [
+    { re: /\bb[-\s]?chip\b/i,            file: 'honkai-impact-3-bchip-icon.webp' },
+    { re: /nyan\s*berr(?:y|ies)/i,       file: 'ragnarok-origin-nyan-berry-icon.webp' },
+    { re: /\bfc\s*points?\b/i,           file: 'fc-mobile-points-icon.png' },
+    { re: /member\w*\s*mingguan/i,       file: 'member-mingguan-icon.webp' },
+    { re: /member\w*\s*bulanan/i,        file: 'member-bulanan-icon.webp' },
+    { re: /\bcand(?:y|ies)\b/i,          file: 'sausage-man-candies-icon.webp' },
+    { re: /\brub(?:y|ies)\b/i,           file: 'metal-slug-ruby-icon.webp' },
+    { re: /\bUC\b/i,                     file: 'uc-icon.webp' },
+    { re: /\bCP\b/i,                     file: 'codm-cp-icon.webp' },
+    { re: /\bNC\b/i,                     file: 'pubg-new-state-nc-icon.webp' },
+    { re: /\bVP\b|valorant\s*point|\bvalorant\b/i, file: 'valorant-points-icon.webp' },
+    // Batas kata di depan saja (bukan di belakang) supaya salah ketik data
+    // provider seperti "14 Diamondss" tetap tertangkap; "diamond" adalah kata
+    // yang cukup khas sehingga tidak perlu batas di belakang.
+    { re: /\bdiamonds?/i,                file: 'diamond-icon.png' },
+  ];
   var DEBOUNCE_CHECK_MS = 600;
   // Filter rentang harga baru ditampilkan kalau satu grup nominal punya lebih
   // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu
@@ -74,6 +98,29 @@
 
   function formatIDR(value) {
     return new Intl.NumberFormat('id-ID').format(value);
+  }
+
+  /**
+   * <img> ikon mata uang untuk baris harga sebuah nominal, atau '' bila nama
+   * nominal tidak cocok dengan mata uang yang aset ikonnya tersedia. Sengaja
+   * tanpa fallback diamond — lihat NOMINAL_ICON_RULES.
+   *
+   * Hanya katalog `game` yang punya mata uang in-game. Pulsa/paket data
+   * (prepaid) dan followers/likes (social) tidak pernah berikon — sekaligus
+   * mencegah salah tangkap seperti paket TV "... Paket Diamond ...".
+   */
+  function nominalIconHtml(name, kind) {
+    if (kind !== 'game') {
+      return '';
+    }
+    var text = String(name == null ? '' : name);
+    for (var i = 0; i < NOMINAL_ICON_RULES.length; i++) {
+      if (NOMINAL_ICON_RULES[i].re.test(text)) {
+        return '<img src="' + NOMINAL_ICON_BASE + NOMINAL_ICON_RULES[i].file +
+          '" alt="" class="pp-nominal-btn__icon"> ';
+      }
+    }
+    return '';
   }
 
   /** "4811111111111114" -> "•••• •••• •••• 1114" — dipakai HANYA untuk
@@ -584,7 +631,7 @@
             (item.variant ? '<span class="pp-nominal-btn__variant">' + escapeHtml(item.variant) + '</span>' : '') +
             '</p>' +
             '<p class="pp-nominal-btn__price">' +
-            '<img src="' + DEFAULT_NOMINAL_ICON + '" alt="" class="pp-nominal-btn__icon"> Rp ' + formatIDR(item.price) +
+            nominalIconHtml(item.name, detail.kind) + 'Rp ' + formatIDR(item.price) +
             '</p>' +
             '</div>' +
             '</button>'
