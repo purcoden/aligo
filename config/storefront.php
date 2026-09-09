@@ -40,17 +40,28 @@ return [
     | Navigasi utama (header desktop + drawer mobile). 'key' menandai halaman
     | aktif: tiap view mengirim $page dengan nilai yang sama.
     */
+    // Urutan render di header: item 'articles' diikuti dropdown "Kalkulator"
+    // (lihat header.blade.php), lalu sisanya. Jadi urutan tampil:
+    // Top Up | Informasi & Berita | Kalkulator ▾ | Leaderboard | Cek Transaksi.
     'nav' => [
         ['key' => 'home',        'href' => '/',            'label' => 'Top Up',        'icon' => 'bolt',    'enabled' => true],
         ['key' => 'articles',    'href' => '/informasi',   'label' => 'Informasi & Berita', 'icon' => 'news', 'enabled' => true],
+        ['key' => 'leaderboard', 'href' => '/leaderboard', 'label' => 'Leaderboard',   'icon' => 'trophy',  'enabled' => true],
         ['key' => 'invoices',    'href' => '/invoices',    'label' => 'Cek Transaksi', 'icon' => 'receipt', 'enabled' => true],
     ],
 
-    // Menu Leaderboard dan Kalkulator dihapus dari nav atas. Route dan
-    // halaman coming-soon-nya (StorefrontController::comingSoon,
-    // routes/web.php) TIDAK dihapus — biar tidak ada link mati kalau ada
-    // yang masih menyimpan URL lama, tapi tidak lagi ditautkan dari mana pun.
-    'calculators' => [],
+    // Dropdown "Kalkulator" (header desktop + submenu drawer). Kosongkan array
+    // untuk menyembunyikan menunya sepenuhnya. Route-nya di routes/web.php.
+    'calculators' => [
+        ['href' => '/calculator/winrate',     'label' => 'Win Rate',    'desc' => 'Match untuk capai target win rate', 'icon' => 'calculator', 'enabled' => true],
+        ['href' => '/calculator/magic-wheel', 'label' => 'Magic Wheel', 'desc' => 'Estimasi diamond event Magic Wheel', 'icon' => 'calculator', 'enabled' => true],
+        ['href' => '/calculator/zodiac',      'label' => 'Zodiac',      'desc' => 'Estimasi diamond event Zodiac',      'icon' => 'calculator', 'enabled' => true],
+    ],
+
+    // Slug kategori Mobile Legends untuk CTA "Top Up Diamond" di kalkulator.
+    // Dipakai StorefrontController::mobileLegendsTopupUrl(); bila kategorinya
+    // tidak ketemu, CTA jatuh ke beranda (tidak pernah link mati).
+    'calculator_topup_slug' => 'mobile-legends',
 
     'account_menu' => [
         ['href' => '/dashboard',           'label' => 'Dashboard',     'icon' => 'grid',    'enabled' => true],

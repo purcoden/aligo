@@ -56,25 +56,27 @@
                    @if ($page === $item['key']) aria-current="page" @endif>
                     <x-ag-icon :name="$item['icon']" /><span>{{ $item['label'] }}</span>
                 </a>
-            @endforeach
 
-            @if ($calcItems->isNotEmpty())
-                <div class="ag-nav__group" data-role="calc-dropdown">
-                    <button type="button" class="ag-nav__link{{ $page === 'calculator' ? ' is-active' : '' }}"
-                            data-role="calc-dropdown-trigger" aria-expanded="false">
-                        <x-ag-icon name="calculator" /><span>Kalkulator</span>
-                        <x-ag-icon name="caret" class="ag-nav__caret" />
-                    </button>
-                    <div class="ag-menu" data-role="calc-dropdown-panel" hidden>
-                        @foreach ($calcItems as $calc)
-                            <a href="{{ $calc['href'] }}" class="ag-menu__item">
-                                <x-ag-icon :name="$calc['icon']" />
-                                <span><strong>{{ $calc['label'] }}</strong><span>{{ $calc['desc'] }}</span></span>
-                            </a>
-                        @endforeach
+                {{-- Dropdown Kalkulator disisipkan tepat setelah "Informasi & Berita"
+                     supaya urutannya: Top Up | Informasi | Kalkulator ▾ | ... --}}
+                @if ($item['key'] === 'articles' && $calcItems->isNotEmpty())
+                    <div class="ag-nav__group" data-role="calc-dropdown">
+                        <button type="button" class="ag-nav__link{{ $page === 'calculator' ? ' is-active' : '' }}"
+                                data-role="calc-dropdown-trigger" aria-expanded="false">
+                            <x-ag-icon name="calculator" /><span>Kalkulator</span>
+                            <x-ag-icon name="caret" class="ag-nav__caret" />
+                        </button>
+                        <div class="ag-menu" data-role="calc-dropdown-panel" hidden>
+                            @foreach ($calcItems as $calc)
+                                <a href="{{ $calc['href'] }}" class="ag-menu__item">
+                                    <x-ag-icon :name="$calc['icon']" />
+                                    <span><strong>{{ $calc['label'] }}</strong><span>{{ $calc['desc'] }}</span></span>
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
-            @endif
+                @endif
+            @endforeach
         </nav>
 
         <div class="ag-search" data-js="search-box">
@@ -172,20 +174,23 @@
                    class="ag-drawer__link{{ $page === $item['key'] ? ' is-active' : '' }}">
                     <x-ag-icon :name="$item['icon']" /><span>{{ $item['label'] }}</span>
                 </a>
-            @endforeach
 
-            @if ($calcItems->isNotEmpty())
-                <button type="button" class="ag-drawer__link" data-role="mobile-calc-toggle" aria-expanded="false">
-                    <x-ag-icon name="calculator" /><span>Kalkulator</span><x-ag-icon name="caret" class="ag-chevron" />
-                </button>
-                <div class="ag-drawer__sub" data-role="mobile-calc-panel">
-                    <div>
-                        @foreach ($calcItems as $calc)
-                            <a href="{{ $calc['href'] }}" data-role="mobile-drawer-link">{{ $calc['label'] }}</a>
-                        @endforeach
+                {{-- Submenu Kalkulator tepat setelah "Informasi & Berita" (samakan
+                     urutan dengan header desktop). --}}
+                @if ($item['key'] === 'articles' && $calcItems->isNotEmpty())
+                    <button type="button" class="ag-drawer__link{{ $page === 'calculator' ? ' is-active' : '' }}"
+                            data-role="mobile-calc-toggle" aria-expanded="false">
+                        <x-ag-icon name="calculator" /><span>Kalkulator</span><x-ag-icon name="caret" class="ag-chevron" />
+                    </button>
+                    <div class="ag-drawer__sub" data-role="mobile-calc-panel">
+                        <div>
+                            @foreach ($calcItems as $calc)
+                                <a href="{{ $calc['href'] }}" data-role="mobile-drawer-link">{{ $calc['label'] }}</a>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
-            @endif
+                @endif
+            @endforeach
 
             @auth('customer')
                 @if ($accItems->isNotEmpty())

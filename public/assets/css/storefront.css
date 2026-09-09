@@ -452,77 +452,6 @@
 .ag-legal a { color: var(--ag-lime); font-weight: 600; }
 
 /* ==========================================================================
-   ORDER TOAST — notifikasi dekoratif "baru saja order", kiri bawah
-   (public/assets/js/order-toast.js). Dummy, tidak menarik data sungguhan —
-   lihat catatan di berkas JS-nya.
-   ========================================================================== */
-
-.ag-order-toast {
-    position: fixed;
-    left: 16px;
-    bottom: 16px;
-    z-index: 60;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 320px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--ag-panel-2);
-    border: 1px solid var(--ag-line-strong);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
-    font-size: 12.5px;
-    line-height: 1.4;
-
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity .25s ease, transform .25s ease;
-    pointer-events: none;
-}
-
-.ag-order-toast.is-visible {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-}
-
-/* Di atas bottom bar mobile (lihat .ag-bottombar) supaya tidak tertindih. */
-@media (max-width: 639px) {
-    .ag-order-toast { left: 10px; right: 10px; max-width: none; bottom: 78px; }
-}
-
-.ag-order-toast__dot {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--ag-lime);
-    box-shadow: 0 0 0 3px rgba(127, 219, 77, .18);
-}
-
-.ag-order-toast__text { flex: 1; min-width: 0; color: var(--ag-text); }
-.ag-order-toast__text b { color: var(--ag-lime); font-weight: 700; }
-
-.ag-order-toast__close {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border: none;
-    background: none;
-    color: var(--ag-muted);
-    cursor: pointer;
-}
-
-.ag-order-toast__close svg { width: 14px; height: 14px; }
-.ag-order-toast__close:hover { color: var(--ag-text); }
-
-@media (prefers-reduced-motion: reduce) {
-    .ag-order-toast { transition: opacity .01ms; }
-}
-
-/* ==========================================================================
    INFORMASI & BERITA — .ag-news__thumb sekarang <a>, bukan <div>, supaya
    gambar kartu ikut bisa diklik menuju detail artikel. Anchor default-nya
    inline; dipaksa block di sini supaya aspect-ratio dari aligo-ui.css tetap
@@ -1123,11 +1052,10 @@ html {
         color: var(--ag-muted);
     }
 
-    /* FAB WhatsApp & toast dekoratif menghindari bar CTA. --pp-cta-h ditulis
-       JS (tinggi bar aktual, 0 bila bar tersembunyi/di desktop); fallback
-       ~62px sebelum JS jalan. */
-    .ag-scope.pp-has-sticky-cta .ag-wa,
-    .ag-scope.pp-has-sticky-cta .ag-order-toast {
+    /* FAB WhatsApp menghindari bar CTA. --pp-cta-h ditulis JS (tinggi bar
+       aktual, 0 bila bar tersembunyi/di desktop); fallback ~62px sebelum JS
+       jalan. */
+    .ag-scope.pp-has-sticky-cta .ag-wa {
         transition: bottom .28s ease;
     }
 }
@@ -1144,8 +1072,7 @@ html {
         bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 10px);
     }
 
-    .ag-scope.pp-has-sticky-cta .ag-wa,
-    .ag-scope.pp-has-sticky-cta .ag-order-toast {
+    .ag-scope.pp-has-sticky-cta .ag-wa {
         bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 14px + var(--pp-cta-h, 62px));
     }
 }
@@ -1161,8 +1088,7 @@ html {
     .ag-scope .pp-cta__summary,
     .ag-scope .pp-nominal-btn { transition: none; }
     .ag-scope .pp-cta__summary > * { animation: none; }
-    .ag-scope.pp-has-sticky-cta .ag-wa,
-    .ag-scope.pp-has-sticky-cta .ag-order-toast { transition: none; }
+    .ag-scope.pp-has-sticky-cta .ag-wa { transition: none; }
     .ag-scope .pp-nominal-btn--pop { animation: none; }
 }
 
@@ -1206,5 +1132,107 @@ html {
         animation: none;
         box-shadow: 0 0 0 3px rgba(127, 219, 77, .38);
         border-color: var(--ag-lime);
+    }
+}
+
+/* --- T. Leaderboard (/leaderboard) -----------------------------------
+   Halaman baru; memakai .ag-page / .ag-period-tabs / .ag-rank-row yang
+   sudah ada di aligo-ui.css. Yang ditambah di sini hanya: pembungkus daftar
+   peringkat (kartu tanpa padding supaya .ag-rank-row menempel rapi) dan
+   penyesuaian tab periode di layar sempit. Pengalih periode: leaderboard.js. */
+.ag-scope .ag-leaderboard {
+    max-width: 640px;
+}
+
+.ag-scope .ag-rank-list {
+    background: var(--ag-panel);
+    border: 1px solid var(--ag-line);
+    border-radius: var(--ag-r);
+    overflow: hidden;
+}
+
+.ag-scope .ag-rank-list + .ag-rank-list {
+    margin-top: 14px;
+}
+
+/* Dengan JS aktif hanya satu panel tampil, jarak antar-panel tidak terpakai. */
+.ag-scope .ag-rank-list[hidden] {
+    display: none;
+}
+
+.ag-scope .ag-rank-list__caption {
+    margin: 0;
+    padding: 12px 16px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ag-muted);
+    background: rgba(255, 255, 255, .03);
+    border-bottom: 1px solid var(--ag-line);
+}
+
+.ag-scope .ag-rank-row__value {
+    white-space: nowrap;
+}
+
+/* .ag-period-tabs bawaan inline-flex; di layar sempit 3 tab bisa mepet /
+   melebihi lebar. Jadikan full-width & bagi rata. */
+@media (max-width: 560px) {
+    .ag-scope .ag-period-tabs {
+        display: flex;
+        width: 100%;
+    }
+
+    .ag-scope .ag-period-tab {
+        flex: 1;
+        padding: 8px 6px;
+        text-align: center;
+    }
+}
+
+/* --- U. Halaman kalkulator (/calculator/*) -------------------------------
+   Memakai .ag-calc-form / .ag-calc-result-panel / .ag-slider / .ag-diamond-result
+   yang sudah ada di aligo-ui.css. Tambahan di sini: pembungkus halaman
+   (lebar nyaman), catatan kecil, skala slider, dan perataan tombol aksi di
+   layar sempit. Logika: public/assets/js/calculator.js (sudah ada). */
+.ag-scope .ag-calc-page {
+    max-width: 560px;
+}
+
+.ag-scope .ag-calc-result-panel {
+    margin-top: 4px;
+}
+
+.ag-scope .ag-calc-result-panel__text {
+    margin: 0;
+}
+
+.ag-scope .ag-calc-note {
+    margin: 14px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ag-muted);
+}
+
+.ag-scope .ag-slider-scale {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 11px;
+    color: var(--ag-muted);
+}
+
+.ag-scope .ag-diamond-result + .ag-btn {
+    margin-top: 16px;
+}
+
+@media (max-width: 480px) {
+    .ag-scope .ag-calc__actions {
+        flex-direction: column;
+    }
+
+    .ag-scope .ag-calc__actions .ag-btn {
+        width: 100%;
     }
 }

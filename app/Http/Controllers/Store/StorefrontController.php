@@ -10,6 +10,7 @@ use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
+use App\Support\LeaderboardBoard;
 use App\Support\PaymentChannelCatalog;
 use App\Support\ServiceLabel;
 use Illuminate\Contracts\View\View;
@@ -596,5 +597,75 @@ class StorefrontController extends Controller
             'description' => $description,
             'page'        => $page,
         ]);
+    }
+
+    /**
+     * Papan peringkat pembeli teraktif.
+     *
+     * Data untuk sekarang berasal dari App\Support\LeaderboardBoard (deterministik
+     * per periode), BUKAN dari tabel transaksi. Kontrak outputnya (rank / name /
+     * amount) sengaja dibuat sama dengan hasil agregasi VipTransaction supaya
+     * penggantiannya nanti tidak menyentuh view.
+     */
+    public function leaderboard(LeaderboardBoard $board): View
+    {
+        return view('store.leaderboard', [
+            'page'    => 'leaderboard',
+            'periods' => $board->periods(),
+        ]);
+    }
+
+    public function winrateCalculator(): View
+    {
+        return view('store.calculator.winrate', [
+            'page'    => 'calculator',
+            'jokiUrl' => $this->whatsappLink('Halo ALIGO, saya ingin memesan jasa joki Mobile Legends.'),
+        ]);
+    }
+
+    public function magicWheelCalculator(): View
+    {
+        return view('store.calculator.magic-wheel', [
+            'page'     => 'calculator',
+            'topupUrl' => $this->mobileLegendsTopupUrl(),
+        ]);
+    }
+
+    public function zodiacCalculator(): View
+    {
+        return view('store.calculator.zodiac', [
+            'page'     => 'calculator',
+            'topupUrl' => $this->mobileLegendsTopupUrl(),
+        ]);
+    }
+
+    /**
+     * Tautan halaman produk Mobile Legends untuk CTA kalkulator. Slug tidak
+     * di-hardcode di view/JS: dicari dari katalog (slug config -> nama), dan
+     * bila kategorinya belum ada jatuh ke beranda supaya tautannya tidak mati.
+     */
+    private function mobileLegendsTopupUrl(): string
+    {
+        $slug = (string) config('storefront.calculator_topup_slug', 'mobile-legends');
+
+        $category = ServiceCategory::query()
+            ->where('is_active', true)
+            ->where(fn($query) => $query->where('slug', $slug)->orWhere('name', 'Mobile Legends'))
+            ->first();
+
+        return $category
+            ? route('storefront.product', $category->slug)
+            : route('storefront.home');
+    }
+
+    private function whatsappLink(string $message): string
+    {
+        $base = (string) config('storefront.whatsapp.link');
+
+        if ($base === '') {
+            return '#';
+        }
+
+        return $base . (str_contains($base, '?') ? '&' : '?') . 'text=' . rawurlencode($message);
     }
 }

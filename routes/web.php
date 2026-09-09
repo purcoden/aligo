@@ -63,11 +63,9 @@ Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'che
     ->middleware('throttle:30,1')
     ->name('storefront.check-id');
 
-// Halaman yang layout-nya sudah ada di header/footer/bottom-bar (lihat
-// config('storefront')) tapi backend-nya belum dibangun. Semua lewat
-// StorefrontController::comingSoon() — satu view, judul/deskripsi/state-nav
-// beda per rute lewat parameter closure. Tanpa ini nav/footer/bottom-bar
-// menautkan ke rute yang tidak ada dan menampilkan 404.
+// Halaman publik storefront selain katalog. StorefrontController::comingSoon()
+// masih tersedia sebagai placeholder untuk fitur yang belum dibangun, tapi
+// leaderboard & kalkulator kini punya halaman sungguhan (lihat di bawah).
 // Cek Transaksi — publik, tanpa login. Pencarian dibatasi per IP di dalam
 // controller (RateLimiter), bukan di sini, supaya pesan errornya konsisten.
 Route::get('/invoices', [InvoiceController::class, 'show'])->name('storefront.invoices');
@@ -79,30 +77,12 @@ Route::get('/invoices/cari', [InvoiceController::class, 'search'])->name('storef
 Route::get('/informasi', [StorefrontController::class, 'articles'])->name('storefront.articles.index');
 Route::get('/informasi/{article:slug}', [StorefrontController::class, 'articleShow'])->name('storefront.articles.show');
 
-Route::get('/leaderboard', fn(StorefrontController $c) => $c->comingSoon(
-    'Leaderboard',
-    'Papan peringkat pembeli teraktif ALIGO.',
-    'leaderboard'
-))->name('storefront.leaderboard');
+Route::get('/leaderboard', [StorefrontController::class, 'leaderboard'])->name('storefront.leaderboard');
 
 Route::prefix('calculator')->name('storefront.calculator.')->group(function () {
-    Route::get('/winrate', fn(StorefrontController $c) => $c->comingSoon(
-        'Kalkulator Win Rate',
-        'Hitung jumlah match yang dibutuhkan untuk mencapai target win rate.',
-        'calculator'
-    ))->name('winrate');
-
-    Route::get('/magic-wheel', fn(StorefrontController $c) => $c->comingSoon(
-        'Kalkulator Magic Wheel',
-        'Perkirakan diamond yang diperlukan untuk menuntaskan Magic Wheel.',
-        'calculator'
-    ))->name('magic-wheel');
-
-    Route::get('/zodiac', fn(StorefrontController $c) => $c->comingSoon(
-        'Kalkulator Zodiac',
-        'Perkirakan biaya event Zodiac sebelum kamu mulai spin.',
-        'calculator'
-    ))->name('zodiac');
+    Route::get('/winrate', [StorefrontController::class, 'winrateCalculator'])->name('winrate');
+    Route::get('/magic-wheel', [StorefrontController::class, 'magicWheelCalculator'])->name('magic-wheel');
+    Route::get('/zodiac', [StorefrontController::class, 'zodiacCalculator'])->name('zodiac');
 });
 
 Route::view('/syarat-ketentuan', 'store.legal.terms')->name('storefront.terms');

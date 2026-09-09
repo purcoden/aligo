@@ -57,11 +57,6 @@
     <script src="{{ asset('assets/js/main.js') }}"></script>
     <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
 
-    {{-- Notifikasi dekoratif "baru saja order" — dummy, lihat catatan di
-         berkas JS-nya. Dipasang di layout supaya tampil di SEMUA halaman
-         frontend pelanggan sesuai permintaan, bukan per-halaman satu-satu. --}}
-    <script src="{{ asset('assets/js/order-toast.js') }}"></script>
-
     @stack('scripts')
 </body>
 
