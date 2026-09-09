@@ -119,9 +119,10 @@
         </section>
 
         {{-- ======================= AKSES CEPAT =======================
-             Daftar TETAP — sama dengan aligo-statuc-new/index.php
-             (assets/data/quicklinks.json), bukan hasil query. Ikonnya aset
-             flat di public/assets/images/quicklinks, bukan foto produk. --}}
+             Daftar TETAP — urutan, label, dan slug dari config('storefront.quicklinks'),
+             bukan hasil query transaksi. Gambar kartu memakai $category->display_image
+             (thumbnail dari Admin Dashboard, fallback placeholder sistem), dan kartunya
+             me-reuse partial + style "Paling Laris" (.popular-grid / .popular-card). --}}
         @if (filled($quickLinks))
             <section class="ag-section ag-section--tight">
                 <div class="ag-shell">
@@ -131,15 +132,14 @@
                             <p>Pulsa, token listrik, e-wallet, sampai voucher premium. Transaksi sukses dalam hitungan detik.</p>
                         </div>
                     </div>
-                    <div class="ag-rail">
+                    <ul class="popular-grid">
                         @foreach ($quickLinks as $link)
-                            <a class="ag-chip" href="{{ route('storefront.product', $link['category']->slug) }}">
-                                <img src="{{ asset('assets/images/quicklinks/' . $link['icon']) }}" alt=""
-                                     loading="lazy" width="22" height="22">
-                                <span>{{ $link['label'] }}</span>
-                            </a>
+                            @include('store.partials.popular-card', [
+                                'category' => $link['category'],
+                                'label'    => $link['label'],
+                            ])
                         @endforeach
-                    </div>
+                    </ul>
                 </div>
             </section>
         @endif
