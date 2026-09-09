@@ -920,3 +920,41 @@ html {
         grid-template-columns: 1fr;
     }
 }
+
+/* --- P. Product Hero: breathing room + spacing di mobile --------------
+   Berlaku GLOBAL untuk SEMUA halaman detail produk (game/voucher/pulsa/
+   social/prepaid/dst.) karena semuanya memakai section `.product-hero`
+   dengan `.product-hero__inner` yang sama — tidak ada aturan per-produk,
+   per-game, atau per-ID.
+
+   `.product-hero__inner` juga ber-class `.ag-shell` (padding-inline 16px).
+   Di mobile 16px terasa mepet: `.product-hero` memakai background panel
+   selebar layar sehingga gambar, judul, subtitle, dan baris badge
+   ("Proses otomatis / Bantuan 24 jam / Pembayaran aman") terlihat menempel
+   ke sisi kiri/kanan card.
+
+   Hanya <640px yang disesuaikan. Di >=640px `.product-hero__inner` berubah
+   jadi baris (avatar + meta sejajar, align-items: flex-end) dan sudah
+   proporsional — desktop/tablet tidak disentuh. Perubahan murni pada
+   padding kontainer + jarak antar elemen; alignment tidak diubah:
+   gambar tetap di kiri (flex-column, flex: none), judul & subtitle tetap
+   left-aligned, badge tetap wrap natural lewat flex-wrap yang sudah ada.
+   Tidak ada text-align: center. Spesifisitas `.ag-scope .product-hero__inner`
+   (2 kelas) sengaja dipakai untuk menang atas `.ag-shell` (1 kelas). */
+@media (max-width: 639.98px) {
+    .ag-scope .product-hero__inner {
+        padding-left: clamp(20px, 5.5vw, 28px);
+        padding-right: clamp(20px, 5.5vw, 28px);
+        padding-top: 24px;
+        padding-bottom: 20px;
+        gap: 16px;
+    }
+
+    /* Kolom-gap 22px bawaan terlalu renggang saat badge sudah wrap di
+       viewport sempit; rapatkan sedikit supaya tiga fitur terbaca sebagai
+       satu grup dan tidak "melebar" mendekati tepi. */
+    .ag-scope .product-hero__badges {
+        gap: 8px 16px;
+        margin-top: 10px;
+    }
+}
