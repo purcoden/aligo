@@ -1008,3 +1008,68 @@ html {
 .ag-scope .ag-svc-badges .ag-svc-badge {
     vertical-align: baseline;
 }
+
+/* --- R. CTA "Pesan sekarang" sticky di dalam panel (mobile & tablet) -----
+   Di <1024px seluruh isi `.pp-grid` menumpuk satu kolom dan urutannya:
+   Data Akun -> Pilih Nominal -> (Jumlah) -> Metode Pembayaran -> Kontak ->
+   ringkasan order -> tombol "Pesan sekarang". Tombolnya jadi jauh di bawah.
+
+   Solusi: tombol dibuat `position: sticky; bottom: <di atas bar bawah>` supaya
+   selalu terjangkau saat menggulir area checkout, TAPI berhenti sendiri di
+   batas bawah `.pp-grid` (tidak pernah menutup footer, tanpa `position:
+   fixed`, tanpa JS, tanpa tombol/handler kedua — tombol & listener tetap
+   yang di product.blade.php).
+
+   Batas sticky butuh kontainer setinggi seluruh area checkout. `.pp-order-btn`
+   aslinya anak `.pp-sidebar` (kotak pendek: ringkasan + tombol). Karena itu di
+   <1024px `.pp-sidebar` diberi `display: contents` — kotaknya lenyap, anak2nya
+   (ringkasan order + tombol) naik jadi item langsung `.pp-grid`, jadi
+   containing-block tombol = `.pp-grid`. Ringkasan order tetap mengalir normal
+   (tidak ikut melayang) supaya bar tetap ringkas: hanya tombol yang sticky.
+
+   Desktop (>=1024px, bagian O: `.pp-sidebar` sticky sendiri) TIDAK tersentuh.
+   Guard `overflow-x: clip` di bagian A memang tidak membuat scroll-container,
+   jadi sticky tetap bekerja (sama seperti `.ag-header` & sidebar desktop). */
+@media (max-width: 1023.98px) {
+    /* `:not([hidden])` supaya toggle tab mobile tetap jalan: saat tab
+       "Keterangan" aktif, purchase-panel.js men-set `.pp-sidebar[hidden]`
+       dan baris ini berhenti berlaku (sidebar + CTA ikut tersembunyi,
+       persis seperti sebelumnya). */
+    .ag-scope .pp-sidebar:not([hidden]) {
+        display: contents;
+    }
+
+    .ag-scope .pp-order-btn {
+        position: sticky;
+        bottom: calc(env(safe-area-inset-bottom) + 14px);
+        z-index: 20;
+        /* Napas visual dari konten di belakangnya saat melayang; bukan bar
+           tinggi — tombol hijau existing apa adanya, hanya diangkat. */
+        box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
+    }
+}
+
+/* <768px: `.ag-bottombar` (fixed, ~62px + safe-area) masih tampil — tombol
+   harus berhenti DI ATASNYA, bukan di belakangnya. */
+@media (max-width: 767.98px) {
+    .ag-scope .pp-order-btn {
+        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 10px);
+    }
+}
+
+/* FAB WhatsApp (.ag-wa) & toast dekoratif (.ag-order-toast) dinaikkan supaya
+   tidak bertumpuk dengan tombol sticky — HANYA di halaman produk
+   (body.pp-has-sticky-cta). Halaman storefront lain tidak berubah.
+   +76px ~= tinggi tombol CTA (48px) + jarak aman (~28px). */
+@media (max-width: 767.98px) {
+    .ag-scope.pp-has-sticky-cta .ag-wa,
+    .ag-scope.pp-has-sticky-cta .ag-order-toast {
+        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 76px);
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .ag-scope.pp-has-sticky-cta .ag-wa {
+        bottom: calc(env(safe-area-inset-bottom) + 78px);
+    }
+}

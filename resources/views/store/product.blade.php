@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'home'])
+@extends('store.layouts.app', ['page' => 'home', 'bodyClass' => 'pp-has-sticky-cta'])
 
 @section('title', $category->label . ' — ' . $detail['kindLabel'] . ' Termurah | ALIGO')
 @section('description', 'Beli ' . $category->label . ' di ALIGO. Proses otomatis, harga bersaing, buka 24 jam dengan metode pembayaran terlengkap di Indonesia.')
