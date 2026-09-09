@@ -146,4 +146,157 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Bentuk isian "Data Akun / Data Tujuan" di halaman produk storefront
+    |--------------------------------------------------------------------------
+    |
+    | `storefront` di atas hanya menyediakan satu label per KIND — terlalu
+    | generik: PLN, kartu e-money, voucher, dan pulsa sama-sama "Nomor Tujuan
+    | 08xxxxxxxxxx", padahal PLN butuh ID pelanggan. Blok ini memilih preset
+    | isian yang lebih tepat berdasarkan metadata yang MEMANG sudah ada:
+    |
+    |   - game   : hasil VipService::nicknameLookup() (daftar resmi 8 game yang
+    |              didukung provider get-nickname). Di luar itu -> preset
+    |              generik + instruksi dari vip_services.note.
+    |   - prepaid: kolom meta.type milik provider (token-pln, pulsa-reguler,
+    |              saldo-emoney, ...). Slug kategori dipakai hanya untuk e-wallet
+    |              yang formatnya sudah pasti nomor HP.
+    |   - social : kata kunci pada nama kategori (followers vs likes/views vs live).
+    |
+    | Instruksi spesifik per nominal TETAP diambil dari vip_services.note (lihat
+    | StorefrontController::nominalItem) dan ditampilkan di dekat field — blok ini
+    | hanya menentukan label/placeholder/heading, bukan meng-override note.
+    |
+    | Format target untuk kategori yang provider-nya BELUM jelas (kartu e-money,
+    | TV/decoder, sebagian voucher, topup luar negeri) sengaja dibiarkan
+    | 'prepaid_generic': label netral, tanpa placeholder yang menyesatkan —
+    | pelanggan diarahkan mengikuti instruksi produk.
+    */
+    'account_fields' => [
+
+        'presets' => [
+            'game_id' => [
+                'heading'     => 'Data Akun',
+                'label'       => 'User ID',
+                'placeholder' => 'Masukkan User ID',
+                'hint'        => 'User ID ada di halaman profil akun di dalam game.',
+            ],
+            'game_id_zone' => [
+                'heading'          => 'Data Akun',
+                'label'            => 'User ID',
+                'placeholder'      => 'Masukkan User ID',
+                'hint'             => 'User ID & Zone ID ada di halaman profil akun di dalam game.',
+                'zone_label'       => 'Zone ID',
+                'zone_placeholder' => 'Masukkan Zone ID',
+                'zone_numeric'     => true,
+            ],
+            'game_uid_region' => [
+                'heading'          => 'Data Akun',
+                'label'            => 'UID',
+                'placeholder'      => 'Masukkan UID',
+                'hint'             => 'UID akun (biasanya 9 digit) beserta server/region-nya.',
+                'zone_label'       => 'Server / Region',
+                'zone_placeholder' => 'Server / Region akun',
+                'zone_numeric'     => false,
+            ],
+            'game_generic' => [
+                'heading'     => 'Data Akun',
+                'label'       => 'Data Akun',
+                'placeholder' => 'Isi sesuai instruksi produk',
+                'hint'        => 'Ikuti instruksi produk di bawah sebelum mengisi.',
+            ],
+            'phone' => [
+                'heading'     => 'Nomor Tujuan',
+                'label'       => 'Nomor HP Terdaftar',
+                'placeholder' => '08xxxxxxxxxx',
+                'hint'        => 'Nomor HP tujuan pengisian. Pesanan yang sudah diproses tidak bisa dibatalkan.',
+            ],
+            'pln' => [
+                'heading'     => 'Nomor Tujuan',
+                'label'       => 'ID Pelanggan / No. Meter',
+                'placeholder' => 'contoh: 12345678901',
+                'hint'        => '11–12 digit yang tertera pada meteran atau struk token listrik.',
+            ],
+            'prepaid_generic' => [
+                'heading'     => 'Nomor Tujuan',
+                'label'       => 'Nomor Tujuan',
+                'placeholder' => 'Isi sesuai instruksi produk',
+                'hint'        => 'Ikuti instruksi produk di bawah sebelum mengisi.',
+            ],
+            'social_profile' => [
+                'heading'     => 'Data Target',
+                'label'       => 'Username / Link Profil',
+                'placeholder' => '@username atau URL profil',
+                'hint'        => 'Pastikan akun tidak digembok (private) selama pesanan diproses.',
+            ],
+            'social_content' => [
+                'heading'     => 'Data Target',
+                'label'       => 'Link Postingan / Video',
+                'placeholder' => 'URL lengkap postingan atau video',
+                'hint'        => 'Tempel tautan lengkap ke postingan/video target, bukan username.',
+            ],
+            'social_live' => [
+                'heading'     => 'Data Target',
+                'label'       => 'Link Live Streaming',
+                'placeholder' => 'URL live streaming',
+                'hint'        => 'Live harus sedang tayang / akan tayang saat pesanan diproses.',
+            ],
+            'social_generic' => [
+                'heading'     => 'Data Target',
+                'label'       => 'Username / Link Target',
+                'placeholder' => 'username atau URL profil/postingan',
+                'hint'        => 'Pastikan akun tidak digembok (private) selama pesanan diproses.',
+            ],
+        ],
+
+        /* meta.type milik provider -> preset. type yang tidak terdaftar jatuh ke prepaid_generic. */
+        'prepaid_types' => [
+            'pulsa-reguler'  => 'phone',
+            'pulsa-transfer' => 'phone',
+            'paket-internet' => 'phone',
+            'paket-telepon'  => 'phone',
+            'token-pln'      => 'pln',
+        ],
+
+        /* Slug kategori -> preset. Hanya untuk e-wallet yang formatnya sudah pasti nomor HP. */
+        'category_presets' => [
+            'prepaid-dana'          => 'phone',
+            'prepaid-ovo'           => 'phone',
+            'prepaid-go-pay'        => 'phone',
+            'prepaid-go-pay-driver' => 'phone',
+            'prepaid-shopee-pay'    => 'phone',
+            'prepaid-linkaja'       => 'phone',
+            'prepaid-grab'          => 'phone',
+            'prepaid-grab-driver'   => 'phone',
+            'prepaid-maxim'         => 'phone',
+        ],
+
+        /*
+        | Kata kunci pada nama kategori social -> preset. Dicek berurutan;
+        | "live" didahulukan supaya "Live Stream / Views" tidak keburu kena "view".
+        */
+        'social_keywords' => [
+            'live'        => 'social_live',
+            'followers'   => 'social_profile',
+            'subscriber'  => 'social_profile',
+            'member'      => 'social_profile',
+            'friend'      => 'social_profile',
+            'connection'  => 'social_profile',
+            'like'        => 'social_content',
+            'view'        => 'social_content',
+            'comment'     => 'social_content',
+            'share'       => 'social_content',
+            'save'        => 'social_content',
+            'reaction'    => 'social_content',
+            'watch time'  => 'social_content',
+            'jam tayang'  => 'social_content',
+            'impression'  => 'social_content',
+            'story'       => 'social_content',
+            'reels'       => 'social_content',
+            'repost'      => 'social_content',
+            'vote'        => 'social_content',
+        ],
+    ],
+
 ];

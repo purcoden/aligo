@@ -364,9 +364,12 @@
       }
 
       // Mobile Legends dkk: zone-nya nomor unik tiap akun, bukan daftar tetap.
+      // Server/Region berupa teks (mis. Genshin) memakai keyboard biasa.
+      var zonePlaceholder = detail.zonePlaceholder || ('Masukkan ' + detail.zoneLabel);
+      var zoneInputmode = detail.zoneNumeric === false ? '' : ' inputmode="numeric"';
       return '<div>' + label +
-        '<input id="ppZone" type="text" data-role="pp-zone" class="pp-input" placeholder="Masukkan ' +
-        escapeHtml(detail.zoneLabel) + '" inputmode="numeric" autocomplete="off"></div>';
+        '<input id="ppZone" type="text" data-role="pp-zone" class="pp-input" placeholder="' +
+        escapeHtml(zonePlaceholder) + '"' + zoneInputmode + ' autocomplete="off"></div>';
     }
 
     function renderAccountStep() {
@@ -380,20 +383,24 @@
         : '';
 
       accountStepEl.innerHTML =
-        stepHeaderHtml(STEP_ACCOUNT, 'Masukkan data akun') +
+        stepHeaderHtml(STEP_ACCOUNT, detail.accountHeading || 'Masukkan data akun') +
         '<div class="pp-step__body">' +
         '<div class="pp-field-grid">' +
         '<div>' +
-        '<label for="ppTarget" class="pp-field__label">' + escapeHtml(detail.idLabel) +
-        (detail.idTooltip ? ' <span class="pp-field__hint" title="' + escapeHtml(detail.idTooltip) + '">&#9432;</span>' : '') +
-        '</label>' +
+        '<label for="ppTarget" class="pp-field__label">' + escapeHtml(detail.idLabel) + '</label>' +
         '<input id="ppTarget" type="text" data-role="pp-target" class="pp-input" autocomplete="off" placeholder="' +
         escapeHtml(detail.idPlaceholder || 'Masukkan ' + detail.idLabel) + '">' +
+        (detail.idTooltip ? '<p class="pp-hint">' + escapeHtml(detail.idTooltip) + '</p>' : '') +
         '</div>' +
         zoneFieldHtml() +
         '</div>' +
         statusHtml +
+        // Instruksi dari provider untuk nominal yang dipilih (vip_services.note).
+        // Ditampilkan jelas di sini, bukan sekadar tooltip ⓘ pada tombol nominal.
+        '<div class="pp-account-note" data-role="pp-account-note" hidden></div>' +
         '</div>';
+
+      renderAccountNote();
 
       var targetInput = accountStepEl.querySelector('[data-role="pp-target"]');
       targetInput.value = state.target;
@@ -416,6 +423,29 @@
           });
         }
       }
+    }
+
+    /**
+     * Instruksi provider (vip_services.note) untuk nominal yang sedang dipilih.
+     * Sekadar ditampilkan — TIDAK dipakai untuk logika order, karena teksnya
+     * bisa berubah setiap sinkronisasi katalog provider.
+     */
+    function renderAccountNote() {
+      var el = accountStepEl.querySelector('[data-role="pp-account-note"]');
+      if (!el) return;
+
+      var note = state.selectedNominal && state.selectedNominal.note
+        ? String(state.selectedNominal.note).trim()
+        : '';
+
+      if (!note) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+      }
+
+      el.hidden = false;
+      el.textContent = 'Instruksi produk: ' + note;
     }
 
     var checkIdTimer = null;
@@ -704,6 +734,7 @@
       renderQuantityStep();
       renderPaymentStep();
       renderOrderSummary();
+      renderAccountNote();
     }
 
     /* --------------------------------------------------- step: jumlah */

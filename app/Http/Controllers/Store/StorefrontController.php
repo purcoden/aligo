@@ -336,7 +336,6 @@ class StorefrontController extends Controller
      */
     private function purchasePayload(ServiceCategory $category, Collection $services): array
     {
-        $meta = config("vipayment.storefront.{$category->kind}");
         $customer = auth('customer')->user();
 
         // Kolom `server` pada vip_services adalah indeks server milik VIP
@@ -346,7 +345,9 @@ class StorefrontController extends Controller
         // Yang benar-benar perlu diisi pemain adalah zone/server ID akun, dan
         // game mana saja yang mewajibkannya ditentukan config('vipayment.nickname')
         // — sumber yang sama dengan yang dipakai endpoint cek ID provider.
-        $lookup = $services->first()?->nicknameLookup();
+        $lookup  = $services->first()?->nicknameLookup();
+        $preset  = $this->accountFieldPreset($category, $services, $lookup);
+        $hasZone = $lookup !== null && $lookup['zone'];
 
         return [
             'slug'       => $category->slug,
@@ -355,20 +356,26 @@ class StorefrontController extends Controller
             'kindLabel'  => $category->kind_label,
             'image'      => $category->display_image,
 
-            'idLabel'       => $meta['target_label'],
-            'idPlaceholder' => $meta['target_placeholder'],
-            'idTooltip'     => $meta['target_hint'],
+            // Label/placeholder/heading dipilih dari preset berbasis metadata
+            // yang sudah ada (nickname game / meta.type prepaid / nama kategori
+            // social) — lihat config('vipayment.account_fields').
+            'accountHeading' => $preset['heading'] ?? 'Masukkan data akun',
+            'idLabel'        => $preset['label'],
+            'idPlaceholder'  => $preset['placeholder'],
+            'idTooltip'      => $preset['hint'] ?? null,
 
             // Kolom Server hanya muncul untuk game yang provider memang
             // mewajibkannya. Bentuknya dropdown bila daftar pilihannya ada,
             // selain itu kolom teks bebas — dan teks memang yang benar untuk
             // Mobile Legends, yang zone-nya nomor unik milik tiap akun.
             //
-            // Daftar per kategori (kolom server_options, diisi admin) menang
-            // atas daftar di config: config butuh deploy untuk diubah,
-            // sedangkan katalog provider berubah kapan saja.
-            'zoneLabel'   => $lookup !== null && $lookup['zone'] ? 'Server' : null,
-            'zoneOptions' => $lookup !== null && $lookup['zone']
+            // Daftar per kategori (kolom server_options) menang atas daftar di
+            // config bila diisi; nilai region Genshin/Honkai TIDAK ditebak —
+            // tetap teks bebas sampai daftarnya benar-benar tersedia.
+            'zoneLabel'       => $hasZone ? ($preset['zone_label'] ?? 'Server') : null,
+            'zonePlaceholder' => $hasZone ? ($preset['zone_placeholder'] ?? null) : null,
+            'zoneNumeric'     => $hasZone ? (bool) ($preset['zone_numeric'] ?? true) : null,
+            'zoneOptions'     => $hasZone
                 ? ($category->server_choices ?: $this->configuredServers($lookup))
                 : [],
 
@@ -391,9 +398,79 @@ class StorefrontController extends Controller
 
             'description' => [
                 'title' => 'Deskripsi ' . $category->label,
-                'steps' => $this->purchaseSteps($category),
+                'steps' => $this->purchaseSteps($preset, $hasZone),
             ],
         ];
+    }
+
+    /**
+     * Preset isian "Data Akun / Tujuan" untuk sebuah kategori, dipilih dari
+     * config('vipayment.account_fields') berdasarkan metadata yang sudah ada.
+     * Tidak pernah menebak: kategori yang provider-nya belum jelas jatuh ke
+     * preset generik + instruksi dari vip_services.note.
+     *
+     * @param  Collection<int, VipService>       $services
+     * @param  array{code: string, zone: bool}|null $lookup
+     * @return array<string, string>
+     */
+    private function accountFieldPreset(ServiceCategory $category, Collection $services, ?array $lookup): array
+    {
+        $presets = config('vipayment.account_fields.presets', []);
+
+        $key = match ($category->kind) {
+            VipService::KIND_GAME    => $this->gamePresetKey($lookup),
+            VipService::KIND_PREPAID => $this->prepaidPresetKey($category, $services),
+            VipService::KIND_SOCIAL  => $this->socialPresetKey($category, $services),
+            default                  => 'game_generic',
+        };
+
+        return $presets[$key]
+            ?? $presets['game_generic']
+            ?? ['heading' => 'Masukkan data akun', 'label' => 'Data Akun', 'placeholder' => '', 'hint' => null];
+    }
+
+    /** @param array{code: string, zone: bool}|null $lookup */
+    private function gamePresetKey(?array $lookup): string
+    {
+        if ($lookup === null) {
+            return 'game_generic';
+        }
+
+        if (!$lookup['zone']) {
+            return 'game_id';
+        }
+
+        return str_contains($lookup['code'], 'genshin') || str_contains($lookup['code'], 'honkai')
+            ? 'game_uid_region'
+            : 'game_id_zone';
+    }
+
+    /** @param Collection<int, VipService> $services */
+    private function prepaidPresetKey(ServiceCategory $category, Collection $services): string
+    {
+        $bySlug = config('vipayment.account_fields.category_presets', []);
+
+        if (isset($bySlug[$category->slug])) {
+            return (string) $bySlug[$category->slug];
+        }
+
+        $type = (string) data_get($services->first()?->meta, 'type');
+
+        return (string) config("vipayment.account_fields.prepaid_types.{$type}", 'prepaid_generic');
+    }
+
+    /** @param Collection<int, VipService> $services */
+    private function socialPresetKey(ServiceCategory $category, Collection $services): string
+    {
+        $haystack = mb_strtolower($category->name . ' ' . (string) $services->first()?->category);
+
+        foreach (config('vipayment.account_fields.social_keywords', []) as $needle => $preset) {
+            if (str_contains($haystack, (string) $needle)) {
+                return (string) $preset;
+            }
+        }
+
+        return 'social_generic';
     }
 
     /**
@@ -471,14 +548,15 @@ class StorefrontController extends Controller
         ];
     }
 
-    /** @return array<int, string> */
-    private function purchaseSteps(ServiceCategory $category): array
+    /**
+     * @param  array<string, string> $preset
+     * @return array<int, string>
+     */
+    private function purchaseSteps(array $preset, bool $hasZone): array
     {
-        $target = strtolower(config("vipayment.storefront.{$category->kind}.target_label"));
-
         return array_values(array_filter([
-            'Masukkan ' . $target,
-            $category->kind === VipService::KIND_GAME ? 'Isi Server bila diminta, ID dicek otomatis' : null,
+            'Masukkan ' . mb_strtolower($preset['label'] ?? 'data akun'),
+            $hasZone ? 'Isi ' . ($preset['zone_label'] ?? 'Server') . ' sesuai akun, ID dicek otomatis' : null,
             'Pilih nominal yang diinginkan',
             'Isi email dan nomor WhatsApp aktif',
             'Klik Pesan Sekarang, lalu selesaikan pembayaran',

@@ -2376,6 +2376,20 @@ button.ag-menu__item {
   margin: 6px 0 0;
 }
 
+/* Instruksi produk dari provider (vip_services.note) untuk nominal terpilih. */
+.pp-account-note {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ag-text);
+  background: var(--ag-panel-2);
+  border: 1px solid var(--ag-line);
+  border-left: 3px solid var(--ag-lime);
+  border-radius: 8px;
+  padding: 9px 11px;
+  white-space: pre-line;
+}
+
 .pp-nominal-categories {
   display: flex;
   flex-direction: column;

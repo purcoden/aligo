@@ -100,7 +100,12 @@ class VipService extends Model
             return null;
         }
 
+        // Tanda baca pada nama kategori provider ("Honkai: Star Rail") tidak boleh
+        // menggagalkan pencocokan substring terhadap pola di config
+        // ("honkai star rail"). Semua non-alfanumerik disamakan jadi spasi.
         $haystack = mb_strtolower(trim((string) $this->category));
+        $haystack = preg_replace('/[^a-z0-9]+/i', ' ', $haystack) ?? $haystack;
+        $haystack = trim(preg_replace('/\s+/', ' ', $haystack) ?? $haystack);
 
         foreach (config('vipayment.nickname', []) as $entry) {
             if ($haystack !== '' && str_contains($haystack, mb_strtolower($entry['match']))) {
