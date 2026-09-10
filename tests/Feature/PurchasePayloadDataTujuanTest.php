@@ -106,6 +106,35 @@ class PurchasePayloadDataTujuanTest extends TestCase
         $this->assertStringContainsString('bukan username', strtolower($p['idTooltip']));
     }
 
+    public function test_game_id_server_text_is_a_free_text_server_never_a_dropdown(): void
+    {
+        // Server list VIP terlalu besar/tumbuh (Age of Empires, Dynasty Heroes) ->
+        // teks bebas, dikirim verbatim. Tetap wajib diisi.
+        $cat = $this->category([
+            'id' => 900016, 'kind' => 'game', 'label' => 'Age of Empires Mobile',
+            'input_type' => 'game_id_server_text', 'server_options' => "Ignored\nList",
+        ]);
+
+        $p = $this->payload($cat, $this->service(900016));
+
+        $this->assertSame('Server', $p['zoneLabel']);
+        $this->assertSame([], $p['zoneOptions']);
+        $this->assertFalse($p['zoneNumeric']);
+    }
+
+    public function test_customer_id_asks_for_a_card_number_not_a_phone_or_game_id(): void
+    {
+        $cat = $this->category(['id' => 900017, 'kind' => 'prepaid', 'label' => 'K-Vision', 'input_type' => 'customer_id']);
+
+        $p = $this->payload($cat, $this->service(900017, ['kind' => 'prepaid']));
+
+        $this->assertSame('Nomor Pelanggan / Nomor Kartu', $p['idLabel']);
+        $this->assertNull($p['zoneLabel']);
+        $blob = strtolower($p['idLabel'] . ' ' . $p['idPlaceholder'] . ' ' . $p['idTooltip']);
+        $this->assertStringNotContainsString('08xx', $blob);
+        $this->assertStringNotContainsString('user id', $blob);
+    }
+
     public function test_review_category_gets_neutral_generic_never_game_wording(): void
     {
         $cat = $this->category(['id' => 900015, 'kind' => 'game', 'label' => 'Netflix Premium', 'input_type' => null]);

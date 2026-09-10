@@ -55,7 +55,7 @@ class PopulateDataTujuanMappingsTest extends TestCase
         $mapping = require database_path('data/data_tujuan_category_mappings.php');
         $allowed = [
             'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
-            'email', 'email_profile', 'phone', 'pln',
+            'email', 'email_profile', 'phone', 'pln', 'customer_id',
             'social_profile', 'social_content', 'social_live',
             'voucher_no_target', 'payment_link',
         ];
@@ -137,5 +137,54 @@ class PopulateDataTujuanMappingsTest extends TestCase
         $this->artisan('data-tujuan:populate')->assertExitCode(0);
 
         $this->assertNull(ServiceCategory::find(19)->input_type);
+    }
+
+    public function test_overwrite_flag_resyncs_a_differing_mapping_value(): void
+    {
+        // id 65 Genshin: server_options lama (audit awal) berbeda dgn mapping sekarang.
+        $this->makeCategory(65, 'Genshin Impact', [
+            'input_type'     => 'game_id_server',
+            'server_options' => "Asia\nAmerica", // nilai lama, tak lengkap
+        ]);
+        // id 19 AFK Journey: input_type lama salah.
+        $this->makeCategory(19, 'AFK Journey', ['input_type' => 'phone']);
+
+        // Tanpa --overwrite: keduanya dilewati.
+        $this->artisan('data-tujuan:populate')->assertExitCode(0);
+        $this->assertSame("Asia\nAmerica", ServiceCategory::find(65)->server_options);
+        $this->assertSame('phone', ServiceCategory::find(19)->input_type);
+
+        // Dengan --overwrite: nilai mapping menang.
+        $this->artisan('data-tujuan:populate --overwrite')->assertExitCode(0);
+
+        $genshin = ServiceCategory::find(65);
+        $this->assertStringContainsString('Europe', (string) $genshin->server_options);
+        $this->assertStringContainsString('TW_HK_MO', (string) $genshin->server_options);
+        $this->assertSame('game_id', ServiceCategory::find(19)->input_type);
+    }
+
+    public function test_overwrite_never_touches_categories_outside_the_mapping(): void
+    {
+        $this->makeCategory(106, 'Netflix Premium', ['input_type' => 'email']); // di luar mapping
+
+        $this->artisan('data-tujuan:populate --overwrite')->assertExitCode(0);
+
+        $this->assertSame('email', ServiceCategory::find(106)->input_type);
+    }
+
+    public function test_server_option_value_mappings_match_vipayment_option_values(): void
+    {
+        $mapping = require database_path('data/data_tujuan_category_mappings.php');
+
+        // VIP <option> label != value -> harus disimpan "Label|value".
+        $this->assertContains('Asia|Asia Server', $mapping[135]['server_options']); // Tom and Jerry Chase
+        $this->assertSame(['Asia|81', 'America|82', 'Europe|83'], $mapping[80]['server_options']); // Love and Deepspace
+        $this->assertContains('ASIA|asia', $mapping[18]['server_options']); // Ace Racer
+
+        // Server list besar & tumbuh -> teks bebas, bukan dropdown yg cepat basi.
+        foreach ([3, 20, 23, 29, 43, 121] as $id) {
+            $this->assertSame('game_id_server_text', $mapping[$id]['input_type'], "id {$id} harus game_id_server_text");
+            $this->assertArrayNotHasKey('server_options', $mapping[$id]);
+        }
     }
 }

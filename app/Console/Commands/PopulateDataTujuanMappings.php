@@ -13,18 +13,24 @@ use Illuminate\Support\Facades\DB;
  * Aman dijalankan berulang: hanya mengisi kolom yang masih kosong. Nilai manual
  * yang sudah berbeda TIDAK ditimpa — dilaporkan saja. Kategori di luar mapping
  * (termasuk semua kategori REVIEW) tidak pernah disentuh.
+ *
+ * --overwrite : untuk kategori yang MEMANG ada di mapping tapi nilai di DB berbeda
+ *   (mis. server_options hasil audit lama yang kini diperbaiki), timpa dengan nilai
+ *   mapping. Tetap tidak pernah menyentuh kategori di luar mapping. Dipakai saat
+ *   deploy hasil audit ulang.
  */
 class PopulateDataTujuanMappings extends Command
 {
     protected $signature = 'data-tujuan:populate
-        {--dry-run : Tampilkan rencana perubahan tanpa menulis ke database}';
+        {--dry-run : Tampilkan rencana perubahan tanpa menulis ke database}
+        {--overwrite : Timpa input_type/server_options kategori mapping yang nilainya berbeda di DB}';
 
     protected $description = 'Populate service_categories.input_type & server_options dari mapping audit Data Tujuan';
 
     /** Preset yang boleh diisi command ini (config('vipayment.account_fields.presets')). */
     private const ALLOWED_INPUT_TYPES = [
         'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
-        'email', 'email_profile', 'phone', 'pln',
+        'email', 'email_profile', 'phone', 'pln', 'customer_id',
         'social_profile', 'social_content', 'social_live',
         'voucher_no_target', 'payment_link',
     ];
@@ -32,6 +38,7 @@ class PopulateDataTujuanMappings extends Command
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
+        $overwrite = (bool) $this->option('overwrite');
         $mapping = $this->loadMapping();
 
         if ($mapping === null) {
@@ -90,25 +97,33 @@ class PopulateDataTujuanMappings extends Command
             }
         }
 
-        $this->renderPlan($plan, $mapping);
+        $this->renderPlan($plan, $mapping, $overwrite);
 
         if ($dryRun) {
             $this->newLine();
-            $this->comment('DRY-RUN — tidak ada perubahan ditulis ke database.');
+            $this->comment($overwrite
+                ? 'DRY-RUN (--overwrite) — nilai "DILEWATI" di atas akan DITIMPA saat dijalankan tanpa --dry-run.'
+                : 'DRY-RUN — tidak ada perubahan ditulis ke database.');
 
             return self::SUCCESS;
         }
 
-        if ($plan['input_type_fill'] === [] && $plan['server_fill'] === []) {
+        $typeOverwrite   = $overwrite ? $plan['input_type_manual_diff'] : [];
+        $serverOverwrite = $overwrite ? $plan['server_manual_diff'] : [];
+
+        if (
+            $plan['input_type_fill'] === [] && $plan['server_fill'] === []
+            && $typeOverwrite === [] && $serverOverwrite === []
+        ) {
             $this->newLine();
             $this->info('Tidak ada yang perlu diisi — semua sudah sesuai.');
 
             return self::SUCCESS;
         }
 
-        $applied = ['input_type' => 0, 'server_options' => 0];
+        $applied = ['input_type' => 0, 'server_options' => 0, 'input_type_overwrite' => 0, 'server_overwrite' => 0];
 
-        DB::transaction(function () use ($plan, $mapping, &$applied) {
+        DB::transaction(function () use ($plan, $mapping, &$applied, $typeOverwrite, $serverOverwrite) {
             foreach ($plan['input_type_fill'] as [$id]) {
                 ServiceCategory::whereKey($id)->update(['input_type' => $mapping[$id]['input_type']]);
                 $applied['input_type']++;
@@ -120,14 +135,28 @@ class PopulateDataTujuanMappings extends Command
                 ]);
                 $applied['server_options']++;
             }
+
+            foreach ($typeOverwrite as [$id]) {
+                ServiceCategory::whereKey($id)->update(['input_type' => $mapping[$id]['input_type']]);
+                $applied['input_type_overwrite']++;
+            }
+
+            foreach ($serverOverwrite as [$id]) {
+                ServiceCategory::whereKey($id)->update([
+                    'server_options' => implode("\n", $mapping[$id]['server_options']),
+                ]);
+                $applied['server_overwrite']++;
+            }
         });
 
         $this->newLine();
         $this->info(sprintf(
-            'Selesai. input_type diisi: %d | server_options diisi: %d | dilewati (nilai manual berbeda): %d',
+            'Selesai. input_type diisi: %d | server_options diisi: %d | ditimpa (--overwrite): %d input_type + %d server_options | dilewati: %d',
             $applied['input_type'],
             $applied['server_options'],
-            count($plan['input_type_manual_diff']) + count($plan['server_manual_diff']),
+            $applied['input_type_overwrite'],
+            $applied['server_overwrite'],
+            ($overwrite ? 0 : count($plan['input_type_manual_diff']) + count($plan['server_manual_diff'])),
         ));
 
         return self::SUCCESS;
@@ -169,7 +198,7 @@ class PopulateDataTujuanMappings extends Command
      * @param array<string, array<int, mixed>> $plan
      * @param array<int, array<string, mixed>> $mapping
      */
-    private function renderPlan(array $plan, array $mapping): void
+    private function renderPlan(array $plan, array $mapping, bool $overwrite = false): void
     {
         if ($plan['input_type_fill'] !== []) {
             $this->newLine();
@@ -191,13 +220,17 @@ class PopulateDataTujuanMappings extends Command
 
         if ($plan['input_type_manual_diff'] !== []) {
             $this->newLine();
-            $this->line('<comment>input_type — DILEWATI (sudah ada nilai manual berbeda):</comment>');
+            $this->line($overwrite
+                ? '<info>input_type — AKAN DITIMPA (--overwrite):</info>'
+                : '<comment>input_type — DILEWATI (sudah ada nilai manual berbeda):</comment>');
             $this->table(['id', 'kategori', 'di DB', 'di mapping'], $plan['input_type_manual_diff']);
         }
 
         if ($plan['server_manual_diff'] !== []) {
             $this->newLine();
-            $this->line('<comment>server_options — DILEWATI (sudah ada nilai manual berbeda):</comment>');
+            $this->line($overwrite
+                ? '<info>server_options — AKAN DITIMPA (--overwrite):</info>'
+                : '<comment>server_options — DILEWATI (sudah ada nilai manual berbeda):</comment>');
             $this->table(['id', 'kategori', 'di DB'], $plan['server_manual_diff']);
         }
 

@@ -237,9 +237,9 @@ return [
                 'heading'          => 'Data Akun Game',
                 'label'            => 'User ID',
                 'placeholder'      => 'Masukkan User ID',
-                'hint'             => 'Isi User ID beserta Server akun (mis. 3000311xxxx | ASIA-3). Keduanya ada di menu top-up di dalam game.',
+                'hint'             => 'Isi User ID dan nama Server akun PERSIS seperti yang tertera di dalam game (mis. server "ASIA-3", "Empire #123", atau "SamKok-45"). Keduanya ada di menu top-up di dalam game — salah ketik server membuat pesanan gagal.',
                 'zone_label'       => 'Server',
-                'zone_placeholder' => 'contoh: ASIA-3',
+                'zone_placeholder' => 'tulis nama server persis seperti di dalam game',
                 'zone_numeric'     => false,
             ],
             'email' => [
@@ -268,6 +268,15 @@ return [
                 'label'       => 'Nomor Meter / ID Pelanggan',
                 'placeholder' => 'contoh: 123456789012',
                 'hint'        => '11–12 digit yang tertera pada meteran atau struk token listrik.',
+            ],
+            /* Nomor pelanggan / nomor kartu — decoder TV satelit, kartu e-money
+               (Brizzi / e-Toll / TapCash). BUKAN nomor HP: placeholder & hint
+               tidak boleh menyebut "08xx" seperti preset `phone`. */
+            'customer_id' => [
+                'heading'     => 'Nomor Tujuan',
+                'label'       => 'Nomor Pelanggan / Nomor Kartu',
+                'placeholder' => 'nomor pelanggan / nomor kartu tujuan',
+                'hint'        => 'Nomor pelanggan pada tagihan/struk, atau nomor kartu yang tercetak di fisik kartu. Periksa kembali — pesanan yang sudah diproses tidak bisa dibatalkan.',
             ],
             /* Pelanggan menempelkan link pembayaran dari webshop resmi. */
             'payment_link' => [

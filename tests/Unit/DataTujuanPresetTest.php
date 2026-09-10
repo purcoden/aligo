@@ -16,7 +16,7 @@ class DataTujuanPresetTest extends TestCase
     /** Semua input_type yang boleh dipopulate + resolver. */
     private const KNOWN = [
         'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
-        'email', 'email_profile', 'phone', 'pln',
+        'email', 'email_profile', 'phone', 'pln', 'customer_id',
         'payment_link', 'voucher_no_target',
         'social_profile', 'social_content', 'social_live',
     ];
@@ -38,7 +38,7 @@ class DataTujuanPresetTest extends TestCase
     public function test_second_field_only_where_the_target_needs_it(): void
     {
         $withZone = ['game_id_zone', 'game_id_server', 'game_id_server_text', 'email_profile'];
-        $noZone   = ['game_id', 'email', 'phone', 'pln', 'payment_link', 'voucher_no_target',
+        $noZone   = ['game_id', 'email', 'phone', 'pln', 'customer_id', 'payment_link', 'voucher_no_target',
                      'social_profile', 'social_content', 'social_live', 'generic'];
 
         foreach ($withZone as $key) {
@@ -55,7 +55,7 @@ class DataTujuanPresetTest extends TestCase
             $this->assertTrue(DataTujuanField::spec($key)['zoneRequired'], "{$key} wajib zone");
             $this->assertContains('required', DataTujuanField::rules($key)['zone']);
         }
-        foreach (['game_id', 'email_profile', 'phone', 'pln', 'social_content'] as $key) {
+        foreach (['game_id', 'email_profile', 'phone', 'pln', 'customer_id', 'social_content'] as $key) {
             $this->assertFalse(DataTujuanField::spec($key)['zoneRequired'], "{$key} tidak wajib zone");
             $this->assertContains('nullable', DataTujuanField::rules($key)['zone']);
         }
@@ -65,7 +65,7 @@ class DataTujuanPresetTest extends TestCase
     {
         $gameWords = ['/\bgame\b/i', '/akun game/i', '/di dalam game/i', '/user id/i'];
 
-        foreach (['email', 'email_profile', 'phone', 'pln', 'payment_link',
+        foreach (['email', 'email_profile', 'phone', 'pln', 'customer_id', 'payment_link',
                   'voucher_no_target', 'social_profile', 'social_content', 'social_live', 'generic'] as $key) {
             $spec = DataTujuanField::spec($key);
             $blob = strtolower(($spec['heading'] ?? '') . ' ' . ($spec['label'] ?? '') . ' '
