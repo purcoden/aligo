@@ -566,12 +566,13 @@ html {
 }
 
 /* --- B. Tab katalog beranda (.catalog-tabs) ----------------------------
-   Grup katalog kini bisa belasan (config/catalog_groups.php). Filter WAJIB
-   tetap satu baris di semua viewport:
-     - mobile/tablet : geser kiri-kanan (overflow-x auto, momentum, snap),
-                       chip tidak menyusut, scrollbar disembunyikan.
-     - desktop       : tetap satu baris; kalau lebih lebar dari kontainer,
-                       tetap geser — TIDAK PERNAH wrap.
+   Grup katalog kini bisa belasan (config/catalog_groups.php).
+     - mobile/tablet (<768px) : satu baris, geser kiri-kanan (overflow-x auto,
+                                momentum, snap), chip tidak menyusut, scrollbar
+                                disembunyikan. TAMPILAN INI SENGAJA DIPERTAHANKAN.
+     - desktop (>=768px)      : chip di-wrap ke beberapa baris supaya SEMUA
+                                filter terlihat sekaligus, tidak terpotong dan
+                                tidak perlu digeser.
    Bagian A tetap jadi jaring pengaman overflow <body>. */
 .ag-scope .catalog-tabs {
     flex-wrap: nowrap;
@@ -603,6 +604,22 @@ html {
         height: 34px;
         padding: 0 12px;
         font-size: 12.5px;
+    }
+}
+
+/* Desktop: rapikan jadi grid chip yang bisa wrap. Mobile tidak tersentuh. */
+@media (min-width: 768px) {
+    .ag-scope .catalog-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        overflow-y: visible;
+        scroll-snap-type: none;
+        row-gap: 10px;
+        padding-bottom: 0;
+    }
+
+    .ag-scope .catalog-tab {
+        scroll-snap-align: none;
     }
 }
 

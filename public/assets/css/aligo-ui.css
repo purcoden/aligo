@@ -2353,6 +2353,22 @@ button.ag-menu__item {
 
 .ag-scope select.pp-input {
   appearance: none;
+  /* Latar solid (bukan rgba .03) + chevron sendiri karena appearance:none
+     menghapus panah bawaan. */
+  background-color: var(--ag-panel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238ea4bc' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+
+/* Daftar <option> dirender oleh OS sebagai lapisan terpisah — di tema gelap
+   teksnya jadi terang di atas latar putih bawaan = tak terbaca. Paksa jadi
+   latar putih + teks gelap agar konsisten & jelas di semua browser desktop. */
+.ag-scope select.pp-input option {
+  background-color: #ffffff;
+  color: #0b1622;
 }
 
 .pp-input:focus {
