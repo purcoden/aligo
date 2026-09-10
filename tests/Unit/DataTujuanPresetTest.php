@@ -4,34 +4,120 @@ namespace Tests\Unit;
 
 use App\Models\ServiceCategory;
 use App\Models\VipService;
+use App\Support\DataTujuanField;
 use Tests\TestCase;
 
 /**
- * Fondasi fitur "Data Tujuan": memastikan preset input_type ada & berbentuk
- * benar, dan resolusi input_type efektif (SKU -> kategori -> null) bekerja
- * tanpa menyentuh database.
+ * Regression untuk sistem "Data Tujuan": label/placeholder/helper/validation
+ * selalu mengikuti JENIS TARGET produk (input_type), tanpa menyentuh database.
  */
 class DataTujuanPresetTest extends TestCase
 {
-    public function test_new_presets_exist_with_expected_shape(): void
+    /** Semua input_type yang boleh dipopulate + resolver. */
+    private const KNOWN = [
+        'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
+        'email', 'email_profile', 'phone', 'pln',
+        'payment_link', 'voucher_no_target',
+        'social_profile', 'social_content', 'social_live',
+    ];
+
+    public function test_every_known_input_type_has_a_complete_preset(): void
     {
         $presets = config('vipayment.account_fields.presets');
 
-        foreach (['game_id_server', 'game_id_server_text', 'email', 'email_profile', 'payment_link', 'voucher_no_target'] as $key) {
+        foreach (self::KNOWN as $key) {
             $this->assertArrayHasKey($key, $presets, "preset {$key} hilang");
             $this->assertArrayHasKey('heading', $presets[$key]);
-            $this->assertArrayHasKey('label', $presets[$key]);
+            $this->assertArrayHasKey('hint', $presets[$key]);
+            $this->assertNotEmpty($presets[$key]['hint'], "preset {$key} helper kosong");
         }
 
-        // Preset dengan field kedua (Zone/Server/Profil) harus punya zone_label.
-        foreach (['game_id_zone', 'game_id_server', 'game_id_server_text', 'email_profile'] as $key) {
-            $this->assertArrayHasKey('zone_label', $presets[$key], "preset {$key} harus punya zone_label");
-        }
+        $this->assertArrayHasKey('generic', $presets, 'fallback netral `generic` wajib ada');
+    }
 
-        // Preset satu-field tidak boleh punya zone_label.
-        foreach (['game_id', 'email', 'phone', 'pln', 'payment_link', 'voucher_no_target'] as $key) {
-            $this->assertArrayNotHasKey('zone_label', $presets[$key], "preset {$key} tidak boleh punya zone_label");
+    public function test_second_field_only_where_the_target_needs_it(): void
+    {
+        $withZone = ['game_id_zone', 'game_id_server', 'game_id_server_text', 'email_profile'];
+        $noZone   = ['game_id', 'email', 'phone', 'pln', 'payment_link', 'voucher_no_target',
+                     'social_profile', 'social_content', 'social_live', 'generic'];
+
+        foreach ($withZone as $key) {
+            $this->assertTrue(DataTujuanField::spec($key)['hasZone'], "{$key} harus punya field kedua");
         }
+        foreach ($noZone as $key) {
+            $this->assertFalse(DataTujuanField::spec($key)['hasZone'], "{$key} tidak boleh punya field kedua");
+        }
+    }
+
+    public function test_zone_is_required_only_for_game_id_zone_server_and_server_text(): void
+    {
+        foreach (['game_id_zone', 'game_id_server', 'game_id_server_text'] as $key) {
+            $this->assertTrue(DataTujuanField::spec($key)['zoneRequired'], "{$key} wajib zone");
+            $this->assertContains('required', DataTujuanField::rules($key)['zone']);
+        }
+        foreach (['game_id', 'email_profile', 'phone', 'pln', 'social_content'] as $key) {
+            $this->assertFalse(DataTujuanField::spec($key)['zoneRequired'], "{$key} tidak wajib zone");
+            $this->assertContains('nullable', DataTujuanField::rules($key)['zone']);
+        }
+    }
+
+    public function test_non_game_products_never_get_game_wording(): void
+    {
+        $gameWords = ['/\bgame\b/i', '/akun game/i', '/di dalam game/i', '/user id/i'];
+
+        foreach (['email', 'email_profile', 'phone', 'pln', 'payment_link',
+                  'voucher_no_target', 'social_profile', 'social_content', 'social_live', 'generic'] as $key) {
+            $spec = DataTujuanField::spec($key);
+            $blob = strtolower(($spec['heading'] ?? '') . ' ' . ($spec['label'] ?? '') . ' '
+                . ($spec['placeholder'] ?? '') . ' ' . ($spec['hint'] ?? ''));
+
+            foreach ($gameWords as $re) {
+                $this->assertSame(0, preg_match($re, $blob), "preset {$key} tidak boleh menyebut game/user id: {$blob}");
+            }
+        }
+    }
+
+    public function test_review_and_unknown_input_types_fall_back_to_neutral_generic(): void
+    {
+        foreach ([null, '', 'REVIEW', 'sesuatu_yang_tidak_ada'] as $it) {
+            $spec = DataTujuanField::spec($it);
+            $this->assertSame('generic', $spec['key']);
+            $this->assertSame('Data Tujuan', $spec['heading']);
+            $this->assertSame('Data Tujuan', $spec['label']);
+            $this->assertFalse($spec['hasZone']);
+            $this->assertFalse($spec['noTarget']);
+            // helper mengarahkan ke keterangan produk, bukan "akun game"
+            $this->assertStringContainsString('keterangan produk', strtolower($spec['hint']));
+        }
+    }
+
+    public function test_voucher_no_target_hides_the_field_and_makes_target_nullable(): void
+    {
+        $spec = DataTujuanField::spec('voucher_no_target');
+        $this->assertTrue($spec['noTarget']);
+        $this->assertContains('nullable', DataTujuanField::rules('voucher_no_target')['target']);
+    }
+
+    public function test_payment_link_allows_a_longer_target(): void
+    {
+        $this->assertContains('max:255', DataTujuanField::rules('payment_link')['target']);
+        $this->assertContains('max:190', DataTujuanField::rules('game_id')['target']);
+    }
+
+    public function test_social_presets_match_vipayment_target_guidance(): void
+    {
+        // VIP Reseller "Contoh Target": followers/subscribers -> username/link
+        // profil; likes/views/comments -> link postingan/video; live -> link live.
+        $profile = DataTujuanField::spec('social_profile');
+        $this->assertStringContainsString('sername', $profile['label'] . $profile['placeholder']);
+        $this->assertStringContainsString('tanpa', strtolower($profile['hint'])); // "tanpa tanda @"
+
+        $content = DataTujuanField::spec('social_content');
+        $this->assertStringContainsString('ink', $content['label']); // Link ...
+        $this->assertStringContainsString('bukan username', strtolower($content['hint']));
+
+        $live = DataTujuanField::spec('social_live');
+        $this->assertStringContainsString('live', strtolower($live['hint']));
     }
 
     public function test_effective_input_type_prefers_sku_then_category_then_null(): void

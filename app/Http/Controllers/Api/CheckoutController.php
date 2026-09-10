@@ -11,6 +11,7 @@ use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Midtrans\PaymentService;
 use App\Services\Vipayment\OrderService;
+use App\Support\DataTujuanField;
 use App\Support\SafeMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,20 +48,19 @@ class CheckoutController extends Controller
         /** @var Customer|null $customer */
         $customer = auth('sanctum')->user() ?? auth('customer')->user();
 
-        // Bentuk isian "Data Tujuan" ditentukan input_type layanan (lihat
-        // config('vipayment.account_fields')). Layanan diambil lebih dulu supaya
-        // aturan validasi bisa menyesuaikan; Rule::exists tetap menjaga id valid.
+        // Aturan validasi "target"/"zone" mengikuti input_type layanan — satu
+        // sumber dengan UI storefront (App\Support\DataTujuanField). Layanan
+        // diambil lebih dulu; Rule::exists tetap menjaga id valid.
         $inputType = VipService::with('serviceCategory')
             ->find($request->input('service_id'))?->effectiveInputType();
 
-        $noTarget      = $inputType === 'voucher_no_target';
-        $isPaymentLink = $inputType === 'payment_link';
-        $zoneRequired  = in_array($inputType, VipService::ZONE_INPUT_TYPES, true);
+        $targetZone = DataTujuanField::rules($inputType);
+        $noTarget   = DataTujuanField::spec($inputType)['noTarget'];
 
         $data = $request->validate([
             'service_id'      => ['required', Rule::exists('vip_services', 'id')],
-            'target'          => [$noTarget ? 'nullable' : 'required', 'string', 'max:' . ($isPaymentLink ? 255 : 190)],
-            'zone'            => [$zoneRequired ? 'required' : 'nullable', 'string', 'max:64'],
+            'target'          => $targetZone['target'],
+            'zone'            => $targetZone['zone'],
             'additional_data' => 'nullable|string|max:500',
             'quantity'        => 'nullable|integer|min:1|max:1000000',
 

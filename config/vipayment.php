@@ -148,103 +148,108 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Bentuk isian "Data Akun / Data Tujuan" di halaman produk storefront
+    | Bentuk isian "Data Tujuan" di halaman produk storefront
     |--------------------------------------------------------------------------
     |
-    | `storefront` di atas hanya menyediakan satu label per KIND — terlalu
-    | generik: PLN, kartu e-money, voucher, dan pulsa sama-sama "Nomor Tujuan
-    | 08xxxxxxxxxx", padahal PLN butuh ID pelanggan. Blok ini memilih preset
-    | isian yang lebih tepat berdasarkan metadata yang MEMANG sudah ada:
+    | SATU preset per JENIS TARGET (input_type). Kunci = nilai
+    | service_categories.input_type / vip_services.input_type (diisi dari audit,
+    | lihat database/data/data_tujuan_category_mappings.php). Bentuk field —
+    | label, placeholder, helper, field kedua, dan aturan validasi — dibaca lewat
+    | App\Support\DataTujuanField, dipakai bersama storefront + CheckoutController
+    | supaya UI dan validasi tidak mungkin lepas sinkron.
     |
-    |   - game   : hasil VipService::nicknameLookup() (daftar resmi 8 game yang
-    |              didukung provider get-nickname). Di luar itu -> preset generik.
-    |   - prepaid: kolom meta.type milik provider (token-pln, pulsa-reguler,
-    |              saldo-emoney, ...). Slug kategori dipakai hanya untuk e-wallet
-    |              yang formatnya sudah pasti nomor HP.
-    |   - social : kata kunci pada nama kategori (followers vs likes/views vs live).
+    | Kategori yang input_type-nya belum ditentukan (REVIEW) atau kategori baru
+    | dari sync jatuh ke `generic` — NETRAL, tidak berkata "game". Detail spesifik
+    | ada di kotak keterangan produk (VipService::accountNotice()).
     |
-    | Keterangan mentah dari provider (vip_services.note) TIDAK pernah ditampilkan
-    | apa adanya di dekat field — sering panjang, campur aduk, dan berisi info
-    | operasional internal. VipService::accountNotice() menyaringnya lewat
-    | `notice_rules` di bawah menjadi satu-dua kalimat baku, ditampilkan sebagai
-    | kotak "Informasi" amber yang terpisah dari input. Note yang cuma mengulang
-    | cara mengisi field, atau yang tak cocok pola apa pun, tidak memunculkan
-    | kotak itu sama sekali.
-    |
-    | Format target untuk kategori yang provider-nya BELUM jelas (kartu e-money,
-    | TV/decoder, sebagian voucher, topup luar negeri) sengaja dibiarkan
-    | 'prepaid_generic': label netral, tanpa placeholder yang menyesatkan.
+    | Fallback turunan (bila input_type kosong, StorefrontController::legacyPresetKey):
+    |   - game   : hasil VipService::nicknameLookup() (daftar resmi get-nickname).
+    |   - prepaid: meta.type milik provider (token-pln -> pln, pulsa-* -> phone).
+    |   - social : kata kunci nama layanan (followers vs likes/views vs live).
+    | Tidak cocok -> `generic`.
     */
     'account_fields' => [
 
+        /*
+        | Satu preset per JENIS TARGET. Teksnya mengikuti panduan resmi VIP
+        | Reseller (form order /order/game/<slug>, /order/<kategori>, dan
+        | "Contoh Target" di /page/general-questions) — bukan asumsi sendiri.
+        |
+        | Kunci preset = nilai service_categories.input_type / vip_services.input_type.
+        | Kategori yang input_type-nya belum ditentukan (REVIEW) jatuh ke
+        | `generic` — netral, TIDAK berkata "game".
+        |
+        | field kedua: preset yang punya `zone_label` memunculkan input kedua.
+        |   game_id_server        -> dropdown (opsi dari service_categories.server_options;
+        |                            kosong -> input teks)
+        |   game_id_zone          -> input teks numerik (Zone ID unik tiap akun)
+        |   game_id_server_text   -> input teks bebas (mis. "ASIA-3")
+        |   email_profile         -> input teks (nama profil aplikasi)
+        */
         'presets' => [
             'game_id' => [
-                'heading'     => 'Data Akun',
+                'heading'     => 'Data Akun Game',
                 'label'       => 'User ID',
-                'placeholder' => 'Masukkan User ID',
-                'hint'        => 'User ID ada di halaman profil akun di dalam game.',
+                'placeholder' => 'Masukkan User ID akun',
+                'hint'        => 'User ID terlihat di halaman profil / menu top-up di dalam game. Periksa kembali sebelum melanjutkan.',
             ],
             'game_id_zone' => [
-                'heading'          => 'Data Akun',
+                'heading'          => 'Data Akun Game',
                 'label'            => 'User ID',
                 'placeholder'      => 'Masukkan User ID',
-                'hint'             => 'User ID & Zone ID ada di halaman profil akun di dalam game.',
+                'hint'             => 'User ID & Zone ID ada di halaman profil akun di dalam game (mis. 12345678 (1234)).',
                 'zone_label'       => 'Zone ID',
                 'zone_placeholder' => 'Masukkan Zone ID',
                 'zone_numeric'     => true,
             ],
-            'game_uid_region' => [
-                'heading'          => 'Data Akun',
-                'label'            => 'UID',
-                'placeholder'      => 'Masukkan UID',
-                'hint'             => 'UID akun (biasanya 9 digit) beserta server/region-nya.',
-                'zone_label'       => 'Server / Region',
-                'zone_placeholder' => 'Server / Region akun',
-                'zone_numeric'     => false,
-            ],
-            /* User ID + Server/Region berbentuk DAFTAR PILIHAN.
-               Opsi dropdown datang dari service_categories.server_options
-               (lihat ServiceCategory::server_choices). Kalau kolom itu kosong,
-               purchase-panel.js otomatis jatuh ke kolom teks bebas. */
             'game_id_server' => [
-                'heading'          => 'Data Akun',
+                'heading'          => 'Data Akun Game',
                 'label'            => 'User ID',
                 'placeholder'      => 'Masukkan User ID',
-                'hint'             => 'User ID ada di halaman profil akun di dalam game. Pilih Server/Region sesuai akun.',
+                'hint'             => 'User ID ada di halaman profil akun. Pilih Server/Region yang sesuai dengan akunmu.',
                 'zone_label'       => 'Server / Region',
-                'zone_placeholder' => 'Pilih Server / Region',
+                'zone_placeholder' => 'Pilih server / region',
                 'zone_numeric'     => false,
             ],
-            /* User ID + Server yang diketik bebas (mis. "ASIA-3"), bukan daftar. */
             'game_id_server_text' => [
-                'heading'          => 'Data Akun',
+                'heading'          => 'Data Akun Game',
                 'label'            => 'User ID',
                 'placeholder'      => 'Masukkan User ID',
-                'hint'             => 'User ID beserta Server akun — keduanya ada di halaman profil / menu top-up di dalam game.',
+                'hint'             => 'Isi User ID beserta Server akun (mis. 3000311xxxx | ASIA-3). Keduanya ada di menu top-up di dalam game.',
                 'zone_label'       => 'Server',
                 'zone_placeholder' => 'contoh: ASIA-3',
                 'zone_numeric'     => false,
             ],
-            /* Produk akun/langganan: pelanggan cukup memberi email tujuan. */
             'email' => [
-                'heading'     => 'Data Akun',
+                'heading'     => 'Email Tujuan',
                 'label'       => 'Email',
-                'placeholder' => 'alamat email aktif',
-                'hint'        => 'Akun atau tautan undangan dikirim ke email ini dan ke Riwayat Pesanan.',
+                'placeholder' => 'nama@email.com',
+                'hint'        => 'Email tujuan aktivasi / undangan langganan. Akun atau tautan dikirim ke email ini dan ke Riwayat Pesanan.',
             ],
-            /* Email + nama profil aplikasi (mis. Spotify/Resso FamilyPlan). */
             'email_profile' => [
-                'heading'          => 'Data Akun',
+                'heading'          => 'Email Tujuan',
                 'label'            => 'Email',
-                'placeholder'      => 'alamat email aktif',
-                'hint'             => 'Akun / tautan undangan dikirim ke email dan Riwayat Pesanan.',
+                'placeholder'      => 'nama@email.com',
+                'hint'             => 'Email untuk undangan langganan, beserta nama profil di aplikasi.',
                 'zone_label'       => 'Nama Profil',
-                'zone_placeholder' => 'nama profil pada aplikasi',
+                'zone_placeholder' => 'nama profil di aplikasi',
                 'zone_numeric'     => false,
+            ],
+            'phone' => [
+                'heading'     => 'Nomor Tujuan',
+                'label'       => 'Nomor HP / Nomor Tujuan',
+                'placeholder' => '08xxxxxxxxxx',
+                'hint'        => 'Nomor tujuan pengisian. Periksa kembali — pesanan yang sudah diproses tidak bisa dibatalkan.',
+            ],
+            'pln' => [
+                'heading'     => 'Nomor Tujuan',
+                'label'       => 'Nomor Meter / ID Pelanggan',
+                'placeholder' => 'contoh: 123456789012',
+                'hint'        => '11–12 digit yang tertera pada meteran atau struk token listrik.',
             ],
             /* Pelanggan menempelkan link pembayaran dari webshop resmi. */
             'payment_link' => [
-                'heading'     => 'Data Tujuan',
+                'heading'     => 'Link Pembayaran',
                 'label'       => 'Link Pembayaran',
                 'placeholder' => 'tempel URL pembayaran dari webshop resmi',
                 'hint'        => 'Buat pesanan di webshop resmi lalu tempel tautan pembayarannya di sini. Jangan menyelesaikan pembayaran sendiri di webshop.',
@@ -253,61 +258,41 @@ return [
                mengisi data_no ke provider secara internal (nomor HP pelanggan). */
             'voucher_no_target' => [
                 'heading'     => 'Kode Voucher',
-                'label'       => 'Kode Voucher',
+                'label'       => null,
                 'placeholder' => '',
-                'hint'        => 'Kode dikirim otomatis ke Riwayat Pesanan dan email setelah pembayaran dikonfirmasi. Tidak perlu mengisi data tujuan.',
+                'hint'        => 'Kode/voucher dikirim otomatis ke Riwayat Pesanan dan email setelah pembayaran dikonfirmasi. Tidak perlu mengisi data tujuan.',
             ],
-            'game_generic' => [
-                'heading'     => 'Data Akun',
-                'label'       => 'Data Akun',
-                'placeholder' => 'Masukkan data akun game kamu',
-                'hint'        => 'Periksa kembali sebelum melanjutkan. Pesanan yang sudah diproses tidak bisa dibatalkan.',
-            ],
-            'phone' => [
-                'heading'     => 'Nomor Tujuan',
-                'label'       => 'Nomor HP Terdaftar',
-                'placeholder' => '08xxxxxxxxxx',
-                'hint'        => 'Nomor HP tujuan pengisian. Pesanan yang sudah diproses tidak bisa dibatalkan.',
-            ],
-            'pln' => [
-                'heading'     => 'Nomor Tujuan',
-                'label'       => 'ID Pelanggan / No. Meter',
-                'placeholder' => 'contoh: 12345678901',
-                'hint'        => '11–12 digit yang tertera pada meteran atau struk token listrik.',
-            ],
-            'prepaid_generic' => [
-                'heading'     => 'Nomor Tujuan',
-                'label'       => 'Nomor / ID Tujuan',
-                'placeholder' => 'Masukkan nomor atau ID tujuan',
-                'hint'        => 'Periksa kembali sebelum melanjutkan. Pesanan yang sudah diproses tidak bisa dibatalkan.',
-            ],
+            /* Sosmed — kata-katanya persis panduan "Contoh Target" VIP Reseller. */
             'social_profile' => [
-                'heading'     => 'Data Target',
+                'heading'     => 'Target Pesanan',
                 'label'       => 'Username / Link Profil',
-                'placeholder' => '@username atau URL profil',
-                'hint'        => 'Pastikan akun tidak digembok (private) selama pesanan diproses.',
+                'placeholder' => 'username (tanpa @) atau URL profil',
+                'hint'        => 'Isi username akun (tanpa tanda @) atau link profil/channel/halaman. Pastikan akun tidak digembok (private) selama pesanan diproses.',
             ],
             'social_content' => [
-                'heading'     => 'Data Target',
+                'heading'     => 'Target Pesanan',
                 'label'       => 'Link Postingan / Video',
-                'placeholder' => 'URL lengkap postingan atau video',
-                'hint'        => 'Tempel tautan lengkap ke postingan/video target, bukan username.',
+                'placeholder' => 'https://... (URL lengkap postingan / video)',
+                'hint'        => 'Tempel link lengkap ke postingan, video, atau produk target — bukan username.',
             ],
             'social_live' => [
-                'heading'     => 'Data Target',
-                'label'       => 'Link Live Streaming',
-                'placeholder' => 'URL live streaming',
-                'hint'        => 'Live harus sedang tayang / akan tayang saat pesanan diproses.',
+                'heading'     => 'Target Pesanan',
+                'label'       => 'Link Live',
+                'placeholder' => 'https://... (URL video live)',
+                'hint'        => 'Tempel link video live yang sedang atau akan tayang saat pesanan diproses.',
             ],
-            'social_generic' => [
-                'heading'     => 'Data Target',
-                'label'       => 'Username / Link Target',
-                'placeholder' => 'username atau URL profil/postingan',
-                'hint'        => 'Pastikan akun tidak digembok (private) selama pesanan diproses.',
+            /* Fallback NETRAL untuk kategori REVIEW / belum dipetakan. Tidak
+               berkata "game" / "akun game". Detail spesifik ada di kotak
+               keterangan produk di bawah field. */
+            'generic' => [
+                'heading'     => 'Data Tujuan',
+                'label'       => 'Data Tujuan',
+                'placeholder' => 'Isi sesuai keterangan produk',
+                'hint'        => 'Isi sesuai keterangan produk di bawah. Periksa kembali sebelum melanjutkan — pesanan yang sudah diproses tidak bisa dibatalkan.',
             ],
         ],
 
-        /* meta.type milik provider -> preset. type yang tidak terdaftar jatuh ke prepaid_generic. */
+        /* meta.type milik provider -> preset. type yang tidak terdaftar jatuh ke `generic`. */
         'prepaid_types' => [
             'pulsa-reguler'  => 'phone',
             'pulsa-transfer' => 'phone',

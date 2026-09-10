@@ -14,13 +14,6 @@ class VipService extends Model
     public const KIND_PREPAID = 'prepaid';
     public const KIND_SOCIAL  = 'social';
 
-    /**
-     * input_type (config('vipayment.account_fields.presets')) yang MEWAJIBKAN
-     * pelanggan mengisi field kedua (Zone/Server) sebelum checkout.
-     * `email_profile` sengaja tidak di sini — nama profil sering opsional.
-     */
-    public const ZONE_INPUT_TYPES = ['game_id_zone', 'game_id_server', 'game_id_server_text'];
-
     protected $fillable = [
         'kind',
         'service_category_id',

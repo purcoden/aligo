@@ -11,6 +11,7 @@ use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\Reconciler;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
+use App\Support\DataTujuanField;
 use App\Support\SafeMessage;
 use App\Support\ServiceLabel;
 use Illuminate\Http\JsonResponse;
@@ -118,19 +119,18 @@ class VipTransactionController extends Controller
 
     public function store(Request $request, OrderService $orders): JsonResponse
     {
-        // Bentuk isian "Data Tujuan" ikut input_type layanan — sama seperti
-        // checkout storefront.
+        // Aturan target/zone ikut input_type layanan — satu sumber dengan
+        // checkout storefront (App\Support\DataTujuanField).
         $inputType = VipService::with('serviceCategory')
             ->find($request->input('service_id'))?->effectiveInputType();
 
-        $noTarget      = $inputType === 'voucher_no_target';
-        $isPaymentLink = $inputType === 'payment_link';
-        $zoneRequired  = in_array($inputType, VipService::ZONE_INPUT_TYPES, true);
+        $targetZone = DataTujuanField::rules($inputType);
+        $noTarget   = DataTujuanField::spec($inputType)['noTarget'];
 
         $data = $request->validate([
             'service_id'      => ['required', Rule::exists('vip_services', 'id')],
-            'target'          => [$noTarget ? 'nullable' : 'required', 'string', 'max:' . ($isPaymentLink ? 255 : 190)],
-            'zone'            => [$zoneRequired ? 'required' : 'nullable', 'string', 'max:64'],
+            'target'          => $targetZone['target'],
+            'zone'            => $targetZone['zone'],
             'additional_data' => 'nullable|string|max:500',
             'quantity'        => 'nullable|integer|min:1|max:1000000',
 

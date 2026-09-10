@@ -2353,25 +2353,95 @@ button.ag-menu__item {
 
 .ag-scope select.pp-input {
   appearance: none;
-  /* Latar solid (bukan rgba .03) + chevron sendiri karena appearance:none
-     menghapus panah bawaan. */
-  background-color: var(--ag-panel);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238ea4bc' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 36px;
-  text-overflow: ellipsis;
-}
-
-/* Daftar <option> dirender oleh OS sebagai lapisan terpisah — di tema gelap
-   teksnya jadi terang di atas latar putih bawaan = tak terbaca. Paksa jadi
-   latar putih + teks gelap agar konsisten & jelas di semua browser desktop. */
-.ag-scope select.pp-input option {
-  background-color: #ffffff;
-  color: #0b1622;
 }
 
 .pp-input:focus {
+  outline: none;
+  border-color: var(--ag-lime);
+}
+
+/* ------------------------------------------------------------------
+   Custom listbox Server/Region (.pp-combo)
+   Native <select> membuat teks <option> tak terbaca di tema gelap
+   Chrome. Listbox ini bertema penuh, readable, dan tetap aksesibel
+   (role=combobox/listbox/option + navigasi keyboard).
+   ------------------------------------------------------------------ */
+.ag-scope .pp-combo {
+  position: relative;
+}
+
+.ag-scope .pp-combo__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(255, 255, 255, .03);
+}
+
+.ag-scope .pp-combo__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-scope .pp-combo__value.is-placeholder {
+  color: var(--ag-muted);
+}
+
+.ag-scope .pp-combo__chevron {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--ag-muted);
+  transition: transform .15s ease;
+}
+
+.ag-scope .pp-combo.is-open .pp-combo__chevron {
+  transform: rotate(180deg);
+}
+
+.ag-scope .pp-combo__list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--ag-panel);
+  border: 1px solid var(--ag-line-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+}
+
+.ag-scope .pp-combo__opt {
+  padding: 9px 10px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--ag-text);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ag-scope .pp-combo__opt.is-active {
+  background: var(--ag-panel-2);
+}
+
+.ag-scope .pp-combo__opt[aria-selected="true"] {
+  background: var(--ag-lime);
+  color: var(--ag-lime-ink);
+  font-weight: 600;
+}
+
+.ag-scope .pp-combo__btn:focus-visible {
   outline: none;
   border-color: var(--ag-lime);
 }

@@ -362,26 +362,143 @@
 
     /* -------------------------------------------------- step: data akun */
 
+    var COMBO_CHEVRON =
+      '<svg class="pp-combo__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="m6 9 6 6 6-6"/></svg>';
+
     function zoneFieldHtml() {
       if (!hasZoneField) return '';
 
-      var label = '<label for="ppZone" class="pp-field__label">' + escapeHtml(detail.zoneLabel) + '</label>';
+      var label = '<span id="ppZoneLabel" class="pp-field__label">' + escapeHtml(detail.zoneLabel) + '</span>';
 
+      // Daftar Server/Region -> custom listbox. Native <select> membuat teks
+      // <option> tak terbaca di tema gelap Chrome; listbox ini bertema, tetap
+      // aksesibel (role=combobox/listbox/option, aria-expanded/selected,
+      // navigasi keyboard panah/Enter/Esc).
       if (zoneOptions.length) {
-        var options = '<option value="">Pilih ' + escapeHtml(detail.zoneLabel) + '</option>';
-        zoneOptions.forEach(function (opt) {
-          options += '<option value="' + escapeHtml(opt.value) + '">' + escapeHtml(opt.label) + '</option>';
-        });
-        return '<div>' + label + '<select id="ppZone" data-role="pp-zone" class="pp-input">' + options + '</select></div>';
+        var placeholder = detail.zonePlaceholder || ('Pilih ' + detail.zoneLabel);
+        var opts = zoneOptions.map(function (opt, i) {
+          return '<li class="pp-combo__opt" role="option" id="ppZoneOpt-' + i + '" ' +
+            'data-value="' + escapeHtml(opt.value) + '" aria-selected="false">' +
+            escapeHtml(opt.label) + '</li>';
+        }).join('');
+
+        return '<div>' + label +
+          '<div class="pp-combo" data-role="pp-zone-combo">' +
+          '<button type="button" class="pp-input pp-combo__btn" data-role="pp-zone-btn" ' +
+          'role="combobox" aria-haspopup="listbox" aria-expanded="false" ' +
+          'aria-labelledby="ppZoneLabel" aria-controls="ppZoneList">' +
+          '<span class="pp-combo__value" data-role="pp-zone-value" data-placeholder="' +
+          escapeHtml(placeholder) + '">' + escapeHtml(placeholder) + '</span>' + COMBO_CHEVRON +
+          '</button>' +
+          '<ul id="ppZoneList" class="pp-combo__list" role="listbox" aria-labelledby="ppZoneLabel" ' +
+          'data-role="pp-zone-list" hidden>' + opts + '</ul>' +
+          '</div></div>';
       }
 
       // Mobile Legends dkk: zone-nya nomor unik tiap akun, bukan daftar tetap.
-      // Server/Region berupa teks (mis. Genshin) memakai keyboard biasa.
+      // Server/Region berupa teks (mis. Tarisland) memakai keyboard biasa.
       var zonePlaceholder = detail.zonePlaceholder || ('Masukkan ' + detail.zoneLabel);
       var zoneInputmode = detail.zoneNumeric === false ? '' : ' inputmode="numeric"';
-      return '<div>' + label +
+      return '<div>' +
+        '<label for="ppZone" class="pp-field__label">' + escapeHtml(detail.zoneLabel) + '</label>' +
         '<input id="ppZone" type="text" data-role="pp-zone" class="pp-input" placeholder="' +
         escapeHtml(zonePlaceholder) + '"' + zoneInputmode + ' autocomplete="off"></div>';
+    }
+
+    /**
+     * Custom listbox Server/Region — pola "select-only combobox" (WAI-ARIA 1.2):
+     * tombol role=combobox + popup role=listbox, virtual focus via
+     * aria-activedescendant, navigasi panah/Home/End/Enter/Esc. Menulis
+     * langsung ke state.zone.
+     */
+    function wireZoneCombo(scope) {
+      var combo = scope.querySelector('[data-role="pp-zone-combo"]');
+      if (!combo) return;
+
+      var btn = combo.querySelector('[data-role="pp-zone-btn"]');
+      var list = combo.querySelector('[data-role="pp-zone-list"]');
+      var valueEl = combo.querySelector('[data-role="pp-zone-value"]');
+      var opts = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
+      var activeIndex = -1;
+
+      function isOpen() { return !list.hidden; }
+
+      function setActive(i) {
+        activeIndex = i;
+        opts.forEach(function (o, idx) { o.classList.toggle('is-active', idx === i); });
+        btn.setAttribute('aria-activedescendant', i >= 0 ? opts[i].id : '');
+        if (i >= 0) opts[i].scrollIntoView({ block: 'nearest' });
+      }
+
+      function open() {
+        if (isOpen()) return;
+        list.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        combo.classList.add('is-open');
+        var sel = 0;
+        opts.forEach(function (o, i) { if (o.getAttribute('aria-selected') === 'true') sel = i; });
+        setActive(sel);
+        document.addEventListener('pointerdown', onDocDown, true);
+      }
+
+      function close(focusBtn) {
+        if (!isOpen()) return;
+        list.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-activedescendant', '');
+        combo.classList.remove('is-open');
+        activeIndex = -1;
+        document.removeEventListener('pointerdown', onDocDown, true);
+        if (focusBtn) btn.focus();
+      }
+
+      function choose(opt) {
+        opts.forEach(function (o) { o.setAttribute('aria-selected', String(o === opt)); });
+        valueEl.textContent = opt.textContent;
+        valueEl.classList.remove('is-placeholder');
+        if (state.zone !== opt.dataset.value) {
+          state.zone = opt.dataset.value;
+          onAccountFieldChanged();
+        }
+        close(true);
+      }
+
+      function onDocDown(e) { if (!combo.contains(e.target)) close(false); }
+
+      btn.addEventListener('click', function () { isOpen() ? close(false) : open(); });
+
+      // Semua keyboard di tombol (elemen yang menerima fokus).
+      btn.addEventListener('keydown', function (e) {
+        var k = e.key;
+        if (!isOpen()) {
+          if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { e.preventDefault(); open(); }
+          return;
+        }
+        if (k === 'Escape') { e.preventDefault(); close(true); }
+        else if (k === 'Tab') { close(false); }
+        else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (activeIndex >= 0) choose(opts[activeIndex]); }
+        else if (k === 'ArrowDown') { e.preventDefault(); setActive(Math.min(opts.length - 1, activeIndex + 1)); }
+        else if (k === 'ArrowUp') { e.preventDefault(); setActive(Math.max(0, activeIndex - 1)); }
+        else if (k === 'Home') { e.preventDefault(); setActive(0); }
+        else if (k === 'End') { e.preventDefault(); setActive(opts.length - 1); }
+      });
+
+      opts.forEach(function (opt) {
+        opt.addEventListener('click', function () { choose(opt); });
+        opt.addEventListener('mousemove', function () { setActive(opts.indexOf(opt)); });
+      });
+
+      // Refleksikan nilai yang sudah ada (mis. render ulang panel).
+      var current = null;
+      opts.forEach(function (o) { if (o.dataset.value === state.zone) current = o; });
+      if (current) {
+        current.setAttribute('aria-selected', 'true');
+        valueEl.textContent = current.textContent;
+      } else {
+        valueEl.classList.add('is-placeholder');
+      }
     }
 
     function renderAccountStep() {
@@ -409,7 +526,7 @@
           '</div>';
 
       accountStepEl.innerHTML =
-        stepHeaderHtml(STEP_ACCOUNT, detail.accountHeading || 'Masukkan data akun') +
+        stepHeaderHtml(STEP_ACCOUNT, detail.accountHeading || 'Data Tujuan') +
         '<div class="pp-step__body">' +
         fieldsHtml +
         statusHtml +
@@ -430,19 +547,17 @@
         });
       }
 
-      var zoneInput = accountStepEl.querySelector('[data-role="pp-zone"]');
+      // Field kedua: dropdown Server/Region -> custom listbox; selain itu
+      // kolom teks biasa (Zone ID / Server bebas / Nama Profil).
+      wireZoneCombo(accountStepEl);
+
+      var zoneInput = accountStepEl.querySelector('input[data-role="pp-zone"]');
       if (zoneInput) {
         zoneInput.value = state.zone;
-        zoneInput.addEventListener('change', function (e) {
+        zoneInput.addEventListener('input', function (e) {
           state.zone = e.target.value;
           onAccountFieldChanged();
         });
-        if (zoneInput.tagName === 'INPUT') {
-          zoneInput.addEventListener('input', function (e) {
-            state.zone = e.target.value;
-            onAccountFieldChanged();
-          });
-        }
       }
     }
 
@@ -1285,7 +1400,10 @@
         return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };
       }
       if (hasZoneField && !state.zone.trim()) {
-        return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-zone"]') };
+        return {
+          step: accountStepEl,
+          focus: accountStepEl.querySelector('[data-role="pp-zone-btn"], input[data-role="pp-zone"]'),
+        };
       }
       if (requireCheck && !state.idVerified) {
         return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };

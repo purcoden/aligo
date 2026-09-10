@@ -81,6 +81,45 @@ class CatalogGroupsTest extends TestCase
         $this->assertSame($c['fallback'], ServiceCategory::resolveGroupKey($unknown));
     }
 
+    public function test_taxonomy_matches_the_data_tujuan_classification(): void
+    {
+        // Grup filter (fungsi produk) harus konsisten dengan input_type
+        // (jenis target). Kategori game-topup harus di grup game; kategori
+        // sosmed harus di grup sosmed; voucher/pln/phone di grupnya sendiri.
+        $groups   = require config_path('catalog_groups.php');
+        $mappings = require database_path('data/data_tujuan_category_mappings.php');
+
+        $gameGroups   = ['topup-game', 'game-login'];
+        $socialGroups = ['sosmed'];
+        // input_type sosmed BOLEH ada di kategori game yang produknya sosial
+        // (Likee/Lita/Zepeto) -> tetap grup sosmed, jadi tidak dianggap salah.
+        $sosmedGameIds = [77, 78, 151, 172];
+
+        foreach ($mappings as $id => $row) {
+            if (!isset($groups['by_id'][$id])) {
+                continue; // dipetakan lewat by_name/resolver
+            }
+            $group = $groups['by_id'][$id];
+            $it    = $row['input_type'];
+
+            if (in_array($it, ['game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text'], true)) {
+                if (in_array($id, $sosmedGameIds, true)) {
+                    $this->assertContains($group, $socialGroups, "id {$id} (sosmed via game_id) salah grup");
+                } else {
+                    $this->assertContains($group, $gameGroups, "id {$id} ({$it}) harus di grup game, bukan {$group}");
+                }
+            }
+
+            if (in_array($it, ['social_profile', 'social_content', 'social_live'], true)) {
+                $this->assertContains($group, $socialGroups, "id {$id} ({$it}) harus di grup sosmed, bukan {$group}");
+            }
+
+            if ($it === 'pln') {
+                $this->assertSame('pln', $group, "id {$id} (pln) harus di grup pln");
+            }
+        }
+    }
+
     public function test_key_categories_land_in_the_correct_filter(): void
     {
         $c = $this->config();
