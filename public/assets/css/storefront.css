@@ -566,13 +566,32 @@ html {
 }
 
 /* --- B. Tab katalog beranda (.catalog-tabs) ----------------------------
-   Sebelumnya flex satu baris tanpa wrap -> 3 tab ("Game & Streaming",
-   "Prepaid", "Social Media") mendorong lebar halaman di <=390px.
-   Izinkan membungkus; rapatkan sedikit di layar sangat kecil. Tinggi tetap
-   >=34px supaya nyaman disentuh. Desktop tidak berubah (3 tab tetap muat
-   satu baris di >=400px). */
+   Grup katalog kini bisa belasan (config/catalog_groups.php). Filter WAJIB
+   tetap satu baris di semua viewport:
+     - mobile/tablet : geser kiri-kanan (overflow-x auto, momentum, snap),
+                       chip tidak menyusut, scrollbar disembunyikan.
+     - desktop       : tetap satu baris; kalau lebih lebar dari kontainer,
+                       tetap geser — TIDAK PERNAH wrap.
+   Bagian A tetap jadi jaring pengaman overflow <body>. */
 .ag-scope .catalog-tabs {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+}
+
+.ag-scope .catalog-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.ag-scope .catalog-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
 }
 
 @media (max-width: 400px) {

@@ -162,6 +162,47 @@ class ServiceCategory extends Model
     }
 
     /**
+     * Kunci grup fungsional kategori ini (config('catalog_groups.groups')).
+     * SATU sumber kebenaran dengan tab filter katalog — lihat resolveGroupKey().
+     *
+     * Hemat kueri: id/nama dicoba lebih dulu (mayoritas kategori cocok di sini);
+     * meta.type dominan hanya dihitung untuk kategori prepaid yang belum
+     * terdaftar dan kalau tidak, jatuh ke fallback.
+     */
+    public function getGroupKeyAttribute(): string
+    {
+        $key      = static::resolveGroupKey($this);
+        $fallback = config('catalog_groups.fallback', 'lainnya');
+
+        if ($key !== $fallback || $this->kind !== 'prepaid') {
+            return $key;
+        }
+
+        $hint = $this->services()
+            ->sellable()
+            ->selectRaw("JSON_UNQUOTE(JSON_EXTRACT(meta, '$.type')) as meta_type, COUNT(*) as total")
+            ->groupBy('meta_type')
+            ->orderByDesc('total')
+            ->value('meta_type');
+
+        return static::resolveGroupKey($this, $hint);
+    }
+
+    /**
+     * Label grup untuk kartu/etalase (kartu populer, hero produk, indeks cari,
+     * judul halaman). Menggantikan kind_label yang terlalu kasar — mis. Netflix
+     * / Canva yang kind-nya "game" tidak lagi terbaca "Topup Game".
+     */
+    public function getGroupLabelAttribute(): string
+    {
+        $groups = config('catalog_groups.groups', []);
+
+        return (string) ($groups[$this->group_key]
+            ?? $groups[config('catalog_groups.fallback', 'lainnya')]
+            ?? $this->kind_label);
+    }
+
+    /**
      * Pilihan server untuk dropdown di halaman produk.
      *
      * Satu baris per pilihan, "Label|nilai" atau cukup "Label". Baris kosong
@@ -200,7 +241,7 @@ class ServiceCategory extends Model
      */
     public function getSubtitleAttribute(): string
     {
-        return $this->publisher ?: $this->kind_label;
+        return $this->publisher ?: $this->group_label;
     }
 
     /*

@@ -151,7 +151,7 @@ class StorefrontController extends Controller
                 ->map(fn(ServiceCategory $category) => [
                     'name'  => $category->label,
                     'slug'  => $category->slug,
-                    'kind'  => $category->kind_label,
+                    'kind'  => $category->group_label,
                     'image' => $category->display_image,
                     'url'   => route('storefront.product', $category->slug),
                 ])
@@ -422,7 +422,7 @@ class StorefrontController extends Controller
             'slug'       => $category->slug,
             'name'       => $category->label,
             'kind'       => $category->kind,
-            'kindLabel'  => $category->kind_label,
+            'kindLabel'  => $category->group_label,
             'image'      => $category->display_image,
 
             // Label/placeholder/heading dipilih dari preset berbasis metadata
