@@ -346,9 +346,21 @@ class VipService extends Model
         return $query->where('kind', $kind);
     }
 
+    /**
+     * Layanan yang boleh dijual di storefront: aktif, tersedia di provider, dan
+     * BUKAN joki. Aligo belum membuka joki maupun topup-via-login untuk dijual,
+     * jadi SKU joki (meta.joki = true) tidak pernah ikut walau provider
+     * menandainya "available". Blokir kategori topup-via-login ada terpisah di
+     * config('vipayment.not_sellable') + ServiceCategory::scopeStorefront().
+     */
     public function scopeSellable(Builder $query): Builder
     {
-        return $query->where('is_active', true)->where('status', 'available');
+        return $query
+            ->where('is_active', true)
+            ->where('status', 'available')
+            ->where(fn(Builder $q) => $q
+                ->whereNull('meta->joki')
+                ->orWhere('meta->joki', false));
     }
 
     /** @param array<string, mixed> $filters */

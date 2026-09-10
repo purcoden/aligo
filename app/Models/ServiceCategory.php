@@ -119,15 +119,19 @@ class ServiceCategory extends Model
     }
 
     /**
-     * Kategori yang layak tampil di storefront: aktif dan punya minimal satu
-     * layanan yang benar-benar bisa dibeli. Kategori aktif yang seluruh
-     * layanannya kosong/nonaktif sengaja tidak ikut, supaya pelanggan tidak
-     * membuka halaman produk yang isinya nihil.
+     * Kategori yang layak tampil di storefront: aktif, punya minimal satu
+     * layanan yang benar-benar bisa dibeli (VipService::scopeSellable — sudah
+     * mengecualikan joki), dan TIDAK ada di config('vipayment.not_sellable').
+     *
+     * `not_sellable` menampung kategori topup-via-login yang belum dibuka Aligo
+     * (kredensial akun) dan kategori uji internal — sengaja lewat config, bukan
+     * ubah kolom DB produksi.
      */
     public function scopeStorefront($query)
     {
         return $query
             ->where('service_categories.is_active', true)
+            ->whereNotIn('service_categories.id', config('vipayment.not_sellable', []))
             ->whereHas('services', fn($sub) => $sub->sellable());
     }
 

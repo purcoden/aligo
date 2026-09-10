@@ -190,6 +190,7 @@ class StorefrontController extends Controller
     public function checkId(Request $request, ServiceCategory $category, VipaymentClient $client): JsonResponse
     {
         abort_unless($category->is_active, 404);
+        abort_if(in_array($category->id, config('vipayment.not_sellable', []), true), 404);
 
         $lookup = $category->services()->sellable()->first()?->nicknameLookup();
 
@@ -251,6 +252,9 @@ class StorefrontController extends Controller
     public function product(ServiceCategory $category): View
     {
         abort_unless($category->is_active, 404);
+
+        // Topup via login / kategori uji — belum dibuka untuk dijual.
+        abort_if(in_array($category->id, config('vipayment.not_sellable', []), true), 404);
 
         $services = $category->services()->sellable()->orderBy('sell_price')->get();
 

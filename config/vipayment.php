@@ -109,6 +109,28 @@ return [
     ],
 
     /*
+    | id service_categories yang TIDAK BOLEH dijual di storefront meskipun
+    | aktif & punya stok di provider. Dipakai ServiceCategory::scopeStorefront()
+    | + guard di StorefrontController::product()/checkId().
+    |
+    | Alasan:
+    |   - Topup VIA LOGIN (butuh username + password akun). Aligo BELUM membuka
+    |     layanan ini — tidak ada alur kredensial yang aman. Ini BUKAN joki.
+    |   - Kategori uji internal provider.
+    |
+    | Membuka salah satunya nanti = hapus id-nya dari sini SETELAH alur
+    | input/validasi/keamanannya benar-benar ada. Joki dikecualikan terpisah di
+    | VipService::scopeSellable() (meta.joki).
+    */
+    'not_sellable' => [
+        45,  // eFootball 2023 Vilog (via login)
+        58,  // Free Fire Vilog (via login) — kategori nonaktif, dikunci juga
+        67,  // Genshin Impact Vilog (via login)
+        118, // Roblox Via Login (username + password)
+        230, // "Z - Test API" — kategori uji internal, "Jangan diorder"
+    ],
+
+    /*
     | Label dan bentuk isian yang dipakai storefront. Sengaja dipisah dari
     | `kinds` di atas: label admin ("Game & Streaming", "Prepaid") adalah
     | bahasa operator, bukan bahasa pelanggan. Urutan kunci di sini juga
