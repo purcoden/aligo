@@ -44,7 +44,7 @@ class OrderService
             'vip_service_id'  => $service->id,
             'service_code'    => $service->code,
             'service_name'    => $service->name,
-            'target'          => trim((string) $input['target']),
+            'target'          => $this->resolveTarget($service, $input, $attributes),
             'zone'            => $this->blankToNull($input['zone'] ?? null),
             'additional_data' => $this->blankToNull($input['additional_data'] ?? null),
             'quantity'        => $quantity,
@@ -334,5 +334,24 @@ class OrderService
         $value = is_scalar($value) ? trim((string) $value) : '';
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * data_no yang dikirim ke provider. Untuk produk kode/voucher
+     * (input_type = voucher_no_target) pelanggan tidak mengisi apa pun, tapi
+     * provider tetap mewajibkan data_no — dipakai nomor HP pelanggan.
+     *
+     * @param  array<string, mixed> $input
+     * @param  array<string, mixed> $attributes
+     */
+    private function resolveTarget(VipService $service, array $input, array $attributes): string
+    {
+        $target = trim((string) ($input['target'] ?? ''));
+
+        if ($target === '' && $service->effectiveInputType() === 'voucher_no_target') {
+            $target = trim((string) ($attributes['customer_phone'] ?? ''));
+        }
+
+        return $target;
     }
 }

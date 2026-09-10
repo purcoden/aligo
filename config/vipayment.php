@@ -202,6 +202,61 @@ return [
                 'zone_placeholder' => 'Server / Region akun',
                 'zone_numeric'     => false,
             ],
+            /* User ID + Server/Region berbentuk DAFTAR PILIHAN.
+               Opsi dropdown datang dari service_categories.server_options
+               (lihat ServiceCategory::server_choices). Kalau kolom itu kosong,
+               purchase-panel.js otomatis jatuh ke kolom teks bebas. */
+            'game_id_server' => [
+                'heading'          => 'Data Akun',
+                'label'            => 'User ID',
+                'placeholder'      => 'Masukkan User ID',
+                'hint'             => 'User ID ada di halaman profil akun di dalam game. Pilih Server/Region sesuai akun.',
+                'zone_label'       => 'Server / Region',
+                'zone_placeholder' => 'Pilih Server / Region',
+                'zone_numeric'     => false,
+            ],
+            /* User ID + Server yang diketik bebas (mis. "ASIA-3"), bukan daftar. */
+            'game_id_server_text' => [
+                'heading'          => 'Data Akun',
+                'label'            => 'User ID',
+                'placeholder'      => 'Masukkan User ID',
+                'hint'             => 'User ID beserta Server akun — keduanya ada di halaman profil / menu top-up di dalam game.',
+                'zone_label'       => 'Server',
+                'zone_placeholder' => 'contoh: ASIA-3',
+                'zone_numeric'     => false,
+            ],
+            /* Produk akun/langganan: pelanggan cukup memberi email tujuan. */
+            'email' => [
+                'heading'     => 'Data Akun',
+                'label'       => 'Email',
+                'placeholder' => 'alamat email aktif',
+                'hint'        => 'Akun atau tautan undangan dikirim ke email ini dan ke Riwayat Pesanan.',
+            ],
+            /* Email + nama profil aplikasi (mis. Spotify/Resso FamilyPlan). */
+            'email_profile' => [
+                'heading'          => 'Data Akun',
+                'label'            => 'Email',
+                'placeholder'      => 'alamat email aktif',
+                'hint'             => 'Akun / tautan undangan dikirim ke email dan Riwayat Pesanan.',
+                'zone_label'       => 'Nama Profil',
+                'zone_placeholder' => 'nama profil pada aplikasi',
+                'zone_numeric'     => false,
+            ],
+            /* Pelanggan menempelkan link pembayaran dari webshop resmi. */
+            'payment_link' => [
+                'heading'     => 'Data Tujuan',
+                'label'       => 'Link Pembayaran',
+                'placeholder' => 'tempel URL pembayaran dari webshop resmi',
+                'hint'        => 'Buat pesanan di webshop resmi lalu tempel tautan pembayarannya di sini. Jangan menyelesaikan pembayaran sendiri di webshop.',
+            ],
+            /* Kode/voucher: tidak butuh data tujuan dari pelanggan. Backend
+               mengisi data_no ke provider secara internal (nomor HP pelanggan). */
+            'voucher_no_target' => [
+                'heading'     => 'Kode Voucher',
+                'label'       => 'Kode Voucher',
+                'placeholder' => '',
+                'hint'        => 'Kode dikirim otomatis ke Riwayat Pesanan dan email setelah pembayaran dikonfirmasi. Tidak perlu mengisi data tujuan.',
+            ],
             'game_generic' => [
                 'heading'     => 'Data Akun',
                 'label'       => 'Data Akun',

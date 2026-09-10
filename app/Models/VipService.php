@@ -14,6 +14,13 @@ class VipService extends Model
     public const KIND_PREPAID = 'prepaid';
     public const KIND_SOCIAL  = 'social';
 
+    /**
+     * input_type (config('vipayment.account_fields.presets')) yang MEWAJIBKAN
+     * pelanggan mengisi field kedua (Zone/Server) sebelum checkout.
+     * `email_profile` sengaja tidak di sini — nama profil sering opsional.
+     */
+    public const ZONE_INPUT_TYPES = ['game_id_zone', 'game_id_server', 'game_id_server_text'];
+
     protected $fillable = [
         'kind',
         'service_category_id',
@@ -23,6 +30,7 @@ class VipService extends Model
         'note',
         'server',
         'meta',
+        'input_type',
         'price_basic',
         'price_premium',
         'price_special',
@@ -86,6 +94,19 @@ class VipService extends Model
     public function kindConfig(): array
     {
         return static::kinds()[$this->kind] ?? [];
+    }
+
+    /**
+     * Kunci preset "Data Tujuan" (config('vipayment.account_fields.presets')).
+     * Override per-layanan menang atas default kategori; keduanya kosong berarti
+     * pemanggil harus jatuh ke resolver lama. TIDAK pernah diisi oleh sync
+     * (bukan bagian dari SYNCABLE) — murni kurasi admin.
+     */
+    public function effectiveInputType(): ?string
+    {
+        $type = $this->input_type ?: ($this->serviceCategory?->input_type ?: null);
+
+        return $type !== '' ? $type : null;
     }
 
     /**

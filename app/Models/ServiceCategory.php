@@ -19,6 +19,7 @@ class ServiceCategory extends Model
         'label',
         'publisher',
         'server_options',
+        'input_type',
         'slug',
         'icon',
         'image_path',

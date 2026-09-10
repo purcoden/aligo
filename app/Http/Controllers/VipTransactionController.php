@@ -118,10 +118,19 @@ class VipTransactionController extends Controller
 
     public function store(Request $request, OrderService $orders): JsonResponse
     {
+        // Bentuk isian "Data Tujuan" ikut input_type layanan — sama seperti
+        // checkout storefront.
+        $inputType = VipService::with('serviceCategory')
+            ->find($request->input('service_id'))?->effectiveInputType();
+
+        $noTarget      = $inputType === 'voucher_no_target';
+        $isPaymentLink = $inputType === 'payment_link';
+        $zoneRequired  = in_array($inputType, VipService::ZONE_INPUT_TYPES, true);
+
         $data = $request->validate([
             'service_id'      => ['required', Rule::exists('vip_services', 'id')],
-            'target'          => 'required|string|max:190',
-            'zone'            => 'nullable|string|max:64',
+            'target'          => [$noTarget ? 'nullable' : 'required', 'string', 'max:' . ($isPaymentLink ? 255 : 190)],
+            'zone'            => [$zoneRequired ? 'required' : 'nullable', 'string', 'max:64'],
             'additional_data' => 'nullable|string|max:500',
             'quantity'        => 'nullable|integer|min:1|max:1000000',
 
@@ -130,6 +139,9 @@ class VipTransactionController extends Controller
             'customer_id'     => ['nullable', Rule::exists('customers', 'id')],
             'customer_name'   => 'nullable|string|max:120',
             'customer_phone'  => 'nullable|string|max:24',
+        ], [
+            'target.required' => 'Data tujuan wajib diisi.',
+            'zone.required'   => 'Server / Zone wajib diisi.',
         ]);
 
         $customer = $data['customer_id'] ? Customer::find($data['customer_id']) : null;
@@ -141,11 +153,17 @@ class VipTransactionController extends Controller
             'customer_phone' => Customer::normalizePhone($customer?->phone ?? ($data['customer_phone'] ?? null)),
         ], fn($v) => $v !== null);
 
+        // Produk kode/voucher: data_no diisi nomor HP pembeli (lihat
+        // OrderService::resolveTarget).
+        if ($noTarget && trim((string) ($data['target'] ?? '')) === '') {
+            $data['target'] = $buyer['customer_phone'] ?? null;
+        }
+
         /** @var VipService $service */
         $service = VipService::findOrFail($data['service_id']);
 
         // Klik ganda pada tombol pesan adalah cara termudah kehilangan uang.
-        $lock = Cache::lock('vip-order:' . auth()->id() . ':' . $service->id . ':' . md5($data['target']), 15);
+        $lock = Cache::lock('vip-order:' . auth()->id() . ':' . $service->id . ':' . md5((string) ($data['target'] ?? '')), 15);
 
         if (!$lock->get()) {
             return response()->json(['message' => 'Pesanan yang sama sedang diproses. Tunggu sebentar.'], 429);

@@ -415,8 +415,21 @@ class StorefrontController extends Controller
         // game mana saja yang mewajibkannya ditentukan config('vipayment.nickname')
         // — sumber yang sama dengan yang dipakai endpoint cek ID provider.
         $lookup  = $services->first()?->nicknameLookup();
-        $preset  = $this->accountFieldPreset($category, $services, $lookup);
-        $hasZone = $lookup !== null && $lookup['zone'];
+
+        // Kunci preset: override per-layanan -> input_type kategori -> resolver
+        // lama (nickname game / meta.type prepaid / kata kunci social). Selama
+        // input_type belum diisi, hasilnya identik dengan perilaku sebelumnya.
+        $key    = $this->accountPresetKey($category, $services, $lookup);
+        $preset = $this->presetByKey($key);
+
+        // Field kedua muncul bila presetnya memang mendefinisikannya (punya
+        // `zone_label`) — bukan lagi ditentukan oleh nicknameLookup(). Dropdown
+        // Server hanya untuk game_id_server; sisanya kolom teks.
+        $hasZone     = isset($preset['zone_label']);
+        $noTarget    = $key === 'voucher_no_target';
+        $zoneOptions = $key === 'game_id_server'
+            ? ($category->server_choices ?: $this->configuredServers($lookup))
+            : [];
 
         return [
             'slug'       => $category->slug,
@@ -429,9 +442,13 @@ class StorefrontController extends Controller
             // yang sudah ada (nickname game / meta.type prepaid / nama kategori
             // social) — lihat config('vipayment.account_fields').
             'accountHeading' => $preset['heading'] ?? 'Masukkan data akun',
-            'idLabel'        => $preset['label'],
-            'idPlaceholder'  => $preset['placeholder'],
+            'idLabel'        => $preset['label'] ?? 'Data Akun',
+            'idPlaceholder'  => $preset['placeholder'] ?? null,
             'idTooltip'      => $preset['hint'] ?? null,
+
+            // voucher/kode: tidak ada field data tujuan; backend mengisi data_no
+            // ke provider dari nomor HP pelanggan (lihat OrderService::draft).
+            'noTarget'       => $noTarget,
 
             // Ringkasan keterangan provider yang benar-benar perlu diketahui
             // pembeli (jam layanan, proses manual, dsb) — sudah disaring jadi
@@ -451,9 +468,7 @@ class StorefrontController extends Controller
             'zoneLabel'       => $hasZone ? ($preset['zone_label'] ?? 'Server') : null,
             'zonePlaceholder' => $hasZone ? ($preset['zone_placeholder'] ?? null) : null,
             'zoneNumeric'     => $hasZone ? (bool) ($preset['zone_numeric'] ?? true) : null,
-            'zoneOptions'     => $hasZone
-                ? ($category->server_choices ?: $this->configuredServers($lookup))
-                : [],
+            'zoneOptions'     => $zoneOptions,
 
             // Selama provider mendukung cek ID, daftar nominal ditahan sampai
             // ID terverifikasi — mencegah pesanan dibayar untuk ID yang salah
@@ -474,7 +489,7 @@ class StorefrontController extends Controller
 
             'description' => [
                 'title' => 'Deskripsi ' . $category->label,
-                'steps' => $this->purchaseSteps($preset, $hasZone),
+                'steps' => $this->purchaseSteps($preset, $hasZone, $noTarget),
             ],
         ];
     }
@@ -491,18 +506,70 @@ class StorefrontController extends Controller
      */
     private function accountFieldPreset(ServiceCategory $category, Collection $services, ?array $lookup): array
     {
+        return $this->presetByKey($this->accountPresetKey($category, $services, $lookup));
+    }
+
+    /**
+     * Definisi preset dari config, dengan fallback aman bila kunci tak dikenal.
+     *
+     * @return array<string, mixed>
+     */
+    private function presetByKey(string $key): array
+    {
         $presets = config('vipayment.account_fields.presets', []);
 
-        $key = match ($category->kind) {
+        return $presets[$key]
+            ?? $presets['game_generic']
+            ?? ['heading' => 'Masukkan data akun', 'label' => 'Data Akun', 'placeholder' => '', 'hint' => null];
+    }
+
+    /**
+     * Kunci preset "Data Tujuan" yang berlaku untuk kategori ini:
+     *   1. override per-layanan (vip_services.input_type) — hanya bila SEMUA
+     *      layanan sepakat pada satu nilai, supaya kategori campur tidak salah;
+     *   2. default kategori (service_categories.input_type);
+     *   3. resolver lama (nickname game / meta.type prepaid / kata kunci social).
+     *
+     * @param  Collection<int, VipService>          $services
+     * @param  array{code: string, zone: bool}|null $lookup
+     */
+    private function accountPresetKey(ServiceCategory $category, Collection $services, ?array $lookup): string
+    {
+        return $this->resolvedInputType($category, $services)
+            ?? $this->legacyPresetKey($category, $services, $lookup);
+    }
+
+    /** @param Collection<int, VipService> $services */
+    private function resolvedInputType(ServiceCategory $category, Collection $services): ?string
+    {
+        if (
+            $services->isNotEmpty()
+            && $services->every(fn(VipService $service): bool => $service->input_type !== null && $service->input_type !== '')
+            && $services->pluck('input_type')->unique()->count() === 1
+        ) {
+            return (string) $services->first()->input_type;
+        }
+
+        $type = $category->input_type;
+
+        return $type !== null && $type !== '' ? $type : null;
+    }
+
+    /**
+     * Perilaku pemilihan preset sebelum kolom input_type ada. Dipertahankan
+     * sebagai fallback selama input_type belum diisi.
+     *
+     * @param  Collection<int, VipService>          $services
+     * @param  array{code: string, zone: bool}|null $lookup
+     */
+    private function legacyPresetKey(ServiceCategory $category, Collection $services, ?array $lookup): string
+    {
+        return match ($category->kind) {
             VipService::KIND_GAME    => $this->gamePresetKey($lookup),
             VipService::KIND_PREPAID => $this->prepaidPresetKey($category, $services),
             VipService::KIND_SOCIAL  => $this->socialPresetKey($category, $services),
             default                  => 'game_generic',
         };
-
-        return $presets[$key]
-            ?? $presets['game_generic']
-            ?? ['heading' => 'Masukkan data akun', 'label' => 'Data Akun', 'placeholder' => '', 'hint' => null];
     }
 
     /** @param array{code: string, zone: bool}|null $lookup */
@@ -628,14 +695,14 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @param  array<string, string> $preset
+     * @param  array<string, mixed> $preset
      * @return array<int, string>
      */
-    private function purchaseSteps(array $preset, bool $hasZone): array
+    private function purchaseSteps(array $preset, bool $hasZone, bool $noTarget = false): array
     {
         return array_values(array_filter([
-            'Masukkan ' . mb_strtolower($preset['label'] ?? 'data akun'),
-            $hasZone ? 'Isi ' . ($preset['zone_label'] ?? 'Server') . ' sesuai akun, ID dicek otomatis' : null,
+            $noTarget ? null : 'Masukkan ' . mb_strtolower($preset['label'] ?? 'data akun'),
+            $hasZone ? 'Isi ' . ($preset['zone_label'] ?? 'Server') . ' sesuai akun' : null,
             'Pilih nominal yang diinginkan',
             'Isi email dan nomor WhatsApp aktif',
             'Klik Pesan Sekarang, lalu selesaikan pembayaran',

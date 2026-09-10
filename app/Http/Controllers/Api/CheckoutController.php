@@ -47,10 +47,20 @@ class CheckoutController extends Controller
         /** @var Customer|null $customer */
         $customer = auth('sanctum')->user() ?? auth('customer')->user();
 
+        // Bentuk isian "Data Tujuan" ditentukan input_type layanan (lihat
+        // config('vipayment.account_fields')). Layanan diambil lebih dulu supaya
+        // aturan validasi bisa menyesuaikan; Rule::exists tetap menjaga id valid.
+        $inputType = VipService::with('serviceCategory')
+            ->find($request->input('service_id'))?->effectiveInputType();
+
+        $noTarget      = $inputType === 'voucher_no_target';
+        $isPaymentLink = $inputType === 'payment_link';
+        $zoneRequired  = in_array($inputType, VipService::ZONE_INPUT_TYPES, true);
+
         $data = $request->validate([
             'service_id'      => ['required', Rule::exists('vip_services', 'id')],
-            'target'          => 'required|string|max:190',
-            'zone'            => 'nullable|string|max:64',
+            'target'          => [$noTarget ? 'nullable' : 'required', 'string', 'max:' . ($isPaymentLink ? 255 : 190)],
+            'zone'            => [$zoneRequired ? 'required' : 'nullable', 'string', 'max:64'],
             'additional_data' => 'nullable|string|max:500',
             'quantity'        => 'nullable|integer|min:1|max:1000000',
 
@@ -84,6 +94,8 @@ class CheckoutController extends Controller
             'name.required'  => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi untuk pengiriman bukti pembayaran.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'target.required' => 'Data tujuan wajib diisi.',
+            'zone.required'   => 'Server / Zone wajib diisi.',
             'payment_group.required'   => 'Pilih metode pembayaran terlebih dahulu.',
             'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',
             'manual_transfer_account_id.required' => 'Pilih rekening tujuan transfer.',
@@ -104,12 +116,19 @@ class CheckoutController extends Controller
             'customer_phone' => Customer::normalizePhone($customer?->phone ?? $data['phone']),
         ];
 
+        // Produk kode/voucher: provider tetap butuh data_no non-kosong, jadi
+        // dipakai nomor HP pelanggan. OrderService::draft() punya penjaga yang
+        // sama untuk jalur non-web.
+        if ($noTarget && trim((string) ($data['target'] ?? '')) === '') {
+            $data['target'] = $contact['customer_phone'];
+        }
+
         /** @var VipService $service */
         $service = VipService::findOrFail($data['service_id']);
 
         // Klik ganda pada tombol bayar adalah cara termudah membuat tagihan kembar.
         $lock = Cache::lock(
-            'checkout:' . sha1(($contact['customer_phone'] ?? $request->ip()) . '|' . $service->id . '|' . $data['target']),
+            'checkout:' . sha1(($contact['customer_phone'] ?? $request->ip()) . '|' . $service->id . '|' . ($data['target'] ?? '')),
             15
         );
 

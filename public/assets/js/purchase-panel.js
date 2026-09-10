@@ -223,6 +223,15 @@
     var canCheckId = Boolean(detail.nicknameUrl);
     var requireCheck = Boolean(detail.requireCheck) && canCheckId;
 
+    // Produk kode/voucher: tidak ada kolom Data Tujuan. Provider tetap butuh
+    // data_no non-kosong -> backend mengisinya dari nomor HP pelanggan
+    // (lihat OrderService::resolveTarget). Untuk pelanggan yang sudah login,
+    // di-prefill di sini supaya lock/dedup checkout tetap stabil.
+    var noTarget = Boolean(detail.noTarget);
+    if (noTarget) {
+      state.target = state.target || (customer && customer.phone) || '';
+    }
+
     var toastTimer = null;
 
     var toastEl = root.querySelector('[data-role="pp-toast"]');
@@ -274,7 +283,7 @@
     /* ------------------------------------------------------- derived state */
 
     function accountMissing() {
-      return !state.target.trim() || (hasZoneField && !state.zone.trim());
+      return (!noTarget && !state.target.trim()) || (hasZoneField && !state.zone.trim());
     }
 
     /** Nominal & metode pembayaran ditampilkan langsung tanpa menunggu data
@@ -385,18 +394,24 @@
         ? '<p class="pp-check-id__status" data-role="pp-check-id-status" hidden></p>'
         : '';
 
+      // Voucher/kode: tidak ada field yang perlu diisi, hanya keterangan.
+      var fieldsHtml = noTarget
+        ? '<p class="pp-hint">' + escapeHtml(detail.idTooltip
+            || 'Kode dikirim otomatis ke Riwayat Pesanan dan email setelah pembayaran dikonfirmasi.') + '</p>'
+        : '<div class="pp-field-grid">' +
+            '<div>' +
+            '<label for="ppTarget" class="pp-field__label">' + escapeHtml(detail.idLabel) + '</label>' +
+            '<input id="ppTarget" type="text" data-role="pp-target" class="pp-input" autocomplete="off" placeholder="' +
+            escapeHtml(detail.idPlaceholder || 'Masukkan ' + detail.idLabel) + '">' +
+            (detail.idTooltip ? '<p class="pp-hint">' + escapeHtml(detail.idTooltip) + '</p>' : '') +
+            '</div>' +
+            zoneFieldHtml() +
+          '</div>';
+
       accountStepEl.innerHTML =
         stepHeaderHtml(STEP_ACCOUNT, detail.accountHeading || 'Masukkan data akun') +
         '<div class="pp-step__body">' +
-        '<div class="pp-field-grid">' +
-        '<div>' +
-        '<label for="ppTarget" class="pp-field__label">' + escapeHtml(detail.idLabel) + '</label>' +
-        '<input id="ppTarget" type="text" data-role="pp-target" class="pp-input" autocomplete="off" placeholder="' +
-        escapeHtml(detail.idPlaceholder || 'Masukkan ' + detail.idLabel) + '">' +
-        (detail.idTooltip ? '<p class="pp-hint">' + escapeHtml(detail.idTooltip) + '</p>' : '') +
-        '</div>' +
-        zoneFieldHtml() +
-        '</div>' +
+        fieldsHtml +
         statusHtml +
         // Kotak "Informasi" amber — ringkasan keterangan provider yang penting
         // bagi pembeli (jam layanan, proses manual, dsb). Terpisah jelas dari
@@ -407,11 +422,13 @@
       renderAccountNotice();
 
       var targetInput = accountStepEl.querySelector('[data-role="pp-target"]');
-      targetInput.value = state.target;
-      targetInput.addEventListener('input', function (e) {
-        state.target = e.target.value;
-        onAccountFieldChanged();
-      });
+      if (targetInput) {
+        targetInput.value = state.target;
+        targetInput.addEventListener('input', function (e) {
+          state.target = e.target.value;
+          onAccountFieldChanged();
+        });
+      }
 
       var zoneInput = accountStepEl.querySelector('[data-role="pp-zone"]');
       if (zoneInput) {
@@ -1264,7 +1281,7 @@
      * { focus } = kolom/tombol yang paling relevan (boleh null).
      */
     function firstUnmetTarget() {
-      if (!state.target.trim()) {
+      if (!noTarget && !state.target.trim()) {
         return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };
       }
       if (hasZoneField && !state.zone.trim()) {
