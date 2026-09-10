@@ -1424,7 +1424,25 @@ html {
 }
 
 /* --- V. Dropdown header ("Lainnya" desktop, grup Kalkulator drawer) ----
-   1) Panel dropdown: warna panel tema yang sedikit lebih terang dari
+   0) Trigger "Lainnya" adalah <button>, sedangkan item nav lain <a>. Reset
+      .ag-nav__link di aligo-ui.css tidak mencakup <button> (hanya
+      .ag-drawer__link / .ag-menu__item) -> tombol memakai tampilan UA default
+      (background PUTIH + border). Samakan dengan link nav lain: transparan,
+      ikut warna/hover/active tema. */
+.ag-scope button.ag-nav__link {
+    border: 0;
+    background: none;
+    font: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.ag-scope .ag-nav__group.is-open > .ag-nav__link {
+    color: var(--ag-text);
+    background: rgba(255, 255, 255, .06);
+}
+
+/* 1) Panel dropdown: warna panel tema yang sedikit lebih terang dari
       .ag-panel supaya "terangkat" dari halaman + shadow tegas — bukan kotak
       polos yang terbaca putih. Judul item dibuat TERANG (bukan --ag-muted
       warisan .ag-menu__item span) dan hover-nya jelas (aksen lime). */
