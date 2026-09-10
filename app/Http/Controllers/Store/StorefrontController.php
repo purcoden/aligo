@@ -42,12 +42,13 @@ class StorefrontController extends Controller
     public function home(): View
     {
         return view('store.home', [
-            'banners'    => Banner::where('is_active', true)->orderBy('priority')->get(),
-            'popular'    => $this->popularCategories(),
-            'quickLinks' => $this->quickLinks(),
-            'tabs'       => $this->catalogTabs(),
-            'perPage'    => self::CATALOG_PAGE_SIZE,
-            'articles'   => Article::published()->ordered()->limit(self::HOME_ARTICLES_LIMIT)->get(),
+            'banners'     => Banner::where('is_active', true)->orderBy('priority')->get(),
+            'popular'     => $this->popularCategories(),
+            'quickLinks'  => $this->quickLinks(),
+            'tabs'        => $this->catalogTabs(),
+            'perPage'     => self::CATALOG_PAGE_SIZE,
+            'articles'    => Article::published()->ordered()->limit(self::HOME_ARTICLES_LIMIT)->get(),
+            'socialProof' => $this->socialProofPool(),
         ]);
     }
 
@@ -288,35 +289,102 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Satu tab per kind, urutannya mengikuti config('vipayment.storefront').
-     * Kind tanpa kategori yang bisa dijual tidak menghasilkan tab kosong.
+     * Satu tab per GRUP fungsional (config/catalog_groups.php), bukan per kind
+     * VIPayment. Pemetaan kategori -> grup lewat ServiceCategory::resolveGroupKey():
+     * config-driven, tidak menebak dari substring nama, dan aman dijalankan
+     * ulang setelah Admin sync. Grup tanpa kategori tidak menghasilkan tab.
      *
      * @return array<string, array{label: string, categories: Collection}>
      */
     private function catalogTabs(): array
     {
+        $categories = ServiceCategory::query()
+            ->storefront()
+            ->select('service_categories.*')
+            ->selectSub($this->lowestPriceSub(), 'min_price')
+            ->ordered()
+            ->get();
+
+        $dominantType = $this->dominantMetaTypes($categories->where('kind', 'prepaid')->pluck('id'));
+
         $tabs = [];
-
-        foreach (config('vipayment.storefront') as $kind => $meta) {
-            $categories = ServiceCategory::query()
-                ->storefront()
-                ->kind($kind)
-                ->select('service_categories.*')
-                ->selectSub($this->lowestPriceSub(), 'min_price')
-                ->ordered()
-                ->get();
-
-            if ($categories->isEmpty()) {
-                continue;
-            }
-
-            $tabs[$kind] = [
-                'label'      => $meta['label'],
-                'categories' => $categories,
-            ];
+        foreach (config('catalog_groups.groups', []) as $key => $label) {
+            $tabs[$key] = ['label' => $label, 'categories' => collect()];
         }
 
-        return $tabs;
+        $fallback = config('catalog_groups.fallback', 'lainnya');
+
+        foreach ($categories as $category) {
+            $key = ServiceCategory::resolveGroupKey($category, $dominantType[$category->id] ?? null);
+
+            if (!isset($tabs[$key])) {
+                $key = $fallback;
+            }
+
+            $tabs[$key]['categories']->push($category);
+        }
+
+        return array_filter($tabs, fn(array $tab) => $tab['categories']->isNotEmpty());
+    }
+
+    /**
+     * meta.type provider yang paling sering muncul di antara layanan sellable
+     * tiap kategori prepaid. Dipakai resolveGroupKey() sebagai kunci grup untuk
+     * kategori prepaid yang belum terdaftar eksplisit — data provider, bukan
+     * tebakan dari nama.
+     *
+     * @param  \Illuminate\Support\Collection<int, int>  $categoryIds
+     * @return array<int, string|null>
+     */
+    private function dominantMetaTypes(\Illuminate\Support\Collection $categoryIds): array
+    {
+        if ($categoryIds->isEmpty()) {
+            return [];
+        }
+
+        return VipService::query()
+            ->sellable()
+            ->whereIn('service_category_id', $categoryIds)
+            ->selectRaw("service_category_id, JSON_UNQUOTE(JSON_EXTRACT(meta, '$.type')) as meta_type, COUNT(*) as total")
+            ->groupBy('service_category_id', 'meta_type')
+            ->get()
+            ->groupBy('service_category_id')
+            ->map(fn(Collection $rows) => optional($rows->sortByDesc('total')->first())->meta_type)
+            ->all();
+    }
+
+    /**
+     * Bahan notifikasi "social proof" di beranda (social-proof.js).
+     *
+     * SENGAJA bukan data transaksi: hanya pasangan (nama kategori, contoh nama
+     * layanan) dari katalog yang benar-benar bisa dijual, supaya notifikasinya
+     * tidak pernah menyebut produk/nominal yang sudah tidak ada. Nama pembeli,
+     * angka, dan waktu dikarang di sisi klien; tidak ada satu pun field
+     * pelanggan/transaksi yang ikut. Di-cache karena header + beranda dirender
+     * di tiap kunjungan.
+     *
+     * @return array<int, array{product: string, item: string}>
+     */
+    private function socialProofPool(): array
+    {
+        return Cache::remember('storefront.social_proof_pool', 900, function () {
+            return VipService::query()
+                ->sellable()
+                ->whereHas('serviceCategory', fn($query) => $query->where('is_active', true))
+                ->with('serviceCategory:id,label,name')
+                ->inRandomOrder()
+                ->limit(80)
+                ->get(['id', 'service_category_id', 'name'])
+                ->map(fn(VipService $service) => [
+                    'product' => (string) ($service->serviceCategory->label ?? $service->serviceCategory->name ?? ''),
+                    'item'    => ServiceLabel::short($service->name, 40),
+                ])
+                ->filter(fn(array $row) => $row['product'] !== '' && $row['item'] !== '')
+                ->unique(fn(array $row) => $row['product'] . '|' . $row['item'])
+                ->take(40)
+                ->values()
+                ->all();
+        });
     }
 
     private function lowestPriceSub()

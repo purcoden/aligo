@@ -179,20 +179,20 @@
 
                     @if (count($tabs) > 1)
                         <div class="catalog-tabs" role="tablist" aria-label="Kategori produk">
-                            @foreach ($tabs as $kind => $tab)
-                                <button type="button" role="tab" id="catalog-tab-{{ $kind }}"
-                                        aria-controls="catalog-panel-{{ $kind }}"
+                            @foreach ($tabs as $groupKey => $tab)
+                                <button type="button" role="tab" id="catalog-tab-{{ $groupKey }}"
+                                        aria-controls="catalog-panel-{{ $groupKey }}"
                                         aria-selected="{{ $loop->first ? 'true' : 'false' }}"
                                         class="catalog-tab{{ $loop->first ? ' is-active' : '' }}"
-                                        data-role="catalog-tab" data-tab="{{ $kind }}">{{ $tab['label'] }}</button>
+                                        data-role="catalog-tab" data-tab="{{ $groupKey }}">{{ $tab['label'] }}</button>
                             @endforeach
                         </div>
                     @endif
 
-                    @forelse ($tabs as $kind => $tab)
-                        <div id="catalog-panel-{{ $kind }}" role="tabpanel"
-                             aria-labelledby="catalog-tab-{{ $kind }}" data-role="catalog-panel"
-                             data-tab="{{ $kind }}" @unless ($loop->first) hidden @endunless>
+                    @forelse ($tabs as $groupKey => $tab)
+                        <div id="catalog-panel-{{ $groupKey }}" role="tabpanel"
+                             aria-labelledby="catalog-tab-{{ $groupKey }}" data-role="catalog-panel"
+                             data-tab="{{ $groupKey }}" @unless ($loop->first) hidden @endunless>
 
                             <div class="product-grid" data-role="product-grid">
                                 @foreach ($tab['categories'] as $category)
@@ -308,9 +308,33 @@
             @endif
         </div>
     </main>
+
+    {{-- Notifikasi "social proof" (dummy). Data produk/item dari katalog nyata;
+         nama & waktu dikarang di social-proof.js. Tidak ada data transaksi. --}}
+    @php($proofCfg = config('storefront.social_proof'))
+    @if (!empty($proofCfg['enabled']) && filled($socialProof))
+        <div class="ag-proof" data-role="social-proof" hidden
+             data-first-delay="{{ (int) $proofCfg['first_delay'] }}"
+             data-interval-min="{{ (int) $proofCfg['interval_min'] }}"
+             data-interval-max="{{ (int) $proofCfg['interval_max'] }}"
+             data-visible="{{ (int) $proofCfg['visible'] }}"
+             role="status" aria-live="polite">
+            <button type="button" class="ag-proof__close" data-role="social-proof-close"
+                    aria-label="Tutup notifikasi">&times;</button>
+            <div class="ag-proof__body">
+                <span class="ag-proof__name" data-role="social-proof-name"></span>
+                <span class="ag-proof__text" data-role="social-proof-text"></span>
+                <span class="ag-proof__meta" data-role="social-proof-meta"></span>
+            </div>
+        </div>
+        <script type="application/json" data-role="social-proof-data">@json($socialProof, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)</script>
+    @endif
 @endsection
 
 @push('scripts')
     <script src="{{ asset('assets/js/hero-carousel.js') }}"></script>
     <script src="{{ asset('assets/js/storefront-home.js') }}"></script>
+    @if (!empty(config('storefront.social_proof.enabled')) && filled($socialProof))
+        <script src="{{ asset('assets/js/social-proof.js') }}"></script>
+    @endif
 @endpush

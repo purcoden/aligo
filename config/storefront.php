@@ -142,6 +142,22 @@ return [
     ],
 
     /*
+    | Notifikasi "social proof" di beranda (public/assets/js/social-proof.js).
+    |
+    | BUKAN data transaksi: nama pembeli/waktu dikarang di klien, produk & item
+    | diambil dari katalog nyata lewat StorefrontController::socialProofPool().
+    | Hanya tampil di beranda supaya tidak pernah menabrak sticky CTA / tombol
+    | WhatsApp / toast di halaman produk & checkout.
+    */
+    'social_proof' => [
+        'enabled'       => true,
+        'first_delay'   => 6000,   // ms sebelum notif pertama
+        'interval_min'  => 15000,  // ms — jeda minimum antar notif
+        'interval_max'  => 20000,  // ms — jeda maksimum antar notif
+        'visible'       => 5000,   // ms — lama satu notif terlihat
+    ],
+
+    /*
     | Section "Layanan Digital Terfavorit" di beranda — daftar tetap yang sama
     | dengan aligo-statuc-new/index.php (assets/data/quicklinks.json), bukan
     | query otomatis. Tiap entri menunjuk ke slug service_categories yang

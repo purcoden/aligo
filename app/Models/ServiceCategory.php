@@ -209,6 +209,47 @@ class ServiceCategory extends Model
     |--------------------------------------------------------------------------
     */
 
+    /**
+     * Grup fungsional (tab katalog storefront) untuk kategori ini.
+     *
+     * Config-driven lewat config/catalog_groups.php dan SENGAJA tidak menebak
+     * dari substring nama: kunci yang dipakai berurutan adalah id kategori,
+     * nama kategori (persis), lalu — khusus kind prepaid — meta.type dominan
+     * milik provider yang dikirim lewat $dominantMetaType. Kategori yang tidak
+     * cocok kunci mana pun jatuh ke grup fallback ("lainnya"), tidak pernah
+     * dipaksa masuk grup lain. Aman dijalankan berulang kali walau Admin
+     * melakukan sync — tidak ada state yang ditulis.
+     */
+    public static function resolveGroupKey(self $category, ?string $dominantMetaType = null): string
+    {
+        $config   = config('catalog_groups', []);
+        $fallback = $config['fallback'] ?? 'lainnya';
+
+        $byId = $config['by_id'] ?? [];
+        if ($category->getKey() !== null && isset($byId[$category->getKey()])) {
+            return $byId[$category->getKey()];
+        }
+
+        $byName = $config['by_name'] ?? [];
+        $nameKey = mb_strtolower(trim((string) $category->name));
+        if ($nameKey !== '' && isset($byName[$nameKey])) {
+            return $byName[$nameKey];
+        }
+
+        if ($category->kind === 'social') {
+            return $config['social_group'] ?? $fallback;
+        }
+
+        if ($category->kind === 'prepaid' && $dominantMetaType !== null) {
+            $map = $config['prepaid_meta_type'] ?? [];
+            if (isset($map[$dominantMetaType])) {
+                return $map[$dominantMetaType];
+            }
+        }
+
+        return $fallback;
+    }
+
     public static function uncategorizedQuery(string $kind)
     {
         return VipService::where('kind', $kind)

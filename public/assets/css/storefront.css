@@ -1498,3 +1498,110 @@ html {
 .ag-scope a.ag-btn--primary {
     color: var(--ag-lime-ink);
 }
+
+/* --- W. Notifikasi "social proof" beranda (social-proof.js) ------------
+   Toast kecil di kiri-bawah — sisi berlawanan dari tombol WhatsApp (.ag-wa,
+   kanan-bawah, z-index 70). z-index 60: di bawah WhatsApp, drawer, sticky
+   CTA, dan tabbar mobile, jadi tidak pernah menutupi kontrol. Hanya dirender
+   di beranda (tidak ada sticky CTA / checkout di sana). */
+.ag-scope .ag-proof {
+    position: fixed;
+    left: 16px;
+    bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 14px);
+    z-index: 60;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 84px));
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--ag-panel-2);
+    border: 1px solid var(--ag-line-strong);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+    color: var(--ag-text);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .28s ease, transform .28s ease;
+    pointer-events: auto;
+}
+
+.ag-scope .ag-proof.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.ag-scope .ag-proof__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+.ag-scope .ag-proof__name {
+    font-weight: 600;
+    color: var(--ag-text);
+}
+
+.ag-scope .ag-proof__text {
+    color: var(--ag-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ag-scope .ag-proof__text strong {
+    color: var(--ag-lime);
+    font-weight: 600;
+}
+
+.ag-scope .ag-proof__meta {
+    font-size: 11px;
+    color: var(--ag-line-strong);
+}
+
+.ag-scope .ag-proof__close {
+    flex: none;
+    align-self: flex-start;
+    width: 20px;
+    height: 20px;
+    margin: -2px -4px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ag-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.ag-scope .ag-proof__close:hover {
+    color: var(--ag-text);
+}
+
+@media (max-width: 480px) {
+    .ag-scope .ag-proof {
+        left: 12px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        max-width: calc(100vw - 76px);
+    }
+
+    .ag-scope .ag-proof__body {
+        font-size: 11.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ag-scope .ag-proof {
+        transition: opacity .001s;
+        transform: none;
+    }
+
+    .ag-scope .ag-proof.is-visible {
+        transform: none;
+    }
+}
