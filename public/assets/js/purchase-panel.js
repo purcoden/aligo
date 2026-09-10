@@ -412,6 +412,14 @@
      * tombol role=combobox + popup role=listbox, virtual focus via
      * aria-activedescendant, navigasi panah/Home/End/Enter/Esc. Menulis
      * langsung ke state.zone.
+     *
+     * Popup memakai position:fixed dan diposisikan lewat JS dari kotak tombol.
+     * Alasan: `.pp-step` punya `overflow:hidden` (sudut membulat) dan storefront
+     * meng-`clip` overflow-x global — popup absolute akan terpotong, terutama di
+     * mobile. position:fixed lolos dari klip itu karena tak ada ancestor yang
+     * jadi containing block (tidak ada transform/filter/contain di jalurnya).
+     * positionList() mengunci lebar & sisi di dalam viewport (tak pernah keluar
+     * layar) dan membalik ke atas bila ruang bawah kurang.
      */
     function wireZoneCombo(scope) {
       var combo = scope.querySelector('[data-role="pp-zone-combo"]');
@@ -422,6 +430,7 @@
       var valueEl = combo.querySelector('[data-role="pp-zone-value"]');
       var opts = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
       var activeIndex = -1;
+      var EDGE_GAP = 12;   // jarak aman minimum dari tepi layar (px)
 
       function isOpen() { return !list.hidden; }
 
@@ -432,15 +441,59 @@
         if (i >= 0) opts[i].scrollIntoView({ block: 'nearest' });
       }
 
+      /* Hitung ulang top/left/width/max-height popup dari kotak tombol. */
+      function positionList() {
+        var r = btn.getBoundingClientRect();
+        var vw = document.documentElement.clientWidth;
+        var vh = window.innerHeight;
+
+        var width = Math.min(r.width, vw - EDGE_GAP * 2);
+        var left = Math.min(Math.max(r.left, EDGE_GAP), vw - width - EDGE_GAP);
+
+        var spaceBelow = vh - r.bottom - EDGE_GAP;
+        var spaceAbove = r.top - EDGE_GAP;
+
+        // Ukur tinggi natural popup (termasuk border, box-sizing default UA di
+        // sini border-box via reset) tanpa batas, lalu terapkan.
+        list.style.width = width + 'px';
+        list.style.left = left + 'px';
+        list.style.maxHeight = 'none';
+        var contentH = Math.ceil(list.getBoundingClientRect().height);
+
+        var openUp = spaceBelow < Math.min(contentH, 220) && spaceAbove > spaceBelow;
+        var avail = openUp ? spaceAbove : spaceBelow;
+        var h = Math.max(Math.min(contentH, avail), 96);
+
+        list.style.maxHeight = h + 'px';
+        list.style.top = (openUp ? Math.max(EDGE_GAP, r.top - 6 - h) : r.bottom + 6) + 'px';
+      }
+
+      /* Scroll/resize saat popup terbuka: ikuti tombol; tutup bila tombol keluar
+         viewport. Dilepas sendiri bila panel sudah dirender ulang. */
+      function onViewportChange() {
+        if (!btn.isConnected) {
+          window.removeEventListener('scroll', onViewportChange, true);
+          window.removeEventListener('resize', onViewportChange);
+          return;
+        }
+        if (!isOpen()) return;
+        var r = btn.getBoundingClientRect();
+        if (r.bottom <= 0 || r.top >= window.innerHeight) { close(false); return; }
+        positionList();
+      }
+
       function open() {
         if (isOpen()) return;
         list.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
         combo.classList.add('is-open');
+        positionList();
         var sel = 0;
         opts.forEach(function (o, i) { if (o.getAttribute('aria-selected') === 'true') sel = i; });
         setActive(sel);
         document.addEventListener('pointerdown', onDocDown, true);
+        window.addEventListener('scroll', onViewportChange, true);
+        window.addEventListener('resize', onViewportChange);
       }
 
       function close(focusBtn) {
@@ -451,6 +504,8 @@
         combo.classList.remove('is-open');
         activeIndex = -1;
         document.removeEventListener('pointerdown', onDocDown, true);
+        window.removeEventListener('scroll', onViewportChange, true);
+        window.removeEventListener('resize', onViewportChange);
         if (focusBtn) btn.focus();
       }
 

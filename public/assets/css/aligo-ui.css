@@ -2376,6 +2376,7 @@ button.ag-menu__item {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-height: 44px;
   text-align: left;
   cursor: pointer;
   background: rgba(255, 255, 255, .03);
@@ -2403,17 +2404,20 @@ button.ag-menu__item {
   transform: rotate(180deg);
 }
 
+/* position:fixed + top/left/width/max-height diset wireZoneCombo() dari kotak
+   tombol. Fixed (bukan absolute) supaya popup lolos dari `.pp-step{overflow:
+   hidden}` dan guard `overflow-x: clip` storefront — di mobile popup absolute
+   ikut terpotong. z-index di atas sticky CTA (20), header (60), bottombar (80). */
 .ag-scope .pp-combo__list {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
+  position: fixed;
+  z-index: 1000;
   margin: 0;
   padding: 4px;
   list-style: none;
-  max-height: 260px;
+  max-height: 60vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--ag-panel);
   border: 1px solid var(--ag-line-strong);
   border-radius: 10px;
@@ -2421,14 +2425,19 @@ button.ag-menu__item {
 }
 
 .ag-scope .pp-combo__opt {
-  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 12px;
   border-radius: 7px;
   font-size: 14px;
+  line-height: 1.35;
   color: var(--ag-text);
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Nama server bisa panjang (mis. LifeAfter) — bungkus, jangan potong /
+     lebihi lebar popup (popup sudah dikunci di dalam viewport). */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ag-scope .pp-combo__opt.is-active {
@@ -2439,6 +2448,12 @@ button.ag-menu__item {
   background: var(--ag-lime);
   color: var(--ag-lime-ink);
   font-weight: 600;
+}
+
+/* Layar sentuh: target ketuk lebih longgar. */
+@media (pointer: coarse) {
+  .ag-scope .pp-combo__btn { min-height: 48px; }
+  .ag-scope .pp-combo__opt { min-height: 46px; padding: 12px; }
 }
 
 .ag-scope .pp-combo__btn:focus-visible {
