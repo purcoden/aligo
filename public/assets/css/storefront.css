@@ -631,7 +631,7 @@ html {
    menyentuh tampilan desktop, dan sifatnya perbaikan bug (logo jadi tidak
    "bocor" dari header). Rasio logo dijaga oleh width:auto bawaan. */
 .ag-scope .ag-brand img {
-    height: 40px;
+    height: 65px;
 }
 
 @media (min-width: 900px) {
@@ -645,7 +645,7 @@ html {
    tidak ada ruang kosong berlebih di atas konten pada mobile. */
 @media (max-width: 560px) {
     .ag-scope .ag-header {
-        padding-top: 4px;
+        padding-top: 0px;
         padding-bottom: 8px;
     }
 }

@@ -181,7 +181,7 @@ button.ag-menu__item {
 }
 
 :where(.ag-scope a, .ag-scope button, .ag-scope input):focus-visible {
-  outline: 2px solid var(--ag-lime);
+  outline: 2px solid #f1b715;
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -230,7 +230,7 @@ button.ag-menu__item {
   gap: 6px;
   flex: none;
   font-weight: 600;
-  color: var(--ag-lime);
+  color: #f1b715;
   letter-spacing: .02em;
 }
 
@@ -238,7 +238,7 @@ button.ag-menu__item {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ag-lime);
+  background: #f1b715;
   box-shadow: 0 0 0 0 rgba(127, 219, 77, .6);
   animation: ag-pulse 2s ease-out infinite;
 }
@@ -369,7 +369,7 @@ button.ag-menu__item {
   right: 12px;
   bottom: -13px;
   height: 2px;
-  background: var(--ag-lime);
+  background: #f1b715;
   border-radius: 2px;
 }
 
@@ -430,7 +430,7 @@ button.ag-menu__item {
   height: 16px;
   flex: none;
   margin-top: 2px;
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-menu__item strong {
@@ -488,7 +488,7 @@ button.ag-menu__item {
 }
 
 .ag-search__field:focus-within {
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
   background: rgba(127, 219, 77, .06);
 }
 
@@ -645,7 +645,7 @@ button.ag-menu__item {
 }
 
 .ag-btn--primary {
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
 }
 
@@ -704,7 +704,7 @@ button.ag-menu__item {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--ag-lime), var(--ag-blue));
+  background: linear-gradient(135deg, #f1b715, var(--ag-blue));
   color: var(--ag-lime-ink);
   display: grid;
   place-items: center;
@@ -733,7 +733,7 @@ button.ag-menu__item {
 .ag-toast svg {
   width: 16px;
   height: 16px;
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 /* ==========================================================================
@@ -847,7 +847,7 @@ button.ag-menu__item {
 }
 
 .ag-drawer__link.is-active svg {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-drawer__link .ag-chevron {
@@ -959,7 +959,7 @@ button.ag-menu__item {
 }
 
 .ag-tab.is-active {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-tab.is-active::before {
@@ -969,7 +969,7 @@ button.ag-menu__item {
   width: 22px;
   height: 2px;
   border-radius: 0 0 3px 3px;
-  background: var(--ag-lime);
+  background: #f1b715;
 }
 
 .ag-tab--main {
@@ -983,7 +983,7 @@ button.ag-menu__item {
   height: 50px;
   margin-top: -20px;
   border-radius: 17px;
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
   box-shadow: 0 8px 22px rgba(127, 219, 77, .34);
   border: 3px solid var(--ag-bg-soft);
@@ -999,7 +999,7 @@ button.ag-menu__item {
 }
 
 .ag-tab--main.is-active {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-tab--main.is-active::before {
@@ -1054,7 +1054,7 @@ button.ag-menu__item {
   flex: none;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 /* ==========================================================================
@@ -1180,7 +1180,7 @@ button.ag-menu__item {
 
 .ag-banner__dots .carousel-dot.is-active {
   width: 22px;
-  background: var(--ag-lime);
+  background: #f1b715;
 }
 
 /* ==========================================================================
@@ -1241,8 +1241,8 @@ button.ag-menu__item {
 }
 
 .ag-chip:hover {
-  border-color: var(--ag-lime);
-  color: var(--ag-lime);
+  border-color: #f1b715;
+  color: #f1b715;
 }
 
 @media (max-width: 720px) {
@@ -1379,8 +1379,8 @@ button.ag-menu__item {
 }
 
 .ag-scope .catalog-tab.is-active {
-  background: var(--ag-lime);
-  border-color: var(--ag-lime);
+  background: #f1b715;
+  border-color: #f1b715;
   color: var(--ag-lime-ink);
 }
 
@@ -1465,7 +1465,7 @@ button.ag-menu__item {
 
 @media (hover: hover) {
   .ag-scope .product-card:hover .product-card__inner {
-    outline-color: var(--ag-lime);
+    outline-color: #f1b715;
     box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
   }
 
@@ -1479,7 +1479,7 @@ button.ag-menu__item {
 }
 
 .ag-scope .product-card:focus-visible .product-card__inner {
-  outline-color: var(--ag-lime);
+  outline-color: #f1b715;
 }
 
 .load-more-wrap {
@@ -1501,8 +1501,8 @@ button.ag-menu__item {
 }
 
 .ag-scope .load-more-btn:hover {
-  border-color: var(--ag-lime);
-  color: var(--ag-lime);
+  border-color: #f1b715;
+  color: #f1b715;
   background: transparent;
 }
 
@@ -1600,7 +1600,7 @@ button.ag-menu__item {
   border-radius: 6px;
   background: rgba(11, 22, 34, .82);
   backdrop-filter: blur(4px);
-  color: var(--ag-lime);
+  color: #f1b715;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .02em;
@@ -1633,7 +1633,7 @@ button.ag-menu__item {
 }
 
 .ag-news__card h3 a:hover {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-news__card p {
@@ -1686,7 +1686,7 @@ button.ag-menu__item {
 
 .ag-why__icon--lime {
   background: rgba(127, 219, 77, .14);
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-why__icon--blue {
@@ -1813,8 +1813,8 @@ button.ag-menu__item {
 }
 
 .ag-social a:hover {
-  border-color: var(--ag-lime);
-  color: var(--ag-lime);
+  border-color: #f1b715;
+  color: #f1b715;
 }
 
 .ag-social svg {
@@ -1843,7 +1843,7 @@ button.ag-menu__item {
 }
 
 .ag-footer li a:hover {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 /* di mobile kolom link jadi baris ringkas */
@@ -1967,7 +1967,7 @@ button.ag-menu__item {
 .ag-select {
   width: 100%;
   height: 42px;
-  padding: 0 14px;
+  padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--ag-line-strong);
   background: rgba(255, 255, 255, .03);
@@ -1983,7 +1983,7 @@ button.ag-menu__item {
 .ag-input:focus,
 .ag-select:focus {
   outline: none;
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
 }
 
 .ag-input-wrap {
@@ -2041,6 +2041,33 @@ button.ag-menu__item {
   flex: none;
 }
 
+/* Pasangan .ag-form-error untuk pesan sukses (mis. flash "status" setelah
+   konfirmasi transfer terkirim). Sebelumnya kelas ini dipakai di beberapa
+   halaman tanpa definisi apa pun di sini — tampilannya bergantung 100% pada
+   inline style bernuansa terang (putih/mint) yang kontras aneh di atas kartu
+   gelap. Warna hijau di sini disamakan dengan .button-success pada tema email
+   (#16a34a) supaya "berhasil" terasa sama di web maupun email. */
+.ag-form-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #16a34a;
+  background: rgba(22, 163, 74, .12);
+  border: 1px solid rgba(22, 163, 74, .3);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+}
+
+.ag-form-success svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+
 /* ==========================================================================
    AUTH (masuk / daftar)
    ========================================================================== */
@@ -2095,7 +2122,7 @@ button.ag-menu__item {
   background: none;
   border: none;
   padding: 0;
-  color: var(--ag-lime);
+  color: #f1b715;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -2109,7 +2136,7 @@ button.ag-menu__item {
 }
 
 .ag-auth__footer a {
-  color: var(--ag-lime);
+  color: #f1b715;
   font-weight: 600;
 }
 
@@ -2209,7 +2236,7 @@ button.ag-menu__item {
 .product-hero__badge svg {
   width: 15px;
   height: 15px;
-  color: var(--ag-lime);
+  color: #f1b715;
   flex: none;
 }
 
@@ -2253,7 +2280,7 @@ button.ag-menu__item {
 }
 
 .pp-tab.is-active {
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
 }
 
@@ -2303,7 +2330,7 @@ button.ag-menu__item {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
   font-size: 12px;
   font-weight: 700;
@@ -2357,7 +2384,7 @@ button.ag-menu__item {
 
 .pp-input:focus {
   outline: none;
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
 }
 
 /* ------------------------------------------------------------------
@@ -2445,7 +2472,7 @@ button.ag-menu__item {
 }
 
 .ag-scope .pp-combo__opt[aria-selected="true"] {
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
   font-weight: 600;
 }
@@ -2458,7 +2485,7 @@ button.ag-menu__item {
 
 .ag-scope .pp-combo__btn:focus-visible {
   outline: none;
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
 }
 
 .pp-note {
@@ -2572,7 +2599,7 @@ button.ag-menu__item {
 }
 
 .pp-nominal-btn.is-selected {
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
   background: rgba(127, 219, 77, .1);
 }
 
@@ -2599,7 +2626,7 @@ button.ag-menu__item {
   gap: 5px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--ag-lime);
+  color: #f1b715;
   margin: 0;
 }
 
@@ -2620,7 +2647,7 @@ button.ag-menu__item {
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(127, 219, 77, .15);
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .pp-quantity-row {
@@ -2650,9 +2677,9 @@ button.ag-menu__item {
 }
 
 .pp-btn--primary {
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
 }
 
 .pp-btn--secondary {
@@ -2681,7 +2708,7 @@ button.ag-menu__item {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1.5px solid var(--ag-lime);
+  border: 1.5px solid #f1b715;
   background: rgba(127, 219, 77, .08);
   cursor: pointer;
   color: var(--ag-text);
@@ -2718,7 +2745,7 @@ button.ag-menu__item {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
 }
 
@@ -2779,7 +2806,7 @@ button.ag-menu__item {
 }
 
 .pp-payment-option.is-selected {
-  border-color: var(--ag-lime);
+  border-color: #f1b715;
   background: rgba(127, 219, 77, .1);
 }
 
@@ -2877,7 +2904,7 @@ button.ag-menu__item {
   height: 17px;
   border-radius: 5px;
   background: rgba(127, 219, 77, .15);
-  color: var(--ag-lime);
+  color: #f1b715;
   font-size: 10.5px;
   font-weight: 700;
   display: grid;
@@ -2937,7 +2964,7 @@ button.ag-menu__item {
 .product-help-card svg {
   width: 22px;
   height: 22px;
-  color: var(--ag-lime);
+  color: #f1b715;
   flex: none;
 }
 
@@ -2994,7 +3021,7 @@ button.ag-menu__item {
 }
 
 .pp-order-summary__total-value {
-  color: var(--ag-lime);
+  color: #f1b715;
   font-size: 15px;
 }
 
@@ -3008,7 +3035,7 @@ button.ag-menu__item {
   height: 48px;
   border-radius: 12px;
   border: none;
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
   font-size: 14.5px;
   font-weight: 700;
@@ -3158,7 +3185,7 @@ button.ag-menu__item {
 .ag-rank-row__value {
   font-size: 13px;
   font-weight: 700;
-  color: var(--ag-lime);
+  color: #f1b715;
   flex: none;
 }
 
@@ -3183,7 +3210,7 @@ button.ag-menu__item {
 }
 
 .ag-period-tab.is-active {
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
 }
 
@@ -3253,11 +3280,11 @@ button.ag-menu__item {
 
 .ag-dashboard__link.is-active {
   background: rgba(127, 219, 77, .13);
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-dashboard__link.is-active svg {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-dashboard__sep {
@@ -3350,7 +3377,7 @@ button.ag-menu__item {
   font-family: var(--ag-font-display);
   font-size: 26px;
   font-weight: 700;
-  color: var(--ag-lime);
+  color: #f1b715;
   margin: 0;
 }
 
@@ -3397,7 +3424,7 @@ button.ag-menu__item {
 }
 
 .ag-legal strong {
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 /* ==========================================================================
@@ -3480,7 +3507,7 @@ button.ag-menu__item {
 }
 
 .ag-tabbar__link.is-active {
-  background: var(--ag-lime);
+  background: #f1b715;
   color: var(--ag-lime-ink);
 }
 
@@ -3523,7 +3550,7 @@ button.ag-menu__item {
 }
 
 .ag-notice-help a {
-  color: var(--ag-lime);
+  color: #f1b715;
   font-weight: 700;
 }
 
@@ -3554,7 +3581,7 @@ button.ag-menu__item {
 .ag-calc-result-panel.result-success {
   background: rgba(127, 219, 77, .1);
   border: 1px solid rgba(127, 219, 77, .3);
-  color: var(--ag-lime);
+  color: #f1b715;
 }
 
 .ag-slider-block {
@@ -3589,7 +3616,7 @@ button.ag-menu__item {
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: var(--ag-lime);
+  background: #f1b715;
   cursor: pointer;
   border: 3px solid var(--ag-bg);
 }
@@ -3598,7 +3625,7 @@ button.ag-menu__item {
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: var(--ag-lime);
+  background: #f1b715;
   cursor: pointer;
   border: 3px solid var(--ag-bg);
 }
@@ -3615,7 +3642,7 @@ button.ag-menu__item {
   font-family: var(--ag-font-display);
   font-size: 30px;
   font-weight: 700;
-  color: var(--ag-lime);
+  color: #f1b715;
   margin: 0;
 }
 

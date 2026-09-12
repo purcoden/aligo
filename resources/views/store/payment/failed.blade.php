@@ -15,7 +15,7 @@
                     <h1 style="margin:0 0 8px;font-family:var(--ag-font-display);font-size:20px">Pembayaran Belum Berhasil</h1>
                     <p>
                         Transaksi tidak selesai atau dibatalkan. Kamu bisa memeriksa status pesananmu lewat halaman
-                        Cek Transaksi, atau kembali ke katalog untuk memesan ulang.
+                        Cek/Konfirmasi Pembayaran, atau kembali ke katalog untuk memesan ulang.
                     </p>
                     <a href="{{ auth('customer')->check() ? route('storefront.dashboard.history') : route('storefront.invoices') }}"
                        class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">

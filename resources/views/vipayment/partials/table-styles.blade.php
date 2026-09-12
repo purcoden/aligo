@@ -32,6 +32,25 @@
         color: #fff;
     }
 
+    /* Dipakai tombol "Kirim Ulang ke Provider" pada kartu mobile modul
+       Transaksi — padanan .text-warning yang dipakai ikon versi desktop.
+       Warnanya sengaja beda dari .btn-ios-pink-shadow: aksi ini mengirim
+       order sungguhan ke VIP Reseller dan memotong saldo, bukan sekadar
+       menanyakan status. */
+    .btn-ios-warning {
+        background: rgba(255, 149, 0, .12);
+        color: #c77700;
+        border: 1px solid rgba(255, 149, 0, .28);
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all .2s;
+    }
+
+    .btn-ios-warning:hover {
+        background: #ff9500;
+        color: #fff;
+    }
+
     .btn-ios-pink-shadow {
         background: rgba(236, 0, 140, .08);
         color: #ec008c;

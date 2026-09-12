@@ -2,9 +2,13 @@
 
 namespace App\Services\Vipayment;
 
+use App\Mail\OrderStatusUpdatedMail;
 use App\Models\VipTransaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * Satu-satunya tempat status transaksi berubah.
@@ -22,7 +26,12 @@ class TransactionUpdater
     {
         $status = VipTransaction::normalizeStatus(data_get($payload, 'status'));
 
-        DB::transaction(function () use ($transaction, $payload, $status) {
+        // Disetel di dalam transaksi, dipakai di luar: email tidak boleh
+        // dikirim sementara kunci baris masih dipegang, dan tidak boleh
+        // dikirim sama sekali bila commit-nya gagal.
+        $justFinalized = false;
+
+        DB::transaction(function () use ($transaction, $payload, $status, &$justFinalized) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -62,12 +71,55 @@ class TransactionUpdater
                 $fresh->cost_price = (int) data_get($payload, 'price');
             }
 
+            // Titik transisi ke status final hanya terjadi SEKALI: penjaga
+            // $fresh->is_final di atas memulangkan lebih awal setiap callback
+            // atau polling berikutnya, dan lockForUpdate menahan dua proses
+            // yang tiba bersamaan. Jadi cukup di sini, tanpa penanda "sudah
+            // pernah dikirim" di meta.
+            $justFinalized = in_array($fresh->status, VipTransaction::FINAL_STATUSES, true);
+
             $fresh->save();
 
             $transaction->setRawAttributes($fresh->getAttributes(), true);
         });
 
+        if ($justFinalized) {
+            $this->notifyFinalStatus($transaction);
+        }
+
         return $transaction;
+    }
+
+    /**
+     * Kabari pelanggan hasil akhir dari provider, berikut catatan resminya.
+     *
+     * Berlaku untuk pelanggan terdaftar maupun tamu — pembedanya cuma ada
+     * tidaknya alamat email pada baris transaksi, bukan punya akun atau
+     * tidak. Pesanan input admin yang tidak menyimpan email pelanggan
+     * otomatis terlewat di sini, dan memang tidak ada yang bisa dikirimi.
+     *
+     * Kegagalan kirim tidak boleh menggagalkan pembaruan status: statusnya
+     * sudah tersimpan dan benar, email cuma pemberitahuan.
+     */
+    private function notifyFinalStatus(VipTransaction $transaction): void
+    {
+        if (blank($transaction->customer_email)) {
+            return;
+        }
+
+        // STATUS_CANCELED ikut FINAL_STATUSES, tapi itu pembatalan di sisi
+        // kita (bayar gagal/kedaluwarsa) yang sudah punya emailnya sendiri —
+        // bukan jawaban provider, jadi tidak dikabari dari sini.
+        if (!in_array($transaction->status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_ERROR], true)) {
+            return;
+        }
+
+        try {
+            Mail::to($transaction->customer_email, $transaction->buyer_name)
+                ->send(new OrderStatusUpdatedMail($transaction));
+        } catch (Throwable $e) {
+            Log::error("Gagal mengirim status akhir {$transaction->reference}: {$e->getMessage()}");
+        }
     }
 
     public function markError(VipTransaction $transaction, string $note): VipTransaction

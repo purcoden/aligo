@@ -68,10 +68,14 @@ class VipTransactionController extends Controller
             'length' => 'nullable|integer|min:1|max:500',
             'q'      => 'nullable|string|max:100',
             'kind'   => 'nullable|string|max:16',
-            'status' => 'nullable|string|max:16',
+            // 32, sama dengan lebar kolomnya. max:16 yang lama menolak
+            // 'awaiting_verification' (21 karakter), sehingga filter
+            // "Menunggu Verifikasi" di panel selalu balik 422 — persis
+            // filter yang paling dibutuhkan admin untuk transfer manual.
+            'status' => 'nullable|string|max:32',
             'from'           => 'nullable|date',
             'to'             => 'nullable|date',
-            'payment_status' => 'nullable|string|max:16',
+            'payment_status' => 'nullable|string|max:32',
             'channel'        => 'nullable|string|max:16',
             'customer_id'    => 'nullable|integer',
         ]);
@@ -231,6 +235,17 @@ class VipTransactionController extends Controller
                     ? asset('storage/' . $vipTransaction->payment_proof_path)
                     : null,
                 'payment_proof_uploaded_at' => optional($vipTransaction->payment_proof_uploaded_at)->format('d/m/Y H:i'),
+
+                // Data konfirmasi dari pelanggan. transfer_difference adalah
+                // selisih klaim pelanggan terhadap tagihan resmi — nilai
+                // bukan-nol adalah hal pertama yang harus dilihat admin
+                // sebelum menekan Setujui.
+                'transfer_sender_name' => $vipTransaction->transfer_sender_name,
+                'transfer_sender_bank' => $vipTransaction->transfer_sender_bank,
+                'transfer_amount'      => $vipTransaction->transfer_amount,
+                'transferred_at'       => optional($vipTransaction->transferred_at)->format('d/m/Y'),
+                'transfer_note'        => $vipTransaction->transfer_note,
+                'transfer_difference'  => $vipTransaction->transfer_difference,
                 'manual_transfer_account' => $vipTransaction->manualTransferAccount ? [
                     'bank_name'      => $vipTransaction->manualTransferAccount->bank_name,
                     'account_number' => $vipTransaction->manualTransferAccount->account_number,

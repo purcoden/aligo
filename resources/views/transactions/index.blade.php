@@ -245,26 +245,56 @@
                 });
             }
 
-            function actionsHtml(row) {
-                // Dua aksi berbeda di balik ikon yang sama sebelumnya:
-                // - trx_id KOSONG -> pesanan belum pernah diteruskan ke
-                //   provider (biasanya saldo VIP Reseller habis saat lunas).
-                //   Aksinya "Kirim Ulang" (POST .../retry).
-                // - trx_id TERISI -> pesanan sudah ada di provider, tinggal
-                //   ditanya statusnya. Aksinya "Tarik Status" (POST .../refresh).
-                // Sebelumnya tombol ini SELALU memanggil /refresh, jadi baris
-                // dengan trx_id kosong selalu dibalas "Transaksi belum punya
-                // ID dari provider" — bukan salah, tapi memanggil endpoint
-                // yang salah untuk kondisi itu.
-                let action = '';
-
-                if (canRefresh && !row.is_final) {
-                    action = row.trx_id
-                        ? `<button type="button" class="icon-action text-success" title="Tarik Status"
-                            onclick="refreshStatus(${row.id})"><i class="fa-solid fa-rotate"></i></button>`
-                        : `<button type="button" class="icon-action text-warning" title="Kirim Ulang ke Provider"
-                            onclick="retryOrder(${row.id})"><i class="fa-solid fa-paper-plane"></i></button>`;
+            /**
+             * Aksi utama untuk satu baris, dipakai BERSAMA oleh tabel desktop
+             * dan kartu mobile.
+             *
+             * Sebelumnya percabangannya hanya ada di actionsHtml(), sementara
+             * renderMobileCards() menulis tombolnya sendiri dan selalu
+             * memanggil refreshStatus(). Akibatnya di layar kecil transaksi
+             * yang belum punya trx_id — justru yang paling butuh campur tangan
+             * admin — tidak punya tombol "Kirim Ulang" sama sekali, dan tombol
+             * "Status" yang muncul selalu dibalas "Transaksi belum punya ID
+             * dari provider". Satu sumber di sini supaya keduanya tidak bisa
+             * berbeda lagi.
+             *
+             * - trx_id KOSONG -> pesanan belum pernah sampai ke provider
+             *   (paling sering: saldo VIP Reseller habis saat pembayaran
+             *   lunas). Aksinya kirim ulang (POST .../retry).
+             * - trx_id TERISI -> pesanan sudah ada di provider, tinggal
+             *   ditanya statusnya (POST .../refresh).
+             */
+            function primaryAction(row) {
+                if (!canRefresh || row.is_final) {
+                    return null;
                 }
+
+                return row.trx_id
+                    ? {
+                        handler: `refreshStatus(${row.id})`,
+                        icon:    'fa-rotate',
+                        label:   'Status',
+                        title:   'Tarik Status',
+                        iconTone:'text-success',
+                        btnClass:'btn-ios-pink-shadow',
+                    }
+                    : {
+                        handler: `retryOrder(${row.id})`,
+                        icon:    'fa-paper-plane',
+                        label:   'Kirim Ulang',
+                        title:   'Kirim Ulang ke Provider',
+                        iconTone:'text-warning',
+                        btnClass:'btn-ios-warning',
+                    };
+            }
+
+            function actionsHtml(row) {
+                const act = primaryAction(row);
+
+                const action = act
+                    ? `<button type="button" class="icon-action ${act.iconTone}" title="${act.title}"
+                        onclick="${act.handler}"><i class="fa-solid ${act.icon}"></i></button>`
+                    : '';
 
                 return `<button type="button" class="icon-action text-primary" title="Detail"
                             onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${action}`;
@@ -281,6 +311,13 @@
                 }
 
                 data.each(function(r) {
+                    const act = primaryAction(r);
+                    const actionBtn = act
+                        ? `<button type="button" class="btn ${act.btnClass}" onclick="${act.handler}">
+                               <i class="fa-solid ${act.icon} me-1"></i> ${act.label}
+                           </button>`
+                        : '';
+
                     container.append(`
                         <div class="col-12">
                             <div class="card mobile-task-card">
@@ -297,10 +334,7 @@
                                         <button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
                                             <i class="fa-solid fa-eye me-1"></i> Detail
                                         </button>
-                                        ${canRefresh && !r.is_final
-                                            ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="refreshStatus(${r.id})">
-                                                   <i class="fa-solid fa-rotate me-1"></i> Status
-                                               </button>` : ''}
+                                        ${actionBtn}
                                     </div>
                                 </div>
                             </div>
@@ -394,9 +428,35 @@
 
                 const awaitingVerification = t.payment_status === 'awaiting_verification';
                 $('#trxVerifyWrap').toggleClass('d-none', !awaitingVerification || !canRefresh);
-                if (awaitingVerification && t.payment_proof_url) {
-                    $('#trxProofImage').attr('src', t.payment_proof_url);
-                    $('#trxProofLink').attr('href', t.payment_proof_url);
+
+                if (awaitingVerification) {
+                    $('#trxSenderName').text(t.transfer_sender_name || '-');
+                    $('#trxSenderBank').text(t.transfer_sender_bank || '-');
+                    $('#trxTransferAmount').text(t.transfer_amount ? rupiah(t.transfer_amount) : '-');
+                    $('#trxTransferDate').text(t.transferred_at || '-');
+
+                    $('#trxTransferNoteRow').toggleClass('d-none', !t.transfer_note);
+                    $('#trxTransferNote').text(t.transfer_note || '-');
+
+                    // Selisih nol dan selisih null berbeda maknanya: null =
+                    // pelanggan belum mengisi nominal (konfirmasi lama, sebelum
+                    // form diperluas), nol = cocok persis.
+                    const diff = t.transfer_difference;
+                    const hasDiff = diff !== null && diff !== undefined && diff !== 0;
+
+                    $('#trxTransferDiffAlert').toggleClass('d-none', !hasDiff);
+                    if (hasDiff) {
+                        $('#trxTransferDiffText').text(
+                            diff > 0
+                                ? `Nominal yang dikonfirmasi LEBIH ${rupiah(diff)} dari tagihan.`
+                                : `Nominal yang dikonfirmasi KURANG ${rupiah(Math.abs(diff))} dari tagihan.`
+                        );
+                    }
+
+                    if (t.payment_proof_url) {
+                        $('#trxProofImage').attr('src', t.payment_proof_url);
+                        $('#trxProofLink').attr('href', t.payment_proof_url);
+                    }
                 }
             }
 

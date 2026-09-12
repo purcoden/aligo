@@ -5,12 +5,14 @@ Halo {{ $transaction->buyer_name }},
 
 Pembayaran Anda sudah kami terima dan pesanan sedang diproses ke penyedia layanan.
 
-@component('mail::panel')
-**No. Referensi:** {{ $transaction->reference }}
-**Layanan:** {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}
-**Tujuan:** {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}
-**Jumlah Dibayar:** Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}
-**Status:** {{ $transaction->status === 'success' ? 'Berhasil' : 'Sedang diproses' }}
+@component('mail::table')
+| | |
+|:--|--:|
+| **No. Referensi** | {{ $transaction->reference }} |
+| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} |
+| **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
+| **Jumlah Dibayar** | Rp{{ number_format($transaction->sell_price, 0, ',', '.') }} |
+| **Status** | {{ $transaction->status === 'success' ? 'Berhasil' : 'Sedang diproses' }} |
 @endcomponent
 
 @if ($transaction->status !== 'success')

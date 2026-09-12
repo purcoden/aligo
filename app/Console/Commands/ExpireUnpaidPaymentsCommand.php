@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\VipTransaction;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+
+/**
+ * Tutup pesanan transfer manual yang tidak pernah dibayar.
+ *
+ * Kanal gateway tidak butuh ini: Midtrans punya expiry sendiri dan
+ * mengirim notifikasi 'expire', yang kalaupun hilang tetap tertangkap
+ * midtrans:reconcile. Transfer manual tidak lewat gateway sama sekali —
+ * tanpa perintah ini, pesanan yang ditinggal pelanggan menggantung sebagai
+ * "menunggu pembayaran" selamanya, mengotori daftar transaksi admin dan
+ * membuat laporan konversi tidak berarti.
+ *
+ * Yang SENGAJA tidak disentuh:
+ *   - PAY_AWAITING_VERIFICATION — pelanggan sudah transfer dan mengonfirmasi;
+ *     uangnya mungkin benar-benar masuk. Hanya admin yang boleh memutuskan.
+ *   - Transaksi yang sudah punya trx_id — sudah terlanjur diteruskan ke
+ *     provider, apa pun status pembayarannya.
+ */
+class ExpireUnpaidPaymentsCommand extends Command
+{
+    protected $signature = 'payments:expire-unpaid
+        {--limit=500 : Maksimal transaksi yang ditutup dalam satu jalan}
+        {--dry-run : Tampilkan yang akan ditutup tanpa mengubah apa pun}';
+
+    protected $description = 'Tutup pesanan transfer manual yang melewati batas waktu pembayaran';
+
+    public function handle(): int
+    {
+        $dryRun = (bool) $this->option('dry-run');
+        $now    = Carbon::now();
+
+        $query = VipTransaction::query()
+            ->where('payment_group', VipTransaction::GROUP_MANUAL_TRANSFER)
+            ->where('payment_status', VipTransaction::PAY_UNPAID)
+            ->whereNull('trx_id')
+            ->whereNotNull('payment_expired_at')
+            ->where('payment_expired_at', '<', $now)
+            ->orderBy('payment_expired_at')
+            ->limit((int) $this->option('limit'));
+
+        $closed = 0;
+
+        foreach ($query->get() as $transaction) {
+            $this->line(sprintf(
+                '%s — %s — kedaluwarsa %s',
+                $transaction->reference,
+                $transaction->buyer_name,
+                $transaction->payment_expired_at->format('d/m/Y H:i')
+            ));
+
+            if ($dryRun) {
+                continue;
+            }
+
+            $transaction->update([
+                'payment_status' => VipTransaction::PAY_EXPIRED,
+                'status'         => VipTransaction::STATUS_CANCELED,
+                'note'           => 'Batas waktu konfirmasi transfer manual terlewat.',
+            ]);
+
+            $closed++;
+        }
+
+        $this->info($dryRun
+            ? 'Dry-run selesai. Tidak ada data yang diubah.'
+            : "Selesai: {$closed} pesanan transfer manual ditutup.");
+
+        return self::SUCCESS;
+    }
+}

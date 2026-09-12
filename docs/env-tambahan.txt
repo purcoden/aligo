@@ -2,6 +2,44 @@
 # Tambahkan baris berikut ke file .env aplikasi
 # ============================================================
 
+# --- Alamat email penerima notifikasi order/transfer manual ---
+# Default di kode sudah halo.aligo@gmail.com bila variabel ini kosong.
+MAIL_ADMIN_ADDRESS=halo.aligo@gmail.com
+MAIL_ADMIN_NAME="Admin ALIGO"
+
+# ============================================================
+# WAJIB DIPERIKSA DI SERVER PRODUKSI: pengirim email sungguhan
+# ============================================================
+# Bila MAIL_MAILER=log (nilai default project ini), Laravel TIDAK
+# mengirim email ke mana pun — isi email hanya ditulis ke
+# storage/logs/laravel.log. Ini sebab paling umum "notif order tidak
+# masuk ke email pembeli/admin": bukan bug kode, mailer belum
+# diarahkan ke SMTP sungguhan.
+#
+# Ganti ke salah satu provider SMTP nyata, contoh pakai Gmail SMTP
+# (aktifkan App Password di akun halo.aligo@gmail.com dulu, akun
+# Google biasa TIDAK bisa dipakai passwordnya langsung):
+#
+# MAIL_MAILER=smtp
+# MAIL_HOST=smtp.gmail.com
+# MAIL_PORT=587
+# MAIL_SCHEME=tls
+# MAIL_USERNAME=halo.aligo@gmail.com
+# MAIL_PASSWORD="app-password-16-digit-dari-google"
+# MAIL_FROM_ADDRESS="halo.aligo@gmail.com"
+# MAIL_FROM_NAME="ALIGO"
+#
+# Setelah ganti, jalankan:
+#   php artisan config:clear
+# Lalu tes kirim nyata dari server:
+#   php artisan tinker
+#   Mail::raw('tes', fn($m) => $m->to('email-kamu@gmail.com')->subject('Tes'));
+#
+# Gmail SMTP punya limit ~500 email/hari dan sering masuk folder
+# Promosi/Spam penerima — untuk volume order yang lebih tinggi,
+# pertimbangkan provider transaksional (Resend, Postmark, Mailgun,
+# Amazon SES) yang sudah didukung langsung oleh config/mail.php.
+
 # --- Koneksi toko WooCommerce ---
 WOOCOMMERCE_URL=https://tokoanda.com
 WOOCOMMERCE_KEY=ck_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

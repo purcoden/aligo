@@ -122,7 +122,42 @@
                      transfer manual — lihat VipTransactionController::verifyPayment()/
                      rejectPayment() & PaymentService::approveManualTransfer()/rejectManualTransfer(). --}}
                 <div id="trxVerifyWrap" class="d-none">
-                    <div class="ios-group-title">Verifikasi Bukti Transfer</div>
+                    <div class="ios-group-title">Konfirmasi dari Pelanggan</div>
+                    <div class="ios-group">
+                        <div class="ios-row">
+                            <span class="label">Nama Pengirim</span>
+                            <span class="value" id="trxSenderName">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Bank / E-Wallet</span>
+                            <span class="value" id="trxSenderBank">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Nominal Ditransfer</span>
+                            <span class="value" id="trxTransferAmount">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Tanggal Transfer</span>
+                            <span class="value" id="trxTransferDate">-</span>
+                        </div>
+                        <div class="ios-row d-none" id="trxTransferNoteRow">
+                            <span class="label">Catatan Pelanggan</span>
+                            <span class="value" id="trxTransferNote">-</span>
+                        </div>
+                    </div>
+
+                    {{-- Peringatan selisih: nominal yang diklaim pelanggan tidak
+                         sama dengan tagihan. Bukan penghalang — kadang memang
+                         wajar (biaya transfer antar-bank dipotong dari nominal,
+                         pelanggan membulatkan) — tapi wajib terlihat sebelum
+                         admin menekan Setujui. --}}
+                    <div id="trxTransferDiffAlert" class="alert alert-warning d-none"
+                         style="border-radius:10px; font-size:12.5px; padding:10px 12px;">
+                        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                        <span id="trxTransferDiffText"></span>
+                    </div>
+
+                    <div class="ios-group-title">Bukti Transfer</div>
                     <div class="ios-group">
                         <div class="ios-item">
                             <a id="trxProofLink" href="#" target="_blank" rel="noopener">

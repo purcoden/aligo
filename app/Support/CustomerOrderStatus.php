@@ -39,6 +39,18 @@ class CustomerOrderStatus
      */
     public static function resolve(VipTransaction $transaction): array
     {
+        // Bukti transfer manual sudah diunggah dan menunggu admin — ini beda
+        // dari "belum bayar sama sekali" meski $transaction->status masih
+        // STATUS_UNPAID (order baru diteruskan ke provider setelah admin
+        // approve). Dicek lebih dulu supaya pelanggan tidak melihat "Menunggu
+        // Pembayaran" padahal mereka sudah transfer dan upload bukti.
+        if ($transaction->payment_status === VipTransaction::PAY_AWAITING_VERIFICATION) {
+            return [
+                'label' => 'Menunggu Verifikasi',
+                'tone'  => self::TONE_INFO,
+            ];
+        }
+
         return match ($transaction->status) {
             // warning (kuning), bukan info (biru) — ini satu-satunya status
             // yang benar-benar butuh tindakan dari pelanggan (bayar), jadi

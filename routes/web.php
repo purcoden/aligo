@@ -22,6 +22,7 @@ use App\Http\Controllers\Store\AuthController as StoreAuthController;
 use App\Http\Controllers\Store\PasswordResetController;
 use App\Http\Controllers\Store\InvoiceController;
 use App\Http\Controllers\Store\PaymentController;
+use App\Http\Controllers\Store\PaymentConfirmationController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\ManualTransferAccountController;
 use App\Http\Controllers\PaymentSettingController;
@@ -123,10 +124,22 @@ Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
     Route::get('/gagal', [PaymentController::class, 'failed'])->name('failed');
     Route::get('/{transaction:reference}', [PaymentController::class, 'show'])->name('show');
     Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])->name('status');
-    Route::post('/{transaction:reference}/bukti-transfer', [PaymentController::class, 'uploadProof'])
+
+    // Konfirmasi transfer manual: data pengirim + bukti. Publik (tamu ikut
+    // pakai rute ini), dibatasi rate-nya karena menerima unggahan berkas.
+    Route::post('/{transaction:reference}/konfirmasi', [PaymentController::class, 'confirm'])
         ->middleware('throttle:10,1')
-        ->name('proof');
+        ->name('confirm');
 });
+
+// Pintu masuk "Konfirmasi Pembayaran" dari menu — tamu yang sudah menutup
+// tab checkout tidak punya cara lain kembali ke halaman pembayarannya.
+// Lihat App\Http\Controllers\Store\PaymentConfirmationController.
+Route::get('/konfirmasi-pembayaran', [PaymentConfirmationController::class, 'show'])
+    ->name('storefront.payment-confirmation');
+Route::post('/konfirmasi-pembayaran', [PaymentConfirmationController::class, 'search'])
+    ->middleware('throttle:20,1')
+    ->name('storefront.payment-confirmation.search');
 
 Route::post('/keluar', [StoreAuthController::class, 'logout'])
     ->middleware('auth:customer')

@@ -48,6 +48,7 @@ return [
         ['key' => 'home',        'href' => '/',            'label' => 'Top Up',        'icon' => 'bolt',    'enabled' => true],
         ['key' => 'articles',    'href' => '/informasi',   'label' => 'Informasi & Berita', 'icon' => 'news', 'enabled' => true],
         ['key' => 'invoices',    'href' => '/invoices',    'label' => 'Cek Transaksi', 'icon' => 'receipt', 'enabled' => true],
+        ['key' => 'confirm',     'href' => '/konfirmasi-pembayaran', 'label' => 'Konfirmasi Bayar', 'icon' => 'wallet', 'enabled' => true],
     ],
 
     // Isi grup "Kalkulator" di dalam dropdown "Lainnya" (header desktop +

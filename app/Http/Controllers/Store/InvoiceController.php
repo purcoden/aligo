@@ -70,11 +70,19 @@ class InvoiceController extends Controller
 
         $orderStatus = CustomerOrderStatus::resolve($transaction);
 
+        // Kedaluwarsa hanya berlaku untuk kanal gateway (VA/QRIS/dst) yang
+        // punya batas waktu Midtrans — transfer manual tidak punya expiry,
+        // pelanggan boleh upload bukti kapan saja sebelum diverifikasi.
+        $localExpired = $transaction->payment_status === VipTransaction::PAY_UNPAID
+            && $transaction->payment_expired_at !== null
+            && $transaction->payment_expired_at->isPast();
+
         return view('store.invoices.index', [
             'searched'    => $reference,
             'transaction' => $transaction,
             'orderStatus' => $orderStatus,
             'maskedPhone' => $this->maskPhone($transaction->customer_phone ?? $transaction->customer?->phone),
+            'localExpired' => $localExpired,
         ]);
     }
 

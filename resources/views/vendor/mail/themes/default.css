@@ -1,0 +1,370 @@
+/* Base */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  position: relative;
+}
+
+body {
+  -webkit-text-size-adjust: none;
+  background-color: #f4f5f7;
+  color: #3a3a3a;
+  height: 100%;
+  line-height: 1.5;
+  margin: 0;
+  padding: 0;
+  width: 100% !important;
+}
+
+p,
+ul,
+ol,
+blockquote {
+  line-height: 1.65;
+  text-align: left;
+}
+
+/*
+  Palet brand ALIGO untuk email — disamakan dengan aksen situs (tombol utama,
+  tab aktif storefront kini memakai emas #f1b715, lihat aligo-ui.css). Emas
+  dipakai untuk tombol/aksen blok (kontras cukup dengan teks gelap di
+  atasnya), BUKAN untuk teks tautan polos di atas latar putih — emas terlalu
+  terang untuk itu (rasio kontras di bawah standar keterbacaan), jadi tautan
+  memakai varian emas yang digelapkan (#a66a00) supaya tetap mudah dibaca
+  sekaligus terasa satu keluarga warna dengan tombolnya.
+*/
+a {
+  color: #a66a00;
+  text-decoration: none;
+}
+
+a img {
+  border: none;
+}
+
+/* Typography */
+
+h1 {
+  color: #1a1a1a;
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 0;
+  text-align: left;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 0;
+  text-align: left;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 0;
+  text-align: left;
+}
+
+p {
+  font-size: 15px;
+  margin-top: 0;
+  color: #4b4b4b;
+}
+
+p.sub {
+  font-size: 13px;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* Layout */
+
+.wrapper {
+  background-color: #f4f5f7;
+  margin: 0;
+  padding: 32px 0;
+  width: 100%;
+}
+
+.content {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+/* Header */
+
+.header {
+  padding: 0 0 28px;
+  text-align: center;
+}
+
+.header a {
+  color: #a66a00;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.header .logo {
+  height: 34px;
+  max-height: 34px;
+}
+
+/* Body */
+
+.body {
+  background-color: #f4f5f7;
+  border-bottom: 1px solid #f4f5f7;
+  border-top: 1px solid #f4f5f7;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.inner-body {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(17, 17, 17, 0.06);
+  margin: 0 auto;
+  padding: 0;
+  width: 570px;
+}
+
+.content-cell {
+  padding: 40px;
+}
+
+/* Panel (highlighted order summary box) */
+
+.panel {
+  background: linear-gradient(135deg, #fffbea 0%, #fff8e1 100%);
+  border: 1px solid #f5e2a8;
+  border-radius: 10px;
+  margin: 24px 0;
+}
+
+.panel-content {
+  padding: 0;
+}
+
+.panel-item {
+  padding: 20px 24px;
+}
+
+.panel-item p:last-of-type {
+  margin-bottom: 0;
+}
+
+/* Table */
+
+.table table {
+  margin: 24px 0;
+  width: 100%;
+}
+
+.table th {
+  border-bottom: 1px solid #edeef1;
+  color: #8a8a8a;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  padding: 8px 0;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.table td {
+  border-bottom: 1px solid #edeef1;
+  color: #3a3a3a;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  padding: 10px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Rekening tujuan transfer manual (order-invoice) — informasi paling kritis
+   di seluruh email ini, jadi diberi kotak sendiri yang menonjol alih-alih
+   teks polos di antara paragraf lain. */
+
+.bank-box {
+  background-color: #fbfaf6;
+  border: 1.5px solid #f1b715;
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 18px 20px;
+  text-align: center;
+}
+
+.bank-name {
+  color: #8a6d00;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+
+.bank-number {
+  color: #1a1a1a;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0 0 6px;
+}
+
+.bank-holder {
+  color: #6b6b6b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.amount-label {
+  color: #8a8a8a;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-align: center;
+  margin: 20px 0 4px;
+}
+
+.amount-due {
+  color: #b45309;
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+  margin: 0 0 8px;
+}
+
+/* Catatan resmi dari penyedia layanan (kode voucher, alasan gagal, dst) —
+   ditampilkan apa adanya, tapi diberi bingkai supaya jelas ini kutipan data
+   sistem, bukan kalimat dari kami. */
+.provider-note {
+  background-color: #f4f5f7;
+  border-left: 3px solid #f1b715;
+  border-radius: 6px;
+  color: #1a1a1a;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 12px 0;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Buttons */
+
+.action {
+  margin: 28px auto;
+  text-align: center;
+  width: 100%;
+}
+
+.button {
+  border-radius: 8px;
+  color: #ffffff;
+  display: inline-block;
+  overflow: hidden;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.2px;
+  padding: 13px 28px;
+}
+
+.button-primary {
+  background-color: #f1b715;
+  color: #1a1200;
+}
+
+.button-success {
+  background-color: #16a34a;
+}
+
+.button-error {
+  background-color: #dc2626;
+}
+
+/* Badge (status pill) */
+
+.badge {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.badge-success {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.badge-error {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.badge-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+/* Subcopy */
+
+.subcopy {
+  border-top: 1px solid #edeef1;
+  margin-top: 28px;
+  padding-top: 20px;
+}
+
+.subcopy p {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+/* Footer */
+
+.footer {
+  margin: 0 auto;
+  padding: 24px 0;
+  text-align: center;
+  width: 570px;
+}
+
+.footer p {
+  color: #9a9a9a;
+  font-size: 12px;
+  text-align: center;
+}
+
+.footer a {
+  color: #9a9a9a;
+  text-decoration: underline;
+}
+
+/* Catatan "cek folder Spam" — dipisah dari paragraf copyright supaya tidak
+   terbaca sebagai satu kalimat panjang, dan cukup halus untuk tidak terlihat
+   seperti peringatan sungguhan. */
+.footer .spam-note {
+  color: #b0b6bf;
+  font-size: 11px;
+  margin-top: 10px;
+}

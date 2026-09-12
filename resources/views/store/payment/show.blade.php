@@ -5,6 +5,7 @@
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}">
+    @include('store.partials.payment-confirm-styles')
 @endpush
 
 @php
@@ -42,6 +43,13 @@
             <div class="ag-shell" style="max-width:600px">
                 <div class="ag-card">
 
+                    @if (session('status'))
+                        <p class="ag-form-success" role="status">
+                            <x-ag-icon name="shield" />
+                            {{ session('status') }}
+                        </p>
+                    @endif
+
                     <div class="ag-pay-head">
                         <div>
                             <h1><x-service-name :value="$transaction->service_name" /></h1>
@@ -68,7 +76,7 @@
                     {{-- ================= LUNAS ================= --}}
                     @if ($isPaid)
                         <div class="ag-pay-center">
-                            <x-ag-icon name="shield" class="ag-pay-status-icon" style="color:var(--ag-lime)" />
+                            <x-ag-icon name="shield" class="ag-pay-status-icon" style="color:#16a34a" />
                             <p>Pembayaran diterima. Pesanan kamu sedang diproses.</p>
                             {{-- Member sudah login -> riwayat pesanan di dashboard-nya sendiri
                                  (semua pesanan langsung terlihat). Tamu tidak punya dashboard,
@@ -86,13 +94,48 @@
                     @elseif ($isAwaitingVerification)
                         <div class="ag-pay-center">
                             <x-ag-icon name="clock" class="ag-pay-status-icon" style="color:var(--ag-amber)" />
-                            <p>Bukti transfer sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
-                            @if ($transaction->payment_proof_path)
-                                <div class="ag-pay-proof">
-                                    <img src="{{ asset('storage/' . $transaction->payment_proof_path) }}" alt="Bukti transfer">
+                            <p>Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
+                        </div>
+
+                        <div class="ag-pay-box" style="display:block">
+                            <p class="ag-pay-box__label" style="margin-bottom:8px">Data yang kamu kirim</p>
+                            <ul class="ag-cfm__recap">
+                                <li><span class="ag-cfm__recap-label">Pengirim</span> <span class="ag-cfm__recap-value">{{ $transaction->transfer_sender_name ?: '-' }}</span></li>
+                                <li><span class="ag-cfm__recap-label">Bank / e-wallet</span> <span class="ag-cfm__recap-value">{{ $transaction->transfer_sender_bank ?: '-' }}</span></li>
+                                <li><span class="ag-cfm__recap-label">Nominal</span> <span class="ag-cfm__recap-value">Rp {{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</span></li>
+                                <li><span class="ag-cfm__recap-label">Tanggal transfer</span> <span class="ag-cfm__recap-value">{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</span></li>
+                                @if (filled($transaction->transfer_note))
+                                    <li><span class="ag-cfm__recap-label">Catatan</span> <span class="ag-cfm__recap-value">{{ $transaction->transfer_note }}</span></li>
+                                @endif
+                                <li><span class="ag-cfm__recap-label">Dikirim</span> <span class="ag-cfm__recap-value">{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</span></li>
+                            </ul>
+
+                            @if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
+                                <div class="ag-cfm__diff">
+                                    <x-ag-icon name="info" style="width:16px;height:16px;flex:none;margin-top:1px" />
+                                    <span>
+                                        Nominal yang kamu tulis
+                                        {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
+                                        Rp {{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}
+                                        dari tagihan. Tidak masalah — admin akan mengecek mutasi rekening sebelum
+                                        memutuskan, kamu tidak perlu mengirim ulang kecuali memang ada yang keliru.
+                                    </span>
                                 </div>
                             @endif
                         </div>
+
+                        @if ($transaction->payment_proof_path)
+                            <div class="ag-cfm__preview is-visible" style="margin-top:14px">
+                                <img src="{{ asset('storage/' . $transaction->payment_proof_path) }}" alt="Bukti transfer">
+                            </div>
+                        @endif
+
+                        <details class="ag-cfm__resend">
+                            <summary style="cursor:pointer;font-size:13.5px;font-weight:600">
+                                Ada data yang salah? Kirim ulang konfirmasi
+                            </summary>
+                            @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => true])
+                        </details>
 
                     {{-- ============ BUKTI TRANSFER DITOLAK ============ --}}
                     @elseif ($isRejected)
@@ -211,23 +254,10 @@
                         <ol class="ag-pay-steps">
                             <li>Transfer tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong> ke rekening di atas.</li>
                             <li>Simpan bukti transfer (screenshot/foto struk).</li>
-                            <li>Unggah bukti transfer lewat form di bawah.</li>
+                            <li>Isi form konfirmasi di bawah dan unggah bukti transfernya.</li>
                         </ol>
 
-                        @if ($errors->any())
-                            <p class="ag-form-error" role="alert">
-                                <x-ag-icon name="info" />
-                                {{ $errors->first() }}
-                            </p>
-                        @endif
-
-                        <form class="ag-pay-upload" method="POST" enctype="multipart/form-data"
-                              action="{{ route('storefront.payment.proof', $transaction->reference) }}">
-                            @csrf
-                            <label for="proof" class="ag-field__label">Bukti Transfer (JPG/PNG/WebP, maks 4MB)</label>
-                            <input id="proof" type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
-                            <button type="submit" class="ag-btn ag-btn--primary ag-btn--block">Kirim Bukti Transfer</button>
-                        </form>
+                        @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false])
 
                     {{-- ============ KEDALUWARSA / GAGAL LAIN ============ --}}
                     @elseif ($isDeadEnd)

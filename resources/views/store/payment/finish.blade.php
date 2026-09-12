@@ -15,7 +15,7 @@
                     <h1 style="margin:0 0 8px;font-family:var(--ag-font-display);font-size:20px">Terima kasih!</h1>
                     <p>
                         Proses pembayaranmu sudah kami terima. Status akhir mengikuti konfirmasi dari penyedia
-                        pembayaran — kamu bisa memeriksanya kapan saja lewat halaman Cek Transaksi memakai nomor
+                        pembayaran — kamu bisa memeriksanya kapan saja lewat halaman Cek/Konfirmasi Pembayaran memakai nomor
                         invoice yang dikirim ke email.
                     </p>
                     <a href="{{ auth('customer')->check() ? route('storefront.dashboard.history') : route('storefront.invoices') }}"

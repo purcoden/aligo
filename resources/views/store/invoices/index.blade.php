@@ -3,6 +3,10 @@
 @section('title', 'Cek Transaksi — ALIGO')
 @section('description', 'Lacak status pesananmu di ALIGO menggunakan nomor invoice.')
 
+@push('head')
+    @include('store.partials.invoice-result-styles')
+@endpush
+
 @section('content')
     <main class="ag-main">
         <section class="ag-invoice-hero">
@@ -48,7 +52,7 @@
                             </div>
                         </div>
                     @elseif (isset($transaction))
-                        <div class="ag-card ag-invoice-result">
+                        <div class="ag-card ag-invoice-result ag-invoice-result--detail">
                             <div class="ag-invoice-result__head">
                                 <div>
                                     <p class="ag-invoice-result__label">Nomor Invoice</p>

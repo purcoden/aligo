@@ -46,7 +46,7 @@
                 <ul>
                     <li>Pembayaran diproses melalui mitra payment gateway resmi (Midtrans), mencakup QRIS, e-wallet, virtual account bank, dan metode lain yang tersedia saat checkout.</li>
                     <li>Setiap tagihan memiliki batas waktu pembayaran. Tagihan yang tidak dibayar hingga kedaluwarsa akan otomatis dibatalkan, dan kamu perlu membuat pesanan baru.</li>
-                    <li>Pesanan mulai diproses secara otomatis begitu pembayaran kami terima dan terkonfirmasi oleh payment gateway. Dalam kondisi tertentu — misalnya volume transaksi tinggi pada penyedia layanan — proses dapat memakan waktu lebih lama dari biasanya; status pesanan dapat kamu pantau lewat halaman <a href="{{ route('storefront.invoices') }}">Cek Transaksi</a> atau dashboard akunmu.</li>
+                    <li>Pesanan mulai diproses secara otomatis begitu pembayaran kami terima dan terkonfirmasi oleh payment gateway. Dalam kondisi tertentu — misalnya volume transaksi tinggi pada penyedia layanan — proses dapat memakan waktu lebih lama dari biasanya; status pesanan dapat kamu pantau lewat halaman <a href="{{ route('storefront.invoices') }}">Cek/Konfirmasi Pembayaran</a> atau dashboard akunmu.</li>
                 </ul>
 
                 <h2>5. Kebijakan Pembatalan &amp; Pengembalian Dana</h2>

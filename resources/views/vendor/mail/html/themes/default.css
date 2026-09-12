@@ -186,3 +186,137 @@ table.subcopy {
 table.subcopy p {
   font-size: 12.5px;
 }
+
+/* ------------------------------------------------------------------
+   Tambahan ALIGO — logo, badge status, kotak instruksi transfer.
+   Ditulis inline-friendly: klien email (Gmail, Outlook, Apple Mail)
+   tidak menjamin dukungan <style>, tapi CssToInlineStyles milik Laravel
+   menyalin aturan ini jadi atribut style pada elemennya, sehingga
+   selector sederhana (class tunggal) aman dan selector kompleks tidak.
+   ------------------------------------------------------------------ */
+
+.logo {
+  height: 40px;
+  max-height: 40px;
+  width: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Badge status pada mail::panel (Berhasil / Gagal / Menunggu) */
+.badge {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  margin-bottom: 10px;
+  padding: 4px 12px;
+  text-transform: uppercase;
+}
+
+.badge-success {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.badge-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.badge-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+/* Kotak rekening tujuan pada email instruksi transfer manual */
+.bank-box {
+  background-color: #fafafa;
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #ec008c;
+  border-radius: 8px;
+  margin: 20px 0;
+  padding: 16px 18px;
+}
+
+.bank-box p {
+  margin: 0 0 4px;
+}
+
+.bank-name {
+  color: #6b7280;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.bank-number {
+  color: #111827;
+  font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.bank-holder {
+  color: #374151;
+  font-size: 13.5px;
+}
+
+/* Angka besar untuk total tagihan */
+.amount-due {
+  color: #ec008c;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.amount-label {
+  color: #6b7280;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin: 0 0 2px;
+}
+
+/* Catatan resmi dari penyedia layanan (VIP Reseller) */
+.provider-note {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0ea5e9;
+  border-radius: 8px;
+  color: #0f172a;
+  font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 20px 0;
+  padding: 16px 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Ponsel: inner-body/footer bawaan Laravel dipatok 570px */
+@media only screen and (max-width: 600px) {
+  .inner-body {
+    width: 100% !important;
+  }
+
+  .footer {
+    width: 100% !important;
+  }
+
+  .content-cell {
+    padding: 24px !important;
+  }
+
+  .bank-number {
+    font-size: 19px !important;
+  }
+
+  .amount-due {
+    font-size: 22px !important;
+  }
+}

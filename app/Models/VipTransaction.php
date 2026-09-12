@@ -98,6 +98,11 @@ class VipTransaction extends Model
         'manual_transfer_account_id',
         'payment_proof_path',
         'payment_proof_uploaded_at',
+        'transfer_sender_name',
+        'transfer_sender_bank',
+        'transfer_amount',
+        'transferred_at',
+        'transfer_note',
         'payment_verified_by',
         'payment_verified_at',
         'payment_reject_reason',
@@ -120,6 +125,8 @@ class VipTransaction extends Model
         'payment_expired_at' => 'datetime',
         'payment_proof_uploaded_at' => 'datetime',
         'payment_verified_at'       => 'datetime',
+        'transfer_amount'           => 'integer',
+        'transferred_at'            => 'date',
     ];
 
     public static function newReference(): string
@@ -168,6 +175,24 @@ class VipTransaction extends Model
     public function getIsAwaitingVerificationAttribute(): bool
     {
         return $this->payment_status === self::PAY_AWAITING_VERIFICATION;
+    }
+
+    /** Transfer manual yang masih boleh dikonfirmasi pelanggan: sudah punya
+     *  rekening tujuan, belum lunas, belum ditolak, dan belum kedaluwarsa. */
+    public function getIsConfirmableAttribute(): bool
+    {
+        return $this->payment_group === self::GROUP_MANUAL_TRANSFER
+            && in_array($this->payment_status, [self::PAY_UNPAID, self::PAY_AWAITING_VERIFICATION], true)
+            && !($this->payment_expired_at !== null && $this->payment_expired_at->isPast());
+    }
+
+    /** Selisih antara nominal yang diklaim pelanggan dan tagihan resmi.
+     *  Null bila pelanggan belum mengonfirmasi nominalnya. */
+    public function getTransferDifferenceAttribute(): ?int
+    {
+        return $this->transfer_amount === null
+            ? null
+            : (int) $this->transfer_amount - (int) $this->payment_amount;
     }
 
     /** Sudah dibayar, atau memang tidak perlu bayar (input manual admin). */

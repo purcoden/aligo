@@ -2,6 +2,7 @@
 
 namespace App\Services\Midtrans;
 
+use App\Mail\ManualTransferProofReceivedMail;
 use App\Mail\ManualTransferProofSubmittedMail;
 use App\Mail\ManualTransferRejectedMail;
 use App\Models\ManualTransferAccount;
@@ -269,6 +270,11 @@ class PaymentService
             'payment_expired_at'         => Carbon::now()->addMinutes($minutes),
             'payment_proof_path'         => null,
             'payment_proof_uploaded_at'  => null,
+            'transfer_sender_name'       => null,
+            'transfer_sender_bank'       => null,
+            'transfer_amount'            => null,
+            'transferred_at'             => null,
+            'transfer_note'              => null,
             'payment_verified_by'        => null,
             'payment_verified_at'        => null,
             'payment_reject_reason'      => null,
@@ -279,34 +285,69 @@ class PaymentService
     }
 
     /**
-     * Pelanggan mengunggah bukti transfer. Ini BELUM berarti lunas — hanya
-     * memindahkan status ke "menunggu verifikasi admin" (lihat
-     * VipTransaction::PAY_AWAITING_VERIFICATION), beda dari PAY_PAID yang
-     * baru boleh disetel lewat approveManualTransfer().
+     * Pelanggan mengonfirmasi pembayaran transfer manual: data pengirim +
+     * bukti transfer. Ini BELUM berarti lunas — hanya memindahkan status ke
+     * "menunggu verifikasi admin" (VipTransaction::PAY_AWAITING_VERIFICATION),
+     * beda dari PAY_PAID yang baru boleh disetel lewat approveManualTransfer().
+     *
+     * Boleh dipanggil ulang: pelanggan yang salah unggah tinggal mengirim
+     * ulang selama admin belum memutuskan. Bukti lama dihapus supaya disk
+     * tidak menumpuk berkas yatim.
+     *
+     * @param array{sender_name: string, sender_bank: string, amount: int, transferred_at: string, note: ?string} $details
      */
-    public function submitManualTransferProof(VipTransaction $transaction, UploadedFile $file): void
+    public function submitManualTransferProof(VipTransaction $transaction, UploadedFile $file, array $details): void
     {
         if ($transaction->payment_group !== VipTransaction::GROUP_MANUAL_TRANSFER) {
             throw new RuntimeException('Transaksi ini tidak menggunakan transfer manual.');
         }
 
         if ($transaction->is_settled) {
-            throw new RuntimeException('Transaksi sudah lunas.');
+            throw new RuntimeException('Transaksi ini sudah lunas.');
         }
 
-        $path = $file->store('payment-proofs', 'public');
+        if ($transaction->payment_status === VipTransaction::PAY_FAILED) {
+            throw new RuntimeException('Pesanan ini sudah dibatalkan. Silakan buat pesanan baru.');
+        }
 
+        if ($transaction->payment_expired_at !== null && $transaction->payment_expired_at->isPast()) {
+            throw new RuntimeException('Batas waktu konfirmasi pembayaran pesanan ini sudah lewat.');
+        }
+
+        $path     = $file->store('payment-proofs', 'public');
         $previous = $transaction->payment_proof_path;
 
         $transaction->update([
             'payment_status'            => VipTransaction::PAY_AWAITING_VERIFICATION,
             'payment_proof_path'        => $path,
             'payment_proof_uploaded_at' => Carbon::now(),
+            'transfer_sender_name'      => $details['sender_name'],
+            'transfer_sender_bank'      => $details['sender_bank'],
+            'transfer_amount'           => $details['amount'],
+            'transferred_at'            => $details['transferred_at'],
+            'transfer_note'             => $details['note'] ?? null,
             'payment_reject_reason'     => null,
         ]);
 
         if ($previous && $previous !== $path && Storage::disk('public')->exists($previous)) {
             Storage::disk('public')->delete($previous);
+        }
+
+        $this->notifyProofSubmitted($transaction->refresh());
+    }
+
+    /** Dua email, satu peristiwa: tanda terima ke pelanggan/tamu, perintah
+     *  kerja ke admin. Keduanya efek samping — konfirmasi sudah sah tersimpan
+     *  di titik ini, jadi kegagalan kirim hanya dicatat. */
+    private function notifyProofSubmitted(VipTransaction $transaction): void
+    {
+        try {
+            if ($transaction->customer_email) {
+                Mail::to($transaction->customer_email, $transaction->buyer_name)
+                    ->send(new ManualTransferProofReceivedMail($transaction));
+            }
+        } catch (Throwable $e) {
+            Log::error("Gagal mengirim tanda terima konfirmasi {$transaction->reference}: {$e->getMessage()}");
         }
 
         try {
