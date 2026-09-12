@@ -126,7 +126,6 @@ return [
         45,  // eFootball 2023 Vilog (via login)
         58,  // Free Fire Vilog (via login) — kategori nonaktif, dikunci juga
         67,  // Genshin Impact Vilog (via login)
-        118, // Roblox Via Login (username + password)
         230, // "Z - Test API" — kategori uji internal, "Jangan diorder"
     ],
 
