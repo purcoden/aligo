@@ -1,29 +1,28 @@
-/* Tema email ALIGO — menggantikan tema 'default' bawaan Laravel supaya
-   semua email (invoice, notifikasi admin, konfirmasi) memakai warna brand
-   (pink #ec008c, lihat memory aligo.md) alih-alih biru generik Laravel.
-   Class & struktur HTML mengikuti komponen mail::message/panel/button/table
-   bawaan Laravel — hanya warna/tipografi yang diubah di sini, bukan markup. */
+/* =========================================================
+   ALIGO EMAIL THEME
+   Navy / Blue — table-based layout, email-client safe
+   ========================================================= */
 
 body,
 body *:not(html):not(style):not(br):not(tr):not(code) {
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
   position: relative;
 }
 
 body {
   -webkit-text-size-adjust: none;
-  background-color: #f4f4f7;
-  color: #1f2937;
+  background-color: #eef3fa;
+  color: #0f2d5d;
   height: 100%;
-  line-height: 1.5;
+  line-height: 1.6;
   margin: 0;
   padding: 0;
   width: 100% !important;
 }
 
 a {
-  color: #ec008c;
+  color: #1677f2;
 }
 
 a img {
@@ -31,7 +30,7 @@ a img {
 }
 
 .wrapper {
-  background-color: #f4f4f7;
+  background-color: #eef3fa;
   margin: 0;
   padding: 0;
   width: 100%;
@@ -43,23 +42,36 @@ a img {
   width: 100%;
 }
 
+/* ---------- HEADER ---------- */
 .header {
-  padding: 28px 0;
-  text-align: center;
+  background-color: #0d2748; /* fallback solid untuk Outlook */
+  background-image: linear-gradient(135deg, #0b3977 0%, #102f62 48%, #0b2853 100%);
+  padding: 30px 40px;
+  text-align: left;
 }
 
-.header a {
-  color: #1f2937;
-  font-size: 20px;
+.header table.header-row td {
+  vertical-align: middle;
+}
+
+.header .logo {
+  height: 38px;
+  max-height: 38px;
+  width: auto;
+  display: block;
+  border: 0;
+}
+
+.header .header-title {
+  color: #ffffff;
+  font-size: 16px;
   font-weight: 700;
-  text-decoration: none;
-  letter-spacing: .3px;
+  text-align: right;
 }
 
+/* ---------- BODY ---------- */
 .body {
-  background-color: #ffffff;
-  border-top: 4px solid #ec008c;
-  border-bottom: 1px solid #edeff2;
+  background-color: #eef3fa;
   margin: 0;
   padding: 0;
   width: 100%;
@@ -69,39 +81,76 @@ a img {
   background-color: #ffffff;
   margin: 0 auto;
   padding: 0;
-  width: 570px;
+  width: 600px;
 }
 
 .content-cell {
   max-width: 100vw;
-  padding: 36px;
+  padding: 40px 44px;
 }
 
 h1 {
-  color: #111827;
-  font-size: 20px;
+  color: #0d2b60;
+  font-size: 22px;
   font-weight: 700;
-  margin-top: 0;
+  margin: 0 0 4px;
   text-align: left;
 }
 
 p, ul, ol {
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 14.5px;
+  line-height: 1.65;
   margin-top: 0;
-  color: #374151;
+  color: #3d5780;
 }
 
-/* Panel — dipakai untuk ringkasan pesanan (mail::panel) */
+/* ---------- STATUS ICON BLOCK (pengganti "success" section) ---------- */
+.status-block table.status-row td {
+  vertical-align: middle;
+}
+
+.status-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 30px;
+  line-height: 64px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.status-icon-success { background-color: #16c96b; }
+.status-icon-error   { background-color: #e6483f; }
+.status-icon-pending { background-color: #f2a71b; }
+.status-icon-info    { background-color: #1677f2; }
+
+.status-text-cell {
+  padding-left: 22px;
+  vertical-align: middle;
+}
+
+.status-text-cell h1 {
+  margin: 0 0 6px;
+}
+
+.status-text-cell p {
+  margin: 0;
+  color: #4b6389;
+  font-size: 15px;
+}
+
+/* ---------- PANEL (mail::panel) ---------- */
 .panel {
-  background-color: #fdf2f8;
-  border: 1px solid #fbcfe8;
-  border-radius: 8px;
+  background-color: #f3f8ff;
+  border: 1px solid #d5e4f7;
+  border-radius: 9px;
   margin: 22px 0;
 }
 
 .panel-content {
-  padding: 18px 20px;
+  padding: 20px 22px;
 }
 
 .panel-content p {
@@ -109,10 +158,13 @@ p, ul, ol {
   font-size: 13.5px;
 }
 
-/* Tabel data (mail::table) — dipakai untuk rincian item/biaya */
+/* ---------- TABLE (mail::table -> order-info rows) ---------- */
 .body table.data-wrapper {
-  margin: 0 0 22px;
+  margin: 4px 0 22px;
   width: 100%;
+  border: 1px solid #d5e4f7;
+  border-radius: 9px;
+  border-collapse: separate;
 }
 
 .body table.data-wrapper table {
@@ -121,89 +173,81 @@ p, ul, ol {
 }
 
 .body table.data-wrapper th {
-  background-color: #f9fafb;
-  border-bottom: 2px solid #ec008c;
-  color: #6b7280;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  padding: 8px 12px;
-  text-align: left;
+  display: none; /* header markdown table disembunyikan, kita render sbg baris label/value */
 }
 
 .body table.data-wrapper td {
-  border-bottom: 1px solid #f0f1f3;
-  color: #1f2937;
-  font-size: 13.5px;
-  padding: 9px 12px;
+  border-bottom: 1px solid #e4edf7;
+  color: #0f2d5d;
+  font-size: 14px;
+  padding: 12px 18px;
 }
 
-/* Tombol (mail::button) */
+.body table.data-wrapper tr:last-child td {
+  border-bottom: 0;
+}
+
+.body table.data-wrapper td:first-child {
+  color: #4b648b;
+  width: 42%;
+  white-space: nowrap;
+}
+
+.body table.data-wrapper td strong {
+  color: #0d2b60;
+}
+
+/* ---------- REFERENCE BOX ---------- */
+.reference-box {
+  background-color: #f3f8ff;
+  border-radius: 9px;
+  padding: 14px 18px;
+  margin: 4px 0 22px;
+}
+
+.reference-box .ref-label {
+  display: block;
+  color: #496286;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+
+.reference-box .ref-value {
+  display: block;
+  color: #0d2b60;
+  font-size: 18px;
+  font-weight: 700;
+  font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+/* ---------- BUTTON ---------- */
 .action {
-  margin: 28px 0;
+  margin: 30px 0 10px;
   text-align: center;
   width: 100%;
 }
 
 .button {
-  border-radius: 10px;
+  border-radius: 8px;
   color: #fff;
   display: inline-block;
   overflow: hidden;
   text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
 }
 
 .button-primary,
 .button-success,
 .button-error {
-  background-color: #ec008c;
-  border-bottom: 8px solid #ec008c;
-  border-left: 20px solid #ec008c;
-  border-right: 20px solid #ec008c;
-  border-top: 8px solid #ec008c;
+  background-color: #1677f2;
+  border-bottom: 12px solid #1677f2;
+  border-left: 24px solid #1677f2;
+  border-right: 24px solid #1677f2;
+  border-top: 12px solid #1677f2;
 }
 
-.footer {
-  margin: 0 auto;
-  padding: 28px 0;
-  text-align: center;
-  width: 570px;
-}
-
-.footer p, .footer a, .footer unsubscribe {
-  color: #9ca3af;
-  font-size: 11.5px;
-  text-align: center;
-}
-
-table.subcopy {
-  border-top: 1px solid #edeff2;
-  margin-top: 26px;
-  padding-top: 26px;
-}
-
-table.subcopy p {
-  font-size: 12.5px;
-}
-
-/* ------------------------------------------------------------------
-   Tambahan ALIGO — logo, badge status, kotak instruksi transfer.
-   Ditulis inline-friendly: klien email (Gmail, Outlook, Apple Mail)
-   tidak menjamin dukungan <style>, tapi CssToInlineStyles milik Laravel
-   menyalin aturan ini jadi atribut style pada elemennya, sehingga
-   selector sederhana (class tunggal) aman dan selector kompleks tidak.
-   ------------------------------------------------------------------ */
-
-.logo {
-  height: 40px;
-  max-height: 40px;
-  width: auto;
-  display: block;
-  margin: 0 auto;
-}
-
-/* Badge status pada mail::panel (Berhasil / Gagal / Menunggu) */
+/* ---------- BADGE ---------- */
 .badge {
   border-radius: 999px;
   display: inline-block;
@@ -211,41 +255,27 @@ table.subcopy p {
   font-weight: 700;
   letter-spacing: .03em;
   margin-bottom: 10px;
-  padding: 4px 12px;
+  padding: 5px 13px;
   text-transform: uppercase;
 }
 
-.badge-success {
-  background-color: #dcfce7;
-  color: #166534;
-}
+.badge-success { background-color: #dcfce7; color: #166534; }
+.badge-error   { background-color: #fee2e2; color: #991b1b; }
+.badge-pending { background-color: #fff2d5; color: #92400e; }
 
-.badge-error {
-  background-color: #fee2e2;
-  color: #991b1b;
-}
-
-.badge-pending {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-/* Kotak rekening tujuan pada email instruksi transfer manual */
+/* ---------- BANK BOX (instruksi transfer) ---------- */
 .bank-box {
-  background-color: #fafafa;
-  border: 1px solid #e5e7eb;
-  border-left: 4px solid #ec008c;
-  border-radius: 8px;
+  background-color: #f3f8ff;
+  border-left: 4px solid #1677f2;
+  border-radius: 9px;
   margin: 20px 0;
-  padding: 16px 18px;
+  padding: 18px 20px;
 }
 
-.bank-box p {
-  margin: 0 0 4px;
-}
+.bank-box p { margin: 0 0 4px; }
 
 .bank-name {
-  color: #6b7280;
+  color: #496286;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: .04em;
@@ -253,41 +283,39 @@ table.subcopy p {
 }
 
 .bank-number {
-  color: #111827;
+  color: #0d2b60;
   font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: .06em;
+  letter-spacing: .05em;
 }
 
 .bank-holder {
-  color: #374151;
+  color: #3d5780;
   font-size: 13.5px;
 }
 
-/* Angka besar untuk total tagihan */
-.amount-due {
-  color: #ec008c;
-  font-size: 26px;
-  font-weight: 700;
-  margin: 0;
-}
-
 .amount-label {
-  color: #6b7280;
+  color: #496286;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: .04em;
   text-transform: uppercase;
-  margin: 0 0 2px;
+  margin: 16px 0 2px;
 }
 
-/* Catatan resmi dari penyedia layanan (VIP Reseller) */
+.amount-due {
+  color: #1677f2;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* ---------- PROVIDER NOTE ---------- */
 .provider-note {
   background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
   border-left: 4px solid #0ea5e9;
-  border-radius: 8px;
+  border-radius: 9px;
   color: #0f172a;
   font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 13px;
@@ -298,25 +326,77 @@ table.subcopy p {
   word-break: break-word;
 }
 
-/* Ponsel: inner-body/footer bawaan Laravel dipatok 570px */
+/* ---------- MANUAL TRANSFER NOTICE ---------- */
+.notice-box {
+  background-color: #f3f8ff;
+  border-radius: 12px;
+  margin-top: 26px;
+  padding: 22px 24px;
+}
+
+.notice-box h3 {
+  margin: 0 0 6px;
+  color: #102e62;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.notice-box p {
+  margin: 0;
+  color: #49658d;
+  font-size: 13.5px;
+}
+
+/* ---------- FOOTER ---------- */
+.footer {
+  background-color: #0d1d31; /* fallback */
+  background-image: linear-gradient(110deg, #101e31 0%, #0d1d31 50%, #102845 100%);
+  margin: 0 auto;
+  padding: 30px 0;
+  text-align: center;
+  width: 100%;
+}
+
+.footer table.footer-inner {
+  width: 600px;
+  margin: 0 auto;
+}
+
+.footer p {
+  color: #cbd5e1;
+  font-size: 11.5px;
+  text-align: center;
+  margin: 6px 0 0;
+}
+
+.footer strong {
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.footer a {
+  color: #93c5fd;
+}
+
+table.subcopy {
+  border-top: 1px solid #e4edf7;
+  margin-top: 26px;
+  padding-top: 26px;
+}
+
+table.subcopy p {
+  font-size: 12.5px;
+}
+
+/* ---------- RESPONSIVE ---------- */
 @media only screen and (max-width: 600px) {
-  .inner-body {
-    width: 100% !important;
-  }
-
-  .footer {
-    width: 100% !important;
-  }
-
-  .content-cell {
-    padding: 24px !important;
-  }
-
-  .bank-number {
-    font-size: 19px !important;
-  }
-
-  .amount-due {
-    font-size: 22px !important;
-  }
+  .inner-body { width: 100% !important; }
+  .footer table.footer-inner { width: 100% !important; }
+  .content-cell { padding: 26px 20px !important; }
+  .header { padding: 22px 20px !important; }
+  .bank-number { font-size: 20px !important; }
+  .amount-due { font-size: 23px !important; }
+  .status-icon { width: 52px !important; height: 52px !important; line-height: 52px !important; font-size: 24px !important; }
+  h1 { font-size: 19px !important; }
+  .body table.data-wrapper td:first-child { width: auto !important; }
 }

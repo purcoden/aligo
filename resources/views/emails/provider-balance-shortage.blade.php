@@ -1,14 +1,26 @@
 @component('mail::message')
-# [SALDO HABIS] Saldo VIP Reseller Perlu Diisi
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="status-block">
+<tr>
+<td width="64" class="status-icon status-icon-pending">!</td>
+<td class="status-text-cell">
+<h1>Saldo VIP Reseller Perlu Diisi</h1>
+<p>Pesanan tertahan karena saldo reseller tidak mencukupi</p>
+</td>
+</tr>
+</table>
 
-Pesanan ini **sudah dibayar pelanggan** lewat Midtrans, tetapi belum bisa diteruskan ke VIP Reseller karena saldo reseller tidak mencukupi.
+Pesanan ini **sudah dibayar oleh pelanggan** melalui Midtrans, tetapi belum dapat diteruskan ke VIP Reseller karena saldo reseller tidak mencukupi.
 
-Pesanan sengaja dibiarkan berstatus **pending**, bukan gagal — begitu saldo diisi, tekan **Kirim Ulang** di modul Transaksi dan pesanan akan diproses seperti biasa. Pelanggan tidak menerima pemberitahuan apa pun soal ini.
+Pesanan sengaja dibiarkan berstatus **pending**, bukan gagal — setelah saldo diisi, tekan **Kirim Ulang** pada modul Transaksi dan pesanan akan diproses seperti biasa. Pelanggan tidak menerima pemberitahuan apa pun terkait hal ini.
+
+<div class="reference-box">
+<span class="ref-label">No. Referensi</span>
+<span class="ref-value">{{ $transaction->reference }}</span>
+</div>
 
 @component('mail::table')
 | | |
 |:--|--:|
-| **No. Referensi** | {{ $transaction->reference }} |
 | **Pelanggan** | {{ $transaction->customer_name ?: '-' }} |
 | **Email** | {{ $transaction->customer_email ?: '-' }} |
 | **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
@@ -20,12 +32,12 @@ Pesanan sengaja dibiarkan berstatus **pending**, bukan gagal — begitu saldo di
 @endcomponent
 
 @component('mail::panel')
-<span class="badge badge-pending">Pesan Provider</span>
+<span class="badge badge-pending">Pesan dari Provider</span>
 
 {{ $reason }}
 @endcomponent
 
-@component('mail::button', ['url' => route('transactions.show', $transaction)])
+@component('mail::button', ['url' => route('transactions.show', $transaction), 'color' => 'primary'])
 Buka Pesanan Ini
 @endcomponent
 

@@ -8,7 +8,7 @@
 <style>
 @media only screen and (max-width: 600px) {
 .inner-body { width: 100% !important; }
-.footer { width: 100% !important; }
+.footer table.footer-inner { width: 100% !important; }
 }
 @media only screen and (max-width: 500px) {
 .button { width: 100% !important; }
@@ -23,7 +23,7 @@
 {{ $header ?? '' }}
 <tr>
 <td class="body" width="100%" cellpadding="0" cellspacing="0">
-<table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
+<table class="inner-body" align="center" width="600" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td class="content-cell">
 {{ $slot }}

@@ -1,6 +1,6 @@
 <tr>
 <td>
-<table class="table" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<table class="table data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td>
 {{ Illuminate\Mail\Markdown::parse($slot) }}
