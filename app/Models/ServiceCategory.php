@@ -286,6 +286,18 @@ class ServiceCategory extends Model
             return $config['social_group'] ?? $fallback;
         }
 
+        // Sinyal struktural, bukan tebakan nama: input_type sudah dipakai
+        // storefront/checkout sendiri untuk menentukan bentuk isian "Data
+        // Tujuan" (App\Support\DataTujuanField) — kategori dengan nilai yang
+        // sama otomatis punya arti fungsional yang sama, tak peduli id/nama
+        // barunya apa. Kategori kode-redeem/voucher digital baru dari sync
+        // (mis. rebuild id, rename provider) langsung masuk grup yang benar
+        // tanpa perlu ditambahkan manual ke by_id/by_name di atas.
+        $byInputType = $config['input_type'] ?? [];
+        if ($category->input_type !== null && isset($byInputType[$category->input_type])) {
+            return $byInputType[$category->input_type];
+        }
+
         if ($category->kind === 'prepaid' && $dominantMetaType !== null) {
             $map = $config['prepaid_meta_type'] ?? [];
             if (isset($map[$dominantMetaType])) {

@@ -31,6 +31,9 @@ class CatalogGroupsTest extends TestCase
         foreach ($c['prepaid_meta_type'] as $type => $group) {
             $this->assertContains($group, $groups, "prepaid_meta_type[{$type}] -> grup tidak dikenal: {$group}");
         }
+        foreach ($c['input_type'] as $type => $group) {
+            $this->assertContains($group, $groups, "input_type[{$type}] -> grup tidak dikenal: {$group}");
+        }
         $this->assertContains($c['social_group'], $groups);
         $this->assertContains($c['fallback'], $groups);
     }
@@ -47,7 +50,7 @@ class CatalogGroupsTest extends TestCase
         $this->assertCount(227, $keys[1], 'by_id harus memetakan 227 kategori aktif');
     }
 
-    public function test_resolver_prefers_by_id_then_by_name_then_kind_then_meta_then_fallback(): void
+    public function test_resolver_prefers_by_id_then_by_name_then_kind_then_input_type_then_meta_then_fallback(): void
     {
         $c = $this->config();
 
@@ -79,6 +82,36 @@ class CatalogGroupsTest extends TestCase
         $unknown = new ServiceCategory(['kind' => 'game', 'name' => 'Game Yang Sangat Baru 123']);
         $unknown->id = 999996;
         $this->assertSame($c['fallback'], ServiceCategory::resolveGroupKey($unknown));
+    }
+
+    /**
+     * Kategori kode-redeem/voucher baru dari sync (id/nama belum pernah
+     * ditambahkan ke by_id/by_name — mis. karena rebuild DB atau provider
+     * rename) harus tetap otomatis masuk grup "voucher" lewat input_type,
+     * bukan jatuh diam-diam ke "lainnya". Ini akar masalah kategori voucher
+     * aktif yang sempat tidak muncul di tab Voucher & Gift Card storefront.
+     */
+    public function test_resolver_uses_input_type_when_id_and_name_are_unmapped(): void
+    {
+        $unmapped = new ServiceCategory([
+            'kind'       => 'game',
+            'name'       => 'Voucher Baru Yang Belum Terdaftar 123',
+            'input_type' => 'voucher_no_target',
+        ]);
+        $unmapped->id = 999995;
+
+        $this->assertSame('voucher', ServiceCategory::resolveGroupKey($unmapped));
+
+        // input_type lain (mis. game_id) tidak boleh ikut ke voucher —
+        // resolver tetap jatuh ke fallback seperti sebelumnya.
+        $notVoucher = new ServiceCategory([
+            'kind'       => 'game',
+            'name'       => 'Game Baru Yang Belum Terdaftar 456',
+            'input_type' => 'game_id',
+        ]);
+        $notVoucher->id = 999994;
+
+        $this->assertSame($this->config()['fallback'], ServiceCategory::resolveGroupKey($notVoucher));
     }
 
     public function test_taxonomy_matches_the_data_tujuan_classification(): void

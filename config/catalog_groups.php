@@ -18,20 +18,28 @@
 |       2. `by_name` — nama kategori (case-insensitive), cadangan bila id
 |                       bergeser karena rebuild DB.
 |       3. `kind = social`            -> selalu grup "sosmed".
-|       4. `kind = prepaid` + meta.type dominan milik provider
+|       4. `input_type` kategori (voucher_no_target, ...) -> `input_type`.
+|          Sinyal STRUKTURAL (kolom service_categories.input_type, dipakai
+|          juga oleh App\Support\DataTujuanField untuk bentuk isian "Data
+|          Tujuan"), bukan tebakan nama — jadi kategori kode-redeem/voucher
+|          baru dari sync (id/nama berubah karena rebuild atau rename
+|          provider) otomatis masuk grup yang benar tanpa perlu ditambahkan
+|          manual ke by_id/by_name di atas.
+|       5. `kind = prepaid` + meta.type dominan milik provider
 |          (token-pln, saldo-emoney, pulsa-*, ...) -> `prepaid_meta_type`.
-|       5. selain itu -> `fallback` ("lainnya"). TIDAK PERNAH dipaksa masuk
+|       6. selain itu -> `fallback` ("lainnya"). TIDAK PERNAH dipaksa masuk
 |          grup lain. Kategori game baru yang belum dipetakan sengaja jatuh ke
 |          "Lainnya", bukan ke "Topup Game", supaya salah-kelompok tidak
 |          terjadi diam-diam saat Admin menjalankan sync.
 |
 | Aman terhadap Admin Sync: resolver hanya membaca kolom yang memang diisi
-| provider (kind, meta.type) atau tabel ini — tidak menyentuh perilaku sync,
-| tidak butuh kolom baru, tidak butuh migration.
+| provider (kind, meta.type) atau admin (input_type) atau tabel ini — tidak
+| menyentuh perilaku sync, tidak butuh kolom baru, tidak butuh migration.
 |
 | Menambah kategori baru ke sebuah grup: tambahkan id-nya di `by_id`
-| (dan, opsional, namanya di `by_name`). Lihat catatan hasil audit di
-| README-INTEGRASI.md.
+| (dan, opsional, namanya di `by_name`). Kategori voucher/kode-redeem baru
+| biasanya tidak perlu disentuh sama sekali — lihat poin 4 di atas. Lihat
+| catatan hasil audit di README-INTEGRASI.md.
 */
 
 return [
@@ -63,9 +71,22 @@ return [
     'fallback' => 'lainnya',
 
     /*
+    | service_categories.input_type -> grup. Dicek untuk SEMUA kind (game
+    | maupun prepaid) sebelum prepaid_meta_type, dan hanya bila TIDAK ada
+    | entri by_id/by_name. "voucher_no_target" berarti kode redeem/gift card
+    | digital tanpa target (lihat App\Support\DataTujuanField::spec()) — arti
+    | ini identik dengan definisi grup "voucher" di atas, jadi aman dipakai
+    | sebagai fallback otomatis, bukan tebakan.
+    */
+    'input_type' => [
+        'voucher_no_target' => 'voucher',
+    ],
+
+    /*
     | meta.type milik provider (kolom vip_services.meta) -> grup. Hanya dipakai
-    | untuk kind=prepaid dan hanya bila TIDAK ada entri by_id/by_name. type yang
-    | tidak terdaftar (mis. "paket-lainnya", "voucher-game") jatuh ke fallback.
+    | untuk kind=prepaid dan hanya bila TIDAK ada entri by_id/by_name/input_type.
+    | type yang tidak terdaftar (mis. "paket-lainnya", "voucher-game") jatuh ke
+    | fallback.
     */
     'prepaid_meta_type' => [
         'token-pln'           => 'pln',
