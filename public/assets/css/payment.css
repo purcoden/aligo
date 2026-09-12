@@ -173,6 +173,162 @@
 .ag-pay-center { text-align: center; }
 
 /* ==========================================================================
+   STATUS "MENUNGGU VERIFIKASI" — satu alur konten dipisah lewat spacing dan
+   garis tipis (bukan kotak berlapis seperti sebelumnya: ag-pay-box +
+   ag-cfm__preview + ag-cfm__recap masing-masing punya border sendiri, jadi
+   terasa seperti kartu di dalam kartu). Mobile-first, target sentuh nyaman.
+   ========================================================================== */
+
+.ag-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ag-verify__status {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+
+.ag-verify__status-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--ag-amber, #e0b544);
+}
+
+.ag-verify__status-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ag-verify__note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ag-muted);
+  padding: 10px 12px;
+  border-radius: var(--ag-r-sm);
+  background: var(--ag-panel-2);
+}
+
+.ag-verify__note strong {
+  color: var(--ag-text);
+}
+
+.ag-verify__amounts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ag-verify__amount {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--ag-r-sm);
+  background: var(--ag-panel-2);
+}
+
+.ag-verify__amount span {
+  font-size: 11.5px;
+  color: var(--ag-muted);
+}
+
+.ag-verify__amount strong {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ag-verify__warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--ag-r-sm);
+  background: rgba(255, 176, 32, .12);
+  border: 1px solid rgba(255, 176, 32, .3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ag-verify__warning svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.ag-verify__detail {
+  padding-top: 4px;
+  border-top: 1px dashed var(--ag-line);
+}
+
+.ag-verify__detail-title {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ag-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.ag-verify__list {
+  margin: 0;
+}
+
+.ag-verify__list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--ag-line);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ag-verify__list > div:last-child {
+  border-bottom: 0;
+}
+
+.ag-verify__list dt {
+  margin: 0;
+  color: var(--ag-muted);
+  flex: none;
+}
+
+.ag-verify__list dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ag-verify__proof {
+  margin-top: 12px;
+}
+
+.ag-verify__proof img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: var(--ag-r-sm);
+  border: 1px solid var(--ag-line);
+}
+
+.ag-verify__resend {
+  margin-top: 0;
+}
+
+/* ==========================================================================
    STEP "METODE PEMBAYARAN" — purchase-panel.js, di dalam panel pembelian
    halaman produk (bukan halaman /pembayaran). Prefiks pp- (bukan ag-pay-)
    supaya konsisten dengan step lain di panel yang sama (pp-account-step,

@@ -213,6 +213,9 @@
         background: rgba(255, 255, 255, .05);
         border: 1px solid rgba(255, 255, 255, .12);
         list-style: none;
+        cursor: pointer;
+        font-size: 13.5px;
+        font-weight: 600;
     }
     .ag-cfm__resend > summary::-webkit-details-marker { display: none; }
     .ag-cfm__resend > summary::after {

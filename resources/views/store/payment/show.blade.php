@@ -92,27 +92,34 @@
 
                     {{-- ============ MENUNGGU VERIFIKASI ADMIN ============ --}}
                     @elseif ($isAwaitingVerification)
-                        <div class="ag-pay-center">
-                            <x-ag-icon name="clock" class="ag-pay-status-icon" style="color:var(--ag-amber)" />
-                            <p>Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
-                        </div>
+                        <div class="ag-verify">
 
-                        <div class="ag-pay-box" style="display:block">
-                            <p class="ag-pay-box__label" style="margin-bottom:8px">Data yang kamu kirim</p>
-                            <ul class="ag-cfm__recap">
-                                <li><span class="ag-cfm__recap-label">Pengirim</span> <span class="ag-cfm__recap-value">{{ $transaction->transfer_sender_name ?: '-' }}</span></li>
-                                <li><span class="ag-cfm__recap-label">Bank / e-wallet</span> <span class="ag-cfm__recap-value">{{ $transaction->transfer_sender_bank ?: '-' }}</span></li>
-                                <li><span class="ag-cfm__recap-label">Nominal</span> <span class="ag-cfm__recap-value">Rp {{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</span></li>
-                                <li><span class="ag-cfm__recap-label">Tanggal transfer</span> <span class="ag-cfm__recap-value">{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</span></li>
-                                @if (filled($transaction->transfer_note))
-                                    <li><span class="ag-cfm__recap-label">Catatan</span> <span class="ag-cfm__recap-value">{{ $transaction->transfer_note }}</span></li>
-                                @endif
-                                <li><span class="ag-cfm__recap-label">Dikirim</span> <span class="ag-cfm__recap-value">{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</span></li>
-                            </ul>
+                            <div class="ag-verify__status">
+                                <x-ag-icon name="clock" class="ag-verify__status-icon" />
+                                <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
+                            </div>
+
+                            @if ($transaction->customer_email)
+                                <p class="ag-verify__note">
+                                    Update status dikirim ke <strong>{{ $transaction->customer_email }}</strong>.
+                                    Belum masuk? Cek juga folder <strong>Spam / Junk / Promosi</strong>.
+                                </p>
+                            @endif
+
+                            <div class="ag-verify__amounts">
+                                <div class="ag-verify__amount">
+                                    <span>Tagihan</span>
+                                    <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
+                                </div>
+                                <div class="ag-verify__amount">
+                                    <span>Kamu kirim</span>
+                                    <strong>Rp {{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</strong>
+                                </div>
+                            </div>
 
                             @if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
-                                <div class="ag-cfm__diff">
-                                    <x-ag-icon name="info" style="width:16px;height:16px;flex:none;margin-top:1px" />
+                                <div class="ag-verify__warning">
+                                    <x-ag-icon name="info" />
                                     <span>
                                         Nominal yang kamu tulis
                                         {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
@@ -122,20 +129,32 @@
                                     </span>
                                 </div>
                             @endif
-                        </div>
 
-                        @if ($transaction->payment_proof_path)
-                            <div class="ag-cfm__preview is-visible" style="margin-top:14px">
-                                <img src="{{ asset('storage/' . $transaction->payment_proof_path) }}" alt="Bukti transfer">
+                            <div class="ag-verify__detail">
+                                <p class="ag-verify__detail-title">Detail konfirmasi</p>
+                                <dl class="ag-verify__list">
+                                    <div><dt>Pengirim</dt><dd>{{ $transaction->transfer_sender_name ?: '-' }}</dd></div>
+                                    <div><dt>Bank / e-wallet</dt><dd>{{ $transaction->transfer_sender_bank ?: '-' }}</dd></div>
+                                    <div><dt>Tanggal transfer</dt><dd>{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</dd></div>
+                                    @if (filled($transaction->transfer_note))
+                                        <div><dt>Catatan</dt><dd>{{ $transaction->transfer_note }}</dd></div>
+                                    @endif
+                                    <div><dt>Dikirim</dt><dd>{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</dd></div>
+                                </dl>
+
+                                @if ($transaction->payment_proof_path)
+                                    <div class="ag-verify__proof">
+                                        <img src="{{ asset('storage/' . $transaction->payment_proof_path) }}" alt="Bukti transfer">
+                                    </div>
+                                @endif
                             </div>
-                        @endif
 
-                        <details class="ag-cfm__resend">
-                            <summary style="cursor:pointer;font-size:13.5px;font-weight:600">
-                                Ada data yang salah? Kirim ulang konfirmasi
-                            </summary>
-                            @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => true])
-                        </details>
+                            <details class="ag-cfm__resend ag-verify__resend">
+                                <summary>Ada data yang salah? Kirim ulang konfirmasi</summary>
+                                @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => true])
+                            </details>
+
+                        </div>
 
                     {{-- ============ BUKTI TRANSFER DITOLAK ============ --}}
                     @elseif ($isRejected)
