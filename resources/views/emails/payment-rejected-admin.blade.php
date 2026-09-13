@@ -1,29 +1,26 @@
 @component('mail::message')
-# Tindakan Manual Diperlukan
+<h1>Tindakan Manual Diperlukan</h1>
 
-Pelanggan sudah membayar lewat Midtrans, tetapi **VIP Reseller menolak pesanan ini**. Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah masalah teratasi, atau proses refund.
+<p>Pelanggan sudah membayar lewat Midtrans, tetapi <strong>VIP Reseller menolak pesanan ini</strong>. Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah masalah teratasi, atau proses refund.</p>
 
-@component('mail::table')
-| | |
-|:--|--:|
-| **No. Referensi** | {{ $transaction->reference }} |
-| **Pelanggan** | {{ $transaction->buyer_name }} |
-| **Email** | {{ $transaction->customer_email ?: '-' }} |
-| **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
-| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }}) |
-| **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
-| **Jumlah Dibayar Pelanggan** | **Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}** |
-@endcomponent
+<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr><td>No. Referensi</td><td>{{ $transaction->reference }}</td></tr>
+<tr><td>Pelanggan</td><td>{{ $transaction->buyer_name }}</td></tr>
+<tr><td>Email</td><td>{{ $transaction->customer_email ?: '-' }}</td></tr>
+<tr><td>WhatsApp</td><td>{{ $transaction->customer_phone ?: '-' }}</td></tr>
+<tr><td>Layanan</td><td>{{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }})</td></tr>
+<tr><td>Tujuan</td><td>{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td></tr>
+<tr><td>Jumlah Dibayar Pelanggan</td><td><strong>Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</strong></td></tr>
+</table>
 
 @component('mail::panel')
 <span class="badge badge-error">Alasan Penolakan Provider</span>
-
-{{ $reason }}
+<p>{{ $reason }}</p>
 @endcomponent
 
 @component('mail::button', ['url' => url('/transactions')])
 Buka Panel Transaksi
 @endcomponent
 
-{{ config('app.name') }}
+<p>{{ config('app.name') }}</p>
 @endcomponent

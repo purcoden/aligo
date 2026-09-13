@@ -5,27 +5,25 @@
     $isManual = $transaction->payment_group === VipTransaction::GROUP_MANUAL_TRANSFER;
     $account  = $transaction->manualTransferAccount;
 @endphp
-# Tagihan Pesanan Anda
+<h1>Tagihan Pesanan Anda</h1>
 
-Halo {{ $transaction->buyer_name }},
+<p>Halo {{ $transaction->buyer_name }},</p>
 
-Terima kasih sudah memesan di {{ config('app.name') }}. Pesanan Anda sudah kami catat dan menunggu pembayaran.
+<p>Terima kasih sudah memesan di {{ config('app.name') }}. Pesanan Anda sudah kami catat dan menunggu pembayaran.</p>
 
-@component('mail::table')
-| | |
-|:--|--:|
-| **No. Referensi** | {{ $transaction->reference }} |
-| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} |
-| **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
-| Harga produk | Rp{{ number_format($transaction->sell_price, 0, ',', '.') }} |
+<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr><td>No. Referensi</td><td>{{ $transaction->reference }}</td></tr>
+<tr><td>Layanan</td><td>{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td></tr>
+<tr><td>Tujuan</td><td>{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td></tr>
+<tr><td>Harga produk</td><td>Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td></tr>
 @if ($transaction->payment_fee > 0)
-| Biaya layanan | Rp{{ number_format($transaction->payment_fee, 0, ',', '.') }} |
+<tr><td>Biaya layanan</td><td>Rp{{ number_format($transaction->payment_fee, 0, ',', '.') }}</td></tr>
 @endif
-| **Total Bayar** | **Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}** |
-@endcomponent
+<tr><td>Total Bayar</td><td><strong>Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong></td></tr>
+</table>
 
 @if ($isManual && $account)
-**Transfer ke rekening berikut:**
+<p><strong>Transfer ke rekening berikut:</strong></p>
 
 <div class="bank-box">
 <p class="bank-name">{{ $account->bank_name }}</p>
@@ -36,35 +34,35 @@ Terima kasih sudah memesan di {{ config('app.name') }}. Pesanan Anda sudah kami 
 <p class="amount-label">Nominal yang harus ditransfer</p>
 <p class="amount-due">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
 
-Transfer **tepat** sejumlah di atas. Nominal yang berbeda memperlambat proses verifikasi karena tim kami perlu mengecek secara manual apakah dananya sudah benar-benar masuk.
+<p>Transfer <strong>tepat</strong> sejumlah di atas. Nominal yang berbeda memperlambat proses verifikasi karena tim kami perlu mengecek secara manual apakah dananya sudah benar-benar masuk.</p>
 
 @if ($transaction->payment_expired_at)
-Selesaikan transfer dan konfirmasi sebelum **{{ $transaction->payment_expired_at->translatedFormat('d F Y, H:i') }} WIB**. Lewat dari itu pesanan ditutup otomatis dan Anda perlu memesan ulang.
+<p>Selesaikan transfer dan konfirmasi sebelum <strong>{{ $transaction->payment_expired_at->translatedFormat('d F Y, H:i') }} WIB</strong>. Lewat dari itu pesanan ditutup otomatis dan Anda perlu memesan ulang.</p>
 @endif
 
 @component('mail::button', ['url' => $payUrl])
 Konfirmasi Pembayaran
 @endcomponent
 
-Setelah transfer, buka tautan di atas lalu isi nama pengirim, bank, nominal, tanggal transfer, dan unggah bukti transfernya. **Pesanan baru diproses setelah konfirmasi ini masuk dan diverifikasi tim kami** — transfer saja belum cukup, karena sistem belum bisa mengecek dana masuk secara otomatis.
+<p>Setelah transfer, buka tautan di atas lalu isi nama pengirim, bank, nominal, tanggal transfer, dan unggah bukti transfernya. <strong>Pesanan baru diproses setelah konfirmasi ini masuk dan diverifikasi tim kami</strong> — transfer saja belum cukup, karena sistem belum bisa mengecek dana masuk secara otomatis.</p>
 
-Tidak punya akun? Tidak masalah. Halaman konfirmasi bisa dibuka tanpa login, atau lewat menu **Konfirmasi Bayar** di situs dengan nomor referensi di atas.
+<p>Tidak punya akun? Tidak masalah. Halaman konfirmasi bisa dibuka tanpa login, atau lewat menu <strong>Konfirmasi Bayar</strong> di situs dengan nomor referensi di atas.</p>
 @else
 @if ($transaction->payment_expired_at)
-Selesaikan pembayaran sebelum **{{ $transaction->payment_expired_at->translatedFormat('d F Y, H:i') }} WIB**.
+<p>Selesaikan pembayaran sebelum <strong>{{ $transaction->payment_expired_at->translatedFormat('d F Y, H:i') }} WIB</strong>.</p>
 @endif
 
 @component('mail::button', ['url' => $payUrl])
 Lihat Instruksi Pembayaran
 @endcomponent
 
-Halaman di atas berisi nomor Virtual Account / kode QR / kode pembayaran sesuai metode yang Anda pilih saat checkout.
+<p>Halaman di atas berisi nomor Virtual Account / kode QR / kode pembayaran sesuai metode yang Anda pilih saat checkout.</p>
 
-Pesanan akan diproses secara otomatis begitu pembayaran kami terima. Anda akan menerima email konfirmasi terpisah setelah itu.
+<p>Pesanan akan diproses secara otomatis begitu pembayaran kami terima. Anda akan menerima email konfirmasi terpisah setelah itu.</p>
 @endif
 
-Abaikan email ini bila Anda tidak merasa melakukan pemesanan.
+<p>Abaikan email ini bila Anda tidak merasa melakukan pemesanan.</p>
 
-Terima kasih,<br>
-{{ config('app.name') }}
+<p>Terima kasih,<br>
+{{ config('app.name') }}</p>
 @endcomponent
