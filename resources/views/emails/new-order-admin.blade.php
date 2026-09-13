@@ -24,7 +24,7 @@
 @endcomponent
 
 @if ($transaction->payment_group === \App\Models\VipTransaction::GROUP_MANUAL_TRANSFER)
-Metodenya **transfer manual**: tidak ada webhook gateway untuk pesanan ini. Pelanggan harus mengonfirmasi sendiri, lalu Anda menyetujuinya di panel sebelum pesanan diteruskan ke VIP Reseller. Email terpisah akan masuk begitu konfirmasinya dikirim.
+Pesanan ini dibayar lewat transfer manual, jadi belum ada konfirmasi otomatis dari sistem pembayaran. Pelanggan perlu mengirim bukti transfer terlebih dahulu, dan pesanan baru diteruskan ke penyedia layanan setelah Anda menyetujui buktinya di panel. Notifikasi baru akan masuk begitu bukti transfer dikirim pelanggan.
 @else
 Pesanan ini {{ $transaction->payment_status === 'unpaid' ? 'masih menunggu pembayaran dari pelanggan' : 'sudah tercatat lunas' }}.
 @endif

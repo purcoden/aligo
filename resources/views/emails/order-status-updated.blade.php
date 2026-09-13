@@ -7,9 +7,9 @@
 Halo {{ $transaction->buyer_name }},
 
 @if ($isSuccess)
-Pesanan Anda sudah selesai diproses oleh penyedia layanan.
+Pesanan Anda sudah selesai diproses oleh sistem kami.
 @else
-Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh penyedia layanan.
+Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh sistem kami.
 @endif
 
 @component('mail::panel')
@@ -23,12 +23,12 @@ Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh penyedia layanan.
 @endcomponent
 
 @if (filled($transaction->note))
-**Catatan dari penyedia layanan:**
+**Catatan pesanan:**
 
 <div class="provider-note">{{ $transaction->note }}</div>
 
 @if ($isSuccess)
-Simpan catatan di atas. Untuk produk voucher, kode akun, atau kredensial, isinya adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang selamanya.
+Simpan catatan di atas. Untuk produk berupa voucher, kode akun, atau data login, isi catatan tersebut adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang di kemudian hari.
 @endif
 @endif
 

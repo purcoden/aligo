@@ -36,7 +36,7 @@ Terima kasih sudah memesan di {{ config('app.name') }}. Pesanan Anda sudah kami 
 <p class="amount-label">Nominal yang harus ditransfer</p>
 <p class="amount-due">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
 
-Transfer **tepat** sejumlah di atas. Nominal yang berbeda memperlambat verifikasi karena harus dicocokkan manual dengan mutasi rekening.
+Transfer **tepat** sejumlah di atas. Nominal yang berbeda memperlambat proses verifikasi karena tim kami perlu mengecek secara manual apakah dananya sudah benar-benar masuk.
 
 @if ($transaction->payment_expired_at)
 Selesaikan transfer dan konfirmasi sebelum **{{ $transaction->payment_expired_at->translatedFormat('d F Y, H:i') }} WIB**. Lewat dari itu pesanan ditutup otomatis dan Anda perlu memesan ulang.
@@ -46,7 +46,7 @@ Selesaikan transfer dan konfirmasi sebelum **{{ $transaction->payment_expired_at
 Konfirmasi Pembayaran
 @endcomponent
 
-Setelah transfer, buka tautan di atas lalu isi nama pengirim, bank, nominal, tanggal transfer, dan unggah bukti transfernya. **Pesanan baru diproses setelah konfirmasi ini masuk dan diverifikasi admin** — transfer saja tidak cukup, karena sistem tidak membaca mutasi rekening secara otomatis.
+Setelah transfer, buka tautan di atas lalu isi nama pengirim, bank, nominal, tanggal transfer, dan unggah bukti transfernya. **Pesanan baru diproses setelah konfirmasi ini masuk dan diverifikasi tim kami** — transfer saja belum cukup, karena sistem belum bisa mengecek dana masuk secara otomatis.
 
 Tidak punya akun? Tidak masalah. Halaman konfirmasi bisa dibuka tanpa login, atau lewat menu **Konfirmasi Bayar** di situs dengan nomor referensi di atas.
 @else

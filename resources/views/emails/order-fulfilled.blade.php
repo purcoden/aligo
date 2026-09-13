@@ -3,7 +3,7 @@
 
 Halo {{ $transaction->buyer_name }},
 
-Pembayaran Anda sudah kami terima dan pesanan sedang diproses ke penyedia layanan.
+Pembayaran Anda sudah kami terima dan pesanan sedang diproses oleh sistem kami.
 
 @component('mail::table')
 | | |

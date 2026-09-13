@@ -14,8 +14,6 @@ body {
   margin: 0;
   padding: 0;
   width: 100% !important;
-  color-scheme: light only;
-  supported-color-schemes: light only;
 }
 
 a { color: #3f3f46; text-decoration: underline; }
@@ -40,11 +38,11 @@ a img { border: none; }
 }
 
 .body { background-color: #f4f4f5; margin: 0; padding: 0; width: 100%; }
-.inner-body { background-color: #ffffff !important; margin: 0 auto; padding: 0; width: 600px; }
+.inner-body { background-color: #ffffff; margin: 0 auto; padding: 0; width: 600px; }
 .content-cell { max-width: 100vw; padding: 36px 40px; }
 
-h1 { color: #18181b !important; font-size: 19px; font-weight: 700; margin: 0 0 14px; text-align: left; }
-p, ul, ol { font-size: 14px; line-height: 1.7; margin: 0 0 14px; color: #3f3f46 !important; }
+h1 { color: #18181b; font-size: 19px; font-weight: 700; margin: 0 0 14px; text-align: left; }
+p, ul, ol { font-size: 14px; line-height: 1.7; margin: 0 0 14px; color: #3f3f46; }
 ul, ol { padding-left: 20px; }
 li { margin-bottom: 6px; }
 
@@ -63,24 +61,24 @@ li { margin-bottom: 6px; }
 
 .data-wrapper tr:last-child td { border-bottom: 0; }
 
-.data-wrapper td:first-child { color: #71717a !important; width: 44%; white-space: nowrap; padding-right: 12px; }
-.data-wrapper td:last-child { color: #18181b !important; }
-.data-wrapper td strong { color: #18181b !important; font-weight: 700; }
+.data-wrapper td:first-child { color: #71717a; width: 44%; white-space: nowrap; padding-right: 12px; }
+.data-wrapper td:last-child { color: #18181b; }
+.data-wrapper td strong { color: #18181b; font-weight: 700; }
 
 .panel {
-  background-color: #f4f4f5 !important;
+  background-color: #f4f4f5;
   border-radius: 8px;
   margin: 20px 0;
 }
 
 .panel-content { padding: 16px 18px; }
-.panel-content p { color: #3f3f46 !important; font-size: 13.5px; margin: 0 0 6px; }
+.panel-content p { color: #3f3f46; font-size: 13.5px; margin: 0 0 6px; }
 
 .action { margin: 26px 0 8px; text-align: left; width: 100%; }
 
 .button {
   border-radius: 6px;
-  color: #fff !important;
+  color: #fff;
   display: inline-block;
   overflow: hidden;
   text-decoration: none;
@@ -91,7 +89,7 @@ li { margin-bottom: 6px; }
 .button-primary,
 .button-success,
 .button-error {
-  background-color: #27272a !important;
+  background-color: #27272a;
   border-bottom: 12px solid #27272a;
   border-left: 22px solid #27272a;
   border-right: 22px solid #27272a;
@@ -109,12 +107,12 @@ li { margin-bottom: 6px; }
   text-transform: uppercase;
 }
 
-.badge-success { background-color: #dcfce7 !important; color: #166534 !important; }
-.badge-error   { background-color: #fee2e2 !important; color: #991b1b !important; }
-.badge-pending { background-color: #fef3c7 !important; color: #92400e !important; }
+.badge-success { background-color: #dcfce7; color: #166534; }
+.badge-error   { background-color: #fee2e2; color: #991b1b; }
+.badge-pending { background-color: #fef3c7; color: #92400e; }
 
 .bank-box {
-  background-color: #f4f4f5 !important;
+  background-color: #f4f4f5;
   border: 1px solid #e4e4e7;
   border-radius: 8px;
   margin: 18px 0;
@@ -123,17 +121,17 @@ li { margin-bottom: 6px; }
 
 .bank-box p { margin: 0 0 4px; }
 
-.bank-name { color: #71717a !important; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
-.bank-number { color: #18181b !important; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: .04em; }
-.bank-holder { color: #3f3f46 !important; font-size: 13px; }
-.amount-label { color: #71717a !important; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; margin: 14px 0 2px; }
-.amount-due { color: #18181b !important; font-size: 24px; font-weight: 700; margin: 0; }
+.bank-name { color: #71717a; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.bank-number { color: #18181b; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: .04em; }
+.bank-holder { color: #3f3f46; font-size: 13px; }
+.amount-label { color: #71717a; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; margin: 14px 0 2px; }
+.amount-due { color: #18181b; font-size: 24px; font-weight: 700; margin: 0; }
 
 .provider-note {
-  background-color: #f4f4f5 !important;
+  background-color: #f4f4f5;
   border: 1px solid #e4e4e7;
   border-radius: 8px;
-  color: #18181b !important;
+  color: #18181b;
   font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 12.5px;
   line-height: 1.7;
@@ -152,13 +150,13 @@ li { margin-bottom: 6px; }
 }
 
 .footer p {
-  color: #a1a1aa !important;
+  color: #a1a1aa;
   font-size: 11.5px;
   text-align: center;
   margin: 4px 0 0;
 }
 
-.footer a { color: #71717a !important; }
+.footer a { color: #71717a; }
 
 table.subcopy {
   border-top: 1px solid #e4e4e7;

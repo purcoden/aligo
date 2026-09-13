@@ -29,7 +29,7 @@ Data yang Anda kirim:
 Catatan: nominal yang Anda tulis berbeda
 {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
 Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}
-dari tagihan. Admin akan mengecek mutasi rekening sebelum memutuskan, jadi
+dari tagihan. Admin akan memeriksa dana yang masuk ke rekening kami terlebih dahulu sebelum memutuskan, jadi
 tidak perlu mengirim ulang konfirmasi kecuali memang ada yang keliru.
 @endif
 
