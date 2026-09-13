@@ -1,22 +1,10 @@
 @component('mail::message')
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="status-block">
-<tr>
-<td width="64" class="status-icon status-icon-success">✓</td>
-<td class="status-text-cell">
-<h1>Order Baru Masuk</h1>
-<p>Pesanan baru telah tercatat pada sistem</p>
-</td>
-</tr>
-</table>
-
-<div class="reference-box">
-<span class="ref-label">No. Referensi</span>
-<span class="ref-value">{{ $transaction->reference }}</span>
-</div>
+# Order Baru Masuk
 
 @component('mail::table')
 | | |
 |:--|--:|
+| **No. Referensi** | {{ $transaction->reference }} |
 | **Pelanggan** | {{ $transaction->buyer_name }} |
 | **Email** | {{ $transaction->customer_email ?: '-' }} |
 | **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
@@ -36,15 +24,12 @@
 @endcomponent
 
 @if ($transaction->payment_group === \App\Models\VipTransaction::GROUP_MANUAL_TRANSFER)
-<div class="notice-box">
-<h3>Pembayaran Transfer Manual</h3>
-<p>Metode pesanan ini adalah transfer manual — tidak ada webhook otomatis dari payment gateway. Pelanggan perlu mengonfirmasi pembayaran secara mandiri, dan Anda perlu menyetujuinya melalui panel sebelum pesanan diteruskan ke penyedia layanan. Notifikasi terpisah akan dikirim begitu konfirmasi pelanggan masuk.</p>
-</div>
+Metodenya **transfer manual**: tidak ada webhook gateway untuk pesanan ini. Pelanggan harus mengonfirmasi sendiri, lalu Anda menyetujuinya di panel sebelum pesanan diteruskan ke VIP Reseller. Email terpisah akan masuk begitu konfirmasinya dikirim.
 @else
 Pesanan ini {{ $transaction->payment_status === 'unpaid' ? 'masih menunggu pembayaran dari pelanggan' : 'sudah tercatat lunas' }}.
 @endif
 
-@component('mail::button', ['url' => route('transactions.index'), 'color' => 'primary'])
+@component('mail::button', ['url' => route('transactions.index')])
 Buka Panel Transaksi
 @endcomponent
 

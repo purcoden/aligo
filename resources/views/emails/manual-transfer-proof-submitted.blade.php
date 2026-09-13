@@ -1,24 +1,12 @@
 @component('mail::message')
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="status-block">
-<tr>
-<td width="64" class="status-icon status-icon-pending">!</td>
-<td class="status-text-cell">
-<h1>Perlu Verifikasi Transfer</h1>
-<p>Pelanggan telah mengonfirmasi pembayaran manual</p>
-</td>
-</tr>
-</table>
+# Konfirmasi Transfer Masuk — Perlu Diverifikasi
 
-Pelanggan telah mengonfirmasi pembayaran transfer manual. Cocokkan data berikut dengan mutasi rekening, kemudian setujui atau tolak melalui panel transaksi.
-
-<div class="reference-box">
-<span class="ref-label">No. Referensi</span>
-<span class="ref-value">{{ $transaction->reference }}</span>
-</div>
+Pelanggan sudah mengonfirmasi pembayaran transfer manual. Cocokkan data di bawah dengan mutasi rekening, lalu setujui atau tolak lewat panel transaksi.
 
 @component('mail::table')
 | | |
 |:--|--:|
+| **No. Referensi** | {{ $transaction->reference }} |
 | **Pelanggan** | {{ $transaction->buyer_name }}{{ $transaction->customer_id ? '' : ' (tamu)' }} |
 | **Email** | {{ $transaction->customer_email ?: '-' }} |
 | **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
@@ -28,7 +16,7 @@ Pelanggan telah mengonfirmasi pembayaran transfer manual. Cocokkan data berikut 
 | **Tagihan** | **Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}** |
 @endcomponent
 
-**Data konfirmasi dari pelanggan:**
+**Data yang diisi pelanggan:**
 
 @component('mail::table')
 | | |
@@ -44,7 +32,7 @@ Pelanggan telah mengonfirmasi pembayaran transfer manual. Cocokkan data berikut 
 @component('mail::panel')
 <span class="badge badge-error">Selisih Nominal</span>
 
-Nominal yang dikonfirmasi **{{ $transaction->transfer_difference > 0 ? 'LEBIH' : 'KURANG' }} Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}** dari tagihan. Periksa mutasi rekening sebelum menyetujui.
+Nominal yang dikonfirmasi **{{ $transaction->transfer_difference > 0 ? 'LEBIH' : 'KURANG' }} Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}** dari tagihan. Periksa mutasi sebelum menyetujui.
 @endcomponent
 @endif
 
@@ -52,9 +40,9 @@ Nominal yang dikonfirmasi **{{ $transaction->transfer_difference > 0 ? 'LEBIH' :
 **Catatan pelanggan:** {{ $transaction->transfer_note }}
 @endif
 
-Bukti transfer terlampir pada panel — buka detail transaksi untuk melihat gambar pada bagian Verifikasi.
+Bukti transfernya terlampir di panel — buka detail transaksi, gambar tampil di bagian Verifikasi.
 
-@component('mail::button', ['url' => route('transactions.index'), 'color' => 'primary'])
+@component('mail::button', ['url' => route('transactions.index')])
 Buka Panel Transaksi
 @endcomponent
 

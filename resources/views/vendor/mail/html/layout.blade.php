@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>{{ config('app.name') }}</title>
 <style>
 @media only screen and (max-width: 600px) {
 .inner-body { width: 100% !important; }
-.footer table.footer-inner { width: 100% !important; }
+.footer { width: 100% !important; }
 }
 @media only screen and (max-width: 500px) {
 .button { width: 100% !important; }

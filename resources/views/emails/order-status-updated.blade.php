@@ -1,19 +1,13 @@
 @component('mail::message')
-@php $isSuccess = $transaction->status === \App\Models\VipTransaction::STATUS_SUCCESS; @endphp
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="status-block">
-<tr>
-<td width="64" class="status-icon {{ $isSuccess ? 'status-icon-success' : 'status-icon-error' }}">{{ $isSuccess ? '✓' : '✕' }}</td>
-<td class="status-text-cell">
-<h1>{{ $isSuccess ? 'Pesanan Anda Berhasil' : 'Pesanan Anda Gagal Diproses' }}</h1>
-<p>{{ $isSuccess ? 'Pesanan telah selesai diproses oleh penyedia layanan' : 'Pesanan tidak dapat diselesaikan oleh penyedia layanan' }}</p>
-</td>
-</tr>
-</table>
+@php
+    $isSuccess = $transaction->status === \App\Models\VipTransaction::STATUS_SUCCESS;
+@endphp
+# {{ $isSuccess ? 'Pesanan Anda Berhasil' : 'Pesanan Anda Gagal Diproses' }}
 
-Halo **{{ $transaction->buyer_name }}**,
+Halo {{ $transaction->buyer_name }},
 
 @if ($isSuccess)
-Pesanan Anda telah selesai diproses oleh penyedia layanan.
+Pesanan Anda sudah selesai diproses oleh penyedia layanan.
 @else
 Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh penyedia layanan.
 @endif
@@ -34,18 +28,18 @@ Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh penyedia layanan.
 <div class="provider-note">{{ $transaction->note }}</div>
 
 @if ($isSuccess)
-Simpan catatan di atas dengan baik. Untuk produk berupa voucher, kode akun, atau kredensial, isi catatan tersebut adalah barang yang Anda beli — kami tidak menyimpan salinan yang dapat dikirim ulang di kemudian hari.
+Simpan catatan di atas. Untuk produk voucher, kode akun, atau kredensial, isinya adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang selamanya.
 @endif
 @endif
 
 @if (!$isSuccess)
-Dana Anda akan kami tindaklanjuti sesuai kondisi pesanan. Silakan hubungi kami melalui WhatsApp dengan menyertakan nomor referensi di atas agar proses penanganan lebih cepat.
+Dana akan kami tindaklanjuti sesuai kondisi pesanan. Hubungi kami melalui WhatsApp dengan menyertakan nomor referensi di atas agar prosesnya lebih cepat.
 @endif
 
-@component('mail::button', ['url' => $invoiceUrl, 'color' => 'primary'])
+@component('mail::button', ['url' => $invoiceUrl])
 Lihat Detail Pesanan
 @endcomponent
 
-Salam hormat,<br>
-Tim {{ config('app.name') }}
+Terima kasih,<br>
+{{ config('app.name') }}
 @endcomponent

@@ -1,27 +1,19 @@
 @component('mail::message')
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="status-block">
-<tr>
-<td width="64" class="status-icon status-icon-pending">✓</td>
-<td class="status-text-cell">
-<h1>Konfirmasi Diterima</h1>
-<p>Bukti pembayaran Anda sedang diperiksa admin kami</p>
-</td>
-</tr>
-</table>
+# Konfirmasi Pembayaran Diterima
 
-Halo **{{ $transaction->buyer_name }}**,
+Halo {{ $transaction->buyer_name }},
 
-Terima kasih. Konfirmasi pembayaran untuk pesanan **{{ $transaction->reference }}** telah kami terima dan sedang dalam proses verifikasi.
+Terima kasih. Konfirmasi pembayaran untuk pesanan **{{ $transaction->reference }}** sudah kami terima dan sedang diperiksa admin.
 
-@component('mail::table')
-| | |
-|:--|--:|
-| **Layanan** | {{ \App\Support\ServiceLabel::clean($transaction->service_name) }} |
-| **Tujuan** | {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }} |
-| **Tagihan** | Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }} |
+@component('mail::panel')
+<span class="badge badge-pending">Menunggu Verifikasi</span>
+
+**Layanan:** {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}
+**Tujuan:** {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}
+**Tagihan:** Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}
 @endcomponent
 
-**Rincian konfirmasi yang Anda kirim:**
+Data yang Anda kirim:
 
 @component('mail::table')
 | | |
@@ -34,20 +26,21 @@ Terima kasih. Konfirmasi pembayaran untuk pesanan **{{ $transaction->reference }
 @endcomponent
 
 @if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
-<div class="notice-box">
-<h3>Selisih Nominal Terdeteksi</h3>
-<p>Nominal yang Anda konfirmasi tercatat {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }} Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }} dari tagihan. Tim kami akan memeriksa mutasi rekening terlebih dahulu — Anda tidak perlu mengirim ulang konfirmasi kecuali memang terdapat kekeliruan data.</p>
-</div>
+Catatan: nominal yang Anda tulis berbeda
+{{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
+Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}
+dari tagihan. Admin akan mengecek mutasi rekening sebelum memutuskan, jadi
+tidak perlu mengirim ulang konfirmasi kecuali memang ada yang keliru.
 @endif
 
-Proses verifikasi umumnya selesai dalam beberapa jam pada jam kerja. Setelah disetujui, pesanan akan otomatis diteruskan ke penyedia layanan dan Anda akan menerima notifikasi berikutnya.
+Verifikasi biasanya selesai dalam beberapa jam pada jam kerja. Begitu disetujui, pesanan otomatis diteruskan ke penyedia layanan dan Anda menerima email berikutnya.
 
-@component('mail::button', ['url' => $statusUrl, 'color' => 'primary'])
+@component('mail::button', ['url' => $statusUrl])
 Lihat Status Pesanan
 @endcomponent
 
-Menemukan kesalahan pada data yang dikirim? Buka tautan di atas untuk mengirim ulang konfirmasi selama proses verifikasi belum selesai.
+Ada data yang keliru? Buka tautan di atas dan kirim ulang konfirmasi selama admin belum memutuskan.
 
-Salam hormat,<br>
-Tim {{ config('app.name') }}
+Terima kasih,<br>
+{{ config('app.name') }}
 @endcomponent

@@ -1,24 +1,12 @@
 @component('mail::message')
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="status-block">
-<tr>
-<td width="64" class="status-icon status-icon-error">!</td>
-<td class="status-text-cell">
-<h1>Tindakan Manual Diperlukan</h1>
-<p>Pesanan ditolak provider meski pembayaran telah diterima</p>
-</td>
-</tr>
-</table>
+# Tindakan Manual Diperlukan
 
-Pelanggan telah membayar melalui Midtrans, tetapi **VIP Reseller menolak pesanan ini**. Saldo tidak terpotong. Pesanan pelanggan menggantung dan membutuhkan keputusan manual: kirim ulang setelah masalah teratasi, atau proses pengembalian dana.
-
-<div class="reference-box">
-<span class="ref-label">No. Referensi</span>
-<span class="ref-value">{{ $transaction->reference }}</span>
-</div>
+Pelanggan sudah membayar lewat Midtrans, tetapi **VIP Reseller menolak pesanan ini**. Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah masalah teratasi, atau proses refund.
 
 @component('mail::table')
 | | |
 |:--|--:|
+| **No. Referensi** | {{ $transaction->reference }} |
 | **Pelanggan** | {{ $transaction->buyer_name }} |
 | **Email** | {{ $transaction->customer_email ?: '-' }} |
 | **WhatsApp** | {{ $transaction->customer_phone ?: '-' }} |
@@ -33,7 +21,7 @@ Pelanggan telah membayar melalui Midtrans, tetapi **VIP Reseller menolak pesanan
 {{ $reason }}
 @endcomponent
 
-@component('mail::button', ['url' => url('/transactions'), 'color' => 'primary'])
+@component('mail::button', ['url' => url('/transactions')])
 Buka Panel Transaksi
 @endcomponent
 
