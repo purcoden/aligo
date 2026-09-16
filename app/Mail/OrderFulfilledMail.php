@@ -35,7 +35,7 @@ class OrderFulfilledMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.order-fulfilled',
+            view: 'emails.order-fulfilled',
             with: ['transaction' => $this->transaction],
         );
     }

@@ -1,44 +1,58 @@
-@component('mail::message')
 @php
     $isSuccess = $transaction->status === \App\Models\VipTransaction::STATUS_SUCCESS;
+    $emailTitle = ($isSuccess ? 'Pesanan Berhasil' : 'Pesanan Gagal Diproses') . ' — ' . $transaction->reference;
+    $badge = $isSuccess ? 'BERHASIL' : 'GAGAL';
+    $badgeSubtitle = 'Status Pesanan';
+    $preheaderText = 'Pesanan ' . $transaction->reference . ' ' . ($isSuccess ? 'sudah selesai diproses.' : 'tidak dapat diselesaikan.');
+    $waMessage = $isSuccess
+        ? "Halo Aligo, saya ingin menanyakan pesanan dengan nomor referensi {$transaction->reference}."
+        : "Halo Aligo, pesanan saya dengan nomor referensi {$transaction->reference} gagal diproses. Mohon bantuannya.";
 @endphp
-<h1>{{ $isSuccess ? 'Pesanan Anda Berhasil' : 'Pesanan Anda Gagal Diproses' }}</h1>
 
-<p>Halo {{ $transaction->buyer_name }},</p>
+@extends('emails.layouts.base')
 
-@if ($isSuccess)
-<p>Pesanan Anda sudah selesai diproses oleh sistem kami.</p>
-@else
-<p>Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh sistem kami.</p>
-@endif
+@section('content')
+    <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
 
-@component('mail::panel')
-<span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Berhasil' : 'Gagal' }}</span>
-<p><strong>No. Referensi:</strong> {{ $transaction->reference }}</p>
-<p><strong>Layanan:</strong> {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</p>
-<p><strong>Tujuan:</strong> {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</p>
-<p><strong>Jumlah:</strong> Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</p>
-<p><strong>Diselesaikan:</strong> {{ optional($transaction->last_status_at)->translatedFormat('d F Y, H:i') }} WIB</p>
-@endcomponent
+    @if ($isSuccess)
+        <p style="margin:10px 0 0 0;color:#94a3b8;">Pesanan Anda sudah selesai diproses oleh sistem kami.</p>
+    @else
+        <p style="margin:10px 0 0 0;color:#94a3b8;">Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh sistem kami.</p>
+    @endif
 
-@if (filled($transaction->note))
-<p><strong>Catatan pesanan:</strong></p>
+    <div class="panel">
+        <span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Berhasil' : 'Gagal' }}</span>
+        <p><strong style="color:#ffffff;">No. Referensi:</strong> {{ $transaction->reference }}</p>
+        <p><strong style="color:#ffffff;">Layanan:</strong> {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</p>
+        <p><strong style="color:#ffffff;">Tujuan:</strong> {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</p>
+        <p><strong style="color:#ffffff;">Jumlah:</strong> Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</p>
+        <p><strong style="color:#ffffff;">Diselesaikan:</strong> {{ optional($transaction->last_status_at)->translatedFormat('d F Y, H:i') }} WIB</p>
+    </div>
 
-<div class="provider-note">{{ $transaction->note }}</div>
+    @if (filled($transaction->note))
+        <p style="margin:18px 0 6px 0;"><strong style="color:#ffffff;">Catatan pesanan:</strong></p>
+        <div class="panel" style="font-size:13px;color:#cbd5e1;white-space:pre-line;">{{ $transaction->note }}</div>
 
-@if ($isSuccess)
-<p>Simpan catatan di atas. Untuk produk berupa voucher, kode akun, atau data login, isi catatan tersebut adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang di kemudian hari.</p>
-@endif
-@endif
+        @if ($isSuccess)
+            <p style="margin:14px 0 0 0;color:#94a3b8;">
+                Simpan catatan di atas. Untuk produk berupa voucher, kode akun, atau data login, isi catatan tersebut
+                adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang di kemudian hari.
+            </p>
+        @endif
+    @endif
 
-@if (!$isSuccess)
-<p>Dana akan kami tindaklanjuti sesuai kondisi pesanan. Hubungi kami melalui WhatsApp dengan menyertakan nomor referensi di atas agar prosesnya lebih cepat.</p>
-@endif
+    @if (!$isSuccess)
+        <p style="margin:18px 0 0 0;color:#94a3b8;">
+            Dana akan kami tindaklanjuti sesuai kondisi pesanan. Hubungi kami lewat tombol WhatsApp di bawah dengan
+            menyertakan nomor referensi di atas agar prosesnya lebih cepat.
+        </p>
+    @endif
 
-@component('mail::button', ['url' => $invoiceUrl])
-Lihat Detail Pesanan
-@endcomponent
-
-<p>Terima kasih,<br>
-{{ config('app.name') }}</p>
-@endcomponent
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+        <tr>
+            <td align="center" style="border-radius:8px;background:#6366f1;">
+                <a href="{{ $invoiceUrl }}" target="_blank">Lihat Detail Pesanan</a>
+            </td>
+        </tr>
+    </table>
+@endsection

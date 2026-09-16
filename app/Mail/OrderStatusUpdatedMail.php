@@ -43,7 +43,7 @@ class OrderStatusUpdatedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.order-status-updated',
+            view: 'emails.order-status-updated',
             with: [
                 'transaction' => $this->transaction,
                 'invoiceUrl'  => route('storefront.invoices.search', ['reference' => $this->transaction->reference]),

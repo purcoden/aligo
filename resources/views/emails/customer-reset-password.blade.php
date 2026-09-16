@@ -1,18 +1,31 @@
-@component('mail::message')
-<h1>Reset Kata Sandi</h1>
+@php
+    $emailTitle = 'Reset Kata Sandi — ' . config('app.name');
+    $badge = 'RESET KATA SANDI';
+    $badgeSubtitle = 'Keamanan Akun';
+    $preheaderText = 'Permintaan reset kata sandi akun ' . config('app.name') . ' Anda.';
+    $waMessage = 'Halo Aligo, saya butuh bantuan terkait reset kata sandi akun saya.';
+@endphp
 
-<p>Halo {{ $name }},</p>
+@extends('emails.layouts.base')
 
-<p>Kami menerima permintaan untuk mengatur ulang kata sandi akun {{ config('app.name') }} Anda.</p>
+@section('content')
+    <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $name }}</strong>,</p>
+    <p style="margin:10px 0 0 0;color:#94a3b8;">
+        Kami menerima permintaan untuk mengatur ulang kata sandi akun {{ config('app.name') }} Anda.
+    </p>
 
-@component('mail::button', ['url' => $url])
-Atur Ulang Kata Sandi
-@endcomponent
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+        <tr>
+            <td align="center" style="border-radius:8px;background:#6366f1;">
+                <a href="{{ $url }}" target="_blank">Atur Ulang Kata Sandi</a>
+            </td>
+        </tr>
+    </table>
 
-<p>Tautan ini berlaku selama {{ $expire }} menit sejak email ini dikirim.</p>
-
-<p>Jika Anda tidak merasa meminta ini, abaikan email ini — kata sandi akun Anda tidak akan berubah.</p>
-
-<p>Terima kasih,<br>
-{{ config('app.name') }}</p>
-@endcomponent
+    <p style="margin:18px 0 0 0;color:#94a3b8;">
+        Tautan ini berlaku selama <strong style="color:#ffffff;">{{ $expire }} menit</strong> sejak email ini dikirim.
+    </p>
+    <p style="margin:10px 0 0 0;color:#94a3b8;">
+        Jika Anda tidak merasa meminta ini, abaikan email ini — kata sandi akun Anda tidak akan berubah.
+    </p>
+@endsection

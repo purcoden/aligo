@@ -1,45 +1,102 @@
-@component('mail::message')
-<h1>Konfirmasi Transfer Masuk — Perlu Diverifikasi</h1>
+@php
+    $emailTitle = 'Konfirmasi Transfer Perlu Diverifikasi — ' . $transaction->reference;
+    $badge = 'PERLU VERIFIKASI';
+    $badgeSubtitle = 'Notifikasi Internal';
+    $preheaderText = 'Pelanggan sudah mengonfirmasi transfer untuk pesanan ' . $transaction->reference . '.';
+@endphp
 
-<p>Pelanggan sudah mengonfirmasi pembayaran transfer manual. Cocokkan data di bawah dengan mutasi rekening, lalu setujui atau tolak lewat panel transaksi.</p>
+@extends('emails.layouts.base')
 
-<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr><td>No. Referensi</td><td>{{ $transaction->reference }}</td></tr>
-<tr><td>Pelanggan</td><td>{{ $transaction->buyer_name }}{{ $transaction->customer_id ? '' : ' (tamu)' }}</td></tr>
-<tr><td>Email</td><td>{{ $transaction->customer_email ?: '-' }}</td></tr>
-<tr><td>WhatsApp</td><td>{{ $transaction->customer_phone ?: '-' }}</td></tr>
-<tr><td>Layanan</td><td>{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td></tr>
-<tr><td>Tujuan</td><td>{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td></tr>
-<tr><td>Rekening Tujuan</td><td>{{ optional($transaction->manualTransferAccount)->bank_name }} — {{ optional($transaction->manualTransferAccount)->account_number }}</td></tr>
-<tr><td>Tagihan</td><td><strong>Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong></td></tr>
-</table>
+@section('content')
+    <p style="margin:0 0 16px 0;color:#94a3b8;">
+        Pelanggan sudah mengonfirmasi pembayaran transfer manual. Cocokkan data di bawah dengan mutasi rekening, lalu
+        setujui atau tolak lewat panel transaksi.
+    </p>
 
-<p><strong>Data yang diisi pelanggan:</strong></p>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
+        <tr>
+            <td class="stack k">No. Referensi</td>
+            <td class="stack stack-val v">{{ $transaction->reference }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Pelanggan</td>
+            <td class="stack stack-val v">{{ $transaction->buyer_name }}{{ $transaction->customer_id ? '' : ' (tamu)' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Email</td>
+            <td class="stack stack-val v">{{ $transaction->customer_email ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">WhatsApp</td>
+            <td class="stack stack-val v">{{ $transaction->customer_phone ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Layanan</td>
+            <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tujuan</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Rekening Tujuan</td>
+            <td class="stack stack-val v">{{ optional($transaction->manualTransferAccount)->bank_name }} — {{ optional($transaction->manualTransferAccount)->account_number }}</td>
+        </tr>
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Tagihan</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>
+        </tr>
+    </table>
 
-<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr><td>Nama pengirim</td><td>{{ $transaction->transfer_sender_name ?: '-' }}</td></tr>
-<tr><td>Bank / e-wallet pengirim</td><td>{{ $transaction->transfer_sender_bank ?: '-' }}</td></tr>
-<tr><td>Nominal ditransfer</td><td><strong>Rp{{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</strong></td></tr>
-<tr><td>Tanggal transfer</td><td>{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</td></tr>
-<tr><td>Waktu konfirmasi</td><td>{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</td></tr>
-</table>
+    <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#94a3b8;">DATA YANG DIISI PELANGGAN</p>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
+        <tr>
+            <td class="stack k">Nama pengirim</td>
+            <td class="stack stack-val v">{{ $transaction->transfer_sender_name ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Bank / e-wallet pengirim</td>
+            <td class="stack stack-val v">{{ $transaction->transfer_sender_bank ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Nominal ditransfer</td>
+            <td class="stack stack-val v">Rp{{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tanggal transfer</td>
+            <td class="stack stack-val v">{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Waktu konfirmasi</td>
+            <td class="stack stack-val v">{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</td>
+        </tr>
+    </table>
 
-@if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
-@component('mail::panel')
-<span class="badge badge-error">Selisih Nominal</span>
-<p>Nominal yang dikonfirmasi <strong>{{ $transaction->transfer_difference > 0 ? 'LEBIH' : 'KURANG' }} Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}</strong> dari tagihan. Periksa mutasi sebelum menyetujui.</p>
-@endcomponent
-@endif
+    @if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
+        <div class="panel">
+            <span class="badge badge-error">Selisih Nominal</span>
+            <p style="color:#e2e8f0;">
+                Nominal yang dikonfirmasi
+                <strong style="color:#ffffff;">{{ $transaction->transfer_difference > 0 ? 'LEBIH' : 'KURANG' }}
+                    Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}</strong>
+                dari tagihan. Periksa mutasi sebelum menyetujui.
+            </p>
+        </div>
+    @endif
 
-@if (filled($transaction->transfer_note))
-<p><strong>Catatan pelanggan:</strong> {{ $transaction->transfer_note }}</p>
-@endif
+    @if (filled($transaction->transfer_note))
+        <p style="margin:16px 0 0 0;color:#94a3b8;"><strong style="color:#ffffff;">Catatan pelanggan:</strong> {{ $transaction->transfer_note }}</p>
+    @endif
 
-<p>Bukti transfernya terlampir di panel — buka detail transaksi, gambar tampil di bagian Verifikasi.</p>
+    <p style="margin:16px 0 0 0;color:#94a3b8;">
+        Bukti transfernya terlampir di panel — buka detail transaksi, gambar tampil di bagian Verifikasi.
+    </p>
 
-@component('mail::button', ['url' => route('transactions.index')])
-Buka Panel Transaksi
-@endcomponent
-
-<p>{{ config('app.name') }}</p>
-@endcomponent
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+        <tr>
+            <td align="center" style="border-radius:8px;background:#6366f1;">
+                <a href="{{ route('transactions.index') }}" target="_blank">Buka Panel Transaksi</a>
+            </td>
+        </tr>
+    </table>
+@endsection

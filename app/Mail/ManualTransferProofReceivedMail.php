@@ -34,7 +34,7 @@ class ManualTransferProofReceivedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.manual-transfer-proof-received',
+            view: 'emails.manual-transfer-proof-received',
             with: [
                 'transaction' => $this->transaction,
                 'statusUrl'   => route('storefront.payment.show', $this->transaction->reference),

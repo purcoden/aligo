@@ -1,39 +1,74 @@
-@component('mail::message')
-<h1>Konfirmasi Pembayaran Diterima</h1>
+@php
+    $emailTitle = 'Konfirmasi Pembayaran Diterima — ' . $transaction->reference;
+    $badge = 'MENUNGGU VERIFIKASI';
+    $badgeSubtitle = 'Konfirmasi Transfer';
+    $preheaderText = 'Konfirmasi pembayaran untuk pesanan ' . $transaction->reference . ' sudah kami terima dan sedang diperiksa admin.';
+    $waMessage = "Halo Aligo, saya ingin menanyakan status verifikasi transfer untuk pesanan {$transaction->reference}.";
+@endphp
 
-<p>Halo {{ $transaction->buyer_name }},</p>
+@extends('emails.layouts.base')
 
-<p>Terima kasih. Konfirmasi pembayaran untuk pesanan <strong>{{ $transaction->reference }}</strong> sudah kami terima dan sedang diperiksa admin.</p>
+@section('content')
+    <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
+    <p style="margin:10px 0 0 0;color:#94a3b8;">
+        Terima kasih. Konfirmasi pembayaran untuk pesanan <strong style="color:#ffffff;">{{ $transaction->reference }}</strong>
+        sudah kami terima dan sedang diperiksa admin.
+    </p>
 
-@component('mail::panel')
-<span class="badge badge-pending">Menunggu Verifikasi</span>
-<p><strong>Layanan:</strong> {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</p>
-<p><strong>Tujuan:</strong> {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</p>
-<p><strong>Tagihan:</strong> Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
-@endcomponent
+    <div class="panel">
+        <span class="badge badge-pending">Menunggu Verifikasi</span>
+        <p><strong style="color:#ffffff;">Layanan:</strong> {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</p>
+        <p><strong style="color:#ffffff;">Tujuan:</strong> {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</p>
+        <p><strong style="color:#ffffff;">Tagihan:</strong> Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
+    </div>
 
-<p>Data yang Anda kirim:</p>
+    <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#94a3b8;">DATA YANG ANDA KIRIM</p>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
+        <tr>
+            <td class="stack k">Nama pengirim</td>
+            <td class="stack stack-val v">{{ $transaction->transfer_sender_name ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Bank / e-wallet</td>
+            <td class="stack stack-val v">{{ $transaction->transfer_sender_bank ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Nominal ditransfer</td>
+            <td class="stack stack-val v">Rp{{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tanggal transfer</td>
+            <td class="stack stack-val v">{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Waktu konfirmasi</td>
+            <td class="stack stack-val v">{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</td>
+        </tr>
+    </table>
 
-<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr><td>Nama pengirim</td><td>{{ $transaction->transfer_sender_name ?: '-' }}</td></tr>
-<tr><td>Bank / e-wallet</td><td>{{ $transaction->transfer_sender_bank ?: '-' }}</td></tr>
-<tr><td>Nominal ditransfer</td><td>Rp{{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</td></tr>
-<tr><td>Tanggal transfer</td><td>{{ optional($transaction->transferred_at)->translatedFormat('d F Y') ?: '-' }}</td></tr>
-<tr><td>Waktu konfirmasi</td><td>{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</td></tr>
-</table>
+    @if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
+        <p style="margin:16px 0 0 0;color:#94a3b8;">
+            Catatan: nominal yang Anda tulis berbeda {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
+            Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }} dari tagihan. Admin akan
+            memeriksa dana yang masuk ke rekening kami terlebih dahulu sebelum memutuskan, jadi tidak perlu mengirim
+            ulang konfirmasi kecuali memang ada yang keliru.
+        </p>
+    @endif
 
-@if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
-<p>Catatan: nominal yang Anda tulis berbeda {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }} Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }} dari tagihan. Admin akan memeriksa dana yang masuk ke rekening kami terlebih dahulu sebelum memutuskan, jadi tidak perlu mengirim ulang konfirmasi kecuali memang ada yang keliru.</p>
-@endif
+    <p style="margin:16px 0 0 0;color:#94a3b8;">
+        Verifikasi biasanya selesai dalam beberapa jam pada jam kerja. Begitu disetujui, pesanan otomatis diteruskan
+        ke penyedia layanan dan Anda menerima email berikutnya.
+    </p>
 
-<p>Verifikasi biasanya selesai dalam beberapa jam pada jam kerja. Begitu disetujui, pesanan otomatis diteruskan ke penyedia layanan dan Anda menerima email berikutnya.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+        <tr>
+            <td align="center" style="border-radius:8px;background:#6366f1;">
+                <a href="{{ $statusUrl }}" target="_blank">Lihat Status Pesanan</a>
+            </td>
+        </tr>
+    </table>
 
-@component('mail::button', ['url' => $statusUrl])
-Lihat Status Pesanan
-@endcomponent
-
-<p>Ada data yang keliru? Buka tautan di atas dan kirim ulang konfirmasi selama admin belum memutuskan.</p>
-
-<p>Terima kasih,<br>
-{{ config('app.name') }}</p>
-@endcomponent
+    <p style="margin:16px 0 0 0;font-size:12px;color:#64748b;">
+        Ada data yang keliru? Buka tautan di atas dan kirim ulang konfirmasi selama admin belum memutuskan.
+    </p>
+@endsection

@@ -26,7 +26,7 @@ class NewOrderAdminMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.new-order-admin',
+            view: 'emails.new-order-admin',
             with: ['transaction' => $this->transaction],
         );
     }

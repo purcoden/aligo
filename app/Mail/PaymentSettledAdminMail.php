@@ -26,7 +26,7 @@ class PaymentSettledAdminMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.payment-settled-admin',
+            view: 'emails.payment-settled-admin',
             with: ['transaction' => $this->transaction],
         );
     }

@@ -1,26 +1,38 @@
-@component('mail::message')
-<h1>Bukti Transfer Ditolak</h1>
+@php
+    $emailTitle = 'Bukti Transfer Ditolak — ' . $transaction->reference;
+    $badge = 'DITOLAK';
+    $badgeSubtitle = 'Konfirmasi Transfer';
+    $preheaderText = 'Bukti transfer untuk pesanan ' . $transaction->reference . ' belum bisa kami verifikasi.';
+    $waMessage = "Halo Aligo, bukti transfer saya untuk pesanan {$transaction->reference} ditolak dengan alasan: \"{$reason}\". Mohon bantuannya.";
+@endphp
 
-<p>Halo {{ $transaction->buyer_name }},</p>
+@extends('emails.layouts.base')
 
-<p>Mohon maaf, bukti transfer yang Anda kirim untuk pesanan berikut belum bisa kami verifikasi.</p>
+@section('content')
+    <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
+    <p style="margin:10px 0 0 0;color:#94a3b8;">
+        Mohon maaf, bukti transfer yang Anda kirim untuk pesanan berikut belum bisa kami verifikasi.
+    </p>
 
-<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr><td>No. Referensi</td><td>{{ $transaction->reference }}</td></tr>
-<tr><td>Layanan</td><td>{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td></tr>
-</table>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0" style="margin-top:16px;">
+        <tr>
+            <td class="stack k">No. Referensi</td>
+            <td class="stack stack-val v">{{ $transaction->reference }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Layanan</td>
+            <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td>
+        </tr>
+    </table>
 
-@component('mail::panel')
-<span class="badge badge-error">Alasan Ditolak</span>
-<p>{{ $reason }}</p>
-@endcomponent
+    <div class="panel">
+        <span class="badge badge-error">Alasan Ditolak</span>
+        <p style="color:#e2e8f0;">{{ $reason }}</p>
+    </div>
 
-<p>Pesanan ini kami batalkan. Bila Anda merasa ini keliru, atau sudah benar-benar mentransfer sejumlah yang diminta, silakan hubungi kami lewat WhatsApp dengan menyertakan nomor referensi di atas. Anda juga bisa melakukan pemesanan baru dan memilih ulang metode pembayaran.</p>
-
-@component('mail::button', ['url' => config('storefront.whatsapp.link')])
-Hubungi Kami via WhatsApp
-@endcomponent
-
-<p>Terima kasih,<br>
-{{ config('app.name') }}</p>
-@endcomponent
+    <p style="margin:18px 0 0 0;color:#94a3b8;">
+        Pesanan ini kami batalkan. Bila Anda merasa ini keliru, atau sudah benar-benar mentransfer sejumlah yang
+        diminta, silakan hubungi kami lewat tombol WhatsApp di bawah dengan menyertakan nomor referensi di atas. Anda
+        juga bisa membuat pesanan baru dan memilih ulang metode pembayaran.
+    </p>
+@endsection

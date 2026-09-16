@@ -27,7 +27,7 @@ class ManualTransferProofSubmittedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.manual-transfer-proof-submitted',
+            view: 'emails.manual-transfer-proof-submitted',
             with: ['transaction' => $this->transaction],
         );
     }

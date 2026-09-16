@@ -36,7 +36,7 @@ class ProviderBalanceShortageMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.provider-balance-shortage',
+            view: 'emails.provider-balance-shortage',
             with: [
                 'transaction' => $this->transaction,
                 'reason'      => $this->reason,

@@ -1,26 +1,60 @@
-@component('mail::message')
-<h1>Tindakan Manual Diperlukan</h1>
+@php
+    $emailTitle = 'Tindakan Manual Diperlukan — ' . $transaction->reference;
+    $badge = 'PERLU TINDAKAN';
+    $badgeSubtitle = 'Notifikasi Internal';
+    $preheaderText = 'VIP Reseller menolak pesanan ' . $transaction->reference . ' meski sudah dibayar pelanggan.';
+@endphp
 
-<p>Pelanggan sudah membayar lewat Midtrans, tetapi <strong>VIP Reseller menolak pesanan ini</strong>. Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah masalah teratasi, atau proses refund.</p>
+@extends('emails.layouts.base')
 
-<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr><td>No. Referensi</td><td>{{ $transaction->reference }}</td></tr>
-<tr><td>Pelanggan</td><td>{{ $transaction->buyer_name }}</td></tr>
-<tr><td>Email</td><td>{{ $transaction->customer_email ?: '-' }}</td></tr>
-<tr><td>WhatsApp</td><td>{{ $transaction->customer_phone ?: '-' }}</td></tr>
-<tr><td>Layanan</td><td>{{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }})</td></tr>
-<tr><td>Tujuan</td><td>{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td></tr>
-<tr><td>Jumlah Dibayar Pelanggan</td><td><strong>Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</strong></td></tr>
-</table>
+@section('content')
+    <p style="margin:0 0 16px 0;color:#94a3b8;">
+        Pelanggan sudah membayar lewat Midtrans, tetapi <strong style="color:#ffffff;">VIP Reseller menolak pesanan ini</strong>.
+        Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah
+        masalah teratasi, atau proses refund.
+    </p>
 
-@component('mail::panel')
-<span class="badge badge-error">Alasan Penolakan Provider</span>
-<p>{{ $reason }}</p>
-@endcomponent
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
+        <tr>
+            <td class="stack k">No. Referensi</td>
+            <td class="stack stack-val v">{{ $transaction->reference }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Pelanggan</td>
+            <td class="stack stack-val v">{{ $transaction->buyer_name }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Email</td>
+            <td class="stack stack-val v">{{ $transaction->customer_email ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">WhatsApp</td>
+            <td class="stack stack-val v">{{ $transaction->customer_phone ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Layanan</td>
+            <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }} ({{ strtoupper($transaction->kind) }})</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tujuan</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+        </tr>
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Jumlah Dibayar Pelanggan</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
+        </tr>
+    </table>
 
-@component('mail::button', ['url' => url('/transactions')])
-Buka Panel Transaksi
-@endcomponent
+    <div class="panel">
+        <span class="badge badge-error">Alasan Penolakan Provider</span>
+        <p style="color:#e2e8f0;">{{ $reason }}</p>
+    </div>
 
-<p>{{ config('app.name') }}</p>
-@endcomponent
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+        <tr>
+            <td align="center" style="border-radius:8px;background:#6366f1;">
+                <a href="{{ url('/transactions') }}" target="_blank">Buka Panel Transaksi</a>
+            </td>
+        </tr>
+    </table>
+@endsection

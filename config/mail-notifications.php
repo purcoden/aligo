@@ -17,4 +17,16 @@ return [
     | Blade — asset()/APP_URL lokal akan tampil sebagai gambar rusak di inbox.
     */
     'logo_url' => env('MAIL_LOGO_URL', 'https://aligo.id/assets/images/general/logo.webp'),
+
+    /*
+    | Nomor WhatsApp untuk tombol "Chat via WhatsApp" di email PELANGGAN
+    | (lihat resources/views/emails/layouts/base.blade.php). SENGAJA terpisah
+    | dari config('storefront.whatsapp') — itu nomor kontak publik di
+    | storefront (header/footer situs), di luar cakupan perubahan ini; nomor
+    | di sini KHUSUS dipakai di dalam template email.
+    |
+    | Format: kode negara tanpa '+' atau '0' di depan (62xxxxxxxxxx), sesuai
+    | yang disyaratkan format URL wa.me.
+    */
+    'whatsapp_number' => env('MAIL_WHATSAPP_NUMBER', '6285123607821'),
 ];

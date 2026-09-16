@@ -36,7 +36,7 @@ class PaymentRejectedByProviderMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.payment-rejected-admin',
+            view: 'emails.payment-rejected-admin',
             with: ['transaction' => $this->transaction, 'reason' => $this->reason],
         );
     }

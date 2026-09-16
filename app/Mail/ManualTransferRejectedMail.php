@@ -31,7 +31,7 @@ class ManualTransferRejectedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.manual-transfer-rejected',
+            view: 'emails.manual-transfer-rejected',
             with: ['transaction' => $this->transaction, 'reason' => $this->reason],
         );
     }

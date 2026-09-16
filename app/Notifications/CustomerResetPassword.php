@@ -37,7 +37,7 @@ class CustomerResetPassword extends Notification
 
         return (new MailMessage)
             ->subject('Reset Kata Sandi — ALIGO')
-            ->markdown('emails.customer-reset-password', [
+            ->view('emails.customer-reset-password', [
                 'name'   => $notifiable->name,
                 'url'    => $url,
                 'expire' => $expire,

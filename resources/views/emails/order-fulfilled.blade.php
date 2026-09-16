@@ -1,24 +1,53 @@
-@component('mail::message')
-<h1>Pesanan Anda Sedang Diproses</h1>
+@php
+    $isDone = $transaction->status === 'success';
+    $emailTitle = 'Pesanan ' . $transaction->reference . ' Sedang Diproses';
+    $badge = $isDone ? 'BERHASIL' : 'DIPROSES';
+    $badgeSubtitle = 'Status Pesanan';
+    $preheaderText = 'Pembayaran pesanan ' . $transaction->reference . ' sudah diterima dan sedang diproses.';
+    $waMessage = "Halo Aligo, saya ingin menanyakan status pesanan dengan nomor referensi {$transaction->reference}.";
+@endphp
 
-<p>Halo {{ $transaction->buyer_name }},</p>
+@extends('emails.layouts.base')
 
-<p>Pembayaran Anda sudah kami terima dan pesanan sedang diproses oleh sistem kami.</p>
+@section('content')
+    <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
+    <p style="margin:10px 0 0 0;color:#94a3b8;">
+        Pembayaran Anda sudah kami terima dan pesanan sedang diproses oleh sistem kami.
+    </p>
 
-<table class="data-wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr><td>No. Referensi</td><td>{{ $transaction->reference }}</td></tr>
-<tr><td>Layanan</td><td>{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td></tr>
-<tr><td>Tujuan</td><td>{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td></tr>
-<tr><td>Jumlah Dibayar</td><td>Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td></tr>
-<tr><td>Status</td><td>{{ $transaction->status === 'success' ? 'Berhasil' : 'Sedang diproses' }}</td></tr>
-</table>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0" style="margin-top:20px;">
+        <tr>
+            <td class="stack k">No. Referensi</td>
+            <td class="stack stack-val v">{{ $transaction->reference }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Layanan</td>
+            <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tujuan</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Jumlah Dibayar</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Status</td>
+            <td class="stack stack-val v">
+                <span class="badge {{ $isDone ? 'badge-success' : 'badge-pending' }}">{{ $isDone ? 'Berhasil' : 'Sedang diproses' }}</span>
+            </td>
+        </tr>
+    </table>
 
-@if ($transaction->status !== 'success')
-<p>Proses biasanya selesai dalam beberapa menit. Anda dapat memeriksa status terbaru kapan saja menggunakan nomor referensi di atas.</p>
-@else
-<p>Pesanan Anda telah berhasil diselesaikan. Terima kasih telah berbelanja di {{ config('app.name') }}.</p>
-@endif
-
-<p>Terima kasih,<br>
-{{ config('app.name') }}</p>
-@endcomponent
+    @if (!$isDone)
+        <p style="margin:20px 0 0 0;color:#94a3b8;">
+            Proses biasanya selesai dalam beberapa menit. Anda dapat memeriksa status terbaru kapan saja menggunakan
+            nomor referensi di atas.
+        </p>
+    @else
+        <p style="margin:20px 0 0 0;color:#94a3b8;">
+            Pesanan Anda telah berhasil diselesaikan. Terima kasih telah berbelanja di {{ config('app.name') }}.
+        </p>
+    @endif
+@endsection
