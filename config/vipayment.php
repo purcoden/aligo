@@ -222,6 +222,18 @@ return [
                 'zone_label'       => 'Zone ID',
                 'zone_placeholder' => 'Masukkan Zone ID',
                 'zone_numeric'     => true,
+                // Ambang batas jumlah digit sebelum auto-check Zone ID boleh
+                // menembak — cegah request dikirim dengan nilai yang jelas
+                // belum selesai diketik (lihat App\Support\DataTujuanField
+                // ::spec() & purchase-panel.js checkId()). 4 dipilih dari
+                // contoh Zone ID di 'hint' di atas ("1234"), SATU-SATUNYA
+                // game yang dipetakan ke preset ini saat ini adalah Mobile
+                // Legends (lihat database/data/data_tujuan_category_mappings.php)
+                // — kalau game numeric-zone LAIN dipetakan ke preset ini nanti
+                // dan konvensi panjang zone-nya beda, override di sini lewat
+                // preset terpisah, JANGAN ubah angka ini begitu saja karena
+                // akan memengaruhi Mobile Legends juga.
+                'zone_min_length' => 4,
             ],
             'game_id_server' => [
                 'heading'          => 'Data Akun Game',

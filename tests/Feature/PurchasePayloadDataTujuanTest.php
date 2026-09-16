@@ -57,6 +57,7 @@ class PurchasePayloadDataTujuanTest extends TestCase
         $this->assertSame('User ID', $p['idLabel']);
         $this->assertSame('Server / Region', $p['zoneLabel']);
         $this->assertFalse($p['zoneNumeric']);
+        $this->assertNull($p['zoneMinLength'], 'Server berupa dropdown/teks tidak boleh punya gate panjang digit.');
         $this->assertCount(4, $p['zoneOptions']);
         $this->assertSame(['label' => 'America', 'value' => 'America'], $p['zoneOptions'][0]);
         $this->assertSame(['label' => 'TW,HK,MO', 'value' => 'TW_HK_MO'], $p['zoneOptions'][3]);
@@ -70,6 +71,9 @@ class PurchasePayloadDataTujuanTest extends TestCase
 
         $this->assertSame('Zone ID', $p['zoneLabel']);
         $this->assertTrue($p['zoneNumeric']);
+        // Ambang auto-check Zone khusus preset ini (lihat config/vipayment.php
+        // 'game_id_zone') — bukti bug "19257" ter-cek sebagai "192" tertutup.
+        $this->assertSame(4, $p['zoneMinLength']);
         $this->assertSame([], $p['zoneOptions']);
     }
 
@@ -120,6 +124,7 @@ class PurchasePayloadDataTujuanTest extends TestCase
         $this->assertSame('Server', $p['zoneLabel']);
         $this->assertSame([], $p['zoneOptions']);
         $this->assertFalse($p['zoneNumeric']);
+        $this->assertNull($p['zoneMinLength']);
     }
 
     public function test_customer_id_asks_for_a_card_number_not_a_phone_or_game_id(): void

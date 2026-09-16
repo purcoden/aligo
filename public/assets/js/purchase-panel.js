@@ -716,19 +716,30 @@
 
     // Zone/Server bertipe numerik bebas (mis. Zone ID Mobile Legends) —
     // dropdown/listbox (zoneOptions) TIDAK termasuk, karena nilainya selalu
-    // dipasang utuh sekali pilih, bukan diketik digit per digit.
+    // dipasang utuh sekali pilih, bukan diketik digit per digit. Server/Region
+    // berupa TEKS (zoneNumeric === false, mis. "ASIA-3", nama profil) juga
+    // TIDAK pernah digate di sini — panjang teks bebas tidak bisa diasumsikan.
     //
     // Debounce (DEBOUNCE_CHECK_MS) saja tidak cukup: kalau pelanggan jeda
-    // sejenak di tengah mengetik ID 5 digit (mis. "192" lalu jeda sebelum
-    // lanjut "57"), timer bisa menembak dengan nilai yang baru separuh
-    // diketik dan provider otomatis membalas "tidak ditemukan" — padahal
-    // pelanggan belum selesai. 4 dipilih karena zone game yang dikenal
-    // codebase ini (mis. Mobile Legends) minimal 4 digit; di bawah itu
-    // hampir pasti belum selesai diketik, bukan ID valid yang pendek.
+    // sejenak di tengah mengetik Zone ID (mis. "192" lalu jeda sebelum lanjut
+    // "57"), timer bisa menembak dengan nilai yang baru separuh diketik dan
+    // provider otomatis membalas "tidak ditemukan" — padahal pelanggan belum
+    // selesai.
+    //
+    // Ambang batasnya (detail.zoneMinLength) SENGAJA datang dari server
+    // (App\Support\DataTujuanField::spec(), diisi per preset di
+    // config/vipayment.php), BUKAN angka tetap di sini — supaya tidak diam-
+    // diam jadi asumsi "semua zone numerik minimal N digit" yang cuma benar
+    // untuk Mobile Legends. Default 1 (praktis tanpa gate) kalau server tidak
+    // mengirim nilainya (payload lama/preset yang belum diatur), supaya game
+    // baru tidak pernah ke-block auto-check-nya oleh angka yang dituning
+    // untuk game lain.
     function zoneReadyForCheck() {
       if (!hasZoneField || zoneOptions.length || detail.zoneNumeric === false) return true;
 
-      return state.zone.trim().length >= 4;
+      var minLength = detail.zoneMinLength > 0 ? detail.zoneMinLength : 1;
+
+      return state.zone.trim().length >= minLength;
     }
 
     function checkId() {

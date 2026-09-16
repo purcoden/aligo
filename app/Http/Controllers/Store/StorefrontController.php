@@ -487,6 +487,7 @@ class StorefrontController extends Controller
             'zoneLabel'       => $spec['zoneLabel'],
             'zonePlaceholder' => $spec['zonePlaceholder'],
             'zoneNumeric'     => $spec['zoneNumeric'],
+            'zoneMinLength'   => $spec['zoneMinLength'],
             'zoneOptions'     => $zoneOptions,
             'description' => [
                 'title' => 'Deskripsi ' . $category->label,

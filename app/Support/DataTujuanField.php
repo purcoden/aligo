@@ -43,8 +43,9 @@ class DataTujuanField
             ?? $presets[self::FALLBACK_KEY]
             ?? ['heading' => 'Data Tujuan', 'label' => 'Data Tujuan', 'placeholder' => null, 'hint' => null];
 
-        $hasZone  = array_key_exists('zone_label', $preset);
-        $noTarget = $key === 'voucher_no_target';
+        $hasZone     = array_key_exists('zone_label', $preset);
+        $noTarget    = $key === 'voucher_no_target';
+        $zoneNumeric = $hasZone ? (bool) ($preset['zone_numeric'] ?? true) : null;
 
         return [
             'key'             => $key,
@@ -55,7 +56,16 @@ class DataTujuanField
             'hasZone'         => $hasZone,
             'zoneLabel'       => $hasZone ? ($preset['zone_label'] ?? 'Server') : null,
             'zonePlaceholder' => $hasZone ? ($preset['zone_placeholder'] ?? null) : null,
-            'zoneNumeric'     => $hasZone ? (bool) ($preset['zone_numeric'] ?? true) : null,
+            'zoneNumeric'     => $zoneNumeric,
+            // Ambang batas digit sebelum auto-check Zone boleh jalan — HANYA
+            // relevan untuk zone numerik (lihat purchase-panel.js checkId()).
+            // Default 1 (praktis tanpa gate) untuk preset numerik yang TIDAK
+            // mengatur 'zone_min_length' secara eksplisit di
+            // config/vipayment.php — supaya game baru yang dipetakan ke
+            // preset numerik apa pun tidak diam-diam ikut ke-gate angka yang
+            // sebetulnya dituning untuk game lain (lihat komentar di preset
+            // 'game_id_zone').
+            'zoneMinLength'   => $zoneNumeric ? max(1, (int) ($preset['zone_min_length'] ?? 1)) : null,
             'noTarget'        => $noTarget,
             'zoneRequired'    => in_array($key, self::ZONE_REQUIRED, true),
             'isPaymentLink'   => $key === 'payment_link',
