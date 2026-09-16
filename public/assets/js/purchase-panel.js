@@ -714,8 +714,25 @@
       return seq !== checkSeq || target !== state.target || zone !== state.zone;
     }
 
+    // Zone/Server bertipe numerik bebas (mis. Zone ID Mobile Legends) —
+    // dropdown/listbox (zoneOptions) TIDAK termasuk, karena nilainya selalu
+    // dipasang utuh sekali pilih, bukan diketik digit per digit.
+    //
+    // Debounce (DEBOUNCE_CHECK_MS) saja tidak cukup: kalau pelanggan jeda
+    // sejenak di tengah mengetik ID 5 digit (mis. "192" lalu jeda sebelum
+    // lanjut "57"), timer bisa menembak dengan nilai yang baru separuh
+    // diketik dan provider otomatis membalas "tidak ditemukan" — padahal
+    // pelanggan belum selesai. 4 dipilih karena zone game yang dikenal
+    // codebase ini (mis. Mobile Legends) minimal 4 digit; di bawah itu
+    // hampir pasti belum selesai diketik, bukan ID valid yang pendek.
+    function zoneReadyForCheck() {
+      if (!hasZoneField || zoneOptions.length || detail.zoneNumeric === false) return true;
+
+      return state.zone.trim().length >= 4;
+    }
+
     function checkId() {
-      if (accountMissing()) return;
+      if (accountMissing() || !zoneReadyForCheck()) return;
 
       // Masih ada cek yang berjalan: jangan tumpuk request, cukup tandai
       // supaya data terbaru dicek begitu request itu selesai.
