@@ -28,6 +28,26 @@
                     </div>
                 </div>
 
+                <div class="ios-group-title">Pembeli</div>
+                <div class="ios-group">
+                    <div class="ios-row">
+                        <span class="label">Nama</span>
+                        <span class="value" id="trxBuyerName">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Email</span>
+                        <span class="value text-break" id="trxBuyerEmail">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">No. Telepon</span>
+                        <span class="value" id="trxBuyerPhone">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Akun</span>
+                        <span class="value" id="trxBuyerAccount">-</span>
+                    </div>
+                </div>
+
                 <div class="ios-group-title">Pesanan</div>
                 <div class="ios-group">
                     <div class="ios-row">

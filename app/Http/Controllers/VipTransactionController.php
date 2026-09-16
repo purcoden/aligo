@@ -224,8 +224,13 @@ class VipTransactionController extends Controller
                 'creator'         => optional($vipTransaction->creator)->name,
                 'channel'         => $vipTransaction->channel,
                 'buyer'           => $vipTransaction->buyer_name,
-                'customer_email'  => $vipTransaction->customer_email,
-                'customer_phone'  => $vipTransaction->customer_phone,
+                // Kontak di transaksi diutamakan (itu yang diisi saat checkout);
+                // akun pelanggan hanya jadi cadangan bila kolomnya kosong.
+                'customer_email'  => $vipTransaction->customer_email ?: $vipTransaction->customer?->email,
+                'customer_phone'  => $vipTransaction->customer_phone ?: $vipTransaction->customer?->phone,
+                'customer_account' => $vipTransaction->customer
+                    ? ['id' => $vipTransaction->customer->id, 'username' => $vipTransaction->customer->username]
+                    : null,
                 'payment_status'  => $vipTransaction->payment_status,
                 'payment_method'  => $vipTransaction->payment_method,
                 'payment_amount'  => $vipTransaction->payment_amount,

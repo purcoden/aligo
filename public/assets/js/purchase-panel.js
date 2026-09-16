@@ -209,6 +209,7 @@
       idVerified: false,
       nickname: null,
       checking: false,
+      recheckPending: false,
       submitting: false,
       activeTab: 'transaksi',
       priceFilterKey: null,
@@ -662,6 +663,7 @@
      *  lengkap. */
     function onAccountFieldChanged() {
       if (checkIdTimer) clearTimeout(checkIdTimer);
+      checkIdTimer = null;
 
       if (state.idVerified || state.nickname) {
         state.idVerified = false;
@@ -680,7 +682,10 @@
       }
 
       renderCheckStatus(null);
-      checkIdTimer = setTimeout(checkId, DEBOUNCE_CHECK_MS);
+      checkIdTimer = setTimeout(function () {
+        checkIdTimer = null;
+        checkId();
+      }, DEBOUNCE_CHECK_MS);
     }
 
     function renderCheckStatus(status) {
@@ -699,28 +704,41 @@
       el.className = 'pp-check-id__status is-' + status.type;
     }
 
-    function checkId() {
-      if (state.checking || accountMissing()) return;
+    // Nomor urut permintaan cek ID. Respons yang nomornya bukan yang terbaru
+    // sudah basi dan dibuang — tapi `state.checking` tetap harus dilepas,
+    // kalau tidak, cek berikutnya (ID/Zone yang sudah selesai diketik) tidak
+    // pernah jalan dan tombol pesan terkunci selamanya.
+    var checkSeq = 0;
 
-      // ID/Server yang dikirim ke server pada saat permintaan ini dibuat —
-      // dicocokkan lagi begitu respons datang (lihat di bawah), supaya hasil
-      // cek yang sudah basi (pelanggan sempat mengetik ID lain) tidak
-      // menimpa status yang lebih baru.
+    function isStale(seq, target, zone) {
+      return seq !== checkSeq || target !== state.target || zone !== state.zone;
+    }
+
+    function checkId() {
+      if (accountMissing()) return;
+
+      // Masih ada cek yang berjalan: jangan tumpuk request, cukup tandai
+      // supaya data terbaru dicek begitu request itu selesai.
+      if (state.checking) {
+        state.recheckPending = true;
+        return;
+      }
+
+      var seq = ++checkSeq;
       var requestedTarget = state.target;
       var requestedZone = state.zone;
 
       state.checking = true;
+      state.recheckPending = false;
       renderCheckStatus({ type: 'loading', message: 'Mengecek ID...' });
 
       postJSON(detail.nicknameUrl, { target: requestedTarget, zone: requestedZone || null })
         .then(function (body) {
-          if (requestedTarget !== state.target || requestedZone !== state.zone) return;
+          if (isStale(seq, requestedTarget, requestedZone)) return;
 
           if (body.found === false) {
             state.idVerified = false;
             state.nickname = null;
-            // Server sudah menyeragamkan pesan "tidak ditemukan" — pesan
-            // mentah provider (sering teknis / Bahasa Inggris) tidak diteruskan.
             renderCheckStatus({ type: 'error', message: body.message || 'ID tujuan tidak ditemukan. Periksa lagi ID yang kamu masukkan.' });
           } else {
             state.idVerified = true;
@@ -729,16 +747,22 @@
           }
         })
         .catch(function (err) {
-          if (requestedTarget !== state.target || requestedZone !== state.zone) return;
+          if (isStale(seq, requestedTarget, requestedZone)) return;
           state.idVerified = false;
           state.nickname = null;
-          // Gagal cek bukan berarti ID salah — tampilkan pesan dari server bila ada.
           renderCheckStatus({ type: 'error', message: (err && err.message) || 'Cek ID sedang tidak bisa dilakukan. Coba lagi sebentar lagi.' });
         })
         .then(function () {
-          if (requestedTarget !== state.target || requestedZone !== state.zone) return;
           state.checking = false;
           renderNominalStep();
+
+          var stale = isStale(seq, requestedTarget, requestedZone);
+          if (state.recheckPending || stale) {
+            state.recheckPending = false;
+            // Data berubah selama request berjalan dan timer debounce-nya
+            // sudah lewat — cek ulang dengan nilai terbaru.
+            if (!checkIdTimer) checkId();
+          }
         });
     }
 

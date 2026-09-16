@@ -367,12 +367,47 @@
                 });
             }
 
+            // Nomor lokal (08xx) diubah ke format internasional untuk tautan WhatsApp.
+            function waNumber(phone) {
+                const digits = String(phone).replace(/\D/g, '');
+                if (digits.startsWith('0')) return '62' + digits.slice(1);
+                return digits;
+            }
+
+            function fillBuyer(t) {
+                $('#trxBuyerName').text(t.buyer || 'Tamu');
+
+                const email = $('#trxBuyerEmail').empty();
+                if (t.customer_email) {
+                    $('<a>', { href: `mailto:${t.customer_email}`, text: t.customer_email }).appendTo(email);
+                } else {
+                    email.text('-');
+                }
+
+                const phone = $('#trxBuyerPhone').empty();
+                const wa = t.customer_phone ? waNumber(t.customer_phone) : '';
+                if (wa) {
+                    $('<a>', {
+                        href: `https://wa.me/${wa}`,
+                        target: '_blank',
+                        rel: 'noopener',
+                        text: t.customer_phone,
+                    }).appendTo(phone);
+                } else {
+                    phone.text('-');
+                }
+
+                const account = t.customer_account;
+                $('#trxBuyerAccount').text(account ? (account.username ? `@${account.username}` : 'Terdaftar') : 'Tamu (tanpa akun)');
+            }
+
             function fillModal(t) {
                 $('#trxTitle').text(t.service_name);
                 $('#trxSubtitle').text(kindLabels[t.kind] || t.kind);
                 $('#trxReference').text(t.reference);
                 $('#trxProviderId').text(t.trx_id || 'Belum ada');
                 $('#trxStatus').html(statusPill(t.status));
+                fillBuyer(t);
                 $('#trxCode').text(t.service_code);
                 $('#trxTarget').text(t.target);
                 $('#trxZone').text(t.zone || '-');
