@@ -314,7 +314,10 @@ class PaymentService
             throw new RuntimeException('Batas waktu konfirmasi pembayaran pesanan ini sudah lewat.');
         }
 
-        $path     = $file->store('payment-proofs', 'public');
+        // Bucket PRIVATE (aligo-private) — bukti transfer TIDAK PERNAH ditulis
+        // ke disk publik. Lihat VipTransaction::getPaymentProofUrlAttribute()
+        // untuk cara menampilkannya (presigned temporaryUrl, bukan URL statis).
+        $path     = $file->store('payment-proofs', 'r2_private');
         $previous = $transaction->payment_proof_path;
 
         $transaction->update([
@@ -329,11 +332,31 @@ class PaymentService
             'payment_reject_reason'     => null,
         ]);
 
-        if ($previous && $previous !== $path && Storage::disk('public')->exists($previous)) {
-            Storage::disk('public')->delete($previous);
+        if ($previous && $previous !== $path) {
+            $this->deletePreviousProof($previous);
         }
 
         $this->notifyProofSubmitted($transaction->refresh());
+    }
+
+    /**
+     * Bukti lama bisa ada di 'r2_private' (sudah dimigrasikan/diunggah
+     * setelah cutover R2) ATAU masih di disk 'public' VPS (transaksi lama
+     * yang belum tersentuh storage:migrate-r2) — dicek dua-duanya supaya
+     * tidak meninggalkan berkas yatim di salah satu tempat selama masa
+     * transisi.
+     */
+    private function deletePreviousProof(string $path): void
+    {
+        if (Storage::disk('r2_private')->exists($path)) {
+            Storage::disk('r2_private')->delete($path);
+
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /** Dua email, satu peristiwa: tanda terima ke pelanggan/tamu, perintah

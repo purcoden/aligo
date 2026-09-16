@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductImage extends Model
@@ -30,18 +31,13 @@ class ProductImage extends Model
 
     public function getUrlAttribute(): ?string
     {
-        if ($this->path) {
-            return asset('storage/' . $this->path);
-        }
-
-        // Gambar yang masih tersimpan di WordPress
-        return $this->woo_src;
+        // Gambar yang masih tersimpan di WordPress (belum ditarik) tetap
+        // memakai URL eksternal apa adanya — di luar cakupan storage R2.
+        return Media::publicUrl($this->path) ?? $this->woo_src;
     }
 
     public function getThumbUrlAttribute(): ?string
     {
-        $path = $this->thumb ?: $this->path;
-
-        return $path ? asset('storage/' . $path) : $this->woo_src;
+        return Media::publicUrl($this->thumb ?: $this->path) ?? $this->woo_src;
     }
 }

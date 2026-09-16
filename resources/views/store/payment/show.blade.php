@@ -142,9 +142,9 @@
                                     <div><dt>Dikirim</dt><dd>{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</dd></div>
                                 </dl>
 
-                                @if ($transaction->payment_proof_path)
+                                @if ($transaction->payment_proof_url)
                                     <div class="ag-verify__proof">
-                                        <img src="{{ asset('storage/' . $transaction->payment_proof_path) }}" alt="Bukti transfer">
+                                        <img src="{{ $transaction->payment_proof_url }}" alt="Bukti transfer">
                                     </div>
                                 @endif
                             </div>

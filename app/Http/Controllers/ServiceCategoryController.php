@@ -257,7 +257,8 @@ class ServiceCategoryController extends Controller
         $stored = $this->images->store(
             $request->file('image'),
             config('media.service_category.folder'),
-            config('media.service_category.thumb_width')
+            config('media.service_category.thumb_width'),
+            config('media.service_category.thumb_folder')
         );
 
         return ['image_path' => $stored['path'], 'image_thumb' => $stored['thumb']];

@@ -72,7 +72,8 @@ class ArticleController extends Controller
         $stored = $this->images->store(
             $request->file('image'),
             config('media.article.folder'),
-            config('media.article.thumb_width')
+            config('media.article.thumb_width'),
+            config('media.article.thumb_folder')
         );
 
         $ogStored = $request->hasFile('og_image')
@@ -111,7 +112,8 @@ class ArticleController extends Controller
             $stored = $this->images->store(
                 $request->file('image'),
                 config('media.article.folder'),
-                config('media.article.thumb_width')
+                config('media.article.thumb_width'),
+                config('media.article.thumb_folder')
             );
 
             $article->fill(['image_path' => $stored['path'], 'image_thumb' => $stored['thumb']]);

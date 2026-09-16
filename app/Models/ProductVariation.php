@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductVariation extends Model
@@ -48,7 +49,6 @@ class ProductVariation extends Model
 
     public function getThumbUrlAttribute(): ?string
     {
-        $path = $this->image_thumb ?: $this->image_path;
-        return $path ? asset('storage/' . $path) : null;
+        return Media::publicUrl($this->image_thumb ?: $this->image_path);
     }
 }

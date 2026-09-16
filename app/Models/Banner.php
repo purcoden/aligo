@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -32,14 +33,12 @@ class Banner extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+        return Media::publicUrl($this->image_path);
     }
 
     public function getThumbUrlAttribute(): ?string
     {
-        $path = $this->image_thumb ?: $this->image_path;
-
-        return $path ? asset('storage/' . $path) : null;
+        return Media::publicUrl($this->image_thumb ?: $this->image_path);
     }
 
     public function scopeOrdered(Builder $query): Builder

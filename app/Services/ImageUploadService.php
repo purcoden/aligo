@@ -13,22 +13,32 @@ use Illuminate\Support\Str;
  * produk: di sini ukuran sudah dikunci oleh aturan validasi `dimensions:`,
  * jadi berkas asli disimpan apa adanya dan hanya thumbnail yang dibuat.
  * Transparansi PNG/WebP dipertahankan.
+ *
+ * Disk default 'r2_public' (Cloudflare R2) — unggahan BARU langsung ke R2,
+ * tidak pernah ke VPS lokal lagi. Berkas lama yang masih di VPS dipindahkan
+ * terpisah lewat storage:migrate-r2 (lihat config/storage_paths.php).
  */
 class ImageUploadService
 {
     /**
      * @return array{path: string, thumb: string|null}
      */
-    public function store(UploadedFile $file, string $folder, ?int $thumbWidth = null): array
-    {
-        $folder    = trim($folder, '/');
-        $extension = $this->extension($file);
-        $name      = Str::uuid()->toString();
+    public function store(
+        UploadedFile $file,
+        string $folder,
+        ?int $thumbWidth = null,
+        ?string $thumbFolder = null,
+        string $disk = 'r2_public'
+    ): array {
+        $folder      = trim($folder, '/');
+        $thumbFolder = $thumbFolder !== null ? trim($thumbFolder, '/') : "{$folder}/thumb";
+        $extension   = $this->extension($file);
+        $name        = Str::uuid()->toString();
 
-        $path = $file->storeAs($folder, "{$name}.{$extension}", 'public');
+        $path = $file->storeAs($folder, "{$name}.{$extension}", $disk);
 
         $thumb = $thumbWidth
-            ? $this->makeThumb($file->getRealPath(), "{$folder}/thumb/{$name}.{$extension}", $thumbWidth)
+            ? $this->makeThumb($file->getRealPath(), "{$thumbFolder}/{$name}.{$extension}", $thumbWidth, $disk)
             : null;
 
         return ['path' => $path, 'thumb' => $thumb];
@@ -36,11 +46,16 @@ class ImageUploadService
 
     public function delete(?string ...$paths): void
     {
-        $disk = Storage::disk('public');
+        $this->deleteFromDisk('r2_public', ...$paths);
+    }
+
+    public function deleteFromDisk(string $disk, ?string ...$paths): void
+    {
+        $storage = Storage::disk($disk);
 
         foreach (array_filter($paths) as $path) {
-            if ($disk->exists($path)) {
-                $disk->delete($path);
+            if ($storage->exists($path)) {
+                $storage->delete($path);
             }
         }
     }
@@ -53,7 +68,7 @@ class ImageUploadService
     }
 
     /** Thumbnail gagal tidak boleh membatalkan unggahan — gambar utama tetap dipakai. */
-    private function makeThumb(string $source, string $target, int $width): ?string
+    private function makeThumb(string $source, string $target, int $width, string $disk): ?string
     {
         if (!extension_loaded('gd')) {
             return null;
@@ -103,7 +118,7 @@ class ImageUploadService
             return null;
         }
 
-        Storage::disk('public')->put($target, $binary);
+        Storage::disk($disk)->put($target, $binary);
 
         return $target;
     }

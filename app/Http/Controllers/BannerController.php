@@ -69,7 +69,8 @@ class BannerController extends Controller
         $stored = $this->images->store(
             $request->file('image'),
             config('media.banner.folder'),
-            config('media.banner.thumb_width')
+            config('media.banner.thumb_width'),
+            config('media.banner.thumb_folder')
         );
 
         $banner = new Banner([
@@ -98,7 +99,8 @@ class BannerController extends Controller
             $stored = $this->images->store(
                 $request->file('image'),
                 config('media.banner.folder'),
-                config('media.banner.thumb_width')
+                config('media.banner.thumb_width'),
+                config('media.banner.thumb_folder')
             );
 
             $banner->fill(['image_path' => $stored['path'], 'image_thumb' => $stored['thumb']]);

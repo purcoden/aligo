@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -80,8 +81,7 @@ class ProductCategory extends Model
 
     public function getThumbUrlAttribute(): ?string
     {
-        $path = $this->image_thumb ?: $this->image_path;
-        return $path ? asset('storage/' . $path) : null;
+        return Media::publicUrl($this->image_thumb ?: $this->image_path);
     }
 
     public function getFullNameAttribute(): string

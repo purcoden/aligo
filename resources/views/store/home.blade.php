@@ -70,13 +70,13 @@
                         <div class="ag-banner__slide" aria-hidden="{{ $index === 0 ? 'false' : 'true' }}">
                             @if ($banner->link)
                                 <a href="{{ $banner->link }}" target="_blank" rel="noopener noreferrer">
-                                    <img src="/storage/{{ $banner->image_path }}" alt="{{ $banner->title }}"
+                                    <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}"
                                          width="1080" height="424"
                                          loading="{{ $loop->first ? 'eager' : 'lazy' }}"
                                          @if ($loop->first) fetchpriority="high" @endif>
                                 </a>
                             @else
-                                <img src="/storage/{{ $banner->image_path }}" alt="{{ $banner->title }}"
+                                <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}"
                                      width="1080" height="424"
                                      loading="{{ $loop->first ? 'eager' : 'lazy' }}"
                                      @if ($loop->first) fetchpriority="high" @endif>

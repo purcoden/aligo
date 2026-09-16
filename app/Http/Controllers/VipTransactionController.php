@@ -236,9 +236,7 @@ class VipTransactionController extends Controller
                 'payment_amount'  => $vipTransaction->payment_amount,
                 'payment_group'   => $vipTransaction->payment_group,
                 'payment_fee'     => $vipTransaction->payment_fee,
-                'payment_proof_url' => $vipTransaction->payment_proof_path
-                    ? asset('storage/' . $vipTransaction->payment_proof_path)
-                    : null,
+                'payment_proof_url' => $vipTransaction->payment_proof_url,
                 'payment_proof_uploaded_at' => optional($vipTransaction->payment_proof_uploaded_at)->format('d/m/Y H:i'),
 
                 // Data konfirmasi dari pelanggan. transfer_difference adalah

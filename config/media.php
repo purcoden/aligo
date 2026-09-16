@@ -4,17 +4,25 @@
 | Sumber tunggal ukuran gambar. Dipakai oleh aturan validasi `dimensions:`
 | di controller sekaligus teks bantuan dan pengecekan sisi klien di Blade,
 | supaya angkanya tidak pernah beda di tiga tempat.
+|
+| 'folder'/'thumb_folder' adalah path TUJUAN UPLOAD BARU di disk R2 publik
+| (lihat App\Services\ImageUploadService) — SENGAJA folder terpisah
+| ('original' vs 'thumbs'), bukan '{folder}/thumb' seperti struktur lama di
+| VPS. Path lama -> baru untuk berkas yang SUDAH ada dipetakan terpisah di
+| config/storage_paths.php (dipakai storage:migrate-r2), supaya perubahan
+| struktur upload baru tidak tercampur dengan logika migrasi berkas lama.
 */
 
 return [
 
     'banner' => [
-        'folder'      => 'banners',
-        'width'       => 1974,
-        'height'      => 797,
-        'thumb_width' => 480,
-        'max_kb'      => 4096,
-        'required'    => true,
+        'folder'       => 'banners/original',
+        'thumb_folder' => 'banners/thumbs',
+        'width'        => 1974,
+        'height'       => 797,
+        'thumb_width'  => 480,
+        'max_kb'       => 4096,
+        'required'     => true,
     ],
 
     /*
@@ -23,12 +31,13 @@ return [
     | terpotong di kartu.
     */
     'service_category' => [
-        'folder'      => 'service-categories',
-        'width'       => 256,
-        'height'      => 384,
-        'thumb_width' => 256,
-        'max_kb'      => 1024,
-        'required'    => false,
+        'folder'       => 'service-categories/original',
+        'thumb_folder' => 'service-categories/thumbs',
+        'width'        => 256,
+        'height'       => 384,
+        'thumb_width'  => 256,
+        'max_kb'       => 1024,
+        'required'     => false,
     ],
 
     /*
@@ -38,12 +47,13 @@ return [
     | tanpa crop berbeda di dua tempat.
     */
     'article' => [
-        'folder'      => 'articles',
-        'width'       => 1280,
-        'height'      => 800,
-        'thumb_width' => 480,
-        'max_kb'      => 4096,
-        'required'    => true,
+        'folder'       => 'articles/images/original',
+        'thumb_folder' => 'articles/images/thumbs',
+        'width'        => 1280,
+        'height'       => 800,
+        'thumb_width'  => 480,
+        'max_kb'       => 4096,
+        'required'     => true,
     ],
 
     /*

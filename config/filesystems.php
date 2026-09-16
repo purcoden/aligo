@@ -60,6 +60,68 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Cloudflare R2 — bucket PUBLIK (aset storefront: banner, artikel,
+        | kategori layanan, produk legacy). R2 kompatibel S3, jadi driver
+        | tetap 's3' dengan endpoint R2. 'url' diisi domain kustom R2
+        | (image.aligo.id) supaya Storage::disk('r2_public')->url($path)
+        | menghasilkan URL final tanpa perlu panggilan API (murni string
+        | concat oleh Flysystem) — lihat App\Support\Media::publicUrl().
+        |
+        | Kredensial (R2_PUBLIC_*) SENGAJA TERPISAH dari disk r2_private di
+        | bawah — token R2 ini hanya diberi akses ke bucket 'aligo-assets'.
+        | JANGAN pernah menyatukan kembali jadi satu pasang key/secret untuk
+        | kedua disk: itu menghilangkan proteksi "token publik yang bocor
+        | tidak bisa dipakai baca bukti transfer" yang justru jadi alasan
+        | kredensial ini dipisah sejak awal.
+        |
+        | 'throw' sengaja true (beda dari disk lain di file ini): tooling
+        | migrasi (storage:migrate-r2) dan diagnosis (storage:diagnose-r2)
+        | butuh exception nyata saat R2 gagal, bukan kegagalan senyap.
+        */
+        'r2_public' => [
+            'driver' => 's3',
+            'key' => env('R2_PUBLIC_ACCESS_KEY_ID'),
+            'secret' => env('R2_PUBLIC_SECRET_ACCESS_KEY'),
+            'region' => env('R2_REGION', 'auto'),
+            'bucket' => env('R2_PUBLIC_BUCKET'),
+            'url' => env('R2_PUBLIC_URL'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
+        /*
+        | Cloudflare R2 — bucket PRIVATE (bukti transfer pembayaran).
+        | Kredensial (R2_PRIVATE_*) TERPISAH dari r2_public di atas — token
+        | ini hanya diberi akses ke bucket 'aligo-private'. TIDAK ADA fallback
+        | ke R2_PUBLIC_* kalau R2_PRIVATE_* kosong: kredensial kosong harus
+        | gagal jelas (SignatureDoesNotMatch/AccessDenied dari R2), bukan
+        | diam-diam terautentikasi pakai token bucket lain.
+        |
+        | SENGAJA TIDAK ADA key 'url' di sini: kalau suatu saat kode salah
+        | memanggil Storage::disk('r2_private')->url($path), Flysystem akan
+        | gagal/membuang exception alih-alih diam-diam mengembalikan URL
+        | publik ke bucket privat — lihat storage:diagnose-r2 yang menguji
+        | invariant ini secara eksplisit. Akses baca HANYA lewat
+        | ->temporaryUrl() (presigned, kedaluwarsa), lihat
+        | VipTransaction::getPaymentProofUrlAttribute().
+        */
+        'r2_private' => [
+            'driver' => 's3',
+            'key' => env('R2_PRIVATE_ACCESS_KEY_ID'),
+            'secret' => env('R2_PRIVATE_SECRET_ACCESS_KEY'),
+            'region' => env('R2_REGION', 'auto'),
+            'bucket' => env('R2_PRIVATE_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

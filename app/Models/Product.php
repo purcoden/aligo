@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -116,7 +117,7 @@ class Product extends Model
         $path = $this->image_thumb ?: $this->image_path;
 
         if ($path) {
-            return asset('storage/' . $path);
+            return Media::publicUrl($path);
         }
 
         // Produk hasil tarik data yang gambarnya masih di WordPress
@@ -127,7 +128,7 @@ class Product extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+        return Media::publicUrl($this->image_path);
     }
 
     public function getFinalPriceAttribute(): ?float

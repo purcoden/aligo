@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class VipTransaction extends Model
@@ -220,6 +221,35 @@ class VipTransaction extends Model
     public function getProfitAttribute(): int
     {
         return $this->sell_price - $this->cost_price;
+    }
+
+    /**
+     * URL bukti transfer — SELALU presigned (kedaluwarsa), TIDAK PERNAH URL
+     * publik statis. Bucket 'r2_private' sengaja tidak punya config 'url'
+     * (lihat config/filesystems.php), jadi satu-satunya cara membaca berkas
+     * ini adalah temporaryUrl() per pemanggilan — dihitung ulang tiap kali
+     * accessor ini diakses, tidak pernah disimpan ke DB/cache.
+     *
+     * Fallback ke disk 'public' (URL statis lama) HANYA untuk transaksi yang
+     * bukti transfernya belum dipindahkan storage:migrate-r2 — begitu sudah
+     * dimigrasikan, cabang ini tidak pernah lagi tercapai untuk baris itu.
+     */
+    public function getPaymentProofUrlAttribute(): ?string
+    {
+        if (!$this->payment_proof_path) {
+            return null;
+        }
+
+        if (Storage::disk('r2_private')->exists($this->payment_proof_path)) {
+            return Storage::disk('r2_private')->temporaryUrl(
+                $this->payment_proof_path,
+                now()->addMinutes(15)
+            );
+        }
+
+        return Storage::disk('public')->exists($this->payment_proof_path)
+            ? asset('storage/' . $this->payment_proof_path)
+            : null;
     }
 
     public function scopeOpen(Builder $query): Builder

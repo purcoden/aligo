@@ -24,8 +24,15 @@ use Throwable;
  *   1. Migrasi belum dijalankan — kolom transfer_* tidak ada, update()
  *      melempar QueryException (turunan RuntimeException, pesannya memuat
  *      SQLSTATE sehingga disaring SafeMessage).
- *   2. storage/app/public tidak bisa ditulis PHP — lazim setelah menjalankan
- *      artisan sebagai root di server yang menjalankan PHP sebagai www-data.
+ *   2. Disk 'r2_private' (Cloudflare R2) tidak bisa ditulis — kredensial R2
+ *      salah/kedaluwarsa, atau bucket 'aligo-private' belum ada/berubah nama.
+ *
+ * Sejak migrasi ke Cloudflare R2, bukti transfer TIDAK LAGI menyentuh disk
+ * lokal ('public')/symlink public/storage sama sekali — lihat
+ * App\Services\Midtrans\PaymentService::submitManualTransferProof(). Untuk
+ * diagnosa storage R2 yang lebih luas (semua entity, bukan cuma bukti
+ * transfer), lihat App\Console\Commands\DiagnoseR2StorageCommand
+ * (`storage:diagnose-r2`).
  */
 class DiagnoseManualTransferCommand extends Command
 {
@@ -44,7 +51,6 @@ class DiagnoseManualTransferCommand extends Command
         $this->checkColumns();
         $this->checkStatusColumnWidth();
         $this->checkDiskWritable();
-        $this->checkPublicLink();
         $this->checkMail();
         $this->checkQueue();
 
@@ -146,14 +152,14 @@ class DiagnoseManualTransferCommand extends Command
         $probe = 'payment-proofs/.diagnose-' . Str::random(8);
 
         try {
-            Storage::disk('public')->put($probe, 'ok');
-            $written = Storage::disk('public')->get($probe) === 'ok';
-            Storage::disk('public')->delete($probe);
+            Storage::disk('r2_private')->put($probe, 'ok');
+            $written = Storage::disk('r2_private')->get($probe) === 'ok';
+            Storage::disk('r2_private')->delete($probe);
         } catch (Throwable $e) {
             $this->bad(
-                'Disk "public" tidak bisa ditulis: ' . $e->getMessage(),
-                'Perbaiki kepemilikan: chown -R www-data:www-data storage bootstrap/cache'
-                . ' (sesuaikan user PHP-FPM Anda), lalu chmod -R 775 storage.'
+                'Disk "r2_private" (Cloudflare R2, bucket aligo-private) tidak bisa ditulis: ' . $e->getMessage(),
+                'Cek R2_PRIVATE_ACCESS_KEY_ID/R2_PRIVATE_SECRET_ACCESS_KEY/R2_ENDPOINT/R2_PRIVATE_BUCKET di .env,'
+                . ' dan jalankan `php artisan storage:diagnose-r2` untuk detail per-disk.'
             );
 
             return;
@@ -162,40 +168,13 @@ class DiagnoseManualTransferCommand extends Command
         if (!$written) {
             $this->bad(
                 'Berkas uji tertulis tapi tidak terbaca kembali.',
-                'Periksa konfigurasi disk "public" di config/filesystems.php.'
+                'Periksa konfigurasi disk "r2_private" di config/filesystems.php.'
             );
 
             return;
         }
 
-        $this->ok('storage/app/public bisa ditulis dan dibaca PHP.');
-    }
-
-    private function checkPublicLink(): void
-    {
-        $link = public_path('storage');
-
-        if (!file_exists($link)) {
-            $this->bad(
-                'public/storage tidak ada.',
-                'Jalankan: php artisan storage:link'
-            );
-
-            return;
-        }
-
-        if (is_link($link)) {
-            $this->ok('public/storage adalah symlink ke ' . readlink($link) . '.');
-
-            return;
-        }
-
-        // Direktori biasa berarti symlink pernah gagal dibuat lalu diganti
-        // folder kosong — gambar akan 404 meski file-nya tersimpan.
-        $this->bad(
-            'public/storage ada tetapi BUKAN symlink (direktori biasa).',
-            'Hapus lalu buat ulang: rm -rf public/storage && php artisan storage:link'
-        );
+        $this->ok('Disk r2_private (Cloudflare R2) bisa ditulis dan dibaca.');
     }
 
     private function checkMail(): void

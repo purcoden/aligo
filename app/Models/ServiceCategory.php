@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -143,12 +144,12 @@ class ServiceCategory extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+        return Media::publicUrl($this->image_path);
     }
 
     public function getThumbUrlAttribute(): ?string
     {
-        return $this->image_thumb ? asset('storage/' . $this->image_thumb) : $this->image_url;
+        return Media::publicUrl($this->image_thumb) ?? $this->image_url;
     }
 
     /**
