@@ -1,2 +1,18 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /checkout
+Disallow: /pembayaran
+Disallow: /invoices
+Disallow: /konfirmasi-pembayaran
+Disallow: /masuk
+Disallow: /daftar
+Disallow: /lupa-password
+Disallow: /reset-password
+Disallow: /keluar
+Disallow: /katalog/cari
+Disallow: /webhooks
+Disallow: /*/cek-id
+
+Sitemap: https://aligo.id/sitemap.xml

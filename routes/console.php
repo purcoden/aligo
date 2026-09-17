@@ -58,6 +58,15 @@ Schedule::command('payments:expire-unpaid')
     ->withoutOverlapping(10)
     ->runInBackground();
 
+// Sitemap/robots publik (public/sitemap.xml, public/robots.txt) sebelumnya
+// hanya diperbarui manual lewat menu Config > SEO — produk/artikel baru
+// tidak otomatis masuk sitemap sampai admin ingat generate ulang. Harian
+// cukup, bukan data time-sensitive. Lihat App\Services\Seo\SitemapGenerator.
+Schedule::command('seo:generate')
+    ->daily()
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
 // Antrean email. QUEUE_CONNECTION=database, jadi Mailable yang di-queue tidak
 // terkirim tanpa worker. `queue:work --stop-when-empty` dipakai alih-alih
 // worker daemon karena shared hosting tidak menyediakan supervisor; satu

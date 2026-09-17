@@ -26,6 +26,7 @@ use App\Http\Controllers\Store\PaymentConfirmationController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\ManualTransferAccountController;
 use App\Http\Controllers\PaymentSettingController;
+use App\Http\Controllers\SeoSettingController;
 
 /*
 | Dua area di satu domain:
@@ -316,6 +317,13 @@ Route::prefix('admin')->group(function () {
         Route::prefix('pengaturan-pembayaran')->name('payment-settings.')->group(function () {
             Route::get('/', [PaymentSettingController::class, 'edit'])->name('edit')->middleware('checkAccess:payment-settings,view');
             Route::put('/', [PaymentSettingController::class, 'update'])->name('update')->middleware('checkAccess:payment-settings,edit');
+        });
+
+        // --- MODUL SEO (download sitemap.xml & robots.txt) ---
+        Route::prefix('seo')->name('seo.')->middleware('checkAccess:seo,view')->group(function () {
+            Route::get('/', [SeoSettingController::class, 'index'])->name('index');
+            Route::get('/sitemap.xml', [SeoSettingController::class, 'sitemap'])->name('sitemap');
+            Route::get('/robots.txt', [SeoSettingController::class, 'robots'])->name('robots');
         });
     });
 

@@ -185,13 +185,13 @@
             @endif
 
             {{-- MENU CONFIG (PARENT) --}}
-            @if ($currentUser->hasAccess('users', 'view') || $currentUser->hasAccess('roles', 'view') || $currentUser->hasAccess('manual-transfer', 'view') || $currentUser->hasAccess('payment-settings', 'view')) {{-- Tambahkan companies di sini --}}
+            @if ($currentUser->hasAccess('users', 'view') || $currentUser->hasAccess('roles', 'view') || $currentUser->hasAccess('manual-transfer', 'view') || $currentUser->hasAccess('payment-settings', 'view') || $currentUser->hasAccess('seo', 'view')) {{-- Tambahkan companies di sini --}}
                 <li>
                     <a aria-expanded="false" data-bs-toggle="collapse" href="#config-management">
                         <i class="ph-bold ph-gear" style="width:24px; font-size: 20px;"></i>
                         <span> Config</span>
                     </a>
-                    <ul class="collapse {{ request()->is('users*') || request()->is('roles*') || request()->is('units*') || request()->is('companies*') || request()->is('manual-transfer*') || request()->is('pengaturan-pembayaran*') ? 'show' : '' }}"
+                    <ul class="collapse {{ request()->is('users*') || request()->is('roles*') || request()->is('units*') || request()->is('companies*') || request()->is('manual-transfer*') || request()->is('pengaturan-pembayaran*') || request()->is('admin/seo*') ? 'show' : '' }}"
                         id="config-management">
 
                         {{-- Sub-menu List User --}}
@@ -219,6 +219,13 @@
                         @if ($currentUser->hasAccess('payment-settings', 'view'))
                             <li class="{{ request()->is('pengaturan-pembayaran*') ? 'active' : '' }}">
                                 <a href="{{ route('payment-settings.edit') }}">Biaya Layanan</a>
+                            </li>
+                        @endif
+
+                        {{-- Sub-menu SEO (sitemap.xml & robots.txt) --}}
+                        @if ($currentUser->hasAccess('seo', 'view'))
+                            <li class="{{ request()->is('admin/seo*') ? 'active' : '' }}">
+                                <a href="{{ route('seo.index') }}">SEO</a>
                             </li>
                         @endif
                     </ul>
