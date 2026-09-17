@@ -77,7 +77,15 @@ class CatalogFilterController extends Controller
 
         LogHelper::storeLog('Create Filter Katalog', "Menambah filter katalog \"{$filter->label}\".");
 
-        return response()->json(['message' => "Filter \"{$filter->label}\" berhasil ditambahkan."], 201);
+        return response()->json([
+            'message' => "Filter \"{$filter->label}\" berhasil ditambahkan.",
+            'data' => [
+                'id' => $filter->id,
+                'label' => $filter->label,
+                'sort_order' => $filter->sort_order,
+                'is_active' => $filter->is_active,
+            ],
+        ], 201);
     }
 
     public function show(CatalogFilter $catalogFilter): JsonResponse

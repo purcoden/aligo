@@ -81,7 +81,7 @@
                     <div class="ios-item">
                         <label for="catCatalogFilter">Filter Katalog</label>
                         <select id="catCatalogFilter" class="form-select">
-                            <option value="">Belum di-assign (masuk tab "Lainnya")</option>
+                            <option value="">LAINNYA</option>
                             @foreach ($catalogFilters as $filter)
                                 <option value="{{ $filter->id }}">
                                     {{ $filter->label }}{{ $filter->is_active ? '' : ' (nonaktif)' }}
