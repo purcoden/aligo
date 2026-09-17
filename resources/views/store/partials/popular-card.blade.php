@@ -1,9 +1,9 @@
 {{--
-    Kartu di section "Paling Laris" DAN "Layanan Digital Terfavorit". Gambar
-    landscape (16/9, aspect-ratio dipasang lewat .popular-image) mengisi penuh
-    area media di atas — sama pola "media di atas, panel teks terpisah di
-    bawah" dengan .product-card (kartu katalog), supaya rasio dan tinggi kartu
-    konsisten antar item walau panjang nama berbeda.
+    Kartu di section "Paling Laris" DAN "Layanan Digital Terfavorit". Layout
+    horizontal — gambar persegi (1/1, aspect-ratio dipasang lewat
+    .popular-image) di kiri, panel teks di kanan — beda dari .product-card
+    (kartu katalog) yang media-di-atas, dipilih supaya baris nama+publisher
+    langsung terbaca sejajar gambar tanpa scroll vertical per kartu.
 
     $label opsional: "Layanan Digital Terfavorit" memakai label dari
     config('storefront.quicklinks') (mis. "Canva PRO"), bukan $category->label.
@@ -13,7 +13,7 @@
     <a class="popular-card" href="{{ route('storefront.product', $category->slug) }}">
         <div class="popular-card__media">
             <img class="popular-image" src="{{ $category->display_image }}" alt=""
-                 width="320" height="180" loading="lazy">
+                 width="80" height="80" loading="lazy">
         </div>
         <div class="popular-card__body">
             <p class="popular-name">{{ $label ?? $category->label }}</p>
