@@ -876,12 +876,23 @@ html {
    Kontainer sticky-nya `.pp-grid` sendiri — sidebar berhenti natural di
    batas bawah grid, tidak menutup footer, tanpa `position: fixed`.
    `top` diberi jarak dari `.ag-header` yang juga sticky: var(--ag-header)
-   (60px tinggi bar) + 20px padding header + 8px napas.
-   <1024px tidak tersentuh: tetap 1 kolom, mengalir normal (mobile). */
+   (60px tinggi bar) + 20px padding header + 8px napas + 31px tinggi
+   `.ag-ticker` ("Order berjalan", baris di ATAS `.ag-bar`, ikut di dalam
+   `.ag-header` yang sticky — lihat resources/views/store/partials/
+   header.blade.php). `.ag-ticker` tampil >=900px BILA ada transaksi sukses
+   terbaru (server-rendered per kunjungan, bukan JS toggle) — irisannya
+   dengan >=1024px di sini berarti tinggi header sticky yang sebenarnya BISA
+   lebih dari 88px yang lama, dan 23px kekurangannya membuat bagian atas
+   kartu pertama sidebar ("Butuh bantuan?") tertutup/terpotong header saat
+   keduanya sama-sama stuck. Tinggi ticker (30px baris + 1px border-bottom)
+   ditambahkan sebagai jarak aman TETAP: saat ticker kosong (tidak
+   dirender), sidebar hanya turun ~31px lebih jauh dari header — bukan bug,
+   cuma sedikit lebih lega — jauh lebih aman daripada terpotong saat ticker
+   ada. <1024px tidak tersentuh: tetap 1 kolom, mengalir normal (mobile). */
 @media (min-width: 1024px) {
     .ag-scope .pp-sidebar {
         position: sticky;
-        top: calc(var(--ag-header) + 28px);
+        top: calc(var(--ag-header) + 28px + 31px);
         align-self: start;
     }
 }
@@ -1527,10 +1538,10 @@ html {
 /* 2) Kontras teks tombol .ag-btn ber-tag <a>.
    `.ag-scope a { color: inherit }` (spesifisitas 0,1,1) menang atas
    `.ag-btn--primary { color: var(--ag-lime-ink) }` (0,1,0), jadi tombol hijau
-   yang di-render sebagai <a> ("Daftar", "Buat akun gratis", "Pesan Joki", CTA
-   kalkulator, deeplink pembayaran) mewarisi teks terang dan nyaris tak terbaca
-   di atas lime. Kembalikan ke tinta gelap kontras-tinggi (~9.8:1) — sama
-   seperti tombol <button> yang sudah benar. */
+   yang di-render sebagai <a> ("Daftar", "Buat akun gratis", CTA kalkulator,
+   deeplink pembayaran) mewarisi teks terang dan nyaris tak terbaca di atas
+   lime. Kembalikan ke tinta gelap kontras-tinggi (~9.8:1) — sama seperti
+   tombol <button> yang sudah benar. */
 .ag-scope a.ag-btn--primary {
     color: var(--ag-lime-ink);
 }

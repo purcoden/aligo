@@ -15,7 +15,7 @@ class DataTujuanPresetTest extends TestCase
 {
     /** Semua input_type yang boleh dipopulate + resolver. */
     private const KNOWN = [
-        'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
+        'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text', 'device_type',
         'email', 'email_profile', 'phone', 'pln', 'customer_id',
         'payment_link', 'voucher_no_target',
         'social_profile', 'social_content', 'social_live',
@@ -37,7 +37,7 @@ class DataTujuanPresetTest extends TestCase
 
     public function test_second_field_only_where_the_target_needs_it(): void
     {
-        $withZone = ['game_id_zone', 'game_id_server', 'game_id_server_text', 'email_profile'];
+        $withZone = ['game_id_zone', 'game_id_server', 'game_id_server_text', 'email_profile', 'device_type'];
         $noZone   = ['game_id', 'email', 'phone', 'pln', 'customer_id', 'payment_link', 'voucher_no_target',
                      'social_profile', 'social_content', 'social_live', 'generic'];
 
@@ -51,7 +51,9 @@ class DataTujuanPresetTest extends TestCase
 
     public function test_zone_is_required_only_for_game_id_zone_server_and_server_text(): void
     {
-        foreach (['game_id_zone', 'game_id_server', 'game_id_server_text'] as $key) {
+        // 'device_type' ikut wajib: provider memproses beda per Tipe Device
+        // (lihat komentar preset di config/vipayment.php).
+        foreach (['game_id_zone', 'game_id_server', 'game_id_server_text', 'device_type'] as $key) {
             $this->assertTrue(DataTujuanField::spec($key)['zoneRequired'], "{$key} wajib zone");
             $this->assertContains('required', DataTujuanField::rules($key)['zone']);
         }
@@ -66,7 +68,7 @@ class DataTujuanPresetTest extends TestCase
         $gameWords = ['/\bgame\b/i', '/akun game/i', '/di dalam game/i', '/user id/i'];
 
         foreach (['email', 'email_profile', 'phone', 'pln', 'customer_id', 'payment_link',
-                  'voucher_no_target', 'social_profile', 'social_content', 'social_live', 'generic'] as $key) {
+                  'voucher_no_target', 'social_profile', 'social_content', 'social_live', 'generic', 'device_type'] as $key) {
             $spec = DataTujuanField::spec($key);
             $blob = strtolower(($spec['heading'] ?? '') . ' ' . ($spec['label'] ?? '') . ' '
                 . ($spec['placeholder'] ?? '') . ' ' . ($spec['hint'] ?? ''));
@@ -118,6 +120,39 @@ class DataTujuanPresetTest extends TestCase
 
         $live = DataTujuanField::spec('social_live');
         $this->assertStringContainsString('live', strtolower($live['hint']));
+    }
+
+    /**
+     * Dropdown field kedua ditentukan oleh FLAG preset ('zone_options' di
+     * config/vipayment.php -> 'zoneDropdown' di sini), bukan dicocokkan dari
+     * nama key preset — supaya preset baru bisa dapat dropdown yang sama
+     * tanpa mengubah StorefrontController/frontend.
+     */
+    public function test_zone_dropdown_flag_is_config_driven_not_hardcoded_by_key(): void
+    {
+        $this->assertTrue(DataTujuanField::spec('game_id_server')['zoneDropdown']);
+        $this->assertTrue(DataTujuanField::spec('device_type')['zoneDropdown']);
+
+        // Preset dengan zone TEKS BEBAS tidak boleh diperlakukan sebagai dropdown.
+        $this->assertFalse(DataTujuanField::spec('game_id_server_text')['zoneDropdown']);
+        $this->assertFalse(DataTujuanField::spec('game_id_zone')['zoneDropdown']);
+        $this->assertFalse(DataTujuanField::spec('email_profile')['zoneDropdown']);
+
+        // Preset tanpa field kedua sama sekali juga bukan dropdown.
+        $this->assertFalse(DataTujuanField::spec('game_id')['zoneDropdown']);
+        $this->assertFalse(DataTujuanField::spec('generic')['zoneDropdown']);
+    }
+
+    public function test_device_type_preset_asks_for_device_name_and_type(): void
+    {
+        $spec = DataTujuanField::spec('device_type');
+
+        $this->assertSame('Nama Device', $spec['label']);
+        $this->assertSame('Tipe Device', $spec['zoneLabel']);
+        $this->assertTrue($spec['hasZone']);
+        $this->assertFalse($spec['zoneNumeric']);
+        $this->assertTrue($spec['zoneRequired']);
+        $this->assertContains('required', DataTujuanField::rules('device_type')['zone']);
     }
 
     public function test_effective_input_type_prefers_sku_then_category_then_null(): void

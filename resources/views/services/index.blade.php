@@ -473,8 +473,54 @@
             // ============================================================
             // AKSI
             // ============================================================
+            // id layanan yang togglenya sedang dikirim ke server — dicek di
+            // AWAL toggleActive() sebelum apa pun lain, supaya dua request untuk
+            // id yang sama tidak pernah terkirim bersamaan (mis. baris desktop
+            // dan kartu mobile merender toggle yang sama untuk satu baris data,
+            // masing-masing checkbox-nya independen). Checkbox yang memicu
+            // request juga langsung di-disable, jadi klik ganda pada elemen
+            // yang SAMA sudah tidak mungkin memicu onchange kedua.
+            const pendingServiceToggles = new Set();
+
+            // Toast ringan KHUSUS kegagalan toggle: mode `toast` SweetAlert2
+            // (bukan `swalError()` yang dipakai aksi lain di file ini) supaya
+            // TIDAK ada backdrop yang mem-blok klik ke baris lain — beda dengan
+            // swalError()/toastSuccess() (mode "popup" + allowOutsideClick:false)
+            // yang justru sumber keluhan "menunggu popup" pada toggle.
+            function toggleErrorToast(message) {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: message || 'Gagal mengubah status layanan.',
+                    showConfirmButton: false,
+                    timer: 2500,
+                    timerProgressBar: true,
+                });
+            }
+
+            /**
+             * Toggle Aktif/Nonaktif satu layanan (Game/Prepaid/Social — satu
+             * mekanisme dipakai ketiganya lewat view ini).
+             *
+             * Checkbox sudah dibalik oleh browser SENDIRI sebelum onchange ini
+             * jalan (perilaku native <input type=checkbox>), jadi tampilannya
+             * sudah optimistik tanpa kode tambahan — checkbox.prop('checked')
+             * di baris pertama adalah state BARU yang baru saja dipilih admin.
+             * Sukses: biarkan di state baru, TANPA modal/toast apa pun (sesuai
+             * permintaan — dulu toastSuccess() memblokir UI ~2 detik lewat
+             * SweetAlert mode popup). Gagal: rollback ke state semula + toast
+             * ringan non-blocking, admin bisa langsung klik baris lain.
+             */
             function toggleActive(id, el) {
+                if (pendingServiceToggles.has(id)) {
+                    return;
+                }
+
                 const checkbox = $(el);
+                const nextState = checkbox.prop('checked');
+
+                pendingServiceToggles.add(id);
                 checkbox.prop('disabled', true);
 
                 $.ajax({
@@ -484,12 +530,15 @@
                         _token: csrfToken
                     },
                     success: function(res) {
-                        checkbox.prop('disabled', false).prop('checked', res.is_active);
-                        if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                        checkbox.prop('checked', res.is_active);
                     },
                     error: function(xhr) {
-                        checkbox.prop('disabled', false).prop('checked', !checkbox.prop('checked'));
-                        swalError(xhr);
+                        checkbox.prop('checked', !nextState);
+                        toggleErrorToast(xhr.responseJSON?.message);
+                    },
+                    complete: function() {
+                        checkbox.prop('disabled', false);
+                        pendingServiceToggles.delete(id);
                     }
                 });
             }

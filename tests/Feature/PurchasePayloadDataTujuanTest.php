@@ -142,7 +142,7 @@ class PurchasePayloadDataTujuanTest extends TestCase
 
     public function test_review_category_gets_neutral_generic_never_game_wording(): void
     {
-        $cat = $this->category(['id' => 900015, 'kind' => 'game', 'label' => 'Netflix Premium', 'input_type' => null]);
+        $cat = $this->category(['id' => 900015, 'kind' => 'game', 'label' => 'Layanan Belum Terverifikasi', 'input_type' => null]);
 
         $p = $this->payload($cat, $this->service(900015, ['note' => 'Akun dikirim via Riwayat Pesanan']));
 
@@ -151,5 +151,35 @@ class PurchasePayloadDataTujuanTest extends TestCase
         $blob = strtolower($p['accountHeading'] . ' ' . $p['idLabel'] . ' ' . $p['idPlaceholder'] . ' ' . $p['idTooltip']);
         $this->assertStringNotContainsString('akun game', $blob);
         $this->assertStringNotContainsString('user id', $blob);
+    }
+
+    /**
+     * Netflix Premium (id 106 di database/data/data_tujuan_category_mappings.php):
+     * Data Tujuan = Nama Device, field kedua = dropdown Tipe Device dari
+     * service_categories.server_options — end-to-end lewat purchasePayload(),
+     * sama seperti game_id_server, TANPA menyentuh kode khusus Netflix.
+     */
+    public function test_device_type_asks_for_device_name_and_a_device_type_dropdown(): void
+    {
+        $cat = $this->category([
+            'id' => 900018, 'kind' => 'game', 'label' => 'Netflix Premium',
+            'input_type' => 'device_type',
+            'server_options' => "Android\niPhone\niPad\nTV\nLaptop/PC",
+        ]);
+
+        $p = $this->payload($cat, $this->service(900018));
+
+        $this->assertSame('Nama Device', $p['idLabel']);
+        $this->assertSame('Tipe Device', $p['zoneLabel']);
+        $this->assertFalse($p['zoneNumeric']);
+        $this->assertNull($p['zoneMinLength']);
+        $this->assertCount(5, $p['zoneOptions']);
+        $this->assertSame(
+            ['Android', 'iPhone', 'iPad', 'TV', 'Laptop/PC'],
+            array_column($p['zoneOptions'], 'value'),
+        );
+        $blob = strtolower($p['accountHeading'] . ' ' . $p['idLabel'] . ' ' . $p['idPlaceholder'] . ' ' . $p['idTooltip']);
+        $this->assertStringNotContainsString('user id', $blob);
+        $this->assertStringNotContainsString('akun game', $blob);
     }
 }

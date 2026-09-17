@@ -24,8 +24,21 @@
 |         -> tidak lagi terdaftar di VIP, form tak bisa diverifikasi.
 |       37 Conquer Online (Point Card) -> VIP hanya field "Masukan Nomor" tanpa
 |         keterangan; tak ada bukti nomor apa.
-|       106 Netflix Premium -> VIP butuh form khusus (Nama Device + Tipe Device),
-|         belum ada preset yg cocok; `generic` + keterangan produk menanganinya.
+|
+| Audit ronde 3 (2026-09-18) — Netflix Premium:
+|   106 Netflix Premium sebelumnya REVIEW ("VIP butuh form khusus Nama Device +
+|   Tipe Device, belum ada preset yg cocok"). Preset `device_type` dibuat khusus
+|   untuk pola ini (config('vipayment.account_fields.presets.device_type')):
+|   Data Tujuan = Nama Device (teks bebas), field kedua = Tipe Device (dropdown).
+|   Opsi dropdown ["Android","iPhone","iPad","TV","Laptop/PC"] mengikuti daftar
+|   Tipe Login yang diminta untuk produk ini — VIP membedakan alur fulfillment
+|   per tipe (lihat note produk NTFLXSHARE30D...: "KHUSUS TV = kode login TV",
+|   "KHUSUS LAPTOP/PC = link login"). Label==value (bare string): belum ada
+|   akses form order VIP berlogin untuk memverifikasi kode `<option value>`
+|   internalnya (halaman /order/game/<slug> mewajibkan login reseller) — kalau
+|   ternyata provider memakai kode berbeda dari labelnya, perbaiki jadi
+|   "Label|value" di sini seperti Love and Deepspace/Tom and Jerry Chase di
+|   bawah, JANGAN diam-diam menebak.
 |
 | Dipakai `php artisan data-tujuan:populate` (idempotent, ada --dry-run).
 |
@@ -139,6 +152,8 @@ return [
     103 => ['name' => 'Marvel Super War', 'input_type' => 'game_id'],
     104 => ['name' => 'NBA Infinite (Europe)', 'input_type' => 'game_id_server', 'server_options' => ['Europe']],
     105 => ['name' => 'PUBG : New State Mobile', 'input_type' => 'game_id'],
+    // Lihat "Audit ronde 3" di atas untuk alasan preset device_type + asal opsi.
+    106 => ['name' => 'Netflix Premium', 'input_type' => 'device_type', 'server_options' => ['Android', 'iPhone', 'iPad', 'TV', 'Laptop/PC']],
     107 => ['name' => 'Omega Legends', 'input_type' => 'game_id'],
     108 => ['name' => 'One Punch Man', 'input_type' => 'game_id_server_text'],
     109 => ['name' => 'Point Blank (ID)', 'input_type' => 'game_id'],

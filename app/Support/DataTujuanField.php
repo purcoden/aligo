@@ -20,7 +20,7 @@ class DataTujuanField
     public const FALLBACK_KEY = 'generic';
 
     /** input_type yang MEWAJIBKAN field kedua (Zone/Server) diisi sebelum checkout. */
-    public const ZONE_REQUIRED = ['game_id_zone', 'game_id_server', 'game_id_server_text'];
+    public const ZONE_REQUIRED = ['game_id_zone', 'game_id_server', 'game_id_server_text', 'device_type'];
 
     /**
      * Spesifikasi lengkap field untuk sebuah input_type.
@@ -66,6 +66,11 @@ class DataTujuanField
             // sebetulnya dituning untuk game lain (lihat komentar di preset
             // 'game_id_zone').
             'zoneMinLength'   => $zoneNumeric ? max(1, (int) ($preset['zone_min_length'] ?? 1)) : null,
+            // Field kedua berupa dropdown (opsi dari service_categories.server_options)
+            // vs kolom teks bebas. Datang dari config preset ('zone_options'), BUKAN
+            // dicocokkan dari nama key preset — supaya preset baru (mis. 'device_type')
+            // bisa dapat dropdown yang sama tanpa menyentuh controller/frontend.
+            'zoneDropdown'    => $hasZone && (bool) ($preset['zone_options'] ?? false),
             'noTarget'        => $noTarget,
             'zoneRequired'    => in_array($key, self::ZONE_REQUIRED, true),
             'isPaymentLink'   => $key === 'payment_link',

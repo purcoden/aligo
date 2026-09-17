@@ -29,7 +29,7 @@ class PopulateDataTujuanMappings extends Command
 
     /** Preset yang boleh diisi command ini (config('vipayment.account_fields.presets')). */
     private const ALLOWED_INPUT_TYPES = [
-        'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
+        'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text', 'device_type',
         'email', 'email_profile', 'phone', 'pln', 'customer_id',
         'social_profile', 'social_content', 'social_live',
         'voucher_no_target', 'payment_link',

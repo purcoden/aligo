@@ -122,4 +122,34 @@ class StorefrontSellabilityTest extends TestCase
         // route model binding pakai slug; controller mem-block dengan 404.
         $this->get('/produk/game-efootball-vilog')->assertNotFound();
     }
+
+    /**
+     * Kategori "Vilog" (via-login) baru dari sync — mis. hasil pemisahan
+     * "Mobile Legends Vilog" — harus otomatis tersembunyi dari storefront
+     * WALAU id-nya belum sempat ditambahkan ke config('vipayment.not_sellable').
+     */
+    public function test_vilog_named_categories_are_hidden_without_explicit_config(): void
+    {
+        Config::set('vipayment.not_sellable', []);
+
+        $blocked = $this->category(801, ['name' => 'Mobile Legends Vilog']);
+        $this->service(801, ['name' => 'via login sku']);
+
+        $ok = $this->category(802, ['name' => 'Mobile Legends A']);
+        $this->service(802, ['name' => 'diamonds']);
+
+        $ids = ServiceCategory::query()->storefront()->pluck('id')->all();
+
+        $this->assertNotContains(801, $ids, 'kategori "Vilog" tidak boleh muncul walau tidak ada di not_sellable');
+        $this->assertContains(802, $ids);
+    }
+
+    public function test_vilog_named_product_page_returns_404_without_explicit_config(): void
+    {
+        Config::set('vipayment.not_sellable', []);
+        $this->category(803, ['name' => 'Mobile Legends Vilog', 'slug' => 'mobile-legends-vilog']);
+        $this->service(803);
+
+        $this->get('/produk/mobile-legends-vilog')->assertNotFound();
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Banner;
+use App\Models\CatalogFilter;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
@@ -117,6 +118,7 @@ class StorefrontController extends Controller
         $categories = ServiceCategory::query()
             ->storefront()
             ->whereIn('slug', $configured->pluck('slug'))
+            ->with('catalogFilter') // cegah N+1 subtitle (filter_label) di kartu
             ->get()
             ->keyBy('slug');
 
@@ -148,11 +150,12 @@ class StorefrontController extends Controller
             return ServiceCategory::query()
                 ->storefront()
                 ->ordered()
+                ->with('catalogFilter') // cegah N+1 filter_label atas ratusan kategori
                 ->get()
                 ->map(fn(ServiceCategory $category) => [
                     'name'  => $category->label,
                     'slug'  => $category->slug,
-                    'kind'  => $category->group_label,
+                    'kind'  => $category->filter_label,
                     'image' => $category->display_image,
                     'url'   => route('storefront.product', $category->slug),
                 ])
@@ -169,7 +172,7 @@ class StorefrontController extends Controller
      * @param  array<string, mixed> $lookup
      * @return array<int, array{label: string, value: string}>
      */
-    private function configuredServers(array $lookup): array
+    private function configuredServers(?array $lookup): array
     {
         return collect(data_get($lookup, 'servers', []))
             ->map(fn($server) => is_array($server)
@@ -190,7 +193,7 @@ class StorefrontController extends Controller
     public function checkId(Request $request, ServiceCategory $category, VipaymentClient $client): JsonResponse
     {
         abort_unless($category->is_active, 404);
-        abort_if(in_array($category->id, config('vipayment.not_sellable', []), true), 404);
+        abort_if($category->is_blocked_from_sale, 404);
 
         $lookup = $category->services()->sellable()->first()?->nicknameLookup();
 
@@ -253,8 +256,10 @@ class StorefrontController extends Controller
     {
         abort_unless($category->is_active, 404);
 
-        // Topup via login / kategori uji — belum dibuka untuk dijual.
-        abort_if(in_array($category->id, config('vipayment.not_sellable', []), true), 404);
+        // Topup via login / kategori uji — belum dibuka untuk dijual. Deteksi
+        // "Vilog" otomatis, plus daftar id manual untuk kasus yang tidak
+        // punya penanda nama (lihat ServiceCategory::getIsBlockedFromSaleAttribute()).
+        abort_if($category->is_blocked_from_sale, 404);
 
         $services = $category->services()->sellable()->orderBy('sell_price')->get();
 
@@ -287,6 +292,7 @@ class StorefrontController extends Controller
             ->select('service_categories.*')
             ->selectSub($sales, 'sales_count')
             ->selectSub($this->lowestPriceSub(), 'min_price')
+            ->with('catalogFilter') // cegah N+1 subtitle (filter_label) di kartu
             ->orderByDesc('sales_count')
             ->orderBy('sort_order')
             ->limit(self::POPULAR_LIMIT)
@@ -294,68 +300,57 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Satu tab per GRUP fungsional (config/catalog_groups.php), bukan per kind
-     * VIPayment. Pemetaan kategori -> grup lewat ServiceCategory::resolveGroupKey():
-     * config-driven, tidak menebak dari substring nama, dan aman dijalankan
-     * ulang setelah Admin sync. Grup tanpa kategori tidak menghasilkan tab.
+     * Satu tab per CatalogFilter aktif (App\Models\CatalogFilter, dikelola
+     * Admin lewat /admin/catalog-filters) — menggantikan config/catalog_groups.php
+     * yang sebelumnya jadi sumber tab. config/catalog_groups.php TETAP ADA
+     * untuk sementara, dipakai HANYA oleh command
+     * `catalog-filters:backfill` untuk mengisi catalog_filter_id kategori lama
+     * (lihat App\Console\Commands\BackfillCatalogFiltersCommand) — tidak lagi
+     * dibaca di jalur storefront ini.
+     *
+     * Kategori yang belum di-assign (catalog_filter_id null) ATAU assigned ke
+     * filter yang sedang nonaktif/terhapus SELALU jatuh ke tab fallback
+     * "Lainnya" (CatalogFilter::FALLBACK_KEY) — fallback ini dirender
+     * TANPA MELIHAT status is_active-nya sendiri, supaya kategori yang
+     * sellable tidak pernah hilang total dari beranda semata karena belum
+     * sempat di-assign atau karena Admin menonaktifkan filter tujuannya.
+     * (Menonaktifkan/menghapus fallback itu sendiri sudah diblokir terpisah
+     * di CatalogFilterController.)
      *
      * @return array<string, array{label: string, categories: Collection}>
      */
     private function catalogTabs(): array
     {
+        CatalogFilter::ensureDefaults();
+
         $categories = ServiceCategory::query()
             ->storefront()
             ->select('service_categories.*')
             ->selectSub($this->lowestPriceSub(), 'min_price')
+            ->with('catalogFilter') // cegah N+1 subtitle (filter_label) di kartu katalog
             ->ordered()
             ->get();
 
-        $dominantType = $this->dominantMetaTypes($categories->where('kind', 'prepaid')->pluck('id'));
+        $filters = CatalogFilter::query()->ordered()->get()->keyBy('id');
+        $fallback = $filters->first(fn(CatalogFilter $f) => $f->is_fallback) ?? CatalogFilter::fallback();
 
         $tabs = [];
-        foreach (config('catalog_groups.groups', []) as $key => $label) {
-            $tabs[$key] = ['label' => $label, 'categories' => collect()];
+        foreach ($filters->where('is_active', true) as $filter) {
+            $tabs[$filter->key] = ['label' => $filter->label, 'categories' => collect()];
         }
 
-        $fallback = config('catalog_groups.fallback', 'lainnya');
+        // Fallback selalu tersedia sebagai bucket, terlepas dari is_active-nya
+        // sendiri — lihat penjelasan di atas.
+        $tabs[$fallback->key] ??= ['label' => $fallback->label, 'categories' => collect()];
 
         foreach ($categories as $category) {
-            $key = ServiceCategory::resolveGroupKey($category, $dominantType[$category->id] ?? null);
-
-            if (!isset($tabs[$key])) {
-                $key = $fallback;
-            }
+            $filter = $filters->get($category->catalog_filter_id);
+            $key = ($filter && $filter->is_active) ? $filter->key : $fallback->key;
 
             $tabs[$key]['categories']->push($category);
         }
 
         return array_filter($tabs, fn(array $tab) => $tab['categories']->isNotEmpty());
-    }
-
-    /**
-     * meta.type provider yang paling sering muncul di antara layanan sellable
-     * tiap kategori prepaid. Dipakai resolveGroupKey() sebagai kunci grup untuk
-     * kategori prepaid yang belum terdaftar eksplisit — data provider, bukan
-     * tebakan dari nama.
-     *
-     * @param  \Illuminate\Support\Collection<int, int>  $categoryIds
-     * @return array<int, string|null>
-     */
-    private function dominantMetaTypes(\Illuminate\Support\Collection $categoryIds): array
-    {
-        if ($categoryIds->isEmpty()) {
-            return [];
-        }
-
-        return VipService::query()
-            ->sellable()
-            ->whereIn('service_category_id', $categoryIds)
-            ->selectRaw("service_category_id, JSON_UNQUOTE(JSON_EXTRACT(meta, '$.type')) as meta_type, COUNT(*) as total")
-            ->groupBy('service_category_id', 'meta_type')
-            ->get()
-            ->groupBy('service_category_id')
-            ->map(fn(Collection $rows) => optional($rows->sortByDesc('total')->first())->meta_type)
-            ->all();
     }
 
     /**
@@ -426,7 +421,7 @@ class StorefrontController extends Controller
             'slug'       => $category->slug,
             'name'       => $category->label,
             'kind'       => $category->kind,
-            'kindLabel'  => $category->group_label,
+            'kindLabel'  => $category->filter_label,
             'image'      => $category->display_image,
 
             // Ringkasan keterangan provider yang benar-benar perlu diketahui
@@ -469,10 +464,13 @@ class StorefrontController extends Controller
     {
         $spec = DataTujuanField::spec($this->accountPresetKey($category, $services, $lookup));
 
-        // game_id_server -> dropdown readable (custom listbox di purchase-panel.js)
-        // bila server_options terisi; selain itu jatuh ke kolom teks. Region yang
-        // belum terverifikasi tetap kolom teks.
-        $zoneOptions = $spec['key'] === 'game_id_server'
+        // Dropdown readable (custom listbox di purchase-panel.js) untuk preset
+        // yang menandai 'zone_options' => true di config (lihat DataTujuanField
+        // ::spec() -> 'zoneDropdown') bila server_options terisi; selain itu
+        // jatuh ke kolom teks. Ditentukan oleh FLAG PRESET, bukan nama key —
+        // preset baru (mis. 'device_type') otomatis dapat dropdown yang sama
+        // tanpa menyentuh baris ini.
+        $zoneOptions = $spec['zoneDropdown']
             ? ($category->server_choices ?: $this->configuredServers($lookup))
             : [];
 
@@ -737,8 +735,7 @@ class StorefrontController extends Controller
     public function winrateCalculator(): View
     {
         return view('store.calculator.winrate', [
-            'page'    => 'calculator',
-            'jokiUrl' => $this->whatsappLink('Halo ALIGO, saya ingin memesan jasa joki Mobile Legends.'),
+            'page' => 'calculator',
         ]);
     }
 
@@ -775,16 +772,5 @@ class StorefrontController extends Controller
         return $category
             ? route('storefront.product', $category->slug)
             : route('storefront.home');
-    }
-
-    private function whatsappLink(string $message): string
-    {
-        $base = (string) config('storefront.whatsapp.link');
-
-        if ($base === '') {
-            return '#';
-        }
-
-        return $base . (str_contains($base, '?') ? '&' : '?') . 'text=' . rawurlencode($message);
     }
 }

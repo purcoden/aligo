@@ -1,7 +1,9 @@
 {{--
-    Kartu horizontal di section "Paling Laris" DAN "Layanan Digital Terfavorit".
-    Struktur <a><div>…</div></a> wajib: aligo-ui.css menata isinya lewat selektor
-    anak langsung `.popular-card > div`.
+    Kartu di section "Paling Laris" DAN "Layanan Digital Terfavorit". Gambar
+    landscape (16/9, aspect-ratio dipasang lewat .popular-image) mengisi penuh
+    area media di atas — sama pola "media di atas, panel teks terpisah di
+    bawah" dengan .product-card (kartu katalog), supaya rasio dan tinggi kartu
+    konsisten antar item walau panjang nama berbeda.
 
     $label opsional: "Layanan Digital Terfavorit" memakai label dari
     config('storefront.quicklinks') (mis. "Canva PRO"), bukan $category->label.
@@ -9,13 +11,13 @@
 --}}
 <li class="popular-item">
     <a class="popular-card" href="{{ route('storefront.product', $category->slug) }}">
-        <div>
+        <div class="popular-card__media">
             <img class="popular-image" src="{{ $category->display_image }}" alt=""
-                 width="80" height="80" loading="lazy">
-            <div class="popular-info">
-                <p class="popular-name">{{ $label ?? $category->label }}</p>
-                <p class="popular-publisher">{{ $category->subtitle }}</p>
-            </div>
+                 width="320" height="180" loading="lazy">
+        </div>
+        <div class="popular-card__body">
+            <p class="popular-name">{{ $label ?? $category->label }}</p>
+            <p class="popular-publisher">{{ $category->subtitle }}</p>
         </div>
     </a>
 </li>

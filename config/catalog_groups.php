@@ -207,6 +207,25 @@ return [
         'roblox via login'        => 'game-login',
         'efootball 2023 vilog'    => 'game-login',
         'genshin impact vilog'    => 'game-login',
+        // Mobile Legends bukan lagi satu kategori gabungan (lihat audit
+        // pemisahan katalog) — tiap varian/region provider berikut jadi
+        // ServiceCategory sendiri dan didaftarkan eksplisit di sini supaya
+        // langsung masuk tab "Topup Game", bukan menunggu jatuh ke "Lainnya".
+        // "Mobile Legends Vilog" sengaja diarahkan ke "game-login" (belum
+        // dibuka Aligo) — juga otomatis tersembunyi dari storefront lewat
+        // ServiceCategory::looksLikeViaLogin().
+        'mobile legends'                => 'topup-game',
+        'mobile legends a'              => 'topup-game',
+        'mobile legends b'              => 'topup-game',
+        'mobile legends gift'           => 'topup-game',
+        'mobile legends (global)'       => 'topup-game',
+        'mobile legends (malaysia)'     => 'topup-game',
+        'mobile legends (philippines)'  => 'topup-game',
+        'mobile legends (brazil)'       => 'topup-game',
+        'mobile legends (russia)'       => 'topup-game',
+        'mobile legends (singapore)'    => 'topup-game',
+        'mobile legends (turkey)'       => 'topup-game',
+        'mobile legends vilog'          => 'game-login',
         'voucher roblox'          => 'voucher',
         'voucher valorant'        => 'voucher',
         'voucher fortnite v bucks' => 'voucher',

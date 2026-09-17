@@ -54,11 +54,14 @@ class PopulateDataTujuanMappingsTest extends TestCase
     {
         $mapping = require database_path('data/data_tujuan_category_mappings.php');
         $allowed = [
-            'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text',
+            'game_id', 'game_id_zone', 'game_id_server', 'game_id_server_text', 'device_type',
             'email', 'email_profile', 'phone', 'pln', 'customer_id',
             'social_profile', 'social_content', 'social_live',
             'voucher_no_target', 'payment_link',
         ];
+        // server_options hanya sah untuk preset yang punya dropdown (lihat
+        // config('vipayment.account_fields.presets.*.zone_options') === true).
+        $dropdownTypes = ['game_id_server', 'device_type'];
 
         $this->assertNotEmpty($mapping);
         foreach ($mapping as $id => $row) {
@@ -66,7 +69,7 @@ class PopulateDataTujuanMappingsTest extends TestCase
             $this->assertArrayHasKey('name', $row);
             $this->assertContains($row['input_type'], $allowed, "id {$id} punya input_type tidak diizinkan");
             if (isset($row['server_options'])) {
-                $this->assertSame('game_id_server', $row['input_type'], "server_options hanya untuk game_id_server (id {$id})");
+                $this->assertContains($row['input_type'], $dropdownTypes, "server_options hanya untuk preset dropdown (id {$id})");
                 $this->assertIsArray($row['server_options']);
             }
         }
@@ -89,7 +92,8 @@ class PopulateDataTujuanMappingsTest extends TestCase
     {
         $this->makeCategory(65, 'Genshin Impact');   // game_id_server + server_options
         $this->makeCategory(19, 'AFK Journey');      // game_id, tanpa server_options
-        $this->makeCategory(106, 'Netflix Premium'); // REVIEW -> tidak ada di mapping
+        $this->makeCategory(34, 'ChatGPT');          // REVIEW -> tidak ada di mapping
+        $this->makeCategory(106, 'Netflix Premium'); // device_type + server_options (audit ronde 3)
 
         $this->artisan('data-tujuan:populate')->assertExitCode(0);
 
@@ -102,7 +106,12 @@ class PopulateDataTujuanMappingsTest extends TestCase
         $this->assertNull(ServiceCategory::find(19)->server_options);
 
         // Kategori REVIEW / di luar mapping tidak disentuh.
-        $this->assertNull(ServiceCategory::find(106)->input_type);
+        $this->assertNull(ServiceCategory::find(34)->input_type);
+
+        $netflix = ServiceCategory::find(106);
+        $this->assertSame('device_type', $netflix->input_type);
+        $this->assertStringContainsString('Android', (string) $netflix->server_options);
+        $this->assertStringContainsString('Laptop/PC', (string) $netflix->server_options);
     }
 
     public function test_apply_is_idempotent(): void
@@ -165,11 +174,11 @@ class PopulateDataTujuanMappingsTest extends TestCase
 
     public function test_overwrite_never_touches_categories_outside_the_mapping(): void
     {
-        $this->makeCategory(106, 'Netflix Premium', ['input_type' => 'email']); // di luar mapping
+        $this->makeCategory(34, 'ChatGPT', ['input_type' => 'email']); // di luar mapping (REVIEW)
 
         $this->artisan('data-tujuan:populate --overwrite')->assertExitCode(0);
 
-        $this->assertSame('email', ServiceCategory::find(106)->input_type);
+        $this->assertSame('email', ServiceCategory::find(34)->input_type);
     }
 
     public function test_server_option_value_mappings_match_vipayment_option_values(): void

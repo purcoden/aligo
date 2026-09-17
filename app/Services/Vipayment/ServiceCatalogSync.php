@@ -6,7 +6,6 @@ use App\Models\ServiceCategory;
 use App\Models\VipService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -161,6 +160,9 @@ class ServiceCatalogSync
         $mapped = match ($kind) {
             VipService::KIND_GAME => [
                 'code'     => trim((string) data_get($row, 'code')),
+                // Nama game provider dipakai APA ADANYA sebagai kategori — satu
+                // nama game/region provider = satu ServiceCategory (sama seperti
+                // PUBG/Free Fire). Tidak ada penggabungan varian di sini lagi.
                 'category' => $this->normalizeCategory((string) data_get($row, 'game', '-')),
                 'name'     => (string) data_get($row, 'name'),
                 'note'     => data_get($row, 'description'),
@@ -212,21 +214,17 @@ class ServiceCatalogSync
     }
 
     /**
-     * Menyamakan seluruh variasi kata Mobile Legends menjadi satu nama kategori standar.
+     * Rapikan whitespace nama kategori mentah dari provider. TIDAK menyamakan
+     * varian game apa pun (dulu semua "Mobile Legend*" dipaksa jadi satu nama
+     * "Mobile Legends" di sini — dihapus supaya tiap game/region provider,
+     * termasuk Mobile Legends A/B/PH/MY/Global/dll, jadi kategori sendiri-
+     * sendiri, sama seperti PUBG dan Free Fire).
      */
     private function normalizeCategory(string $category): string
     {
         $category = trim($category);
 
-        if ($category === '' || $category === '-') {
-            return '-';
-        }
-
-        if (Str::contains(strtolower($category), 'mobile legend')) {
-            return 'Mobile Legends';
-        }
-
-        return $category;
+        return $category === '' ? '-' : $category;
     }
 
     /** @param array<string, mixed> $row */

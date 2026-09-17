@@ -111,12 +111,21 @@ return [
     /*
     | id service_categories yang TIDAK BOLEH dijual di storefront meskipun
     | aktif & punya stok di provider. Dipakai ServiceCategory::scopeStorefront()
-    | + guard di StorefrontController::product()/checkId().
+    | + guard di StorefrontController::product()/checkId() (lewat accessor
+    | ServiceCategory::getIsBlockedFromSaleAttribute()).
     |
     | Alasan:
     |   - Topup VIA LOGIN (butuh username + password akun). Aligo BELUM membuka
     |     layanan ini — tidak ada alur kredensial yang aman. Ini BUKAN joki.
     |   - Kategori uji internal provider.
+    |
+    | Kategori via-login yang namanya berakhiran "Vilog" (konvensi provider,
+    | mis. "Mobile Legends Vilog" bila dipisah sendiri oleh sync) SUDAH
+    | otomatis terblokir lewat ServiceCategory::looksLikeViaLogin() — TIDAK
+    | perlu menunggu id-nya ditambahkan ke sini dulu. Tiga entri "Vilog" di
+    | bawah tetap dipertahankan sebagai pengaman ganda (id eksplisit); entri
+    | "Z - Test API" murni kategori uji internal, tidak ada hubungannya
+    | dengan via-login.
     |
     | Membuka salah satunya nanti = hapus id-nya dari sini SETELAH alur
     | input/validasi/keamanannya benar-benar ada. Joki dikecualikan terpisah di
@@ -243,6 +252,12 @@ return [
                 'zone_label'       => 'Server / Region',
                 'zone_placeholder' => 'Pilih server / region',
                 'zone_numeric'     => false,
+                // Field kedua dropdown dari service_categories.server_options
+                // (App\Support\DataTujuanField::spec() -> 'zoneDropdown'; lihat
+                // StorefrontController::accountFieldsPayload()). Preset lain yang
+                // butuh dropdown serupa (mis. 'device_type') cukup set flag ini —
+                // TIDAK perlu hardcode nama preset di controller/frontend.
+                'zone_options'     => true,
             ],
             'game_id_server_text' => [
                 'heading'          => 'Data Akun Game',
@@ -252,6 +267,25 @@ return [
                 'zone_label'       => 'Server',
                 'zone_placeholder' => 'tulis nama server persis seperti di dalam game',
                 'zone_numeric'     => false,
+            ],
+            /*
+            | Akun berbagi-perangkat (mis. Netflix Premium): provider butuh Nama
+            | Device (bebas, penanda perangkat customer) + Tipe Device (dropdown
+            | tetap — VIP membedakan alur fulfillment per tipe, lihat catatan di
+            | database/data/data_tujuan_category_mappings.php id 106). Opsi
+            | dropdown-nya diisi lewat service_categories.server_options, SAMA
+            | seperti 'game_id_server' (lihat 'zone_options' di atas) — bukan
+            | daftar tetap di controller/frontend.
+            */
+            'device_type' => [
+                'heading'          => 'Data Perangkat',
+                'label'            => 'Nama Device',
+                'placeholder'      => 'Contoh: iPhone Andi, Laptop Kerja',
+                'hint'             => 'Nama/penanda perangkat yang dipakai untuk login. Pilih juga Tipe Device di bawah — provider memprosesnya berbeda per tipe.',
+                'zone_label'       => 'Tipe Device',
+                'zone_placeholder' => 'Pilih tipe device',
+                'zone_numeric'     => false,
+                'zone_options'     => true,
             ],
             'email' => [
                 'heading'     => 'Email Tujuan',

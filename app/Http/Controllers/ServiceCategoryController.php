@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\LogHelper;
+use App\Models\CatalogFilter;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Services\ImageUploadService;
@@ -37,12 +38,13 @@ class ServiceCategoryController extends Controller
         $unlinked = VipService::kind($kind)->whereNull('service_category_id')->count() - $uncategorized;
 
         return view('service-categories.index', [
-            'kind'          => $kind,
-            'meta'          => VipService::kinds()[$kind],
-            'spec'          => config('media.service_category'),
-            'mimes'         => config('media.mimes'),
-            'unlinked'      => max(0, $unlinked),
-            'uncategorized' => $uncategorized,
+            'kind'           => $kind,
+            'meta'           => VipService::kinds()[$kind],
+            'spec'           => config('media.service_category'),
+            'mimes'          => config('media.mimes'),
+            'unlinked'       => max(0, $unlinked),
+            'uncategorized'  => $uncategorized,
+            'catalogFilters' => CatalogFilter::query()->ordered()->get(['id', 'label', 'is_active']),
         ]);
     }
 
@@ -113,11 +115,12 @@ class ServiceCategoryController extends Controller
         );
 
         $category = new ServiceCategory([
-            'kind'       => $kind,
-            'name'       => trim($data['name']),
-            'label'      => $data['label'] ?? $data['name'],
-            'sort_order' => $data['sort_order'] ?? ((int) ServiceCategory::kind($kind)->max('sort_order') + 1),
-            'is_active'  => (bool) $data['is_active'],
+            'kind'              => $kind,
+            'name'              => trim($data['name']),
+            'label'             => $data['label'] ?? $data['name'],
+            'sort_order'        => $data['sort_order'] ?? ((int) ServiceCategory::kind($kind)->max('sort_order') + 1),
+            'is_active'         => (bool) $data['is_active'],
+            'catalog_filter_id' => $data['catalog_filter_id'] ?? null,
         ]);
 
         if ($request->hasFile('image')) {
@@ -151,9 +154,10 @@ class ServiceCategoryController extends Controller
         }
 
         $serviceCategory->fill([
-            'label'      => $data['label'] ?? $serviceCategory->name,
-            'sort_order' => $data['sort_order'] ?? $serviceCategory->sort_order,
-            'is_active'  => (bool) $data['is_active'],
+            'label'             => $data['label'] ?? $serviceCategory->name,
+            'sort_order'        => $data['sort_order'] ?? $serviceCategory->sort_order,
+            'is_active'         => (bool) $data['is_active'],
+            'catalog_filter_id' => $data['catalog_filter_id'] ?? null,
         ])->save();
 
         LogHelper::storeLog('Update Kategori Layanan', "Mengubah kategori layanan \"{$serviceCategory->label}\".");
@@ -226,10 +230,11 @@ class ServiceCategoryController extends Controller
         $spec = config('media.service_category');
 
         return [
-            'label'      => 'nullable|string|max:120',
-            'sort_order' => 'nullable|integer|min:0|max:9999',
-            'is_active'  => 'required|boolean',
-            'image'      => [
+            'label'             => 'nullable|string|max:120',
+            'sort_order'        => 'nullable|integer|min:0|max:9999',
+            'is_active'         => 'required|boolean',
+            'catalog_filter_id' => 'nullable|integer|exists:catalog_filters,id',
+            'image'             => [
                 'nullable',
                 'image',
                 'mimes:' . implode(',', config('media.mimes')),
@@ -268,16 +273,17 @@ class ServiceCategoryController extends Controller
     private function row(ServiceCategory $category): array
     {
         return [
-            'id'             => $category->id,
-            'kind'           => $category->kind,
-            'name'           => $category->name,
-            'label'          => $category->label,
-            'slug'           => $category->slug,
-            'image'          => $category->image_url,
-            'thumb'          => $category->thumb_url,
-            'sort_order'     => $category->sort_order,
-            'is_active'      => $category->is_active,
-            'services_count' => $category->services_count ?? $category->services()->count(),
+            'id'                => $category->id,
+            'kind'              => $category->kind,
+            'name'              => $category->name,
+            'label'             => $category->label,
+            'slug'              => $category->slug,
+            'image'             => $category->image_url,
+            'thumb'             => $category->thumb_url,
+            'sort_order'        => $category->sort_order,
+            'is_active'         => $category->is_active,
+            'catalog_filter_id' => $category->catalog_filter_id,
+            'services_count'    => $category->services_count ?? $category->services()->count(),
         ];
     }
 }

@@ -144,6 +144,16 @@
                 </li>
             @endif
 
+            {{-- MENU FILTER KATALOG --}}
+            @if ($currentUser->hasAccess('catalog-filters', 'view'))
+                <li class="no-sub {{ request()->routeIs('catalog-filters.*') ? 'active' : '' }}">
+                    <a href="{{ route('catalog-filters.index') }}">
+                        <i class="ph-bold ph-funnel" style="width:24px; font-size: 20px;"></i>
+                        <span> Filter Katalog</span>
+                    </a>
+                </li>
+            @endif
+
             {{-- MENU BANNER PROMOTION --}}
             @if ($currentUser->hasAccess('banners', 'view'))
                 <li class="no-sub {{ request()->routeIs('banners.*') ? 'active' : '' }}">

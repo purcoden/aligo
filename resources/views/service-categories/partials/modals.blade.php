@@ -78,6 +78,18 @@
                             value="0">
                         <span class="ios-hint">Angka kecil tampil lebih dulu di etalase.</span>
                     </div>
+                    <div class="ios-item">
+                        <label for="catCatalogFilter">Filter Katalog</label>
+                        <select id="catCatalogFilter" class="form-select">
+                            <option value="">Belum di-assign (masuk tab "Lainnya")</option>
+                            @foreach ($catalogFilters as $filter)
+                                <option value="{{ $filter->id }}">
+                                    {{ $filter->label }}{{ $filter->is_active ? '' : ' (nonaktif)' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <span class="ios-hint">Menentukan tab kategori ini tampil di beranda storefront.</span>
+                    </div>
                     <div class="ios-row">
                         <span class="label">Status</span>
                         <label class="ios-switch m-0">

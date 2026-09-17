@@ -483,6 +483,7 @@
                 $('#catCountValue').text(row ? row.services_count : 0);
                 $('#catLabel').val(row ? row.label : '');
                 $('#catSortOrder').val(row ? row.sort_order : 0);
+                $('#catCatalogFilter').val(row ? (row.catalog_filter_id ?? '') : '');
                 $('#catIsActive').prop('checked', row ? row.is_active : true);
 
                 mediaField.reset(row ? row.image : null);
@@ -495,6 +496,7 @@
                 form.append('_token', csrfToken);
                 form.append('label', $('#catLabel').val().trim());
                 form.append('sort_order', $('#catSortOrder').val() || 0);
+                form.append('catalog_filter_id', $('#catCatalogFilter').val() || '');
                 form.append('is_active', $('#catIsActive').is(':checked') ? 1 : 0);
 
                 if (!editingId) {

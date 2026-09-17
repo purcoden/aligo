@@ -39,7 +39,6 @@
 
                 <div class="ag-calcpage__actions">
                     <button type="submit" class="ag-btn ag-btn--primary">Hitung</button>
-                    <a class="ag-btn ag-btn--primary" href="{{ $jokiUrl }}" target="_blank" rel="noopener">Pesan Joki</a>
                 </div>
 
                 <div class="ag-calcpage__result" data-role="result-panel" role="status" aria-live="polite" hidden>

@@ -25,6 +25,7 @@ use App\Http\Controllers\Store\PaymentController;
 use App\Http\Controllers\Store\PaymentConfirmationController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\ManualTransferAccountController;
+use App\Http\Controllers\CatalogFilterController;
 use App\Http\Controllers\PaymentSettingController;
 use App\Http\Controllers\SeoSettingController;
 
@@ -311,6 +312,17 @@ Route::prefix('admin')->group(function () {
             Route::patch('/{manualTransferAccount}/toggle', [ManualTransferAccountController::class, 'toggle'])->name('toggle')->middleware('checkAccess:manual-transfer,edit');
             Route::patch('/{manualTransferAccount}/move', [ManualTransferAccountController::class, 'move'])->name('move')->middleware('checkAccess:manual-transfer,edit');
             Route::delete('/{manualTransferAccount}', [ManualTransferAccountController::class, 'destroy'])->name('destroy')->middleware('checkAccess:manual-transfer,delete');
+        });
+
+        // --- MODUL FILTER KATALOG (tab beranda storefront) ---
+        Route::prefix('catalog-filters')->name('catalog-filters.')->whereNumber('catalogFilter')->group(function () {
+            Route::get('/', [CatalogFilterController::class, 'index'])->name('index')->middleware('checkAccess:catalog-filters,view');
+            Route::post('/', [CatalogFilterController::class, 'store'])->name('store')->middleware('checkAccess:catalog-filters,create');
+            Route::get('/{catalogFilter}', [CatalogFilterController::class, 'show'])->name('show')->middleware('checkAccess:catalog-filters,view');
+            Route::put('/{catalogFilter}', [CatalogFilterController::class, 'update'])->name('update')->middleware('checkAccess:catalog-filters,edit');
+            Route::patch('/{catalogFilter}/toggle', [CatalogFilterController::class, 'toggle'])->name('toggle')->middleware('checkAccess:catalog-filters,edit');
+            Route::patch('/{catalogFilter}/move', [CatalogFilterController::class, 'move'])->name('move')->middleware('checkAccess:catalog-filters,edit');
+            Route::delete('/{catalogFilter}', [CatalogFilterController::class, 'destroy'])->name('destroy')->middleware('checkAccess:catalog-filters,delete');
         });
 
         // --- MODUL PENGATURAN PEMBAYARAN (biaya layanan per grup kanal) ---

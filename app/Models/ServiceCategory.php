@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -21,6 +22,7 @@ class ServiceCategory extends Model
         'publisher',
         'server_options',
         'input_type',
+        'catalog_filter_id',
         'slug',
         'icon',
         'image_path',
@@ -82,6 +84,16 @@ class ServiceCategory extends Model
         return $this->hasMany(VipService::class, 'service_category_id');
     }
 
+    /**
+     * Filter katalog (tab beranda) yang di-assign Admin — lihat
+     * App\Models\CatalogFilter. NULL berarti belum di-assign, jatuh ke
+     * fallback "Lainnya" di StorefrontController::catalogTabs().
+     */
+    public function catalogFilter(): BelongsTo
+    {
+        return $this->belongsTo(CatalogFilter::class, 'catalog_filter_id');
+    }
+
     /*
     |--------------------------------------------------------------------------
     | SCOPES (Dibutuhkan oleh Controller & DataTables)
@@ -122,17 +134,21 @@ class ServiceCategory extends Model
     /**
      * Kategori yang layak tampil di storefront: aktif, punya minimal satu
      * layanan yang benar-benar bisa dibeli (VipService::scopeSellable — sudah
-     * mengecualikan joki), dan TIDAK ada di config('vipayment.not_sellable').
+     * mengecualikan joki), TIDAK ada di config('vipayment.not_sellable'), dan
+     * bukan kategori via-login (lihat looksLikeViaLogin()).
      *
      * `not_sellable` menampung kategori topup-via-login yang belum dibuka Aligo
      * (kredensial akun) dan kategori uji internal — sengaja lewat config, bukan
-     * ubah kolom DB produksi.
+     * ubah kolom DB produksi. Filter nama "Vilog" di sini adalah pengaman
+     * OTOMATIS tambahan supaya kategori via-login BARU dari sync tidak perlu
+     * menunggu id-nya ditambahkan manual ke config dulu sebelum tersembunyi.
      */
     public function scopeStorefront($query)
     {
         return $query
             ->where('service_categories.is_active', true)
             ->whereNotIn('service_categories.id', config('vipayment.not_sellable', []))
+            ->where('service_categories.name', 'NOT LIKE', '%vilog%')
             ->whereHas('services', fn($sub) => $sub->sellable());
     }
 
@@ -168,8 +184,14 @@ class ServiceCategory extends Model
     }
 
     /**
-     * Kunci grup fungsional kategori ini (config('catalog_groups.groups')).
-     * SATU sumber kebenaran dengan tab filter katalog — lihat resolveGroupKey().
+     * Kunci grup fungsional LAMA (config('catalog_groups.groups')).
+     *
+     * Sejak Filter Katalog (App\Models\CatalogFilter, catalog_filter_id) ada,
+     * tab beranda TIDAK LAGI memakai accessor ini — lihat
+     * StorefrontController::catalogTabs(). Accessor ini (dan group_label di
+     * bawah) sekarang HANYA dipakai `catalog-filters:backfill` untuk memetakan
+     * data lama. Untuk label filter yang aktual dipakai storefront (search,
+     * judul halaman produk), lihat filter_label di bawah.
      *
      * Hemat kueri: id/nama dicoba lebih dulu (mayoritas kategori cocok di sini);
      * meta.type dominan hanya dihitung untuk kategori prepaid yang belum
@@ -195,9 +217,10 @@ class ServiceCategory extends Model
     }
 
     /**
-     * Label grup untuk kartu/etalase (kartu populer, hero produk, indeks cari,
-     * judul halaman). Menggantikan kind_label yang terlalu kasar — mis. Netflix
-     * / Canva yang kind-nya "game" tidak lagi terbaca "Topup Game".
+     * Label grup LAMA (config('catalog_groups.php')) — lihat catatan di
+     * group_key. Dipertahankan hanya untuk `catalog-filters:backfill`,
+     * TIDAK lagi dipakai jalur storefront (search/judul halaman produk),
+     * lihat filter_label.
      */
     public function getGroupLabelAttribute(): string
     {
@@ -206,6 +229,30 @@ class ServiceCategory extends Model
         return (string) ($groups[$this->group_key]
             ?? $groups[config('catalog_groups.fallback', 'lainnya')]
             ?? $this->kind_label);
+    }
+
+    /**
+     * Label Filter Katalog (App\Models\CatalogFilter) — SATU sumber kebenaran
+     * dengan tab beranda (StorefrontController::catalogTabs()). Dipakai
+     * search() dan judul halaman produk (purchasePayload() -> kindLabel)
+     * supaya label yang tampil di ketiganya selalu konsisten dan bisa diubah
+     * Admin lewat /admin/catalog-filters tanpa deploy kode.
+     *
+     * Kategori yang belum di-assign (catalog_filter_id null) ATAU assigned ke
+     * filter yang sedang nonaktif jatuh ke label fallback sistem "Lainnya" —
+     * aturan yang SAMA dengan catalogTabs(), supaya kategori tidak pernah
+     * tampil dengan label berbeda antara beranda dan halaman produknya
+     * sendiri.
+     *
+     * Pemanggil yang memetakan banyak baris sekaligus (mis. search()) WAJIB
+     * eager-load relasi `catalogFilter` (->with('catalogFilter')) supaya
+     * baris ini tidak N+1 — accessor ini sendiri tidak melakukannya.
+     */
+    public function getFilterLabelAttribute(): string
+    {
+        return ($this->catalogFilter && $this->catalogFilter->is_active)
+            ? $this->catalogFilter->label
+            : CatalogFilter::fallbackLabel();
     }
 
     /**
@@ -241,13 +288,18 @@ class ServiceCategory extends Model
     }
 
     /**
-     * Baris kedua kartu storefront. Penerbit dipakai kalau admin sudah
-     * mengisinya; kalau belum, label katalog jauh lebih baik daripada baris
-     * kosong yang membuat kartu terlihat rusak.
+     * Baris kedua kartu storefront (kartu katalog, popular card, hero halaman
+     * produk). Penerbit dipakai kalau admin sudah mengisinya; kalau belum,
+     * filter_label (Filter Katalog — SATU sumber kebenaran dengan tab beranda
+     * dan search()/kindLabel, lihat filter_label di atas) jauh lebih baik
+     * daripada baris kosong yang membuat kartu terlihat rusak.
+     *
+     * Pemanggil yang memetakan banyak kategori sekaligus sebaiknya eager-load
+     * `catalogFilter` (lihat catatan di filter_label) supaya tidak N+1.
      */
     public function getSubtitleAttribute(): string
     {
-        return $this->publisher ?: $this->group_label;
+        return $this->publisher ?: $this->filter_label;
     }
 
     /*
@@ -320,20 +372,18 @@ class ServiceCategory extends Model
             });
     }
 
+    /**
+     * Rapikan whitespace nama kategori. TIDAK menyamakan varian game apa pun —
+     * dulu semua "Mobile Legend*" dipaksa jadi satu nama "Mobile Legends" di
+     * sini, sekarang setiap nama game/region provider (mis. Mobile Legends A,
+     * Mobile Legends (Malaysia), PUBG Mobile (GLOBAL), Free Fire Max, ...)
+     * jadi kategorinya sendiri — satu nama provider = satu ServiceCategory.
+     */
     public static function normalizeCategoryName(string $name, string $kind = 'game'): string
     {
         $name = trim($name);
 
-        if ($name === '' || $name === '-') {
-            return '-';
-        }
-
-        // Penggabungan Mobile Legends hanya berlaku jika tipe katalognya adalah Game
-        if ($kind === 'game' && Str::contains(strtolower($name), 'mobile legend')) {
-            return 'Mobile Legends';
-        }
-
-        return $name;
+        return $name === '' ? '-' : $name;
     }
 
     public static function syncFromServices(string $kind): array
@@ -383,102 +433,61 @@ class ServiceCategory extends Model
         ];
     }
 
+    /**
+     * Tautkan tiap VipService ke ServiceCategory dengan nama PERSIS sama
+     * (per kind). Tidak ada lagi kasus khusus per game di sini — satu nama
+     * kategori provider = satu ServiceCategory, sama untuk semua game.
+     */
     public static function relink(string $kind): void
     {
-        $categories = static::where('kind', $kind)->get();
-
-        foreach ($categories as $category) {
-            if ($kind === 'game' && Str::contains(strtolower($category->name), 'mobile legend')) {
-                VipService::kind($kind)
-                    ->where(function ($query) {
-                        $query->where('category', 'LIKE', '%Mobile Legend%')
-                            ->orWhere('category', 'LIKE', '%Mobile Legends%');
-                    })
-                    ->update([
-                        'service_category_id' => $category->id,
-                        'category'            => 'Mobile Legends',
-                    ]);
-            } else {
-                VipService::kind($kind)
-                    ->where('category', $category->name)
-                    ->update(['service_category_id' => $category->id]);
-            }
-        }
+        static::where('kind', $kind)->get()->each(
+            fn(self $category) => VipService::kind($kind)
+                ->where('category', $category->name)
+                ->update(['service_category_id' => $category->id])
+        );
     }
 
+    /**
+     * Bersihkan sisa bug lama: kategori "Mobile Legend*" kosong yang salah
+     * kebuat di kind Prepaid/Social (bukan Game) sebelum kategori ini
+     * di-audit. Sejak normalizeCategoryName() tidak lagi menggabungkan
+     * varian game apa pun, tidak ada lagi pembersihan duplikat untuk
+     * kind='game' di sini — tiap varian (Mobile Legends A/B/PH/MY/Global/dll)
+     * memang SENGAJA jadi kategori terpisah.
+     */
     public static function cleanupDuplicates(string $kind = 'game'): void
     {
-        // Jika bukan katalog Game, hapus kategori Mobile Legends kosong yang salah buat di Prepaid/Social Media
-        if ($kind !== 'game') {
-            static::where('kind', $kind)
-                ->where('name', 'LIKE', '%Mobile Legend%')
-                ->whereDoesntHave('services')
-                ->delete();
-
+        if ($kind === 'game') {
             return;
         }
 
-        // Logika khusus penggabungan Mobile Legends untuk katalog Game
-        $mainCategory = static::where('kind', $kind)
-            ->where(function ($query) {
-                $query->where('name', 'Mobile Legends')
-                    ->orWhere('name', 'Mobile Legend');
-            })
-            ->first();
-
-        if (!$mainCategory) {
-            $firstDuplicate = static::where('kind', $kind)
-                ->where('name', 'LIKE', '%Mobile Legend%')
-                ->first();
-
-            if ($firstDuplicate) {
-                $firstDuplicate->update([
-                    'name'  => 'Mobile Legends',
-                    'label' => 'Mobile Legends',
-                    'slug'  => Str::slug('Mobile Legends'),
-                ]);
-                $mainCategory = $firstDuplicate;
-            } else {
-                $mainCategory = static::firstOrCreate(
-                    [
-                        'kind' => $kind,
-                        'name' => 'Mobile Legends',
-                    ],
-                    [
-                        'label'      => 'Mobile Legends',
-                        'slug'       => Str::slug('Mobile Legends'),
-                        'sort_order' => 1,
-                        'is_active'  => true,
-                    ]
-                );
-            }
-        } else {
-            if ($mainCategory->name !== 'Mobile Legends') {
-                $mainCategory->update([
-                    'name'  => 'Mobile Legends',
-                    'label' => 'Mobile Legends',
-                    'slug'  => Str::slug('Mobile Legends'),
-                ]);
-            }
-        }
-
-        $duplicates = static::where('kind', $kind)
-            ->where('id', '!=', $mainCategory->id)
+        static::where('kind', $kind)
             ->where('name', 'LIKE', '%Mobile Legend%')
-            ->get();
+            ->whereDoesntHave('services')
+            ->delete();
+    }
 
-        foreach ($duplicates as $duplicate) {
-            VipService::where('service_category_id', $duplicate->id)
-                ->update(['service_category_id' => $mainCategory->id]);
+    /**
+     * Kategori topup-VIA-LOGIN yang provider tandai lewat akhiran "Vilog"
+     * pada nama game (konvensi VIP Reseller yang sudah teraudit: "Free Fire
+     * Vilog", "Genshin Impact Vilog", "eFootball 2023 Vilog", dst). Aligo
+     * belum membuka alur kredensial akun untuk kategori ini — lihat
+     * config('vipayment.not_sellable').
+     *
+     * Ini pengaman OTOMATIS di samping daftar id eksplisit not_sellable:
+     * kategori Vilog BARU dari sync (mis. "Mobile Legends Vilog", bila
+     * providernya memisahkan varian itu) langsung terblokir dari storefront
+     * tanpa perlu menambahkan id-nya manual ke config lebih dulu.
+     */
+    public static function looksLikeViaLogin(?string $name): bool
+    {
+        return $name !== null && Str::contains(strtolower($name), 'vilog');
+    }
 
-            $duplicate->delete();
-        }
-
-        VipService::where('kind', $kind)
-            ->where('category', 'LIKE', '%Mobile Legend%')
-            ->update([
-                'category'            => 'Mobile Legends',
-                'service_category_id' => $mainCategory->id,
-            ]);
+    /** Gabungan dua pengaman: daftar id manual + heuristik nama "Vilog". */
+    public function getIsBlockedFromSaleAttribute(): bool
+    {
+        return in_array($this->id, config('vipayment.not_sellable', []), true)
+            || static::looksLikeViaLogin($this->name);
     }
 }
