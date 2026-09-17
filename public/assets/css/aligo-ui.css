@@ -1412,16 +1412,23 @@ button.ag-menu__item {
 
 .ag-scope .product-card {
   display: block;
+  height: 100%;
 }
 
 .ag-scope .product-card__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--ag-r);
+  background: var(--ag-panel);
+  border: 1px solid var(--ag-line);
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .3s ease, transform .16s ease;
+}
+
+.ag-scope .product-card__media {
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
-  background: var(--ag-panel);
-  transition: box-shadow .3s ease, outline-color .2s ease;
-  outline: 2px solid transparent;
-  outline-offset: 2px;
 }
 
 .ag-scope .product-image {
@@ -1431,42 +1438,54 @@ button.ag-menu__item {
   aspect-ratio: 4 / 6;
   object-fit: cover;
   object-position: center;
+  transition: transform .4s ease;
 }
 
-.ag-scope .product-card__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, var(--ag-bg) 0%, rgba(11, 22, 34, .5) 34%, transparent 68%);
-  pointer-events: none;
+.ag-scope .product-card__body {
+  padding: 10px 12px 12px;
 }
 
 .ag-scope .product-name {
-  position: absolute;
-  inset-inline: 12px;
-  bottom: 12px;
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ag-text);
   line-height: 1.3;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
+.ag-scope .product-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ag-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (min-width: 640px) {
+  .ag-scope .product-card__body {
+    padding: 12px 14px 14px;
+  }
+
   .ag-scope .product-name {
-    inset-inline: 16px;
-    bottom: 16px;
     font-size: 15px;
+  }
+
+  .ag-scope .product-subtitle {
+    font-size: 12.5px;
   }
 }
 
 @media (hover: hover) {
   .ag-scope .product-card:hover .product-card__inner {
-    outline-color: #f1b715;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+    border-color: rgba(127, 219, 77, .55);
+    background: var(--ag-panel-2);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+    transform: translateY(-2px);
   }
 
   .ag-scope .product-card:hover .product-image {
@@ -1474,12 +1493,8 @@ button.ag-menu__item {
   }
 }
 
-.ag-scope .product-image {
-  transition: transform .4s ease;
-}
-
 .ag-scope .product-card:focus-visible .product-card__inner {
-  outline-color: #f1b715;
+  border-color: rgba(127, 219, 77, .55);
 }
 
 .load-more-wrap {
