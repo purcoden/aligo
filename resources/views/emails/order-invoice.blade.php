@@ -1,8 +1,17 @@
 @php
     use App\Models\VipTransaction;
 
-    $isManual = $transaction->payment_group === VipTransaction::GROUP_MANUAL_TRANSFER;
-    $account = $transaction->manualTransferAccount;
+    // Kanal manual = transfer bank & QRIS statis merchant: sama-sama butuh
+    // pelanggan mengunggah bukti bayar (VipTransaction::MANUAL_GROUPS).
+    $isManual     = in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true);
+    $isQrisManual = $transaction->payment_group === VipTransaction::GROUP_QRIS_MANUAL;
+    $account      = $transaction->manualTransferAccount;
+
+    $qrisImage    = data_get($transaction->meta, 'qris_manual_image_url');
+    $qrisMerchant = data_get($transaction->meta, 'qris_manual_merchant_name');
+    $qrisNmid     = data_get($transaction->meta, 'qris_manual_nmid');
+
+    $hasManualDetail = $isQrisManual ? filled($qrisImage) : (bool) $account;
 
     $emailTitle = 'Detail Pesanan ' . $transaction->reference;
     $badge = 'INVOICE';
@@ -52,12 +61,24 @@
         </tr>
     </table>
 
-    @if ($isManual && $account)
+    @if ($isManual && $hasManualDetail)
         <p style="margin:22px 0 10px 0;font-size:14px;font-weight:bold;color:#ffffff;">INFORMASI PEMBAYARAN:</p>
         <div class="panel">
-            <p style="font-size:11px;letter-spacing:1.5px;color:#94a3b8;font-weight:bold;">{{ strtoupper($account->bank_name) }}</p>
-            <p style="font-size:24px;font-weight:bold;letter-spacing:2px;color:#ffffff;">{{ $account->account_number }}</p>
-            <p style="font-size:13px;color:#cbd5e1;">a.n. {{ $account->account_holder }}</p>
+            @if ($isQrisManual)
+                <p style="font-size:11px;letter-spacing:1.5px;color:#94a3b8;font-weight:bold;">QRIS{{ $qrisMerchant ? ' — ' . strtoupper($qrisMerchant) : '' }}</p>
+                {{-- Sebagian klien email memblokir gambar jarak jauh, jadi QR di sini
+                     hanya pelengkap: tombol "Konfirmasi Pembayaran" di bawah selalu
+                     mengarah ke halaman pembayaran yang memuat QR yang sama. --}}
+                <img src="{{ $qrisImage }}" alt="QRIS" width="220"
+                     style="display:block;margin:10px auto 0;width:220px;max-width:100%;height:auto;background:#ffffff;border-radius:8px;">
+                @if ($qrisNmid)
+                    <p style="font-size:12px;color:#cbd5e1;text-align:center;">NMID {{ $qrisNmid }}</p>
+                @endif
+            @else
+                <p style="font-size:11px;letter-spacing:1.5px;color:#94a3b8;font-weight:bold;">{{ strtoupper($account->bank_name) }}</p>
+                <p style="font-size:24px;font-weight:bold;letter-spacing:2px;color:#ffffff;">{{ $account->account_number }}</p>
+                <p style="font-size:13px;color:#cbd5e1;">a.n. {{ $account->account_holder }}</p>
+            @endif
         </div>
 
         <p style="margin:20px 0 0 0;font-size:11px;letter-spacing:1.2px;color:#94a3b8;font-weight:bold;">NOMINAL PEMBAYARAN</p>
@@ -82,8 +103,8 @@
         </table>
 
         <p style="margin:16px 0 0 0;font-size:12px;color:#64748b;">
-            Setelah melakukan transfer, buka tautan di atas untuk mengunggah bukti pembayaran agar pesanan Anda dapat
-            segera diproses oleh tim kami.
+            Setelah {{ $isQrisManual ? 'memindai QRIS dan membayar' : 'melakukan transfer' }}, buka tautan di atas untuk
+            mengunggah bukti pembayaran agar pesanan Anda dapat segera diproses oleh tim kami.
         </p>
     @else
         @if ($transaction->payment_expired_at)

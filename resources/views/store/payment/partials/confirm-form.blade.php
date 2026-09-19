@@ -11,6 +11,11 @@
 --}}
 @php
     $compact ??= false;
+
+    // QRIS manual memakai form yang sama persis (satu kontrak dengan
+    // Store\PaymentController::confirm); yang berubah hanya sebutannya —
+    // "transfer" tidak tepat untuk pembayaran yang dipindai dari QR.
+    $isQris ??= false;
     $today    = now()->format('Y-m-d');
     $minDate  = $transaction->created_at->copy()->subDay()->format('Y-m-d');
 
@@ -28,9 +33,9 @@
     @unless ($compact)
         <p class="ag-cfm__title">Konfirmasi Pembayaran</p>
         <p class="ag-cfm__hint">
-            Isi sesuai bukti transfer yang kamu miliki. Data ini yang dicocokkan admin
-            dengan mutasi rekening, jadi tulis nominal yang <strong>benar-benar</strong>
-            kamu transfer meski berbeda dengan tagihan.
+            Isi sesuai bukti {{ $isQris ? 'pembayaran' : 'transfer' }} yang kamu miliki. Data ini yang dicocokkan
+            admin dengan mutasi rekening, jadi tulis nominal yang <strong>benar-benar</strong>
+            kamu {{ $isQris ? 'bayar' : 'transfer' }} meski berbeda dengan tagihan.
         </p>
     @endunless
 
@@ -48,7 +53,7 @@
 
         <div class="ag-cfm__grid">
             <div class="ag-cfm__col">
-                <label for="sender_name_{{ $uid }}" class="ag-cfm__label">Nama Pemilik Rekening Pengirim <i>*</i></label>
+                <label for="sender_name_{{ $uid }}" class="ag-cfm__label">Nama {{ $isQris ? 'Pembayar' : 'Pemilik Rekening Pengirim' }} <i>*</i></label>
                 <input id="sender_name_{{ $uid }}"
                        name="sender_name"
                        class="ag-input"
@@ -61,7 +66,7 @@
             </div>
 
             <div class="ag-cfm__col">
-                <label for="sender_bank_{{ $uid }}" class="ag-cfm__label">Bank / E-Wallet Pengirim <i>*</i></label>
+                <label for="sender_bank_{{ $uid }}" class="ag-cfm__label">{{ $isQris ? 'Aplikasi Pembayaran yang Dipakai' : 'Bank / E-Wallet Pengirim' }} <i>*</i></label>
 
                 {{-- Dropdown sendiri, bukan <datalist>: popup datalist
                      diposisikan browser dan pada layar lebar Chrome
@@ -101,7 +106,7 @@
             </div>
 
             <div class="ag-cfm__col">
-                <label for="amount_{{ $uid }}" class="ag-cfm__label">Nominal yang Benar-Benar Ditransfer <i>*</i></label>
+                <label for="amount_{{ $uid }}" class="ag-cfm__label">Nominal yang Benar-Benar {{ $isQris ? 'Dibayar' : 'Ditransfer' }} <i>*</i></label>
                 <span class="ag-cfm__money">
                     <b>Rp</b>
                     <input id="amount_{{ $uid }}"
@@ -115,13 +120,13 @@
                 </span>
                 <span class="ag-cfm__note ag-cfm__note--bill">
                     Tagihan pesanan ini: <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong> —
-                    tulis nominal yang tertera di bukti transfermu, meski beda.
+                    tulis nominal yang tertera di bukti bayarmu, meski beda.
                 </span>
                 @error('amount') <span class="ag-cfm__err">{{ $message }}</span> @enderror
             </div>
 
             <div class="ag-cfm__col">
-                <label for="transferred_at_{{ $uid }}" class="ag-cfm__label">Tanggal Transfer <i>*</i></label>
+                <label for="transferred_at_{{ $uid }}" class="ag-cfm__label">Tanggal {{ $isQris ? 'Pembayaran' : 'Transfer' }} <i>*</i></label>
                 <input id="transferred_at_{{ $uid }}"
                        name="transferred_at"
                        class="ag-input"
@@ -134,7 +139,7 @@
             </div>
 
             <div class="ag-cfm__col ag-cfm__col--full">
-                <label for="proof_{{ $uid }}" class="ag-cfm__label">Bukti Transfer <i>*</i></label>
+                <label for="proof_{{ $uid }}" class="ag-cfm__label">Bukti {{ $isQris ? 'Pembayaran' : 'Transfer' }} <i>*</i></label>
                 <input id="proof_{{ $uid }}"
                        class="ag-cfm__file"
                        type="file"
@@ -149,12 +154,12 @@
                         <path d="M9.5 8.5h5M9.5 12.5h5M9.5 16.5h3" />
                     </svg>
                     <span class="ag-cfm__droptext">
-                        <strong data-role="proof-name">Pilih gambar bukti transfer</strong>
-                        <span>Screenshot m-banking atau foto struk. JPG/PNG/WebP, maks 4 MB.</span>
+                        <strong data-role="proof-name">Pilih gambar bukti {{ $isQris ? 'pembayaran' : 'transfer' }}</strong>
+                        <span>Screenshot aplikasi pembayaran atau foto struk. JPG/PNG/WebP, maks 4 MB.</span>
                     </span>
                 </label>
                 <div class="ag-cfm__preview" data-role="proof-preview">
-                    <img alt="Pratinjau bukti transfer">
+                    <img alt="Pratinjau bukti pembayaran">
                 </div>
                 @error('proof') <span class="ag-cfm__err">{{ $message }}</span> @enderror
             </div>

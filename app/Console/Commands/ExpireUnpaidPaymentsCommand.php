@@ -7,7 +7,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
 /**
- * Tutup pesanan transfer manual yang tidak pernah dibayar.
+ * Tutup pesanan pembayaran manual (transfer bank & QRIS statis merchant)
+ * yang tidak pernah dibayar.
  *
  * Kanal gateway tidak butuh ini: Midtrans punya expiry sendiri dan
  * mengirim notifikasi 'expire', yang kalaupun hilang tetap tertangkap
@@ -28,7 +29,7 @@ class ExpireUnpaidPaymentsCommand extends Command
         {--limit=500 : Maksimal transaksi yang ditutup dalam satu jalan}
         {--dry-run : Tampilkan yang akan ditutup tanpa mengubah apa pun}';
 
-    protected $description = 'Tutup pesanan transfer manual yang melewati batas waktu pembayaran';
+    protected $description = 'Tutup pesanan pembayaran manual (transfer & QRIS manual) yang melewati batas waktu';
 
     public function handle(): int
     {
@@ -36,7 +37,7 @@ class ExpireUnpaidPaymentsCommand extends Command
         $now    = Carbon::now();
 
         $query = VipTransaction::query()
-            ->where('payment_group', VipTransaction::GROUP_MANUAL_TRANSFER)
+            ->whereIn('payment_group', VipTransaction::MANUAL_GROUPS)
             ->where('payment_status', VipTransaction::PAY_UNPAID)
             ->whereNull('trx_id')
             ->whereNotNull('payment_expired_at')
@@ -61,7 +62,7 @@ class ExpireUnpaidPaymentsCommand extends Command
             $transaction->update([
                 'payment_status' => VipTransaction::PAY_EXPIRED,
                 'status'         => VipTransaction::STATUS_CANCELED,
-                'note'           => 'Batas waktu konfirmasi transfer manual terlewat.',
+                'note'           => 'Batas waktu konfirmasi pembayaran manual terlewat.',
             ]);
 
             $closed++;
@@ -69,7 +70,7 @@ class ExpireUnpaidPaymentsCommand extends Command
 
         $this->info($dryRun
             ? 'Dry-run selesai. Tidak ada data yang diubah.'
-            : "Selesai: {$closed} pesanan transfer manual ditutup.");
+            : "Selesai: {$closed} pesanan pembayaran manual ditutup.");
 
         return self::SUCCESS;
     }

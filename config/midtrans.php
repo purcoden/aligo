@@ -40,4 +40,11 @@ return [
     */
     'manual_transfer_expiry_minutes' => (int) env('MANUAL_TRANSFER_EXPIRY_MINUTES', 1440),
 
+    /*
+    | Batas waktu konfirmasi QRIS manual (QR statis merchant). Lebih pendek
+    | dari transfer bank: memindai QR selesai dalam hitungan menit, tidak
+    | perlu menunggu jam kerja bank. Default 3 jam.
+    */
+    'qris_manual_expiry_minutes' => (int) env('QRIS_MANUAL_EXPIRY_MINUTES', 180),
+
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -34,6 +35,14 @@ class PaymentSetting extends Model
         'cc_fee_value',
         'cc_min_amount',
         'cc_active',
+        'qris_manual_fee_type',
+        'qris_manual_fee_value',
+        'qris_manual_min_amount',
+        'qris_manual_active',
+        'qris_manual_image_path',
+        'qris_manual_merchant_name',
+        'qris_manual_nmid',
+        'qris_manual_note',
         'updated_by',
     ];
 
@@ -50,6 +59,9 @@ class PaymentSetting extends Model
         'cc_fee_value'         => 'float',
         'cc_min_amount'        => 'integer',
         'cc_active'            => 'boolean',
+        'qris_manual_fee_value'  => 'float',
+        'qris_manual_min_amount' => 'integer',
+        'qris_manual_active'     => 'boolean',
     ];
 
     private const DEFAULTS = [
@@ -68,6 +80,10 @@ class PaymentSetting extends Model
         'cc_fee_value'         => 3,
         'cc_min_amount'        => 0,
         'cc_active'            => true,
+        'qris_manual_fee_type'   => 'flat',
+        'qris_manual_fee_value'  => 0,
+        'qris_manual_min_amount' => 0,
+        'qris_manual_active'     => false,
     ];
 
     /** Baris pertama (satu-satunya yang seharusnya ada), atau instance
@@ -95,6 +111,9 @@ class PaymentSetting extends Model
             'credit_card' => $this->cc_fee_type === 'percent'
                 ? (int) ceil($amount * ((float) $this->cc_fee_value / 100))
                 : (int) $this->cc_fee_value,
+            'qris_manual' => $this->qris_manual_fee_type === 'percent'
+                ? (int) ceil($amount * ((float) $this->qris_manual_fee_value / 100))
+                : (int) $this->qris_manual_fee_value,
             default => 0,
         };
     }
@@ -109,6 +128,10 @@ class PaymentSetting extends Model
             'qris'        => $this->qris_active,
             'ewallet'     => $this->ewallet_active,
             'credit_card' => $this->cc_active,
+            // Kanal ini butuh berkas QR-nya sendiri, bukan cuma flag: aktif
+            // tanpa QR terunggah berarti pelanggan mendarat di halaman
+            // pembayaran tanpa apa pun untuk dipindai.
+            'qris_manual' => $this->qris_manual_active && $this->hasQrisManualImage(),
             default       => true,
         };
     }
@@ -120,7 +143,21 @@ class PaymentSetting extends Model
             'qris'      => (int) $this->qris_min_amount,
             'ewallet'   => (int) $this->ewallet_min_amount,
             'credit_card' => (int) $this->cc_min_amount,
+            'qris_manual' => (int) $this->qris_manual_min_amount,
             default     => 0,
         };
+    }
+
+    public function hasQrisManualImage(): bool
+    {
+        return filled($this->qris_manual_image_path);
+    }
+
+    /** URL QR statis merchant. Disimpan di disk publik (r2_public) — ini
+     *  memang kode yang justru harus bisa diakses siapa pun yang membuka
+     *  halaman pembayaran, beda dari bukti transfer yang privat. */
+    public function getQrisManualImageUrlAttribute(): ?string
+    {
+        return Media::publicUrl($this->qris_manual_image_path);
     }
 }

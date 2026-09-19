@@ -109,6 +109,10 @@ class PaymentService
             return $this->beginManualTransfer($transaction, $manualAccount);
         }
 
+        if ($group === VipTransaction::GROUP_QRIS_MANUAL) {
+            return $this->beginQrisManual($transaction, $quote);
+        }
+
         if ($group === VipTransaction::GROUP_CREDIT_CARD && !$cardToken) {
             throw new RuntimeException('Token kartu tidak ditemukan. Coba masukkan ulang data kartu.');
         }
@@ -246,8 +250,62 @@ class PaymentService
     }
 
     // ------------------------------------------------------------------
-    // Transfer manual — tidak lewat gateway sama sekali
+    // Pembayaran manual (transfer bank & QRIS statis) — tidak lewat gateway
     // ------------------------------------------------------------------
+
+    /**
+     * Terbitkan tagihan QRIS manual: QR statis milik merchant, tanpa charge
+     * ke gateway. Berkas QR-nya DIPOTRET ke `meta` saat tagihan terbit —
+     * bukan dibaca ulang dari PaymentSetting saat halaman pembayaran dibuka
+     * — supaya pesanan yang sedang berjalan tetap menampilkan QR yang sama
+     * dengan yang dilihat pelanggan saat checkout, walau admin menggantinya
+     * di tengah jalan.
+     *
+     * @param array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string} $quote
+     * @return array<string, mixed>
+     */
+    private function beginQrisManual(VipTransaction $transaction, array $quote): array
+    {
+        $settings = PaymentSetting::current();
+
+        if (!$settings->isActive('qris_manual')) {
+            throw new RuntimeException('Pembayaran QRIS manual sedang tidak tersedia. Pilih metode lain.');
+        }
+
+        $minutes = max(15, (int) config('midtrans.qris_manual_expiry_minutes', 180));
+
+        $meta = array_filter([
+            'qris_manual_image_url'     => $settings->qris_manual_image_url,
+            'qris_manual_merchant_name' => $settings->qris_manual_merchant_name,
+            'qris_manual_nmid'          => $settings->qris_manual_nmid,
+            'qris_manual_note'          => $settings->qris_manual_note,
+        ], fn($v) => $v !== null && $v !== '');
+
+        $transaction->update([
+            'payment_status'            => VipTransaction::PAY_UNPAID,
+            'payment_gateway'           => 'qris_manual',
+            'payment_group'             => VipTransaction::GROUP_QRIS_MANUAL,
+            'payment_channel_code'      => 'qris_manual',
+            'payment_reference'         => $transaction->reference,
+            'payment_fee'               => $quote['fee'],
+            'payment_amount'            => $quote['total'],
+            'payment_expired_at'        => Carbon::now()->addMinutes($minutes),
+            'payment_proof_path'        => null,
+            'payment_proof_uploaded_at' => null,
+            'transfer_sender_name'      => null,
+            'transfer_sender_bank'      => null,
+            'transfer_amount'           => null,
+            'transferred_at'            => null,
+            'transfer_note'             => null,
+            'payment_verified_by'       => null,
+            'payment_verified_at'       => null,
+            'payment_reject_reason'     => null,
+            'status'                    => VipTransaction::STATUS_UNPAID,
+            'meta'                      => array_merge($transaction->meta ?? [], $meta),
+        ]);
+
+        return $meta;
+    }
 
     /** @return array{} */
     private function beginManualTransfer(VipTransaction $transaction, ?ManualTransferAccount $account): array
@@ -298,8 +356,8 @@ class PaymentService
      */
     public function submitManualTransferProof(VipTransaction $transaction, UploadedFile $file, array $details): void
     {
-        if ($transaction->payment_group !== VipTransaction::GROUP_MANUAL_TRANSFER) {
-            throw new RuntimeException('Transaksi ini tidak menggunakan transfer manual.');
+        if (!in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true)) {
+            throw new RuntimeException('Transaksi ini tidak memerlukan konfirmasi pembayaran manual.');
         }
 
         if ($transaction->is_settled) {
@@ -381,8 +439,9 @@ class PaymentService
         }
     }
 
-    /** Admin menyetujui bukti transfer — lunas, lalu diteruskan ke provider
-     *  persis seperti transaksi Midtrans yang baru lunas (lihat apply()). */
+    /** Admin menyetujui bukti bayar (transfer manual maupun QRIS manual) —
+     *  lunas, lalu diteruskan ke provider persis seperti transaksi Midtrans
+     *  yang baru lunas (lihat apply()). */
     public function approveManualTransfer(VipTransaction $transaction, User $admin): void
     {
         $shouldFulfill = false;

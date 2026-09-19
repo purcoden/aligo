@@ -1063,7 +1063,7 @@
     /* ----------------------------------------------- step: pembayaran */
 
     // Urutan tampil tetap, terlepas dari urutan key di JSON.
-    var PAYMENT_GROUP_ORDER = ['virtual_account', 'cstore', 'qris', 'ewallet', 'credit_card', 'manual_transfer'];
+    var PAYMENT_GROUP_ORDER = ['virtual_account', 'cstore', 'qris', 'qris_manual', 'ewallet', 'credit_card', 'manual_transfer'];
 
     function feeLabel(group) {
       var rule = paymentChannels[group];

@@ -1,7 +1,7 @@
 @extends('store.layouts.app', ['page' => 'confirm'])
 
 @section('title', 'Konfirmasi Pembayaran — ALIGO')
-@section('description', 'Konfirmasikan pembayaran transfer manual ALIGO dengan nomor referensi pesanan.')
+@section('description', 'Konfirmasikan pembayaran transfer manual atau QRIS ALIGO dengan nomor referensi pesanan.')
 
 @push('head')
     <meta name="robots" content="noindex">
@@ -16,8 +16,8 @@
 
                     <h1 style="font-size:19px;margin:0 0 6px">Konfirmasi Pembayaran</h1>
                     <p class="ag-muted" style="font-size:13.5px;line-height:1.6;margin:0">
-                        Sudah transfer ke rekening ALIGO? Masukkan nomor referensi pesanan untuk
-                        mengirim bukti transfer. Tanpa login — tamu maupun member sama saja.
+                        Sudah transfer ke rekening ALIGO atau membayar lewat QRIS kami? Masukkan nomor
+                        referensi pesanan untuk mengirim bukti bayar. Tanpa login — tamu maupun member sama saja.
                     </p>
 
                     @if (!empty($notFound))
@@ -59,9 +59,9 @@
                     </form>
 
                     <ol class="ag-lookup__steps">
-                        <li>Transfer sesuai nominal dan rekening tujuan pada halaman pembayaran.</li>
+                        <li>Bayar sesuai nominal dan tujuan yang tertera di halaman pembayaran.</li>
                         <li>Masukkan nomor referensi di atas.</li>
-                        <li>Isi data pengirim dan unggah bukti transfer.</li>
+                        <li>Isi data pengirim dan unggah bukti bayar.</li>
                         <li>Admin memverifikasi, lalu pesanan otomatis diteruskan ke penyedia layanan.</li>
                     </ol>
                 </div>

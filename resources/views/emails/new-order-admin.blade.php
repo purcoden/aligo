@@ -1,7 +1,8 @@
 @php
     use App\Models\VipTransaction;
 
-    $isManual = $transaction->payment_group === VipTransaction::GROUP_MANUAL_TRANSFER;
+    $isManual     = in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true);
+    $isQrisManual = $transaction->payment_group === VipTransaction::GROUP_QRIS_MANUAL;
     $emailTitle = 'Order Baru — ' . $transaction->reference;
     $badge = 'ORDER BARU';
     $badgeSubtitle = 'Notifikasi Internal';
@@ -64,7 +65,17 @@
             <td class="stack k">Status Bayar</td>
             <td class="stack stack-val v">{{ $transaction->payment_status }}</td>
         </tr>
-        @if ($isManual && $transaction->manualTransferAccount)
+        @if ($isQrisManual)
+            <tr>
+                <td class="stack k">Tujuan Bayar</td>
+                <td class="stack stack-val v">
+                    QRIS Manual{{ data_get($transaction->meta, 'qris_manual_merchant_name') ? ' — ' . data_get($transaction->meta, 'qris_manual_merchant_name') : '' }}
+                    @if (data_get($transaction->meta, 'qris_manual_nmid'))
+                        <br><span style="color:#94a3b8;">NMID {{ data_get($transaction->meta, 'qris_manual_nmid') }}</span>
+                    @endif
+                </td>
+            </tr>
+        @elseif ($isManual && $transaction->manualTransferAccount)
             <tr>
                 <td class="stack k">Rekening Tujuan</td>
                 <td class="stack stack-val v">{{ $transaction->manualTransferAccount->bank_name }} — {{ $transaction->manualTransferAccount->account_number }}</td>
@@ -74,10 +85,9 @@
 
     @if ($isManual)
         <p style="margin:18px 0 0 0;color:#94a3b8;">
-            Pesanan ini dibayar lewat transfer manual, jadi belum ada konfirmasi otomatis dari sistem pembayaran.
-            Pelanggan perlu mengirim bukti transfer terlebih dahulu, dan pesanan baru diteruskan ke penyedia layanan
-            setelah Anda menyetujui buktinya di panel. Notifikasi baru akan masuk begitu bukti transfer dikirim
-            pelanggan.
+            Pesanan ini dibayar lewat kanal manual, jadi belum ada konfirmasi otomatis dari sistem pembayaran.
+            Pelanggan perlu mengirim bukti bayar terlebih dahulu, dan pesanan baru diteruskan ke penyedia layanan
+            setelah Anda menyetujui buktinya di panel. Notifikasi baru akan masuk begitu bukti dikirim pelanggan.
         </p>
     @else
         <p style="margin:18px 0 0 0;color:#94a3b8;">

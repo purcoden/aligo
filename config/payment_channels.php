@@ -73,6 +73,25 @@ return [
             ],
         ],
 
+        /*
+        | QRIS MANUAL — QR statis milik merchant sendiri (lihat menu admin
+        | Config > Biaya Layanan). Tidak ada 'midtrans': tidak ada charge ke
+        | gateway sama sekali, QR-nya sama untuk semua transaksi dan
+        | pelunasannya diverifikasi admin dari bukti bayar yang diunggah
+        | pelanggan — persis alur transfer manual, hanya medianya QR.
+        |
+        | Sengaja grup terpisah dari 'qris' (QRIS dinamis Midtrans): biaya,
+        | minimal transaksi, dan ketersediaannya berdiri sendiri, dan
+        | pelanggan harus bisa melihat keduanya berdampingan.
+        */
+        'qris_manual' => [
+            'label'        => 'QRIS',
+            'settings_key' => 'qris_manual',
+            'methods'      => [
+                'qris_manual' => ['label' => 'QRIS — Scan & Kirim Bukti', 'logo' => 'qris.webp'],
+            ],
+        ],
+
         // Tidak ada 'midtrans' — sengaja tanpa gateway, lihat PaymentService.
         'manual_transfer' => [
             'label'        => 'Transfer Manual',

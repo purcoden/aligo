@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\LogHelper;
 use App\Models\PaymentSetting;
+use App\Services\ImageUploadService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,52 @@ use Illuminate\Validation\Rule;
  */
 class PaymentSettingController extends Controller
 {
+    public function __construct(private readonly ImageUploadService $images) {}
+
+    /** Kolom nominal di form ditampilkan dengan pemisah ribuan gaya Indonesia
+     *  ("200.000", "0,7"). JS sudah mengembalikannya ke angka mentah sebelum
+     *  submit; ini jaring pengaman untuk submit tanpa JS — tanpa ini form yang
+     *  tampil benar justru ditolak validasi integer/numeric. */
+    private function normalizeNumericInput(Request $request): void
+    {
+        $amounts = [
+            'va_cstore_min_amount', 'va_cstore_fee',
+            'qris_min_amount', 'ewallet_min_amount', 'cc_min_amount', 'qris_manual_min_amount',
+        ];
+
+        $decimals = ['qris_fee_value', 'ewallet_fee_value', 'cc_fee_value', 'qris_manual_fee_value'];
+
+        $clean = [];
+
+        foreach ($amounts as $field) {
+            if ($request->filled($field)) {
+                $clean[$field] = preg_replace('/\D/', '', (string) $request->input($field));
+            }
+        }
+
+        foreach ($decimals as $field) {
+            if (!$request->filled($field)) {
+                continue;
+            }
+
+            $value = trim((string) $request->input($field));
+
+            // Koma = pemisah desimal gaya Indonesia, titik = pemisah ribuan.
+            // Tanpa koma, titik hanya dianggap ribuan bila polanya memang
+            // berkelompok tiga ("2.000") — "0.7" yang diketik gaya Inggris
+            // tetap dibaca sebagai desimal, bukan jadi 7.
+            if (str_contains($value, ',')) {
+                $value = str_replace(',', '.', str_replace('.', '', $value));
+            } elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $value)) {
+                $value = str_replace('.', '', $value);
+            }
+
+            $clean[$field] = $value;
+        }
+
+        $request->merge($clean);
+    }
+
     public function edit(): View
     {
         return view('payment-settings.edit', [
@@ -25,6 +72,8 @@ class PaymentSettingController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $this->normalizeNumericInput($request);
+
         $data = $request->validate([
             'va_cstore_min_amount' => 'required|integer|min:0|max:100000000',
             'va_cstore_fee'        => 'required|integer|min:0|max:1000000',
@@ -44,15 +93,27 @@ class PaymentSettingController extends Controller
             'cc_fee_value'  => 'required|numeric|min:0|max:100000',
             'cc_min_amount' => 'required|integer|min:0|max:100000000',
             'cc_active'     => 'sometimes|boolean',
+
+            'qris_manual_fee_type'      => ['required', Rule::in(['flat', 'percent'])],
+            'qris_manual_fee_value'     => 'required|numeric|min:0|max:100000',
+            'qris_manual_min_amount'    => 'required|integer|min:0|max:100000000',
+            'qris_manual_active'        => 'sometimes|boolean',
+            'qris_manual_merchant_name' => 'nullable|string|max:120',
+            'qris_manual_nmid'          => 'nullable|string|max:40',
+            'qris_manual_note'          => 'nullable|string|max:190',
+            'qris_manual_image'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'qris_manual_image_remove'  => 'sometimes|boolean',
         ], [
             '*.required' => 'Kolom ini wajib diisi.',
             '*_fee_value.max' => 'Nilai biaya terlalu besar — periksa kembali apakah ini flat (Rp) atau persentase (%).',
+            'qris_manual_image.image' => 'Berkas QRIS harus berupa gambar (JPG/PNG/WebP).',
+            'qris_manual_image.max'   => 'Ukuran gambar QRIS maksimal 4 MB.',
         ]);
 
         // Persentase di atas 50% hampir pasti salah input (tertukar dengan
         // nominal rupiah) — ditolak di sini alih-alih diam-diam disimpan dan
         // membebani pelanggan secara keliru.
-        foreach (['qris', 'ewallet', 'cc'] as $group) {
+        foreach (['qris', 'ewallet', 'cc', 'qris_manual'] as $group) {
             if ($data["{$group}_fee_type"] === 'percent' && $data["{$group}_fee_value"] > 50) {
                 return back()->withInput()->withErrors([
                     "{$group}_fee_value" => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
@@ -63,13 +124,46 @@ class PaymentSettingController extends Controller
         // Checkbox yang di-uncheck tidak dikirim browser sama sekali —
         // tanpa ini, matikan satu toggle lalu simpan akan diam-diam
         // menyalakannya lagi karena kolomnya tidak ikut ter-fill dari $data.
-        foreach (['va_cstore_active', 'qris_active', 'ewallet_active', 'cc_active'] as $flag) {
+        foreach (['va_cstore_active', 'qris_active', 'ewallet_active', 'cc_active', 'qris_manual_active'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 
         $setting = PaymentSetting::current();
+
+        // Berkas QR ditangani terpisah dari $data: kolomnya menyimpan PATH,
+        // sementara input form berisi berkas unggahan.
+        $previousQris = $setting->qris_manual_image_path;
+        unset($data['qris_manual_image'], $data['qris_manual_image_remove']);
+
+        if ($request->hasFile('qris_manual_image')) {
+            $data['qris_manual_image_path'] = $this->images->store(
+                $request->file('qris_manual_image'),
+                'qris-manual'
+            )['path'];
+        } elseif ($request->boolean('qris_manual_image_remove')) {
+            $data['qris_manual_image_path'] = null;
+            $data['qris_manual_active']     = false;
+        }
+
+        // Menyalakan kanal tanpa QR terpasang hanya akan membuat pelanggan
+        // mendarat di halaman pembayaran yang kosong — ditolak di sini, bukan
+        // dibiarkan lolos lalu diam-diam disembunyikan katalog storefront.
+        if ($data['qris_manual_active'] && !array_key_exists('qris_manual_image_path', $data) && $previousQris === null) {
+            return back()->withInput()->withErrors([
+                'qris_manual_image' => 'Unggah gambar QRIS terlebih dahulu sebelum menampilkannya di frontend.',
+            ]);
+        }
+
         $setting->fill($data + ['updated_by' => auth()->id()]);
         $setting->save();
+
+        // Berkas lama baru dihapus setelah baris tersimpan: gagal simpan di
+        // atas tidak boleh menyisakan pengaturan yang menunjuk berkas hilang.
+        if (array_key_exists('qris_manual_image_path', $data)
+            && $previousQris
+            && $previousQris !== $setting->qris_manual_image_path) {
+            $this->images->delete($previousQris);
+        }
 
         LogHelper::storeLog('Update Payment Settings', 'Mengubah pengaturan biaya layanan pembayaran.');
 

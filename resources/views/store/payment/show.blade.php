@@ -11,13 +11,20 @@
 @php
     use App\Models\VipTransaction;
 
+    // Kanal manual = transfer bank & QRIS statis merchant: keduanya tanpa
+    // gateway, dibuktikan pelanggan lewat unggah bukti (VipTransaction::
+    // MANUAL_GROUPS), jadi keduanya masuk cabang yang sama di bawah.
+    $isManualGroup = in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true);
+
     $isGatewayUnpaid = $transaction->payment_status === VipTransaction::PAY_UNPAID
-        && $transaction->payment_group !== VipTransaction::GROUP_MANUAL_TRANSFER
+        && !$isManualGroup
         && !$localExpired;
 
     $isManualUnpaid = $transaction->payment_status === VipTransaction::PAY_UNPAID
-        && $transaction->payment_group === VipTransaction::GROUP_MANUAL_TRANSFER
+        && $isManualGroup
         && !$localExpired;
+
+    $isQrisManual = $transaction->payment_group === VipTransaction::GROUP_QRIS_MANUAL;
 
     $isPaid = $transaction->is_settled;
     $isAwaitingVerification = $transaction->is_awaiting_verification;
@@ -151,7 +158,7 @@
 
                             <details class="ag-cfm__resend ag-verify__resend">
                                 <summary>Ada data yang salah? Kirim ulang konfirmasi</summary>
-                                @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => true])
+                                @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => true, 'isQris' => $isQrisManual])
                             </details>
 
                         </div>
@@ -253,6 +260,49 @@
                                 <p class="ag-muted" style="font-size:13px">Kalau proses verifikasi 3DS sempat tertutup atau gagal, silakan pesan ulang dan coba lagi.</p>
                             </div>
                         @endif
+
+                    {{-- ============ QRIS MANUAL (QR statis merchant) ============ --}}
+                    @elseif ($isManualUnpaid && $isQrisManual)
+                        @if (!empty($meta['qris_manual_image_url']))
+							<div class="ag-pay-qr ag-pay-qr--manual">
+								{{-- Dibuka di tab baru supaya pelanggan yang membayar dari HP lain
+									 (atau perlu memperbesar poster) tidak perlu zoom seluruh halaman. --}}
+								<a href="{{ $meta['qris_manual_image_url'] }}" target="_blank" rel="noopener">
+									<img src="{{ $meta['qris_manual_image_url'] }}" alt="QRIS {{ $meta['qris_manual_merchant_name'] ?? 'ALIGO' }}">
+								</a>
+								<span class="ag-pay-qr__zoom">Ketuk QR untuk memperbesar</span>
+							</div>
+						@endif
+
+                        @if (!empty($meta['qris_manual_merchant_name']) || !empty($meta['qris_manual_nmid']))
+                            <div class="ag-pay-box">
+                                <div>
+                                    <p class="ag-pay-box__label">Merchant</p>
+                                    <p class="ag-pay-box__value">{{ $meta['qris_manual_merchant_name'] ?? 'ALIGO' }}</p>
+                                    @if (!empty($meta['qris_manual_nmid']))
+                                        <p class="ag-pay-account__meta ag-mono">NMID {{ $meta['qris_manual_nmid'] }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+
+                        <ol class="ag-pay-steps">
+                            <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS, lalu pilih menu Scan QR.</li>
+                            <li>Pindai kode QR di atas{{ !empty($meta['qris_manual_merchant_name']) ? ' dan pastikan nama merchant ' . $meta['qris_manual_merchant_name'] : '' }}.</li>
+                            <li>Masukkan nominal tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>, lalu selesaikan pembayaran.</li>
+                            <li>Simpan bukti bayar, isi form konfirmasi di bawah, dan unggah buktinya.</li>
+                        </ol>
+
+                        @if (!empty($meta['qris_manual_note']))
+                            <p class="ag-note">{{ $meta['qris_manual_note'] }}</p>
+                        @endif
+
+                        <p class="ag-note">
+                            Kanal ini diverifikasi admin secara manual — pesanan diproses setelah bukti bayarmu disetujui,
+                            biasanya dalam beberapa jam. Butuh otomatis? Pilih QRIS biasa saat memesan.
+                        </p>
+
+                        @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false, 'isQris' => true])
 
                     {{-- ============ TRANSFER MANUAL ============ --}}
                     @elseif ($isManualUnpaid)

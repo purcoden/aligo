@@ -442,8 +442,10 @@
                 const groupLabels = {
                     virtual_account: 'Virtual Account',
                     cstore: 'Gerai Retail (Alfamart/Indomaret)',
-                    qris: 'QRIS',
+                    qris: 'QRIS (Midtrans)',
+                    qris_manual: 'QRIS Manual',
                     ewallet: 'E-Wallet',
+                    credit_card: 'Kartu Kredit/Debit',
                     manual_transfer: 'Transfer Manual',
                 };
 

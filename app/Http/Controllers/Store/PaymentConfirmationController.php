@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Pintu masuk "Konfirmasi Pembayaran" untuk transfer manual.
+ * Pintu masuk "Konfirmasi Pembayaran" untuk pembayaran manual — transfer
+ * bank maupun QRIS statis merchant (VipTransaction::MANUAL_GROUPS).
  *
  * Halaman /pembayaran/{reference} sudah bisa menerima konfirmasi, tapi hanya
  * bisa dicapai lewat tautan hasil checkout atau email. Tamu yang menutup tab
@@ -67,7 +68,7 @@ class PaymentConfirmationController extends Controller
             ]);
         }
 
-        if ($transaction->payment_group !== VipTransaction::GROUP_MANUAL_TRANSFER) {
+        if (!in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true)) {
             // Pesanan gateway tidak perlu konfirmasi manual; halaman
             // pembayarannya sendiri sudah menampilkan status terkini.
             return redirect()->route('storefront.payment.show', $transaction->reference);

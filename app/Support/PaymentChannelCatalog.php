@@ -66,6 +66,7 @@ class PaymentChannelCatalog
             'qris'        => $settings->qris_fee_type,
             'ewallet'     => $settings->ewallet_fee_type,
             'credit_card' => $settings->cc_fee_type,
+            'qris_manual' => $settings->qris_manual_fee_type,
             default       => 'flat',
         };
     }
@@ -77,6 +78,7 @@ class PaymentChannelCatalog
             'qris'        => (float) $settings->qris_fee_value,
             'ewallet'     => (float) $settings->ewallet_fee_value,
             'credit_card' => (float) $settings->cc_fee_value,
+            'qris_manual' => (float) $settings->qris_manual_fee_value,
             default       => 0.0,
         };
     }

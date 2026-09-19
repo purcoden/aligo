@@ -64,6 +64,19 @@ class VipTransaction extends Model
     public const GROUP_MANUAL_TRANSFER = 'manual_transfer';
     public const GROUP_CREDIT_CARD     = 'credit_card';
 
+    /** QRIS statis milik merchant sendiri — tidak lewat gateway, dibuktikan
+     *  pelanggan dengan unggah bukti bayar seperti transfer manual. */
+    public const GROUP_QRIS_MANUAL = 'qris_manual';
+
+    /** Grup yang pelunasannya diverifikasi admin dari bukti unggahan
+     *  pelanggan, bukan dari notifikasi gateway. Dipakai di mana pun
+     *  perlakuannya harus sama untuk keduanya (halaman pembayaran, form
+     *  konfirmasi, penutupan otomatis pesanan kedaluwarsa). */
+    public const MANUAL_GROUPS = [
+        self::GROUP_MANUAL_TRANSFER,
+        self::GROUP_QRIS_MANUAL,
+    ];
+
     protected $fillable = [
         'reference',
         'trx_id',
@@ -178,13 +191,18 @@ class VipTransaction extends Model
         return $this->payment_status === self::PAY_AWAITING_VERIFICATION;
     }
 
-    /** Transfer manual yang masih boleh dikonfirmasi pelanggan: sudah punya
-     *  rekening tujuan, belum lunas, belum ditolak, dan belum kedaluwarsa. */
+    /** Pembayaran manual (transfer atau QRIS statis) yang masih boleh
+     *  dikonfirmasi pelanggan: belum lunas, belum ditolak, belum kedaluwarsa. */
     public function getIsConfirmableAttribute(): bool
     {
-        return $this->payment_group === self::GROUP_MANUAL_TRANSFER
+        return in_array($this->payment_group, self::MANUAL_GROUPS, true)
             && in_array($this->payment_status, [self::PAY_UNPAID, self::PAY_AWAITING_VERIFICATION], true)
             && !($this->payment_expired_at !== null && $this->payment_expired_at->isPast());
+    }
+
+    public function getIsManualPaymentAttribute(): bool
+    {
+        return in_array($this->payment_group, self::MANUAL_GROUPS, true);
     }
 
     /** Selisih antara nominal yang diklaim pelanggan dan tagihan resmi.

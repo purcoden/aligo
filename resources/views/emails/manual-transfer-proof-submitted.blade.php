@@ -39,8 +39,15 @@
             <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
-            <td class="stack k">Rekening Tujuan</td>
-            <td class="stack stack-val v">{{ optional($transaction->manualTransferAccount)->bank_name }} — {{ optional($transaction->manualTransferAccount)->account_number }}</td>
+            <td class="stack k">Tujuan Bayar</td>
+            <td class="stack stack-val v">
+                @if ($transaction->manualTransferAccount)
+                    {{ $transaction->manualTransferAccount->bank_name }} — {{ $transaction->manualTransferAccount->account_number }}
+                @else
+                    {{-- QRIS manual: tidak ada rekening tujuan, QR-nya satu untuk semua transaksi. --}}
+                    QRIS Manual{{ data_get($transaction->meta, 'qris_manual_merchant_name') ? ' — ' . data_get($transaction->meta, 'qris_manual_merchant_name') : '' }}
+                @endif
+            </td>
         </tr>
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Tagihan</td>
