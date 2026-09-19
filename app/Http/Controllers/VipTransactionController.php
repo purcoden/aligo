@@ -234,6 +234,7 @@ class VipTransactionController extends Controller
                 'payment_status'  => $vipTransaction->payment_status,
                 'payment_method'  => $vipTransaction->payment_method,
                 'payment_amount'  => $vipTransaction->payment_amount,
+                'payment_unique_code' => $vipTransaction->payment_unique_code,
                 'payment_group'   => $vipTransaction->payment_group,
                 'payment_fee'     => $vipTransaction->payment_fee,
                 'payment_proof_url' => $vipTransaction->payment_proof_url,

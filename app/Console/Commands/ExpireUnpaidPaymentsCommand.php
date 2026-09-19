@@ -63,6 +63,11 @@ class ExpireUnpaidPaymentsCommand extends Command
                 'payment_status' => VipTransaction::PAY_EXPIRED,
                 'status'         => VipTransaction::STATUS_CANCELED,
                 'note'           => 'Batas waktu konfirmasi pembayaran manual terlewat.',
+                // Lepas slot kode unik supaya bisa dipakai transaksi manual
+                // aktif berikutnya di scope yang sama — payment_amount
+                // historis tidak ikut diubah.
+                'payment_unique_code'  => null,
+                'payment_unique_scope' => null,
             ]);
 
             $closed++;

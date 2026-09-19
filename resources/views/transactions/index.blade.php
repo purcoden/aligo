@@ -455,6 +455,9 @@
                 $('#trxPaymentFeeRow').toggleClass('d-none', !t.payment_fee);
                 $('#trxPaymentFee').text(rupiah(t.payment_fee));
 
+                $('#trxUniqueCodeRow').toggleClass('d-none', !t.payment_unique_code);
+                $('#trxUniqueCode').text(t.payment_unique_code ? ('+' + rupiah(t.payment_unique_code)) : '-');
+
                 $('#trxManualAccountRow').toggleClass('d-none', !t.manual_transfer_account);
                 if (t.manual_transfer_account) {
                     $('#trxManualAccount').text(`${t.manual_transfer_account.bank_name} — ${t.manual_transfer_account.account_number} a.n. ${t.manual_transfer_account.account_holder}`);

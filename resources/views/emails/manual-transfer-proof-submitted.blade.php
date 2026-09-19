@@ -49,6 +49,12 @@
                 @endif
             </td>
         </tr>
+        @if ($transaction->payment_unique_code)
+            <tr>
+                <td class="stack k">Kode Unik</td>
+                <td class="stack stack-val v">+Rp{{ number_format($transaction->payment_unique_code, 0, ',', '.') }}</td>
+            </tr>
+        @endif
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Tagihan</td>
             <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>

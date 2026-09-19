@@ -51,6 +51,16 @@
   color: var(--ag-muted);
 }
 
+/* Kode unik nominal (App\Services\Midtrans\PaymentService::
+   chargeManualWithUniqueCode()) — sengaja lebih menonjol dari .ag-pay-total__fee,
+   supaya pelanggan tidak membulatkan nominal saat transfer/bayar manual. */
+.ag-pay-total__unique {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ag-amber, #e0b544);
+  font-weight: 600;
+}
+
 .ag-pay-countdown {
   display: inline-flex;
   align-items: center;

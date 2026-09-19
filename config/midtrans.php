@@ -47,4 +47,14 @@ return [
     */
     'qris_manual_expiry_minutes' => (int) env('QRIS_MANUAL_EXPIRY_MINUTES', 180),
 
+    /*
+    | Batas atas kode unik nominal (App\Services\Midtrans\PaymentService::
+    | chargeManualWithUniqueCode()) untuk Transfer Manual & QRIS Manual —
+    | ditambahkan ke payment_amount supaya tiap transaksi aktif punya
+    | nominal beda, memudahkan admin mencocokkan mutasi. Default 1-999
+    | (maksimal ~11% dari harga produk termurah di katalog) supaya tetap
+    | proporsional, bukan angka besar yang bikin bingung pelanggan.
+    */
+    'manual_unique_code_max' => (int) env('MANUAL_UNIQUE_CODE_MAX', 999),
+
 ];

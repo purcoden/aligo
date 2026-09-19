@@ -11,6 +11,7 @@ use App\Models\PaymentSetting;
 use App\Models\User;
 use App\Models\VipTransaction;
 use App\Services\Vipayment\OrderService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -281,28 +282,33 @@ class PaymentService
             'qris_manual_note'          => $settings->qris_manual_note,
         ], fn($v) => $v !== null && $v !== '');
 
-        $transaction->update([
-            'payment_status'            => VipTransaction::PAY_UNPAID,
-            'payment_gateway'           => 'qris_manual',
-            'payment_group'             => VipTransaction::GROUP_QRIS_MANUAL,
-            'payment_channel_code'      => 'qris_manual',
-            'payment_reference'         => $transaction->reference,
-            'payment_fee'               => $quote['fee'],
-            'payment_amount'            => $quote['total'],
-            'payment_expired_at'        => Carbon::now()->addMinutes($minutes),
-            'payment_proof_path'        => null,
-            'payment_proof_uploaded_at' => null,
-            'transfer_sender_name'      => null,
-            'transfer_sender_bank'      => null,
-            'transfer_amount'           => null,
-            'transferred_at'            => null,
-            'transfer_note'             => null,
-            'payment_verified_by'       => null,
-            'payment_verified_at'       => null,
-            'payment_reject_reason'     => null,
-            'status'                    => VipTransaction::STATUS_UNPAID,
-            'meta'                      => array_merge($transaction->meta ?? [], $meta),
-        ]);
+        $this->chargeManualWithUniqueCode(
+            $transaction,
+            VipTransaction::GROUP_QRIS_MANUAL,
+            null,
+            $quote['total'],
+            [
+                'payment_status'            => VipTransaction::PAY_UNPAID,
+                'payment_gateway'           => 'qris_manual',
+                'payment_group'             => VipTransaction::GROUP_QRIS_MANUAL,
+                'payment_channel_code'      => 'qris_manual',
+                'payment_reference'         => $transaction->reference,
+                'payment_fee'               => $quote['fee'],
+                'payment_expired_at'        => Carbon::now()->addMinutes($minutes),
+                'payment_proof_path'        => null,
+                'payment_proof_uploaded_at' => null,
+                'transfer_sender_name'      => null,
+                'transfer_sender_bank'      => null,
+                'transfer_amount'           => null,
+                'transferred_at'            => null,
+                'transfer_note'             => null,
+                'payment_verified_by'       => null,
+                'payment_verified_at'       => null,
+                'payment_reject_reason'     => null,
+                'status'                    => VipTransaction::STATUS_UNPAID,
+                'meta'                      => array_merge($transaction->meta ?? [], $meta),
+            ]
+        );
 
         return $meta;
     }
@@ -316,30 +322,145 @@ class PaymentService
 
         $minutes = max(60, (int) config('midtrans.manual_transfer_expiry_minutes', 1440));
 
-        $transaction->update([
-            'payment_status'             => VipTransaction::PAY_UNPAID,
-            'payment_gateway'            => 'manual_transfer',
-            'payment_group'              => VipTransaction::GROUP_MANUAL_TRANSFER,
-            'payment_channel_code'       => 'manual',
-            'payment_reference'          => $transaction->reference,
-            'payment_fee'                => 0,
-            'payment_amount'             => (int) $transaction->sell_price,
-            'manual_transfer_account_id' => $account->id,
-            'payment_expired_at'         => Carbon::now()->addMinutes($minutes),
-            'payment_proof_path'         => null,
-            'payment_proof_uploaded_at'  => null,
-            'transfer_sender_name'       => null,
-            'transfer_sender_bank'       => null,
-            'transfer_amount'            => null,
-            'transferred_at'             => null,
-            'transfer_note'              => null,
-            'payment_verified_by'        => null,
-            'payment_verified_at'        => null,
-            'payment_reject_reason'      => null,
-            'status'                     => VipTransaction::STATUS_UNPAID,
-        ]);
+        $this->chargeManualWithUniqueCode(
+            $transaction,
+            VipTransaction::GROUP_MANUAL_TRANSFER,
+            $account->id,
+            (int) $transaction->sell_price,
+            [
+                'payment_status'             => VipTransaction::PAY_UNPAID,
+                'payment_gateway'            => 'manual_transfer',
+                'payment_group'              => VipTransaction::GROUP_MANUAL_TRANSFER,
+                'payment_channel_code'       => 'manual',
+                'payment_reference'          => $transaction->reference,
+                'payment_fee'                => 0,
+                'manual_transfer_account_id' => $account->id,
+                'payment_expired_at'         => Carbon::now()->addMinutes($minutes),
+                'payment_proof_path'         => null,
+                'payment_proof_uploaded_at'  => null,
+                'transfer_sender_name'       => null,
+                'transfer_sender_bank'       => null,
+                'transfer_amount'            => null,
+                'transferred_at'             => null,
+                'transfer_note'              => null,
+                'payment_verified_by'        => null,
+                'payment_verified_at'        => null,
+                'payment_reject_reason'      => null,
+                'status'                     => VipTransaction::STATUS_UNPAID,
+            ]
+        );
 
         return [];
+    }
+
+    /**
+     * Tetapkan kode unik (1..manual_unique_code_max) ke payment_amount
+     * supaya transaksi manual yang sedang aktif tidak pernah punya nominal
+     * persis sama dengan transaksi manual aktif lain di scope yang sama —
+     * memudahkan admin mencocokkan mutasi rekening/QRIS. Kode DITAMBAHKAN
+     * ke $baseTotal (base harga + fee), bukan menggantikannya, dan
+     * disimpan terpisah di payment_unique_code/payment_unique_scope
+     * (bukan cuma dilipat ke payment_amount) supaya:
+     *  - getTransferDifferenceAttribute() tetap benar tanpa perubahan
+     *    (selisih dihitung dari payment_amount yang sudah termasuk kode);
+     *  - kode bisa dicek/dilepas terpisah dari nominal historisnya.
+     *
+     * Scope pool-nya beda per grup: QRIS Manual global (satu QR statis
+     * untuk semua orang, konstanta 0), Transfer Manual per rekening
+     * tujuan (admin mencocokkan mutasi per rekening, jadi dua transaksi
+     * ke rekening berbeda aman berbagi kode yang sama).
+     *
+     * Race condition (dua checkout bersamaan di scope sama): index unik
+     * `vip_transactions_unique_code_scope_unique` adalah penjamin
+     * sebenarnya — percobaan di sini cuma optimasi supaya jarang harus
+     * retry. Kalau tetap kena duplicate-key (lawannya menang duluan),
+     * coba lagi dengan kandidat baru hingga 5 kali.
+     *
+     * @param array<string, mixed> $fields Field lain yang ikut di-update dalam SATU query yang sama (atomik).
+     */
+    private function chargeManualWithUniqueCode(
+        VipTransaction $transaction,
+        string $group,
+        ?int $manualAccountId,
+        int $baseTotal,
+        array $fields
+    ): void {
+        $scope   = $group === VipTransaction::GROUP_QRIS_MANUAL ? 0 : $manualAccountId;
+        $maxCode = max(1, (int) config('midtrans.manual_unique_code_max', 999));
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $code = $scope !== null
+                ? $this->pickAvailableUniqueCode($group, $scope, $maxCode, $transaction->id)
+                : null;
+
+            $payload = $fields + [
+                'payment_unique_code'  => $code,
+                'payment_unique_scope' => $code !== null ? $scope : null,
+                'payment_amount'       => $baseTotal + ($code ?? 0),
+            ];
+
+            if ($code === null) {
+                // Pool habis (sangat tidak biasa — butuh ratusan transaksi
+                // aktif bersamaan di satu QR/rekening) atau scope tidak
+                // diketahui. Terbitkan tanpa kode unik daripada memaksakan
+                // nilai yang berpotensi tetap bentrok — UI menyembunyikan
+                // baris "Kode Unik" bila null, jatuh ke pencocokan manual
+                // seperti sebelum fitur ini ada.
+                if ($scope !== null) {
+                    Log::warning('Pool kode unik pembayaran manual habis, transaksi diterbitkan tanpa kode unik.', [
+                        'reference' => $transaction->reference,
+                        'group'     => $group,
+                        'scope'     => $scope,
+                    ]);
+                }
+
+                $transaction->update($payload);
+
+                return;
+            }
+
+            try {
+                DB::transaction(function () use ($transaction, $payload) {
+                    $transaction->update($payload);
+                });
+
+                return;
+            } catch (QueryException $e) {
+                if ($attempt < 5 && $this->isDuplicateUniqueCodeError($e)) {
+                    continue;
+                }
+
+                throw $e;
+            }
+        }
+    }
+
+    /** Kode 1..$maxCode yang belum dipakai transaksi manual AKTIF (unpaid,
+     *  belum kedaluwarsa) lain di scope yang sama. Null bila pool habis. */
+    private function pickAvailableUniqueCode(string $group, int $scope, int $maxCode, int $excludeTransactionId): ?int
+    {
+        $used = VipTransaction::query()
+            ->where('payment_group', $group)
+            ->where('payment_unique_scope', $scope)
+            ->where('payment_status', VipTransaction::PAY_UNPAID)
+            ->where('id', '!=', $excludeTransactionId)
+            ->where(fn($q) => $q->whereNull('payment_expired_at')->orWhere('payment_expired_at', '>', Carbon::now()))
+            ->whereNotNull('payment_unique_code')
+            ->pluck('payment_unique_code')
+            ->all();
+
+        $available = array_values(array_diff(range(1, $maxCode), $used));
+
+        return $available === [] ? null : (int) $available[array_rand($available)];
+    }
+
+    /** True bila QueryException di atas berasal dari index unik kode
+     *  pembayaran (race dengan checkout lain), bukan error DB lain yang
+     *  tidak boleh diam-diam ditelan lewat retry. */
+    private function isDuplicateUniqueCodeError(QueryException $e): bool
+    {
+        return $e->getCode() === '23000'
+            && str_contains($e->getMessage(), 'vip_transactions_unique_code_scope_unique');
     }
 
     /**
@@ -460,6 +581,12 @@ class PaymentService
                 'payment_verified_by'  => $admin->id,
                 'payment_verified_at'  => Carbon::now(),
                 'payment_reject_reason' => null,
+                // Lepas slot kode unik — sudah lunas, tidak perlu lagi
+                // dibedakan dari transaksi manual aktif lain. payment_amount
+                // (yang sudah termasuk kode) TIDAK disentuh, tetap jejak
+                // historis nominal yang benar-benar ditagih.
+                'payment_unique_code'  => null,
+                'payment_unique_scope' => null,
             ]);
 
             $shouldFulfill = $fresh->trx_id === null;
@@ -490,6 +617,9 @@ class PaymentService
             'payment_verified_at'   => Carbon::now(),
             'payment_reject_reason' => $reason,
             'note'                  => 'Bukti transfer ditolak: ' . $reason,
+            // Lepas slot kode unik — lihat catatan yang sama di approveManualTransfer().
+            'payment_unique_code'   => null,
+            'payment_unique_scope'  => null,
         ]);
 
         try {

@@ -127,6 +127,10 @@
                         <span class="label">Biaya Layanan</span>
                         <span class="value" id="trxPaymentFee">-</span>
                     </div>
+                    <div class="ios-row d-none" id="trxUniqueCodeRow">
+                        <span class="label">Kode Unik</span>
+                        <span class="value text-pink-brand" id="trxUniqueCode">-</span>
+                    </div>
                     <div class="ios-row d-none" id="trxManualAccountRow">
                         <span class="label">Rekening Tujuan</span>
                         <span class="value" id="trxManualAccount">-</span>
