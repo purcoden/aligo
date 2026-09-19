@@ -36,18 +36,6 @@
             <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
-            <td class="stack k">Harga Jual</td>
-            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
-        </tr>
-        <tr>
-            <td class="stack k">Harga Modal</td>
-            <td class="stack stack-val v">Rp{{ number_format($transaction->cost_price, 0, ',', '.') }}</td>
-        </tr>
-        <tr class="total">
-            <td class="stack k" style="color:#ffffff;">Profit</td>
-            <td class="stack stack-val v">Rp{{ number_format($transaction->profit, 0, ',', '.') }}</td>
-        </tr>
-        <tr>
             <td class="stack k">ID Transaksi Provider</td>
             <td class="stack stack-val v">{{ $transaction->trx_id ?: '-' }}</td>
         </tr>
@@ -58,6 +46,18 @@
         <tr>
             <td class="stack k">Metode Bayar</td>
             <td class="stack stack-val v">{{ $transaction->payment_method ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Harga Jual</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Harga Modal</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->cost_price, 0, ',', '.') }}</td>
+        </tr>
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Profit</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->profit, 0, ',', '.') }}</td>
         </tr>
     </table>
 

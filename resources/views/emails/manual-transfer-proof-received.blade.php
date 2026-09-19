@@ -15,12 +15,26 @@
         sudah kami terima dan sedang diperiksa admin.
     </p>
 
-    <div class="panel">
-        <span class="badge badge-pending">Menunggu Verifikasi</span>
-        <p><strong style="color:#ffffff;">Layanan:</strong> {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</p>
-        <p><strong style="color:#ffffff;">Tujuan:</strong> {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</p>
-        <p><strong style="color:#ffffff;">Tagihan:</strong> Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
-    </div>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0" style="margin-top:16px;">
+        <tr>
+            <td class="stack k">Layanan</td>
+            <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tujuan</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+        </tr>
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Tagihan</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Status</td>
+            <td class="stack stack-val v">
+                <span class="badge badge-pending">Menunggu Verifikasi</span>
+            </td>
+        </tr>
+    </table>
 
     <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#94a3b8;">DATA YANG ANDA KIRIM</p>
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">

@@ -40,20 +40,6 @@
             <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
-            <td class="stack k">Harga produk</td>
-            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
-        </tr>
-        @if ($transaction->payment_fee > 0)
-            <tr>
-                <td class="stack k">Biaya layanan</td>
-                <td class="stack stack-val v">Rp{{ number_format($transaction->payment_fee, 0, ',', '.') }}</td>
-            </tr>
-        @endif
-        <tr class="total">
-            <td class="stack k" style="color:#ffffff;">Total</td>
-            <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>
-        </tr>
-        <tr>
             <td class="stack k">Kanal</td>
             <td class="stack stack-val v">{{ $transaction->channel === 'web' ? 'Storefront' : 'Input Admin' }}</td>
         </tr>
@@ -81,6 +67,20 @@
                 <td class="stack stack-val v">{{ $transaction->manualTransferAccount->bank_name }} — {{ $transaction->manualTransferAccount->account_number }}</td>
             </tr>
         @endif
+        <tr>
+            <td class="stack k">Harga produk</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
+        </tr>
+        @if ($transaction->payment_fee > 0)
+            <tr>
+                <td class="stack k">Biaya layanan</td>
+                <td class="stack stack-val v">Rp{{ number_format($transaction->payment_fee, 0, ',', '.') }}</td>
+            </tr>
+        @endif
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Total</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>
+        </tr>
     </table>
 
     @if ($isManual)

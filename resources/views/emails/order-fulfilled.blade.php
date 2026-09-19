@@ -28,8 +28,8 @@
             <td class="stack k">Tujuan</td>
             <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
-        <tr>
-            <td class="stack k">Jumlah Dibayar</td>
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Jumlah Dibayar</td>
             <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
         </tr>
         <tr>

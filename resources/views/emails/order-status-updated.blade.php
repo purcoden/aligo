@@ -20,14 +20,34 @@
         <p style="margin:10px 0 0 0;color:#94a3b8;">Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh sistem kami.</p>
     @endif
 
-    <div class="panel">
-        <span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Berhasil' : 'Gagal' }}</span>
-        <p><strong style="color:#ffffff;">No. Referensi:</strong> {{ $transaction->reference }}</p>
-        <p><strong style="color:#ffffff;">Layanan:</strong> {{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</p>
-        <p><strong style="color:#ffffff;">Tujuan:</strong> {{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</p>
-        <p><strong style="color:#ffffff;">Jumlah:</strong> Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</p>
-        <p><strong style="color:#ffffff;">Diselesaikan:</strong> {{ optional($transaction->last_status_at)->translatedFormat('d F Y, H:i') }} WIB</p>
-    </div>
+    <table role="presentation" class="dtable" cellpadding="0" cellspacing="0" style="margin-top:20px;">
+        <tr>
+            <td class="stack k">No. Referensi</td>
+            <td class="stack stack-val v">{{ $transaction->reference }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Layanan</td>
+            <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Tujuan</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Diselesaikan</td>
+            <td class="stack stack-val v">{{ optional($transaction->last_status_at)->translatedFormat('d F Y, H:i') }} WIB</td>
+        </tr>
+        <tr class="total">
+            <td class="stack k" style="color:#ffffff;">Jumlah</td>
+            <td class="stack stack-val v">Rp{{ number_format($transaction->sell_price, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Status</td>
+            <td class="stack stack-val v">
+                <span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Berhasil' : 'Gagal' }}</span>
+            </td>
+        </tr>
+    </table>
 
     @if (filled($transaction->note))
         <p style="margin:18px 0 6px 0;"><strong style="color:#ffffff;">Catatan pesanan:</strong></p>
