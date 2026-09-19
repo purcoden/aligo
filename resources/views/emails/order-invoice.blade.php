@@ -55,12 +55,6 @@
                 <td class="stack stack-val v">Rp{{ number_format($transaction->payment_fee, 0, ',', '.') }}</td>
             </tr>
         @endif
-        @if ($transaction->payment_unique_code)
-            <tr>
-                <td class="stack k">Kode Unik</td>
-                <td class="stack stack-val v">+Rp{{ number_format($transaction->payment_unique_code, 0, ',', '.') }}</td>
-            </tr>
-        @endif
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Total Bayar</td>
             <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>
@@ -90,11 +84,7 @@
         <p style="margin:20px 0 0 0;font-size:11px;letter-spacing:1.2px;color:#94a3b8;font-weight:bold;">NOMINAL PEMBAYARAN</p>
         <p style="margin:6px 0 0 0;font-size:30px;font-weight:800;color:#00e676;">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
         <p style="margin:12px 0 0 0;color:#94a3b8;">
-            Mohon selesaikan dengan <strong style="color:#ffffff;">nominal presisi</strong> sesuai yang tertera di atas
-            @if ($transaction->payment_unique_code)
-                (sudah termasuk kode unik <strong style="color:#ffffff;">+Rp{{ number_format($transaction->payment_unique_code, 0, ',', '.') }}</strong>, jangan dibulatkan)
-            @endif
-            untuk mempercepat verifikasi otomatis.
+            Silakan lakukan pembayaran sesuai nominal yang tertera untuk mempercepat verifikasi.
         </p>
         @if ($transaction->payment_expired_at)
             <p style="margin:12px 0 0 0;color:#94a3b8;">

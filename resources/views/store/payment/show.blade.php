@@ -75,17 +75,8 @@
                             </p>
                         @endif
 
-                        {{-- Muncul HANYA saat kode unik masih aktif (dilepas otomatis begitu
-                             lunas/ditolak/kedaluwarsa — lihat PaymentService), jadi baris ini
-                             otomatis hilang tanpa perlu kondisi status tambahan di sini. --}}
-                        @if ($transaction->payment_unique_code)
-                            <p class="ag-pay-total__unique">
-                                Termasuk kode unik <strong>+Rp {{ number_format($transaction->payment_unique_code, 0, ',', '.') }}</strong> —
-                                bayar persis sampai digit terakhir, jangan dibulatkan.
-                            </p>
-                        @endif
-
                         @if ($isGatewayUnpaid || $isManualUnpaid)
+                            <p class="ag-pay-total__note">Silakan lakukan pembayaran sesuai nominal yang tertera.</p>
                             <p class="ag-pay-countdown" data-role="pay-countdown"></p>
                         @endif
                     </div>
@@ -308,7 +299,7 @@
                         @endif
 
                         <p class="ag-note">
-                            Kanal ini diverifikasi admin secara manual — pesanan diproses setelah bukti bayarmu disetujui,
+                            Metode pembayaran ini diverifikasi admin secara manual — pesanan diproses setelah bukti bayarmu disetujui,
                             biasanya dalam beberapa jam. Butuh otomatis? Pilih QRIS biasa saat memesan.
                         </p>
 

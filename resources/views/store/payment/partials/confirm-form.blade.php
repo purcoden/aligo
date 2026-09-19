@@ -119,11 +119,7 @@
                            required>
                 </span>
                 <span class="ag-cfm__note ag-cfm__note--bill">
-                    Tagihan pesanan ini: <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
-                    @if ($transaction->payment_unique_code)
-                        (sudah termasuk kode unik +Rp {{ number_format($transaction->payment_unique_code, 0, ',', '.') }})
-                    @endif
-                    —
+                    Tagihan pesanan ini: <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong> —
                     tulis nominal yang tertera di bukti bayarmu, meski beda.
                 </span>
                 @error('amount') <span class="ag-cfm__err">{{ $message }}</span> @enderror
