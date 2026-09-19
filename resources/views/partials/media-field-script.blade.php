@@ -1,5 +1,12 @@
 {{-- Helper field gambar: pratinjau, drag & drop, dan pengecekan dimensi di
-     sisi klien. Server tetap memvalidasi ulang lewat aturan `dimensions:`. --}}
+     sisi klien. Server tetap memvalidasi ulang (exact width/height, atau
+     rasio kalau spec.ratios diisi — lihat ServiceCategoryController::rules()).
+
+     spec.ratios (opsional): array pasangan [w,h] rasio yang diizinkan, mis.
+     [[1,1],[2,3]]. Kalau diisi, field ini validasi RASIO (dengan toleransi
+     pembulatan pixel), bukan dimensi pixel persis — dipakai kategori
+     katalog. Field lain (banner/artikel) tidak mengisi ini sama sekali,
+     jadi tetap jalur lama: exact width/height match, tidak berubah. --}}
 <script>
     window.MediaField = function(selector, spec) {
         const root = document.querySelector(selector);
@@ -8,6 +15,12 @@
         const error = root.parentElement.querySelector('.media-error');
         const meta = root.parentElement.querySelector('.media-meta');
         const clear = meta ? meta.querySelector('[data-role="clear"]') : null;
+        const dimensionsLabel = meta ? meta.querySelector('[data-role="dimensions"]') : null;
+
+        function matchesAllowedRatio(width, height, ratios, tolerance) {
+            const actual = width / height;
+            return ratios.some(([rw, rh]) => Math.abs(actual - (rw / rh)) < tolerance);
+        }
 
         let objectUrl = null;
         let removed = false;
@@ -18,15 +31,21 @@
             error.style.display = message ? 'block' : 'none';
         }
 
-        function paint(url) {
+        function paint(url, dims) {
             if (url) {
                 preview.src = url;
                 root.classList.add('has-file');
+                // Rasio pratinjau ikut rasio berkas yang benar-benar dipilih
+                // (relevan untuk field dengan spec.ratios, mis. 1:1 vs 2:3) —
+                // field exact-match (banner/artikel) tidak berubah karena
+                // dims selalu sama dengan ukuran yang sudah pasti diterima.
+                if (dims) preview.style.aspectRatio = `${dims.width} / ${dims.height}`;
             } else {
                 preview.removeAttribute('src');
                 root.classList.remove('has-file');
             }
             if (meta) meta.style.display = url ? 'flex' : 'none';
+            if (dimensionsLabel) dimensionsLabel.textContent = dims ? `${dims.width} × ${dims.height} px` : '';
         }
 
         function revoke() {
@@ -74,7 +93,17 @@
                 return;
             }
 
-            if (size.width !== spec.width || size.height !== spec.height) {
+            if (spec.ratios && spec.ratios.length) {
+                if (!matchesAllowedRatio(size.width, size.height, spec.ratios, spec.ratioTolerance || 0.02)) {
+                    URL.revokeObjectURL(size.url);
+                    input.value = '';
+                    const ratioLabels = spec.ratios.map(([rw, rh]) => `${rw}:${rh}`).join(' atau ');
+                    showError(
+                        `Rasio gambar harus ${ratioLabels}. Berkas ini ${size.width} × ${size.height} px.`
+                    );
+                    return;
+                }
+            } else if (size.width !== spec.width || size.height !== spec.height) {
                 URL.revokeObjectURL(size.url);
                 input.value = '';
                 showError(
@@ -86,7 +115,7 @@
             revoke();
             objectUrl = size.url;
             removed = false;
-            paint(objectUrl);
+            paint(objectUrl, size);
         }
 
         root.addEventListener('click', () => input.click());
@@ -129,7 +158,19 @@
                 input.value = '';
                 removed = false;
                 showError('');
-                paint(existingUrl || null);
+
+                if (!existingUrl) {
+                    paint(null);
+                    return;
+                }
+
+                // Ukur gambar yang sudah tersimpan supaya pratinjau memakai
+                // rasio aslinya (relevan untuk field dengan spec.ratios,
+                // yang sekarang bisa 1:1 ATAU 2:3, bukan satu rasio tetap).
+                const probe = new Image();
+                probe.onload = () => paint(existingUrl, { width: probe.naturalWidth, height: probe.naturalHeight });
+                probe.onerror = () => paint(existingUrl);
+                probe.src = existingUrl;
             },
             file() {
                 return input.files[0] || null;

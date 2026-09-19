@@ -26,18 +26,24 @@ return [
     ],
 
     /*
-    | 2:3 mengikuti kartu katalog storefront (kelas aspect-4/6 di bundle
-    | Tailwind). Sebelumnya 256x341 (3:4), yang membuat gambar unggahan
-    | terpotong di kartu.
+    | Menerima rasio 1:1 (rekomendasi — cover game pada umumnya memang
+    | persegi) ATAU 2:3 (rasio kartu katalog storefront, kelas aspect-4/6
+    | di aligo-ui.css) — BUKAN satu ukuran pixel persis seperti sebelumnya
+    | (256x384 wajib exact). Kartu tetap otomatis crop ke 2:3 lewat
+    | object-fit:cover (.product-image), jadi upload 1:1 aman: yang
+    | terpotong cuma tampilannya di kartu, bukan berkas aslinya —
+    | App\Services\ImageUploadService menyimpan berkas asli apa adanya
+    | tanpa resize/crop, hanya bikin thumbnail terpisah.
     */
     'service_category' => [
-        'folder'       => 'service-categories/original',
-        'thumb_folder' => 'service-categories/thumbs',
-        'width'        => 256,
-        'height'       => 384,
-        'thumb_width'  => 256,
-        'max_kb'       => 1024,
-        'required'     => false,
+        'folder'             => 'service-categories/original',
+        'thumb_folder'       => 'service-categories/thumbs',
+        'ratios'             => [[1, 1], [2, 3]],
+        'recommended_width'  => 1080,
+        'recommended_height' => 1080,
+        'thumb_width'        => 256,
+        'max_kb'             => 1024,
+        'required'           => false,
     ],
 
     /*

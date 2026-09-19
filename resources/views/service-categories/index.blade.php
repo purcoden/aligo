@@ -145,8 +145,7 @@
             };
 
             const mediaSpec = {
-                width: {{ $spec['width'] }},
-                height: {{ $spec['height'] }},
+                ratios: @json($spec['ratios']),
                 maxKb: {{ $spec['max_kb'] }},
             };
 

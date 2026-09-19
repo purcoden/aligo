@@ -239,7 +239,19 @@ class ServiceCategoryController extends Controller
                 'image',
                 'mimes:' . implode(',', config('media.mimes')),
                 'max:' . $spec['max_kb'],
-                "dimensions:width={$spec['width']},height={$spec['height']}",
+                function (string $attribute, $value, \Closure $fail) use ($spec) {
+                    $size = @getimagesize($value->getRealPath());
+
+                    if (!$size) {
+                        $fail('Berkas tidak dapat dibaca sebagai gambar.');
+
+                        return;
+                    }
+
+                    if (!$this->matchesAllowedRatio($size[0], $size[1], $spec['ratios'])) {
+                        $fail("Rasio gambar kategori harus 1:1 (disarankan {$spec['recommended_width']}×{$spec['recommended_height']}px) atau 2:3.");
+                    }
+                },
             ],
         ];
     }
@@ -250,10 +262,33 @@ class ServiceCategoryController extends Controller
         $spec = config('media.service_category');
 
         return [
-            'image.dimensions' => "Ukuran gambar kategori wajib tepat {$spec['width']}px × {$spec['height']}px.",
-            'image.max'        => 'Ukuran berkas maksimal ' . round($spec['max_kb'] / 1024, 1) . ' MB.',
-            'name.unique'      => 'Kategori dengan nama tersebut sudah ada pada katalog ini.',
+            'image.max'   => 'Ukuran berkas maksimal ' . round($spec['max_kb'] / 1024, 1) . ' MB.',
+            'name.unique' => 'Kategori dengan nama tersebut sudah ada pada katalog ini.',
         ];
+    }
+
+    /**
+     * True bila rasio width:height cocok salah satu dari daftar rasio yang
+     * diizinkan (mis. [[1,1],[2,3]]), dengan toleransi kecil untuk
+     * pembulatan pixel (foto 1080x1081 tetap dianggap 1:1).
+     *
+     * @param array<int, array{0: int, 1: int}> $ratios
+     */
+    private function matchesAllowedRatio(int $width, int $height, array $ratios, float $tolerance = 0.02): bool
+    {
+        if ($width <= 0 || $height <= 0) {
+            return false;
+        }
+
+        $actual = $width / $height;
+
+        foreach ($ratios as [$rw, $rh]) {
+            if (abs($actual - ($rw / $rh)) < $tolerance) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array{image_path: string, image_thumb: string|null} */

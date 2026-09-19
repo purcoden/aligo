@@ -48,24 +48,27 @@
                 <div class="ios-group-title">Gambar Kategori <span class="text-lowercase">(opsional)</span></div>
                 <div class="ios-group">
                     <div class="ios-item">
+                        {{-- aspect-ratio pratinjau default 1:1 (rekomendasi) — JS menyesuaikan
+                             ke rasio berkas yang benar-benar dipilih (1:1 atau 2:3) begitu
+                             gambar dipilih, lihat media-field-script.blade.php. --}}
                         <div class="media-field" id="categoryMedia" style="max-width:220px; margin:0 auto;">
                             <input type="file" id="catImage" accept="image/png,image/jpeg,image/webp">
-                            <img class="media-preview" alt="Pratinjau kategori"
-                                style="width:128px; aspect-ratio:{{ $spec['width'] }}/{{ $spec['height'] }};">
+                            <img class="media-preview" alt="Pratinjau kategori" style="width:128px; aspect-ratio:1/1;">
                             <div class="media-placeholder">
                                 <i class="fa-solid fa-cloud-arrow-up"></i>
                                 Klik atau seret berkas
-                                <div class="mt-1">{{ $spec['width'] }} × {{ $spec['height'] }} px</div>
+                                <div class="mt-1">Rasio 1:1 atau 2:3</div>
                             </div>
                         </div>
                         <div class="media-meta" style="display:none;">
-                            <span>{{ $spec['width'] }} × {{ $spec['height'] }} px</span>
+                            <span data-role="dimensions"></span>
                             <button type="button" class="btn btn-link" data-role="clear">Hapus gambar</button>
                         </div>
                         <div class="media-error"></div>
                         <span class="ios-hint">
-                            Wajib tepat {{ $spec['width'] }}px × {{ $spec['height'] }}px bila diisi. Boleh
-                            dikosongkan.
+                            Rasio 1:1 (disarankan {{ $spec['recommended_width'] }}×{{ $spec['recommended_height'] }}px)
+                            atau 2:3 bila diisi — gambar tidak di-crop saat unggah, kartu katalog otomatis
+                            memotong tampilannya ke 2:3. Boleh dikosongkan.
                         </span>
                     </div>
                 </div>
