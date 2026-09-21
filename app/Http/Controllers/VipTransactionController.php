@@ -304,7 +304,11 @@ class VipTransactionController extends Controller
             'reason.required' => 'Alasan penolakan wajib diisi — pelanggan akan melihat pesan ini.',
         ]);
 
-        $payments->rejectManualTransfer($vipTransaction, auth()->user(), $data['reason']);
+        try {
+            $payments->rejectManualTransfer($vipTransaction, auth()->user(), $data['reason']);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         LogHelper::storeLog(
             'Verifikasi Pembayaran',

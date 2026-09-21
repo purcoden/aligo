@@ -216,6 +216,18 @@ class DashboardController extends Controller
                 ->errorBag('profile');
         }
 
+        // Mengganti email = mengganti tujuan reset sandi, jadi wajib membuktikan
+        // sandi saat ini (sesi yang dicuri tidak cukup untuk mengambil alih akun).
+        if (mb_strtolower($data['email']) !== mb_strtolower((string) $customer->email)) {
+            $given = (string) $request->input('current_password_profile', '');
+
+            if ($given === '' || !Hash::check($given, $customer->password)) {
+                throw ValidationException::withMessages([
+                    'current_password_profile' => 'Masukkan kata sandi saat ini yang benar untuk mengganti email.',
+                ])->errorBag('profile');
+            }
+        }
+
         $customer->update([
             'name'     => $data['name'],
             'username' => $data['username'],
@@ -246,11 +258,9 @@ class DashboardController extends Controller
 
         $customer->update(['password' => $data['password']]);
 
-        // Catatan: sesi lain milik akun ini TIDAK ikut mati. Untuk itu Laravel
-        // butuh middleware AuthenticateSession, yang belum dipasang di
-        // bootstrap/app.php — memanggil logoutOtherDevices() tanpa middleware
-        // itu hanya me-rehash sandi dan memberi rasa aman palsu. Sesi milik
-        // perangkat ini sendiri tetap diputar ulang di bawah.
+        // Sesi lain milik akun ini ikut tidak berlaku lewat middleware
+        // AuthenticateCustomerSession (middleware web global): sidik jari sandi di
+        // sesi mereka tidak lagi cocok. Sesi perangkat ini diputar ulang di bawah.
         $request->session()->regenerate();
 
         return back()->with('status', 'Kata sandi berhasil diubah.');

@@ -35,11 +35,15 @@ class UserController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
             'phone'    => 'nullable|string|unique:users,phone|max:15',
-            'role_id'  => 'required',
+            'role_id'  => ['required', 'integer', Rule::exists('roles', 'id')],
             'password' => 'required|min:8|confirmed'
         ], [
             'password.confirmed' => 'Konfirmasi password tidak cocok.'
         ]);
+
+        if ($denied = $this->denyRoleAssignment((int) $request->role_id)) {
+            return $denied;
+        }
 
         try {
             $user = User::create([
@@ -66,8 +70,22 @@ class UserController extends Controller
         $request->validate([
             'name'  => 'required|string|max:255',
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
-            'role_id'  => 'required',
+            'role_id'  => ['required', 'integer', Rule::exists('roles', 'id')],
         ]);
+
+        if ($denied = $this->denyAdministratorTarget($user)) {
+            return $denied;
+        }
+
+        // Tidak boleh mengubah role akun sendiri (mencegah eskalasi diri sendiri).
+        if ($user->id === auth()->id() && (int) $request->role_id !== (int) $user->role_id) {
+            return back()->with('error', 'Anda tidak dapat mengubah role akun Anda sendiri.');
+        }
+
+        if ((int) $request->role_id !== (int) $user->role_id
+            && ($denied = $this->denyRoleAssignment((int) $request->role_id))) {
+            return $denied;
+        }
 
         try {
             $data = $request->only('name', 'email', 'phone', 'role_id');
@@ -94,8 +112,51 @@ class UserController extends Controller
         }
     }
 
+    /**
+     * Hanya Administrator yang boleh memberikan role Administrator. Tanpa ini,
+     * pemegang izin users:create/edit bisa mengangkat dirinya atau orang lain
+     * menjadi Administrator.
+     */
+    private function denyRoleAssignment(int $roleId)
+    {
+        $target = Role::find($roleId);
+        $actor  = auth()->user();
+
+        if ($target?->name === 'Administrator' && $actor?->role?->name !== 'Administrator') {
+            return back()->with('error', 'Hanya Administrator yang dapat memberikan role Administrator.');
+        }
+
+        return null;
+    }
+
+    /**
+     * Akun ber-role Administrator hanya boleh diubah/dihapus oleh Administrator.
+     * Tanpa ini, pemegang users:edit bisa mengganti password Administrator
+     * lalu masuk sebagai dia (pengambilalihan akun).
+     */
+    private function denyAdministratorTarget(User $target)
+    {
+        if ($target->role?->name === 'Administrator' && auth()->user()?->role?->name !== 'Administrator') {
+            return back()->with('error', 'Hanya Administrator yang dapat mengubah atau menghapus akun Administrator.');
+        }
+
+        return null;
+    }
+
     public function destroy(User $user)
     {
+        if ($user->id === auth()->id()) {
+            Alert::error('Gagal', 'Anda tidak dapat menghapus akun Anda sendiri.');
+
+            return back();
+        }
+
+        if ($this->denyAdministratorTarget($user)) {
+            Alert::error('Gagal', 'Hanya Administrator yang dapat menghapus akun Administrator.');
+
+            return back();
+        }
+
         try {
             $userName = $user->name;
             $userEmail = $user->email;

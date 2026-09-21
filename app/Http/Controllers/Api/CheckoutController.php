@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -46,7 +47,7 @@ class CheckoutController extends Controller
         // pelanggan yang sudah login di web tetap tercatat sebagai pesanan tamu
         // dan tidak pernah muncul di riwayat akunnya.
         /** @var Customer|null $customer */
-        $customer = auth('sanctum')->user() ?? auth('customer')->user();
+        $customer = auth('customer')->user() ?? $this->bearerCustomer($request);
 
         // Aturan validasi "target"/"zone" mengikuti input_type layanan — satu
         // sumber dengan UI storefront (App\Support\DataTujuanField). Layanan
@@ -124,7 +125,43 @@ class CheckoutController extends Controller
         }
 
         /** @var VipService $service */
-        $service = VipService::findOrFail($data['service_id']);
+        $service = VipService::with('serviceCategory')->findOrFail($data['service_id']);
+
+        // Aturan "boleh dijual" harus ditegakkan DI SERVER, bukan cuma lewat
+        // apa yang ditampilkan storefront: service_id berurutan dan bisa
+        // ditebak, jadi layanan yang disembunyikan (joki, kategori nonaktif,
+        // kategori terblokir seperti Vilog) tidak boleh bisa dipesan lewat
+        // POST langsung. Sama persis dengan StorefrontController::product().
+        $category = $service->serviceCategory;
+
+        if ($category === null
+            || !$category->is_active
+            || $category->is_blocked_from_sale
+            || !VipService::sellable()->whereKey($service->id)->exists()) {
+            throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia untuk dipesan.']);
+        }
+
+        // Batas per kontak (email & nomor WA), di luar throttle per IP: mencegah
+        // endpoint ini dipakai membanjiri satu alamat/nomor dengan email tagihan
+        // dari banyak IP, dan menumpuk tagihan tak berbayar di Midtrans.
+        // Hanya kontak yang benar-benar terisi: kunci untuk nilai kosong akan
+        // dipakai bersama semua orang dan memblokir checkout yang sah.
+        $limitKeys = array_values(array_filter([
+            filled($contact['customer_email']) ? 'checkout-email:' . sha1(mb_strtolower((string) $contact['customer_email'])) : null,
+            filled($contact['customer_phone']) ? 'checkout-phone:' . sha1((string) $contact['customer_phone']) : null,
+        ]));
+
+        foreach ($limitKeys as $limitKey) {
+            if (RateLimiter::tooManyAttempts($limitKey, 6)) {
+                return response()->json([
+                    'message' => 'Terlalu banyak pesanan dalam waktu singkat. Coba lagi dalam beberapa menit.',
+                ], 429);
+            }
+        }
+
+        foreach ($limitKeys as $limitKey) {
+            RateLimiter::hit($limitKey, 600);
+        }
 
         // Klik ganda pada tombol bayar adalah cara termudah membuat tagihan kembar.
         $lock = Cache::lock(
@@ -195,6 +232,24 @@ class CheckoutController extends Controller
                 'three_ds_redirect_url' => $paymentMeta['redirect_url'] ?? null,
             ],
         ], 201);
+    }
+
+    /**
+     * Pelanggan dari Bearer token Sanctum (jalur API). Aman terhadap deployment
+     * yang belum memasang tabel personal_access_tokens: token yang tidak bisa
+     * diperiksa diperlakukan sebagai tamu, bukan 500.
+     */
+    private function bearerCustomer(Request $request): ?Customer
+    {
+        if ($request->bearerToken() === null) {
+            return null;
+        }
+
+        try {
+            return auth('sanctum')->user();
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

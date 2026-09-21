@@ -71,6 +71,10 @@ class RoleController extends Controller
             $role = Role::findOrFail($id);
             $roleName = $role->name; // Variabel ini ada di luar closure
 
+            if ($role->users()->exists()) {
+                return back()->with('error', 'Role masih dipakai oleh user. Pindahkan user ke role lain terlebih dahulu.');
+            }
+
             // Tambahkan $roleName ke dalam array use()
             DB::transaction(function () use ($role, $roleName) {
                 RolePermission::where('role_id', $role->id)->delete();
@@ -91,7 +95,12 @@ class RoleController extends Controller
     public function bulkDestroy(Request $request)
     {
         try {
-            $ids = explode(',', $request->ids);
+            $ids = array_filter(array_map('intval', explode(',', (string) $request->ids)));
+
+            if (Role::whereIn('id', $ids)->whereHas('users')->exists()) {
+                return back()->with('error', 'Sebagian role masih dipakai oleh user. Pindahkan user ke role lain terlebih dahulu.');
+            }
+
             $roles = Role::whereIn('id', $ids)->get();
             $roleNames = $roles->pluck('name')->implode(', ');
             $count = $roles->count();
@@ -122,8 +131,24 @@ class RoleController extends Controller
 
     private function syncPermissions($role, $permissions)
     {
+        $actor   = auth()->user();
+        $isAdmin = $actor?->role?->name === 'Administrator';
+
         if ($permissions) {
             foreach ($permissions as $modId => $acts) {
+                // Non-Administrator hanya boleh memberi izin yang dia sendiri
+                // punya — mencegah eskalasi lewat modul Roles.
+                if (!$isAdmin) {
+                    $slug = Module::find($modId)?->slug;
+                    $acts = array_filter(
+                        (array) $acts,
+                        fn($v, $act) => $slug !== null
+                            && in_array($act, ['view', 'create', 'edit', 'delete'], true)
+                            && $actor->hasAccess($slug, $act),
+                        ARRAY_FILTER_USE_BOTH
+                    );
+                }
+
                 RolePermission::create([
                     'role_id' => $role->id,
                     'module_id' => $modId,

@@ -610,17 +610,32 @@ class PaymentService
      *  diberitahu lewat email berikut alasannya. */
     public function rejectManualTransfer(VipTransaction $transaction, User $admin, string $reason): void
     {
-        $transaction->update([
-            'payment_status'        => VipTransaction::PAY_FAILED,
-            'status'                => VipTransaction::STATUS_CANCELED,
-            'payment_verified_by'   => $admin->id,
-            'payment_verified_at'   => Carbon::now(),
-            'payment_reject_reason' => $reason,
-            'note'                  => 'Bukti transfer ditolak: ' . $reason,
-            // Lepas slot kode unik — lihat catatan yang sama di approveManualTransfer().
-            'payment_unique_code'   => null,
-            'payment_unique_scope'  => null,
-        ]);
+        // Kunci baris + cek ulang status: tanpa ini, tolak dan setujui yang
+        // berjalan bersamaan bisa membatalkan pesanan yang baru saja lunas.
+        DB::transaction(function () use ($transaction, $admin, $reason) {
+            /** @var VipTransaction|null $fresh */
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null
+                || $fresh->is_settled
+                || in_array($fresh->payment_status, [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED], true)) {
+                throw new RuntimeException('Transaksi ini sudah lunas atau sudah ditutup, tidak bisa ditolak.');
+            }
+
+            $fresh->update([
+                'payment_status'        => VipTransaction::PAY_FAILED,
+                'status'                => VipTransaction::STATUS_CANCELED,
+                'payment_verified_by'   => $admin->id,
+                'payment_verified_at'   => Carbon::now(),
+                'payment_reject_reason' => $reason,
+                'note'                  => 'Bukti transfer ditolak: ' . $reason,
+                // Lepas slot kode unik — lihat catatan yang sama di approveManualTransfer().
+                'payment_unique_code'   => null,
+                'payment_unique_scope'  => null,
+            ]);
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+        });
 
         try {
             if ($transaction->customer_email) {

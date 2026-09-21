@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Jangan pernah melayani berkas log/dump/backup/dotfile dari docroot.
+    RewriteRule (^|/)(error_log|[^/]*\.(log|sql|bak|old|orig|swp|dist))$ - [F,L,NC]
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

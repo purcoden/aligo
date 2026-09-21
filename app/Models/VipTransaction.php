@@ -149,7 +149,24 @@ class VipTransaction extends Model
 
     public static function newReference(): string
     {
-        return 'ALG' . now()->format('ymdHis') . Str::upper(Str::random(4));
+        // Nomor referensi juga berfungsi sebagai kunci akses halaman pembayaran
+        // publik, jadi bagian acaknya dibuat panjang (10 karakter, ~50 bit)
+        // — timestamp-nya sendiri bisa ditebak. Kolom `reference` varchar(32).
+        return 'ALG' . now()->format('ymdHis') . Str::upper(Str::random(10));
+    }
+
+    /** "budi.santoso@gmail.com" -> "bu***@gmail.com" — untuk halaman publik. */
+    public function getMaskedEmailAttribute(): ?string
+    {
+        $email = (string) $this->customer_email;
+
+        if ($email === '' || !str_contains($email, '@')) {
+            return null;
+        }
+
+        [$local, $domain] = explode('@', $email, 2);
+
+        return mb_substr($local, 0, 2) . str_repeat('*', 3) . '@' . $domain;
     }
 
     /** Normalisasi status provider; nilai tak dikenal tidak boleh menimpa data. */

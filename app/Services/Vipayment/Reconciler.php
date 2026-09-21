@@ -30,7 +30,11 @@ class Reconciler
     {
         $replayed = 0;
 
+        // Hanya callback ber-signature valid yang boleh diputar ulang. Callback
+        // yang ditolak (401) tetap tercatat sebagai jejak, tapi tidak boleh
+        // pernah menyentuh status transaksi.
         VipWebhookLog::where('matched', false)
+            ->where('signature_valid', true)
             ->whereNotNull('trx_id')
             ->where('created_at', '>=', Carbon::now()->subHours(self::ORPHAN_TTL_HOURS))
             ->orderBy('id')
@@ -51,6 +55,7 @@ class Reconciler
             });
 
         $expired = VipWebhookLog::where('matched', false)
+            ->where('signature_valid', true)
             ->where('created_at', '<', Carbon::now()->subHours(self::ORPHAN_TTL_HOURS))
             ->count();
 

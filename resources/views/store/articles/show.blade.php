@@ -88,11 +88,12 @@
 
                 {{-- $article->body adalah HTML yang admin tulis lewat editor WYSIWYG
                      di panel admin (lihat resources/views/articles/partials/modals.blade.php)
-                     — bukan input mentah dari publik, jadi aman dirender langsung.
+                     — tetap disanitasi (App\Support\HtmlSanitizer) sebelum dirender,
+                     karena halaman ini satu origin dengan panel admin.
                      Kelas .ag-legal dipakai kembali di sini: sudah menata h2/p/ul/strong
                      dengan baik untuk isi artikel prosa, tidak perlu kelas baru. --}}
                 <div class="ag-article__body ag-legal">
-                    {!! $article->body !!}
+                    {!! $article->safe_body !!}
                 </div>
             </div>
         </article>

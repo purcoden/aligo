@@ -107,9 +107,9 @@
                                 <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
                             </div>
 
-                            @if ($transaction->customer_email)
+                            @if ($transaction->masked_email)
                                 <p class="ag-verify__note">
-                                    Update status dikirim ke <strong>{{ $transaction->customer_email }}</strong>.
+                                    Update status dikirim ke <strong>{{ $transaction->masked_email }}</strong>.
                                     Belum masuk? Cek juga folder <strong>Spam / Junk / Promosi</strong>.
                                 </p>
                             @endif
@@ -150,10 +150,12 @@
                                     <div><dt>Dikirim</dt><dd>{{ optional($transaction->payment_proof_uploaded_at)->translatedFormat('d F Y, H:i') }} WIB</dd></div>
                                 </dl>
 
-                                @if ($transaction->payment_proof_url)
-                                    <div class="ag-verify__proof">
-                                        <img src="{{ $transaction->payment_proof_url }}" alt="Bukti transfer">
-                                    </div>
+                                {{-- Gambar bukti transfer SENGAJA tidak ditampilkan di halaman
+                                     publik ini: siapa pun yang memegang nomor referensi bisa
+                                     membukanya, dan bukti transfer memuat data rekening.
+                                     Admin melihatnya di panel (URL presigned). --}}
+                                @if ($transaction->payment_proof_path)
+                                    <p class="ag-verify__note">Bukti transfer sudah kami terima.</p>
                                 @endif
                             </div>
 

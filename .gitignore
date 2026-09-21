@@ -22,3 +22,8 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Log error PHP dari hosting — bisa berisi path server & stack trace
+error_log
+*/error_log
+public/error_log

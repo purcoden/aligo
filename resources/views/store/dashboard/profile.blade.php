@@ -40,6 +40,12 @@
             </label>
 
             <label class="ag-field">
+                <span class="ag-field__label">Kata sandi saat ini <small>(wajib bila mengganti email)</small></span>
+                <input type="password" name="current_password_profile" class="ag-input" autocomplete="current-password">
+                @error('current_password_profile', 'profile')<span class="ag-form-error">{{ $message }}</span>@enderror
+            </label>
+
+            <label class="ag-field">
                 <span class="ag-field__label">No. WhatsApp</span>
                 <input type="tel" name="phone" class="ag-input" required
                        value="{{ old('phone', $customer->phone) }}" placeholder="Contoh: 081234567890">

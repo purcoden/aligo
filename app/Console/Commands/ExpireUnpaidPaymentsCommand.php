@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\VipTransaction;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tutup pesanan pembayaran manual (transfer bank & QRIS statis merchant)
@@ -59,18 +60,36 @@ class ExpireUnpaidPaymentsCommand extends Command
                 continue;
             }
 
-            $transaction->update([
-                'payment_status' => VipTransaction::PAY_EXPIRED,
-                'status'         => VipTransaction::STATUS_CANCELED,
-                'note'           => 'Batas waktu konfirmasi pembayaran manual terlewat.',
-                // Lepas slot kode unik supaya bisa dipakai transaksi manual
-                // aktif berikutnya di scope yang sama — payment_amount
-                // historis tidak ikut diubah.
-                'payment_unique_code'  => null,
-                'payment_unique_scope' => null,
-            ]);
+            // Kunci baris + cek ulang: pelanggan bisa saja baru mengunggah bukti
+            // (status berubah) di antara query di atas dan update ini.
+            $done = DB::transaction(function () use ($transaction, $now) {
+                $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
-            $closed++;
+                if ($fresh === null
+                    || $fresh->payment_status !== VipTransaction::PAY_UNPAID
+                    || $fresh->trx_id !== null
+                    || $fresh->payment_expired_at === null
+                    || !$fresh->payment_expired_at->lt($now)) {
+                    return false;
+                }
+
+                $fresh->update([
+                    'payment_status' => VipTransaction::PAY_EXPIRED,
+                    'status'         => VipTransaction::STATUS_CANCELED,
+                    'note'           => 'Batas waktu konfirmasi pembayaran manual terlewat.',
+                    // Lepas slot kode unik supaya bisa dipakai transaksi manual
+                    // aktif berikutnya di scope yang sama — payment_amount
+                    // historis tidak ikut diubah.
+                    'payment_unique_code'  => null,
+                    'payment_unique_scope' => null,
+                ]);
+
+                return true;
+            });
+
+            if ($done) {
+                $closed++;
+            }
         }
 
         $this->info($dryRun

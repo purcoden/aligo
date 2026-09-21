@@ -9,6 +9,7 @@ use App\Mail\ProviderBalanceShortageMail;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -68,6 +69,33 @@ class OrderService
      *     mencocokkannya lewat callback atau polling.
      */
     public function fulfill(VipTransaction $transaction): VipTransaction
+    {
+        if ($transaction->trx_id !== null) {
+            return $transaction;
+        }
+
+        // Kunci per transaksi: webhook Midtrans, approve admin, dan tombol
+        // "Kirim Ulang" bisa tiba bersamaan, sementara pemanggilan provider
+        // baru menyimpan trx_id setelah balasannya diterima. Tanpa kunci ini
+        // keduanya lolos pengecekan trx_id dan memesan dua kali (dobel potong
+        // saldo reseller). Yang kalah kunci tidak mengirim apa pun — proses
+        // yang sedang berjalan yang bertanggung jawab atas hasilnya.
+        $lock = Cache::lock('vip-fulfill:' . $transaction->getKey(), 120);
+
+        if (!$lock->get()) {
+            return $transaction;
+        }
+
+        try {
+            $transaction->refresh();
+
+            return $this->sendToProvider($transaction);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function sendToProvider(VipTransaction $transaction): VipTransaction
     {
         if ($transaction->trx_id !== null) {
             // Sudah pernah diteruskan. Notifikasi Midtrans bisa tiba lebih dari

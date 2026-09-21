@@ -19,6 +19,15 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Kunci host semua URL yang dibangun (link reset password, invoice,
+        // dst.) ke APP_URL. Tanpa ini host diambil dari header Host /
+        // X-Forwarded-Host milik request, yang bisa dipalsukan penyerang
+        // untuk membuat email resmi memuat link ke domain lain. Dilewati di
+        // lokal/testing supaya `php artisan serve` dan test tetap jalan.
+        if (!$this->app->environment(['local', 'testing']) && filled(config('app.url'))) {
+            URL::forceRootUrl(config('app.url'));
+        }
+
         \App\Models\User::observe(\App\Observers\ActivityObserver::class);
         View::composer('*', function ($view) {
             if (Auth::check()) {

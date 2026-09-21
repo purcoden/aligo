@@ -10,6 +10,7 @@ use App\Services\Vipayment\TransactionUpdater;
 use App\Services\Vipayment\VipaymentClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class VipaymentWebhookController extends Controller
@@ -26,20 +27,24 @@ class VipaymentWebhookController extends Controller
         $row            = $reconciler->rowFrom($payload);
         $trxId          = $this->trim(data_get($row, 'trxid'));
 
-        // Selalu dicatat lebih dulu, apa pun hasil verifikasinya. Callback yang
-        // ditolak tetap berguna sebagai jejak saat menelusuri transaksi hilang.
+        // Callback tanpa signature valid TIDAK disimpan ke database: endpoint ini
+        // publik, jadi menyimpan payload sembarang orang memberi jalan untuk
+        // memenuhi tabel log. Cukup satu baris log aplikasi (payload tidak
+        // ikut dicatat) sebagai jejak.
+        if (!$signatureValid) {
+            Log::warning('Callback VIPayment ditolak: signature tidak valid.', ['ip' => $request->ip()]);
+
+            return response()->json(['message' => 'Invalid signature.'], 401);
+        }
+
         $log = VipWebhookLog::create([
             'trx_id'          => $trxId,
             'status'          => VipTransaction::normalizeStatus(data_get($row, 'status')),
             'payload'         => $payload,
             'ip'              => $request->ip(),
-            'signature_valid' => $signatureValid,
+            'signature_valid' => true,
             'matched'         => false,
         ]);
-
-        if (!$signatureValid) {
-            return response()->json(['message' => 'Invalid signature.'], 401);
-        }
 
         if ($trxId === null) {
             return response()->json(['message' => 'Missing trxid.'], 422);

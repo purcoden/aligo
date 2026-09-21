@@ -311,7 +311,8 @@
     </div>
 
     <script src="{{ asset('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    {{-- SweetAlert2 dilayani lokal (dipin v11.7.20), bukan dari CDN floating @11. --}}
+    <script src="{{ asset('vendor/sweetalert/sweetalert.all.js') }}"></script>
 
     <script>
         /* 1. Fungsi Toggle Password (Eye Icon) */

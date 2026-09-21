@@ -33,6 +33,16 @@ class Article extends Model
         'created_by',
     ];
 
+    /**
+     * Body yang aman dirender mentah ({!! !!}) di halaman publik. Disanitasi
+     * juga saat dibaca (bukan hanya saat disimpan) supaya artikel lama yang
+     * sudah tersimpan tanpa sanitasi ikut terlindungi.
+     */
+    public function getSafeBodyAttribute(): string
+    {
+        return \App\Support\HtmlSanitizer::clean($this->body);
+    }
+
     protected function casts(): array
     {
         return [

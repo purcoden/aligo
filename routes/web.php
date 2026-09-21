@@ -100,9 +100,13 @@ Route::view('/kontak', 'store.legal.contact')->name('storefront.contact');
 // dipicu oleh pelanggan yang memang sedang login.
 Route::middleware('guest:customer')->group(function () {
     Route::get('/masuk', [StoreAuthController::class, 'showLogin'])->name('storefront.login');
-    Route::post('/masuk', [StoreAuthController::class, 'login'])->name('storefront.login.submit');
+    Route::post('/masuk', [StoreAuthController::class, 'login'])
+        ->middleware('throttle:15,1') // per IP; pembatas per akun ada di controller
+        ->name('storefront.login.submit');
     Route::get('/daftar', [StoreAuthController::class, 'showRegister'])->name('storefront.register');
-    Route::post('/daftar', [StoreAuthController::class, 'register'])->name('storefront.register.submit');
+    Route::post('/daftar', [StoreAuthController::class, 'register'])
+        ->middleware('throttle:10,1')
+        ->name('storefront.register.submit');
 
     // Lupa kata sandi. Rate limit permintaan link (per IP) ditangani di
     // dalam PasswordResetController; endpoint di sini sengaja TIDAK diberi
@@ -111,7 +115,9 @@ Route::middleware('guest:customer')->group(function () {
     Route::get('/lupa-password', [PasswordResetController::class, 'showRequest'])->name('storefront.password.request');
     Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])->name('storefront.password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('storefront.password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('storefront.password.update');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:10,1')
+        ->name('storefront.password.update');
 });
 
 // Checkout dari halaman produk. Controllernya sama persis dengan
@@ -127,8 +133,12 @@ Route::post('/checkout', [CheckoutController::class, 'store'])
 Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
     Route::get('/selesai', [PaymentController::class, 'finish'])->name('finish');
     Route::get('/gagal', [PaymentController::class, 'failed'])->name('failed');
-    Route::get('/{transaction:reference}', [PaymentController::class, 'show'])->name('show');
-    Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])->name('status');
+    Route::get('/{transaction:reference}', [PaymentController::class, 'show'])
+        ->middleware('throttle:60,1')
+        ->name('show');
+    Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])
+        ->middleware('throttle:120,1')
+        ->name('status');
 
     // Konfirmasi transfer manual: data pengirim + bukti. Publik (tamu ikut
     // pakai rute ini), dibatasi rate-nya karena menerima unggahan berkas.
@@ -186,7 +196,7 @@ Route::prefix('admin')->group(function () {
         return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
     });
 
-    Route::middleware(['auth', 'verified'])->group(function () {
+    Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::prefix('users')->name('users.')->group(function () {
@@ -355,9 +365,13 @@ Route::prefix('admin')->group(function () {
 
 // Callback VIP Reseller: diverifikasi lewat X-Client-Signature.
 // Wajib dikecualikan dari CSRF di bootstrap/app.php.
-Route::post('/webhooks/vipayment', VipaymentWebhookController::class)->name('webhooks.vipayment');
+Route::post('/webhooks/vipayment', VipaymentWebhookController::class)
+    ->middleware('throttle:300,1')
+    ->name('webhooks.vipayment');
 
 // Callback Midtrans: diverifikasi lewat signature_key SHA512.
 // Wajib dikecualikan dari CSRF di bootstrap/app.php dan didaftarkan sebagai
 // Payment Notification URL di dashboard Midtrans.
-Route::post('/webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
+Route::post('/webhooks/midtrans', MidtransWebhookController::class)
+    ->middleware('throttle:300,1')
+    ->name('webhooks.midtrans');

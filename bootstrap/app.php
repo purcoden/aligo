@@ -11,8 +11,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // PERCAYAI PROXY NGROK
-        $middleware->trustProxies(at: '*');
+        // Proxy yang dipercaya. Default '*' = hanya IP pemanggil langsung (perilaku
+        // lama). Di produksi isi TRUSTED_PROXIES dengan IP/CIDR reverse proxy
+        // (mis. Cloudflare/nginx) supaya header X-Forwarded-* dari klien lain
+        // tidak dipercaya. Host URL yang dibangun untuk email sudah dikunci ke
+        // APP_URL di AppServiceProvider, jadi Host/X-Forwarded-Host palsu tidak
+        // bisa lagi meracuni link reset password.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES')
+            ? array_map('trim', explode(',', (string) env('TRUSTED_PROXIES')))
+            : '*');
 
         $middleware->alias([
             'checkAccess'   => \App\Http\Middleware\CheckAccess::class,
@@ -28,8 +35,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // ditolak 419 sebelum controller sempat jalan, dan transaksi yang
         // sudah dibayar akan tetap berstatus "Menunggu Pembayaran".
         $middleware->validateCsrfTokens(except: [
-            'accurate/callback',
-            'api/accurate/webhook',
             'webhooks/vipayment',
             'webhooks/midtrans',
         ]);
@@ -39,6 +44,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // MASUKKAN KE GRUP WEB SEPERTI INI
         $middleware->web(append: [
             \App\Http\Middleware\ForceRememberMe::class,
+            // Global (bukan hanya rute dashboard) supaya sidik jari sandi tersimpan
+            // sejak request pertama setelah login, termasuk sesi yang belum pernah
+            // membuka dashboard.
+            \App\Http\Middleware\AuthenticateCustomerSession::class,
+            \App\Http\Middleware\SecurityHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

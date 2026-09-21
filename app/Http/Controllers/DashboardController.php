@@ -15,7 +15,7 @@ class DashboardController extends Controller
 
         $logsQuery = ActivityLog::with('user');
 
-        if ($user->role->name != 'Administrator') {
+        if ($user->role?->name !== 'Administrator') {
             $logsQuery->where('user_id', $user->id);
         }
 
