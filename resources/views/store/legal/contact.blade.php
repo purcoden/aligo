@@ -3,6 +3,12 @@
 @section('title', 'Kontak — ALIGO')
 @section('description', 'Hubungi tim ALIGO lewat WhatsApp atau Instagram untuk bantuan pesanan, pembayaran, dan pertanyaan lainnya.')
 
+@php
+    $contactWaHref = config('storefront.whatsapp.link') . '?text=' . rawurlencode(
+        'Halo Aligo, saya ingin bertanya beberapa hal seputar layanan kalian.'
+    );
+@endphp
+
 @section('content')
     <main class="ag-page">
         <div class="ag-shell">
@@ -16,7 +22,7 @@
                 </p>
 
                 <div class="ag-contact-grid">
-                    <a class="product-help-card" href="{{ config('storefront.whatsapp.link') }}" target="_blank" rel="noopener noreferrer">
+                    <a class="product-help-card" href="{{ $contactWaHref }}" target="_blank" rel="noopener noreferrer">
                         <x-ag-icon name="whatsapp" />
                         <div>
                             <p class="product-help-card__title">WhatsApp Admin</p>
@@ -33,7 +39,35 @@
                             </div>
                         </a>
                     @endif
+
+                    @if (config('storefront.email'))
+                        <a class="product-help-card" href="mailto:{{ config('storefront.email') }}">
+                            <x-ag-icon name="mail" />
+                            <div>
+                                <p class="product-help-card__title">Email</p>
+                                <p class="product-help-card__body">{{ config('storefront.email') }}</p>
+                            </div>
+                        </a>
+                    @endif
+
+                    @if (config('storefront.address'))
+                        <a class="product-help-card" href="{{ config('storefront.maps.link') }}" target="_blank" rel="noopener noreferrer">
+                            <x-ag-icon name="location" />
+                            <div>
+                                <p class="product-help-card__title">Lokasi</p>
+                                <p class="product-help-card__body">{{ config('storefront.address') }}</p>
+                            </div>
+                        </a>
+                    @endif
                 </div>
+
+                @if (config('storefront.maps.embed'))
+                    <div class="ag-map">
+                        <iframe src="{{ config('storefront.maps.embed') }}" width="400" height="300"
+                            style="border:0;" allowfullscreen loading="lazy"
+                            referrerpolicy="strict-origin-when-cross-origin" title="Lokasi ALIGO di Google Maps"></iframe>
+                    </div>
+                @endif
 
                 <h2>Sebelum menghubungi kami</h2>
                 <p>

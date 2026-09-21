@@ -1,4 +1,11 @@
-<a class="product-help-card" href="{{ config('storefront.whatsapp.link') }}" target="_blank" rel="noopener noreferrer">
+@php
+    // Pesan default konteks halaman produk; halaman lain yang meng-include
+    // partial ini (mis. FAQ) mengoper $waMessage sendiri lewat @include(...,
+    // ['waMessage' => '...']) supaya teks WhatsApp-nya tidak sama persis.
+    $waMessage ??= 'Halo Aligo, saya butuh bantuan terkait produk yang ingin saya beli.';
+    $waHref = config('storefront.whatsapp.link') . '?text=' . rawurlencode($waMessage);
+@endphp
+<a class="product-help-card" href="{{ $waHref }}" target="_blank" rel="noopener noreferrer">
     <x-ag-icon name="headset" />
     <div>
         <p class="product-help-card__title">Butuh bantuan?</p>

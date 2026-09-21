@@ -3,6 +3,12 @@
 @section('title', 'Syarat & Ketentuan — ALIGO')
 @section('description', 'Syarat dan ketentuan penggunaan layanan ALIGO.')
 
+@php
+    $termsWaHref = config('storefront.whatsapp.link') . '?text=' . rawurlencode(
+        'Halo Aligo, saya ingin bertanya untuk memperjelas salah satu poin di Syarat & Ketentuan.'
+    );
+@endphp
+
 @section('content')
     <main class="ag-page">
         <div class="ag-shell">
@@ -44,9 +50,9 @@
 
                 <h2>4. Pembayaran</h2>
                 <ul>
-                    <li>Pembayaran diproses melalui mitra payment gateway resmi (Midtrans), mencakup QRIS, e-wallet, virtual account bank, dan metode lain yang tersedia saat checkout.</li>
+                    <li>Pembayaran dapat dilakukan lewat QRIS, e-wallet, virtual account bank, dan metode lain yang tersedia saat checkout.</li>
                     <li>Setiap tagihan memiliki batas waktu pembayaran. Tagihan yang tidak dibayar hingga kedaluwarsa akan otomatis dibatalkan, dan kamu perlu membuat pesanan baru.</li>
-                    <li>Pesanan mulai diproses secara otomatis begitu pembayaran kami terima dan terkonfirmasi oleh payment gateway. Dalam kondisi tertentu — misalnya volume transaksi tinggi pada penyedia layanan — proses dapat memakan waktu lebih lama dari biasanya; status pesanan dapat kamu pantau lewat halaman <a href="{{ route('storefront.invoices') }}">Cek/Konfirmasi Pembayaran</a> atau dashboard akunmu.</li>
+                    <li>Pesanan mulai diproses secara otomatis begitu pembayaran kami terima dan terkonfirmasi. Dalam kondisi tertentu — misalnya volume transaksi tinggi pada penyedia layanan — proses dapat memakan waktu lebih lama dari biasanya; status pesanan dapat kamu pantau lewat halaman <a href="{{ route('storefront.invoices') }}">Cek/Konfirmasi Pembayaran</a> atau dashboard akunmu.</li>
                 </ul>
 
                 <h2>5. Kebijakan Pembatalan &amp; Pengembalian Dana</h2>
@@ -60,7 +66,7 @@
                 <h2>6. Batasan Tanggung Jawab</h2>
                 <p>
                     ALIGO bertindak sebagai perantara antara kamu dan penyedia layanan pihak ketiga (termasuk
-                    penerbit game dan payment gateway). Kami tidak bertanggung jawab atas gangguan yang berasal
+                    penerbit game dan mitra pembayaran). Kami tidak bertanggung jawab atas gangguan yang berasal
                     dari sistem pihak ketiga di luar kendali kami, termasuk keterlambatan, gangguan server penerbit
                     game, atau perubahan kebijakan dari pihak penerbit. Kami akan berupaya menginformasikan dan
                     membantu penyelesaian sewajarnya bila hal tersebut terjadi.
@@ -77,7 +83,7 @@
                 <h2>8. Kontak</h2>
                 <p>
                     Pertanyaan seputar syarat &amp; ketentuan ini dapat disampaikan melalui
-                    <a href="{{ config('storefront.whatsapp.link') }}" target="_blank" rel="noopener">WhatsApp admin</a>,
+                    <a href="{{ $termsWaHref }}" target="_blank" rel="noopener">WhatsApp admin</a>,
                     aktif 24 jam.
                 </p>
             </div>

@@ -3,6 +3,12 @@
 @section('title', 'Refund Policy — ALIGO')
 @section('description', 'Kebijakan pengembalian dana dan pembatalan pesanan di ALIGO.')
 
+@php
+    $refundWaHref = config('storefront.whatsapp.link') . '?text=' . rawurlencode(
+        'Halo Aligo, saya ingin mengajukan refund untuk pesanan saya. Berikut detail transaksi dan kendala yang saya alami: '
+    );
+@endphp
+
 @section('content')
     <main class="ag-page">
         <div class="ag-shell">
@@ -48,7 +54,7 @@
 
                 <h2>4. Cara Mengajukan Refund</h2>
                 <ol>
-                    <li>Hubungi admin lewat <a href="{{ config('storefront.whatsapp.link') }}" target="_blank" rel="noopener">WhatsApp</a>, sertakan nomor referensi/invoice pesananmu.</li>
+                    <li>Hubungi admin lewat <a href="{{ $refundWaHref }}" target="_blank" rel="noopener">WhatsApp</a>, sertakan nomor referensi/invoice pesananmu.</li>
                     <li>Jelaskan kendala yang kamu alami — sertakan tangkapan layar bukti pembayaran atau status pesanan bila ada.</li>
                     <li>Tim kami akan memverifikasi kondisi pesanan sesuai poin 2 di atas.</li>
                     <li>Bila pengajuanmu memenuhi syarat, dana dikembalikan ke metode pembayaran asal, atau pesanan diproses ulang tanpa biaya tambahan — sesuai kondisi yang paling sesuai.</li>
@@ -65,7 +71,7 @@
                 <h2>6. Kontak</h2>
                 <p>
                     Pertanyaan seputar refund atau pembatalan pesanan dapat disampaikan melalui
-                    <a href="{{ config('storefront.whatsapp.link') }}" target="_blank" rel="noopener">WhatsApp admin</a>,
+                    <a href="{{ $refundWaHref }}" target="_blank" rel="noopener">WhatsApp admin</a>,
                     aktif 24 jam, atau lihat halaman <a href="{{ route('storefront.faq') }}">FAQ</a> untuk
                     pertanyaan umum lainnya.
                 </p>

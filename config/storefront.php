@@ -26,13 +26,27 @@ return [
     'brand' => 'ALIGO',
 
     'whatsapp' => [
-        'number' => '6282249244647',
-        'link'   => 'https://wa.me/6282249244647',
+        'number' => '6285123607821',
+        'link'   => 'https://wa.me/6285123607821',
     ],
 
-    'instagram' => 'https://instagram.com/achmadgozali27_',
+    'instagram' => 'https://www.instagram.com/aligo.topup',
     'tiktok'    => null,
     'facebook'  => null,
+
+    'email'   => 'halo@aligo.id',
+    'address' => 'Jl. Fort Timur No.31, RT.3/RW.12, Koja, Kec. Koja, Jkt Utara, Daerah Khusus Ibukota Jakarta 14220',
+
+    /*
+    | Google Maps untuk halaman Kontak. 'embed' dipakai sebagai src <iframe>,
+    | 'link' dipakai sebagai href kartu "Lokasi" (buka titik yang sama di
+    | Google Maps/aplikasi Maps). Koordinat diambil dari parameter 2d/3d pada
+    | URL embed yang sama, supaya link & embed selalu menunjuk titik yang sama.
+    */
+    'maps' => [
+        'embed' => 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3967.1400462124784!2d106.89223117531091!3d-6.111840293874729!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e6a1f935ee82f91%3A0x5d99ddbf5ceb7d4e!2sJl.%20Fort%20Timur%20No.31%2C%20RT.3%2FRW.12%2C%20Koja%2C%20Kec.%20Koja%2C%20Jkt%20Utara%2C%20Daerah%20Khusus%20Ibukota%20Jakarta%2014220!5e0!3m2!1sid!2sid!4v1790017271353!5m2!1sid!2sid',
+        'link'  => 'https://www.google.com/maps?q=-6.111840293874729,106.89223117531091',
+    ],
 
     'tagline' => 'Top up game dan voucher digital dengan proses otomatis. Pesanan masuk kapan pun, diproses saat itu juga.',
 
@@ -224,6 +238,8 @@ return [
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/>',
         'headset' => '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><path d="M4 13h2.2a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H5.5A1.5 1.5 0 0 1 4 17zM20 13h-2.2a1 1 0 0 0-1 1v3.5a1 1 0 0 0 1 1h.7a1.5 1.5 0 0 0 1.5-1.5z"/><path d="M20 17.5v.5a3 3 0 0 1-3 3h-2.5"/>',
         'lock' => '<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>',
+        'mail' => '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/>',
+        'location' => '<path d="M12 21s7-7.6 7-12.5a7 7 0 1 0-14 0C5 13.4 12 21 12 21z"/><circle cx="12" cy="8.5" r="2.3"/>',
         'coins' => '<ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5"/><path d="M4.5 11.5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5"/>',
         'plus' => '<path d="M12 5.5v13M5.5 12h13"/>',
         'instagram' => '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
