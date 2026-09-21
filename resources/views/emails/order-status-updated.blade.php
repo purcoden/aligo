@@ -15,9 +15,9 @@
     <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
 
     @if ($isSuccess)
-        <p style="margin:10px 0 0 0;color:#94a3b8;">Pesanan Anda sudah selesai diproses oleh sistem kami.</p>
+        <p style="margin:10px 0 0 0;color:#b6c3d4;">Pesanan Anda sudah selesai diproses oleh sistem kami.</p>
     @else
-        <p style="margin:10px 0 0 0;color:#94a3b8;">Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh sistem kami.</p>
+        <p style="margin:10px 0 0 0;color:#b6c3d4;">Mohon maaf, pesanan Anda tidak dapat diselesaikan oleh sistem kami.</p>
     @endif
 
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0" style="margin-top:20px;">
@@ -31,7 +31,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
             <td class="stack k">Diselesaikan</td>
@@ -54,7 +54,7 @@
         <div class="panel" style="font-size:13px;color:#cbd5e1;white-space:pre-line;">{{ $transaction->note }}</div>
 
         @if ($isSuccess)
-            <p style="margin:14px 0 0 0;color:#94a3b8;">
+            <p style="margin:14px 0 0 0;color:#b6c3d4;">
                 Simpan catatan di atas. Untuk produk berupa voucher, kode akun, atau data login, isi catatan tersebut
                 adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang di kemudian hari.
             </p>
@@ -62,7 +62,7 @@
     @endif
 
     @if (!$isSuccess)
-        <p style="margin:18px 0 0 0;color:#94a3b8;">
+        <p style="margin:18px 0 0 0;color:#b6c3d4;">
             Dana akan kami tindaklanjuti sesuai kondisi pesanan. Hubungi kami lewat tombol WhatsApp di bawah dengan
             menyertakan nomor referensi di atas agar prosesnya lebih cepat.
         </p>

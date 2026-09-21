@@ -8,11 +8,11 @@
 @extends('emails.layouts.base')
 
 @section('content')
-    <p style="margin:0 0 12px 0;color:#94a3b8;">
+    <p style="margin:0 0 12px 0;color:#b6c3d4;">
         Pesanan ini <strong style="color:#ffffff;">sudah dibayar pelanggan</strong> lewat Midtrans, tetapi belum bisa
         diteruskan ke VIP Reseller karena saldo reseller tidak mencukupi.
     </p>
-    <p style="margin:0 0 16px 0;color:#94a3b8;">
+    <p style="margin:0 0 16px 0;color:#b6c3d4;">
         Pesanan sengaja dibiarkan berstatus <strong style="color:#ffffff;">pending</strong>, bukan gagal — begitu
         saldo diisi, tekan <strong style="color:#ffffff;">Kirim Ulang</strong> di modul Transaksi dan pesanan akan
         diproses seperti biasa. Pelanggan tidak menerima pemberitahuan apa pun soal ini.
@@ -29,7 +29,7 @@
         </tr>
         <tr>
             <td class="stack k">Email</td>
-            <td class="stack stack-val v">{{ $transaction->customer_email ?: '-' }}</td>
+            <td class="stack stack-val v">{!! str_replace(['@', '.'], ['<wbr>@', '<wbr>.'], e($transaction->customer_email ?: '-')) !!}</td>
         </tr>
         <tr>
             <td class="stack k">WhatsApp</td>
@@ -45,7 +45,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
             <td class="stack k">Sudah Dibayar Pelanggan</td>

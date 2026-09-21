@@ -41,8 +41,8 @@
 
                 <h2>3. Kondisi yang Tidak Dapat Direfund</h2>
                 <ul>
-                    <li>Pesanan yang datanya benar (ID akun, Server/Zone, nomor tujuan) dan sudah berhasil diproses serta diterima oleh akun tujuan.</li>
-                    <li>Kesalahan data yang kamu masukkan sendiri saat memesan — ID akun salah, Server/Zone salah, atau nomor tujuan salah — yang menyebabkan produk terkirim ke akun yang tidak dimaksud.</li>
+                    <li>Pesanan yang datanya benar (ID akun, Server, nomor tujuan) dan sudah berhasil diproses serta diterima oleh akun tujuan.</li>
+                    <li>Kesalahan data yang kamu masukkan sendiri saat memesan — ID akun salah, Server salah, atau nomor tujuan salah — yang menyebabkan produk terkirim ke akun yang tidak dimaksud.</li>
                     <li>Perubahan pikiran setelah pesanan dibuat dan diproses (misalnya ingin membeli nominal lain).</li>
                     <li>Kendala di luar kendali kami, seperti akun tujuan yang diblokir atau dibatasi oleh penerbit game/layanan setelah produk berhasil terkirim.</li>
                     <li>Tagihan yang sudah kedaluwarsa dan otomatis dibatalkan — dalam kondisi ini tidak ada dana yang terpotong sehingga tidak ada yang perlu dikembalikan.</li>

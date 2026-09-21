@@ -8,10 +8,17 @@
 @extends('emails.layouts.base')
 
 @section('content')
-    <p style="margin:0 0 16px 0;color:#94a3b8;">
+    <p style="margin:0 0 16px 0;color:#b6c3d4;">
         Pelanggan sudah mengonfirmasi pembayaran transfer manual. Cocokkan data di bawah dengan mutasi rekening, lalu
         setujui atau tolak lewat panel transaksi.
     </p>
+
+    @if ($transaction->is_late_payment)
+        <p style="margin:0 0 16px 0;color:#ffb020;font-weight:600;">
+            Pembayaran terlambat: bukti dikirim setelah batas waktu pesanan. Pastikan dana sudah masuk ke
+            rekening/QRIS sebelum menyetujui. Pesanan tidak diproses otomatis.
+        </p>
+    @endif
 
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
         <tr>
@@ -24,7 +31,7 @@
         </tr>
         <tr>
             <td class="stack k">Email</td>
-            <td class="stack stack-val v">{{ $transaction->customer_email ?: '-' }}</td>
+            <td class="stack stack-val v">{!! str_replace(['@', '.'], ['<wbr>@', '<wbr>.'], e($transaction->customer_email ?: '-')) !!}</td>
         </tr>
         <tr>
             <td class="stack k">WhatsApp</td>
@@ -36,7 +43,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
             <td class="stack k">Tujuan Bayar</td>
@@ -61,7 +68,7 @@
         </tr>
     </table>
 
-    <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#94a3b8;">DATA YANG DIISI PELANGGAN</p>
+    <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#b6c3d4;">DATA YANG DIISI PELANGGAN</p>
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
         <tr>
             <td class="stack k">Nama pengirim</td>
@@ -98,10 +105,10 @@
     @endif
 
     @if (filled($transaction->transfer_note))
-        <p style="margin:16px 0 0 0;color:#94a3b8;"><strong style="color:#ffffff;">Catatan pelanggan:</strong> {{ $transaction->transfer_note }}</p>
+        <p style="margin:16px 0 0 0;color:#b6c3d4;"><strong style="color:#ffffff;">Catatan pelanggan:</strong> {{ $transaction->transfer_note }}</p>
     @endif
 
-    <p style="margin:16px 0 0 0;color:#94a3b8;">
+    <p style="margin:16px 0 0 0;color:#b6c3d4;">
         Bukti transfernya terlampir di panel — buka detail transaksi, gambar tampil di bagian Verifikasi.
     </p>
 

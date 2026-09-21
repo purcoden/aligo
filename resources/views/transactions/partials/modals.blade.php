@@ -59,7 +59,7 @@
                         <span class="value" id="trxTarget">-</span>
                     </div>
                     <div class="ios-row d-none" id="trxZoneRow">
-                        <span class="label">Zone</span>
+                        <span class="label">Server</span>
                         <span class="value" id="trxZone">-</span>
                     </div>
                     <div class="ios-row d-none" id="trxAdditionalRow">
@@ -130,6 +130,10 @@
                     <div class="ios-row d-none" id="trxUniqueCodeRow">
                         <span class="label">Kode Unik</span>
                         <span class="value text-pink-brand" id="trxUniqueCode">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxLatePaymentRow">
+                        <span class="label">Pembayaran Terlambat</span>
+                        <span class="value text-danger">Bukti dikirim setelah batas waktu. Pastikan dana sudah masuk sebelum menyetujui.</span>
                     </div>
                     <div class="ios-row d-none" id="trxManualAccountRow">
                         <span class="label">Rekening Tujuan</span>

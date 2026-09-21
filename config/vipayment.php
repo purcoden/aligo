@@ -212,7 +212,7 @@ return [
         | field kedua: preset yang punya `zone_label` memunculkan input kedua.
         |   game_id_server        -> dropdown (opsi dari service_categories.server_options;
         |                            kosong -> input teks)
-        |   game_id_zone          -> input teks numerik (Zone ID unik tiap akun)
+        |   game_id_zone          -> input teks numerik (Server unik tiap akun)
         |   game_id_server_text   -> input teks bebas (mis. "ASIA-3")
         |   email_profile         -> input teks (nama profil aplikasi)
         */
@@ -227,15 +227,15 @@ return [
                 'heading'          => 'Data Akun Game',
                 'label'            => 'User ID',
                 'placeholder'      => 'Masukkan User ID',
-                'hint'             => 'User ID & Zone ID ada di halaman profil akun di dalam game (mis. 12345678 (1234)).',
-                'zone_label'       => 'Zone ID',
-                'zone_placeholder' => 'Masukkan Zone ID',
+                'hint'             => 'User ID & Server ada di halaman profil akun di dalam game (mis. 12345678 (1234)).',
+                'zone_label'       => 'Server',
+                'zone_placeholder' => 'Masukkan Server',
                 'zone_numeric'     => true,
-                // Ambang batas jumlah digit sebelum auto-check Zone ID boleh
+                // Ambang batas jumlah digit sebelum auto-check Server boleh
                 // menembak — cegah request dikirim dengan nilai yang jelas
                 // belum selesai diketik (lihat App\Support\DataTujuanField
                 // ::spec() & purchase-panel.js checkId()). 4 dipilih dari
-                // contoh Zone ID di 'hint' di atas ("1234"), SATU-SATUNYA
+                // contoh Server di 'hint' di atas ("1234"), SATU-SATUNYA
                 // game yang dipetakan ke preset ini saat ini adalah Mobile
                 // Legends (lihat database/data/data_tujuan_category_mappings.php)
                 // — kalau game numeric-zone LAIN dipetakan ke preset ini nanti

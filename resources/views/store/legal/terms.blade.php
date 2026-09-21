@@ -41,7 +41,7 @@
                 <h2>3. Data Pemesanan</h2>
                 <p>
                     Kamu bertanggung jawab penuh atas kebenaran data yang dimasukkan saat memesan — termasuk namun
-                    tidak terbatas pada ID akun game, Server/Zone, nomor tujuan, alamat email, dan nomor WhatsApp.
+                    tidak terbatas pada ID akun game, Server, nomor tujuan, alamat email, dan nomor WhatsApp.
                     Untuk layanan yang mendukungnya, kami menyediakan fitur cek ID otomatis sebelum pesanan
                     dikonfirmasi; gunakan fitur ini untuk memastikan data tujuanmu benar. <strong>Pesanan yang
                     sudah diproses ke penyedia layanan tidak dapat dibatalkan</strong>, dan kesalahan data yang

@@ -18,7 +18,7 @@
                 <h2>1. Data yang Kami Kumpulkan</h2>
                 <ul>
                     <li><strong>Data akun</strong> — nama, username, alamat email, dan nomor WhatsApp, saat kamu mendaftar akun ALIGO.</li>
-                    <li><strong>Data transaksi</strong> — ID/akun tujuan top up, nomor Server/Zone (untuk game yang memerlukannya), nominal dan layanan yang dibeli, serta status pesanan.</li>
+                    <li><strong>Data transaksi</strong> — ID/akun tujuan top up, nomor Server (untuk game yang memerlukannya), nominal dan layanan yang dibeli, serta status pesanan.</li>
                     <li><strong>Data pembayaran</strong> — metode pembayaran yang kamu pilih dan status transaksinya. Detail kartu, nomor rekening, atau kredensial e-wallet <strong>tidak pernah kami simpan</strong> di sistem kami — seluruh proses pembayaran ditangani lewat jalur yang aman sesuai standar keamanan industri.</li>
                     <li><strong>Data teknis</strong> — alamat IP dan waktu akses, dikumpulkan otomatis untuk keperluan keamanan (misalnya mencegah penyalahgunaan sistem) dan pencatatan log.</li>
                 </ul>
@@ -46,7 +46,7 @@
                 <h2>4. Berbagi Data ke Pihak Ketiga</h2>
                 <p>Data kamu hanya dibagikan sebatas yang diperlukan untuk memproses transaksimu, kepada:</p>
                 <ul>
-                    <li><strong>Penyedia layanan game dan voucher</strong> — hanya data tujuan yang kamu masukkan sendiri saat memesan (ID akun, Server/Zone, atau nomor tujuan), diperlukan agar pesanan dapat dikirimkan.</li>
+                    <li><strong>Penyedia layanan game dan voucher</strong> — hanya data tujuan yang kamu masukkan sendiri saat memesan (ID akun, Server, atau nomor tujuan), diperlukan agar pesanan dapat dikirimkan.</li>
                     <li><strong>Penyedia layanan pembayaran</strong> — untuk memproses pembayaranmu dengan aman. Data pembayaran yang kamu masukkan saat proses pembayaran mengikuti kebijakan privasi penyedia layanan tersebut.</li>
                     <li><strong>Pihak berwenang</strong> — hanya bila diwajibkan oleh hukum yang berlaku, misalnya dalam proses hukum yang sah.</li>
                 </ul>

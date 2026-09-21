@@ -435,16 +435,22 @@ class PaymentService
         }
     }
 
-    /** Kode 1..$maxCode yang belum dipakai transaksi manual AKTIF (unpaid,
-     *  belum kedaluwarsa) lain di scope yang sama. Null bila pool habis. */
+    /** Kode 1..$maxCode yang belum dipakai transaksi manual AKTIF lain di scope
+     *  yang sama: menunggu bayar (belum kedaluwarsa) ATAU menunggu verifikasi
+     *  admin — yang kedua masih memegang kodenya (dilepas saat disetujui/
+     *  ditolak) dan justru yang paling penting tetap dibedakan saat admin
+     *  mencocokkan mutasi. Null bila pool habis. */
     private function pickAvailableUniqueCode(string $group, int $scope, int $maxCode, int $excludeTransactionId): ?int
     {
         $used = VipTransaction::query()
             ->where('payment_group', $group)
             ->where('payment_unique_scope', $scope)
-            ->where('payment_status', VipTransaction::PAY_UNPAID)
             ->where('id', '!=', $excludeTransactionId)
-            ->where(fn($q) => $q->whereNull('payment_expired_at')->orWhere('payment_expired_at', '>', Carbon::now()))
+            ->where(fn($q) => $q
+                ->where('payment_status', VipTransaction::PAY_AWAITING_VERIFICATION)
+                ->orWhere(fn($q) => $q
+                    ->where('payment_status', VipTransaction::PAY_UNPAID)
+                    ->where(fn($q) => $q->whereNull('payment_expired_at')->orWhere('payment_expired_at', '>', Carbon::now()))))
             ->whereNotNull('payment_unique_code')
             ->pluck('payment_unique_code')
             ->all();
@@ -477,45 +483,102 @@ class PaymentService
      */
     public function submitManualTransferProof(VipTransaction $transaction, UploadedFile $file, array $details): void
     {
-        if (!in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true)) {
-            throw new RuntimeException('Transaksi ini tidak memerlukan konfirmasi pembayaran manual.');
-        }
-
-        if ($transaction->is_settled) {
-            throw new RuntimeException('Transaksi ini sudah lunas.');
-        }
-
-        if ($transaction->payment_status === VipTransaction::PAY_FAILED) {
-            throw new RuntimeException('Pesanan ini sudah dibatalkan. Silakan buat pesanan baru.');
-        }
-
-        if ($transaction->payment_expired_at !== null && $transaction->payment_expired_at->isPast()) {
-            throw new RuntimeException('Batas waktu konfirmasi pembayaran pesanan ini sudah lewat.');
-        }
+        $this->assertProofSubmittable($transaction);
 
         // Bucket PRIVATE (aligo-private) — bukti transfer TIDAK PERNAH ditulis
         // ke disk publik. Lihat VipTransaction::getPaymentProofUrlAttribute()
         // untuk cara menampilkannya (presigned temporaryUrl, bukan URL statis).
         $path     = $file->store('payment-proofs', 'r2_private');
-        $previous = $transaction->payment_proof_path;
+        $previous = null;
 
-        $transaction->update([
-            'payment_status'            => VipTransaction::PAY_AWAITING_VERIFICATION,
-            'payment_proof_path'        => $path,
-            'payment_proof_uploaded_at' => Carbon::now(),
-            'transfer_sender_name'      => $details['sender_name'],
-            'transfer_sender_bank'      => $details['sender_bank'],
-            'transfer_amount'           => $details['amount'],
-            'transferred_at'            => $details['transferred_at'],
-            'transfer_note'             => $details['note'] ?? null,
-            'payment_reject_reason'     => null,
-        ]);
+        // Kunci baris + cek ulang: $transaction dimuat di awal request, sementara
+        // admin (setujui/tolak) atau payments:expire-unpaid bisa mengubah status
+        // di antaranya. Tanpa ini unggahan yang terlambat menghidupkan kembali
+        // pesanan yang baru saja ditutup (status kembali "menunggu verifikasi"
+        // padahal kode uniknya sudah dilepas).
+        try {
+            DB::transaction(function () use ($transaction, $path, $details, &$previous) {
+                /** @var VipTransaction|null $fresh */
+                $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+                if ($fresh === null) {
+                    throw new RuntimeException('Pesanan tidak ditemukan.');
+                }
+
+                $this->assertProofSubmittable($fresh);
+
+                $previous = $fresh->payment_proof_path;
+
+                $payload = [
+                    'payment_status'            => VipTransaction::PAY_AWAITING_VERIFICATION,
+                    'payment_proof_path'        => $path,
+                    'payment_proof_uploaded_at' => Carbon::now(),
+                    'transfer_sender_name'      => $details['sender_name'],
+                    'transfer_sender_bank'      => $details['sender_bank'],
+                    'transfer_amount'           => $details['amount'],
+                    'transferred_at'            => $details['transferred_at'],
+                    'transfer_note'             => $details['note'] ?? null,
+                    'payment_reject_reason'     => null,
+                ];
+
+                // Bukti terlambat (setelah payment_expired_at, dalam masa tenggang):
+                // pesanan dibuka kembali HANYA untuk diperiksa admin — tidak pernah
+                // otomatis lunas. Kode unik sengaja tidak dipasang ulang (mungkin
+                // sudah dipakai pesanan lain); payment_amount lama tetap jadi
+                // pembanding, dan penandanya disimpan di meta supaya admin melihatnya.
+                if ($fresh->payment_expired_at !== null && $fresh->payment_expired_at->isPast()) {
+                    $payload['status'] = VipTransaction::STATUS_UNPAID;
+                    $payload['note']   = 'Pembayaran terlambat: bukti diterima setelah batas waktu, menunggu pengecekan manual oleh admin.';
+                    $payload['meta']   = array_merge($fresh->meta ?? [], [
+                        'late_payment' => [
+                            'submitted_at' => Carbon::now()->toIso8601String(),
+                            'expired_at'   => $fresh->payment_expired_at->toIso8601String(),
+                        ],
+                    ]);
+                }
+
+                $fresh->update($payload);
+
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+            });
+        } catch (Throwable $e) {
+            // Berkas yang baru diunggah tidak terpakai — jangan jadi yatim.
+            $this->deletePreviousProof($path);
+
+            throw $e;
+        }
 
         if ($previous && $previous !== $path) {
             $this->deletePreviousProof($previous);
         }
 
         $this->notifyProofSubmitted($transaction->refresh());
+    }
+
+    /** Syarat transaksi boleh menerima (ulang) bukti pembayaran. Dipanggil dua
+     *  kali: cepat sebelum berkas diunggah, lalu lagi di bawah kunci baris. */
+    private function assertProofSubmittable(VipTransaction $transaction): void
+    {
+        if (!in_array($transaction->payment_group, VipTransaction::MANUAL_GROUPS, true)) {
+            throw new RuntimeException('Pesanan ini tidak memerlukan konfirmasi pembayaran manual.');
+        }
+
+        if ($transaction->is_settled) {
+            throw new RuntimeException('Pesanan ini sudah lunas.');
+        }
+
+        if ($transaction->payment_status === VipTransaction::PAY_FAILED) {
+            throw new RuntimeException('Pesanan ini sudah dibatalkan. Silakan buat pesanan baru.');
+        }
+
+        // Lewat batas waktu (atau sudah ditutup otomatis): hanya boleh dalam masa
+        // tenggang, dan hanya bila belum pernah diteruskan ke provider.
+        $pastDeadline = $transaction->payment_expired_at !== null && $transaction->payment_expired_at->isPast();
+
+        if (($pastDeadline || $transaction->payment_status === VipTransaction::PAY_EXPIRED)
+            && !$transaction->is_late_proof_window_open) {
+            throw new RuntimeException('Batas waktu pengiriman bukti pembayaran untuk pesanan ini sudah berakhir. Jika kamu sudah terlanjur membayar, hubungi kami lewat WhatsApp dengan menyebutkan nomor referensi pesanan.');
+        }
     }
 
     /**
@@ -573,6 +636,14 @@ class PaymentService
 
             if ($fresh === null || $fresh->is_settled) {
                 return;
+            }
+
+            // Sama seperti rejectManualTransfer(): keputusan admin lain (tolak)
+            // atau penutupan otomatis bisa mendahului klik ini. Tanpa cek ulang,
+            // transaksi yang sudah dibatalkan dan diberitahukan ke pelanggan
+            // malah dilunasi dan diteruskan ke provider.
+            if (in_array($fresh->payment_status, [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED], true)) {
+                throw new RuntimeException('Transaksi ini sudah ditolak atau ditutup, tidak bisa disetujui.');
             }
 
             $fresh->fill([

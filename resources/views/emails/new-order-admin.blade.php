@@ -12,7 +12,7 @@
 @extends('emails.layouts.base')
 
 @section('content')
-    <p style="margin:0 0 16px 0;color:#94a3b8;">Ada pesanan baru masuk ke sistem.</p>
+    <p style="margin:0 0 16px 0;color:#b6c3d4;">Ada pesanan baru masuk ke sistem.</p>
 
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
         <tr>
@@ -25,7 +25,7 @@
         </tr>
         <tr>
             <td class="stack k">Email</td>
-            <td class="stack stack-val v">{{ $transaction->customer_email ?: '-' }}</td>
+            <td class="stack stack-val v">{!! str_replace(['@', '.'], ['<wbr>@', '<wbr>.'], e($transaction->customer_email ?: '-')) !!}</td>
         </tr>
         <tr>
             <td class="stack k">WhatsApp</td>
@@ -37,7 +37,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr>
             <td class="stack k">Kanal</td>
@@ -57,7 +57,7 @@
                 <td class="stack stack-val v">
                     QRIS Manual{{ data_get($transaction->meta, 'qris_manual_merchant_name') ? ' — ' . data_get($transaction->meta, 'qris_manual_merchant_name') : '' }}
                     @if (data_get($transaction->meta, 'qris_manual_nmid'))
-                        <br><span style="color:#94a3b8;">NMID {{ data_get($transaction->meta, 'qris_manual_nmid') }}</span>
+                        <br><span style="color:#b6c3d4;">NMID {{ data_get($transaction->meta, 'qris_manual_nmid') }}</span>
                     @endif
                 </td>
             </tr>
@@ -90,13 +90,13 @@
     </table>
 
     @if ($isManual)
-        <p style="margin:18px 0 0 0;color:#94a3b8;">
+        <p style="margin:18px 0 0 0;color:#b6c3d4;">
             Pesanan ini dibayar lewat kanal manual, jadi belum ada konfirmasi otomatis dari sistem pembayaran.
             Pelanggan perlu mengirim bukti bayar terlebih dahulu, dan pesanan baru diteruskan ke penyedia layanan
             setelah Anda menyetujui buktinya di panel. Notifikasi baru akan masuk begitu bukti dikirim pelanggan.
         </p>
     @else
-        <p style="margin:18px 0 0 0;color:#94a3b8;">
+        <p style="margin:18px 0 0 0;color:#b6c3d4;">
             Pesanan ini {{ $transaction->payment_status === 'unpaid' ? 'masih menunggu pembayaran dari pelanggan' : 'sudah tercatat lunas' }}.
         </p>
     @endif

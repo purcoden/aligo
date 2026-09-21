@@ -195,8 +195,7 @@
 
     .ag-cfm__resend {
         margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px solid rgba(255, 255, 255, .12);
+        padding-top: 4px;
     }
 
     /* <summary> polos tidak terlihat seperti sesuatu yang bisa diklik. Diberi
@@ -244,11 +243,9 @@
         display: flex;
         justify-content: space-between;
         gap: 12px;
-        padding: 7px 0;
-        border-bottom: 1px dashed rgba(255, 255, 255, .1);
+        padding: 8px 0;
         line-height: 1.5;
     }
-    .ag-cfm__recap li:last-child { border-bottom: 0; }
     .ag-cfm__recap .ag-cfm__recap-label { opacity: .65; flex: 0 0 auto; }
     .ag-cfm__recap .ag-cfm__recap-value { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 

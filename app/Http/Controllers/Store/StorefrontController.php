@@ -208,7 +208,7 @@ class StorefrontController extends Controller
             'zone'   => [$lookup['zone'] ? 'required' : 'nullable', 'string', 'max:64'],
         ], [
             'target.required' => 'ID wajib diisi sebelum dicek.',
-            'zone.required'   => "Server / Zone ID wajib diisi untuk {$category->label}.",
+            'zone.required'   => "Server wajib diisi untuk {$category->label}.",
         ]);
 
         try {
@@ -222,7 +222,7 @@ class StorefrontController extends Controller
             return response()->json([
                 'found'   => false,
                 'message' => 'ID tujuan tidak ditemukan. Periksa kembali ID'
-                    . ($lookup['zone'] ? ' dan Server/Zone.' : '.'),
+                    . ($lookup['zone'] ? ' dan Server.' : '.'),
             ]);
         } catch (Throwable $e) {
             // Sisanya kesalahan nyata: jaringan putus, IP server belum

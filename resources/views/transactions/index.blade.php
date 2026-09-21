@@ -456,6 +456,7 @@
                 $('#trxPaymentFee').text(rupiah(t.payment_fee));
 
                 $('#trxUniqueCodeRow').toggleClass('d-none', !t.payment_unique_code);
+                $('#trxLatePaymentRow').toggleClass('d-none', !t.late_payment);
                 $('#trxUniqueCode').text(t.payment_unique_code ? ('+' + rupiah(t.payment_unique_code)) : '-');
 
                 $('#trxManualAccountRow').toggleClass('d-none', !t.manual_transfer_account);

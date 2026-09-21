@@ -76,7 +76,7 @@ class DataTujuanZoneMinLengthTest extends TestCase
         config(['vipayment.account_fields.presets.future_numeric_zone_game' => [
             'heading'      => 'Data Akun Game',
             'label'        => 'User ID',
-            'zone_label'   => 'Zone ID',
+            'zone_label'   => 'Server',
             'zone_numeric' => true,
             // 'zone_min_length' sengaja TIDAK diisi.
         ]]);
@@ -93,7 +93,7 @@ class DataTujuanZoneMinLengthTest extends TestCase
         config(['vipayment.account_fields.presets.weird_zero_min_length' => [
             'heading'         => 'Data Akun Game',
             'label'           => 'User ID',
-            'zone_label'      => 'Zone ID',
+            'zone_label'      => 'Server',
             'zone_numeric'    => true,
             'zone_min_length' => 0,
         ]]);

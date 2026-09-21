@@ -10,6 +10,7 @@
  *   #payment-data                          payload JSON dari server
  *   [data-role="pay-countdown"]            teks hitung mundur
  *   [data-copy="<nilai>"]                  tombol salin ke clipboard
+ *   [data-role="qr-download"]              tombol unduh QRIS manual (mengunduh <img> di .ag-pay-qr)
  */
 (function () {
   'use strict';
@@ -104,7 +105,43 @@
     }, 5000);
   }
 
+  // Unduh QR yang sedang tampil: ambil src dari <img> di kartu yang sama, jadikan
+  // blob supaya atribut download berlaku juga untuk URL lintas-origin (mis. CDN).
+  // Kalau fetch gagal, biarkan perilaku bawaan <a download> berjalan.
+  function initQrDownload() {
+    document.querySelectorAll('[data-role="qr-download"]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        var img = link.closest('.ag-pay-qr') && link.closest('.ag-pay-qr').querySelector('img');
+        var src = img ? (img.currentSrc || img.src) : link.href;
+        if (!window.fetch || !window.URL || !src) return;
+
+        e.preventDefault();
+        fetch(src, { credentials: 'same-origin' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('http ' + res.status);
+            return res.blob();
+          })
+          .then(function (blob) {
+            var ext = (blob.type.split('/')[1] || 'png').split('+')[0].replace('jpeg', 'jpg');
+            var base = (link.getAttribute('download') || 'QRIS').replace(/\.[a-z0-9]+$/i, '');
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = base + '.' + ext;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          })
+          .catch(function () {
+            window.open(src, '_blank', 'noopener');
+          });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    initQrDownload();
     var data = readJSON('payment-data');
     if (!data) return;
 

@@ -10,7 +10,7 @@
 
 @section('content')
     <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
-    <p style="margin:10px 0 0 0;color:#94a3b8;">
+    <p style="margin:10px 0 0 0;color:#b6c3d4;">
         Mohon maaf, bukti transfer yang Anda kirim untuk pesanan berikut belum bisa kami verifikasi.
     </p>
 
@@ -30,7 +30,7 @@
         <p style="color:#e2e8f0;">{{ $reason }}</p>
     </div>
 
-    <p style="margin:18px 0 0 0;color:#94a3b8;">
+    <p style="margin:18px 0 0 0;color:#b6c3d4;">
         Pesanan ini kami batalkan. Bila Anda merasa ini keliru, atau sudah benar-benar mentransfer sejumlah yang
         diminta, silakan hubungi kami lewat tombol WhatsApp di bawah dengan menyertakan nomor referensi di atas. Anda
         juga bisa membuat pesanan baru dan memilih ulang metode pembayaran.

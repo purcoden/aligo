@@ -34,7 +34,7 @@
             } else if (isGame) {
                 $('#ordTargetLabel').text('User ID');
                 $('#ordTargetHint').text('ID akun game tujuan.');
-                $('#ordZoneLabel').text('Zone ID (opsional)');
+                $('#ordZoneLabel').text('Server (opsional)');
             } else if (isSocial) {
                 $('#ordTargetLabel').text('Link / Username Target');
                 $('#ordTargetHint').text('Sesuai ketentuan layanan.');
@@ -49,7 +49,7 @@
             const canStock = isGame && !isJoki && !!s.stock_check;
 
             if (canNickname && s.nickname.zone_required) {
-                $('#ordZoneLabel').text('Zone / Server ID');
+                $('#ordZoneLabel').text('Server');
                 $('#ordZone').attr('placeholder', 'Wajib untuk cek nickname');
             } else {
                 $('#ordZone').removeAttr('placeholder');

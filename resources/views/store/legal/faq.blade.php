@@ -48,12 +48,12 @@
                         <summary>Bagaimana cara memesan top up di ALIGO?</summary>
                         <p>
                             Pilih produk yang kamu inginkan di halaman katalog, masukkan ID akun/nomor tujuan
-                            (dan Server/Zone untuk game yang memerlukannya), pilih nominal, lalu selesaikan
+                            (dan Server untuk game yang memerlukannya), pilih nominal, lalu selesaikan
                             pembayaran. Pesanan diproses otomatis begitu pembayaran terkonfirmasi.
                         </p>
                     </details>
                     <details class="ag-faq__item">
-                        <summary>Saya salah memasukkan ID akun atau Server/Zone, bagaimana?</summary>
+                        <summary>Saya salah memasukkan ID akun atau Server, bagaimana?</summary>
                         <p>
                             Untuk layanan yang mendukungnya, gunakan fitur cek ID otomatis sebelum menyelesaikan
                             pesanan untuk memastikan data tujuanmu benar. Pesanan yang sudah berhasil diproses ke

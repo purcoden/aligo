@@ -26,10 +26,17 @@
 
     $isQrisManual = $transaction->payment_group === VipTransaction::GROUP_QRIS_MANUAL;
 
+    // Kode unik hanya ada di kanal manual yang aktif; null = tidak dipakai (mis.
+    // pool habis atau kanal lain), jadi tidak ada informasi tambahan yang tampil.
+    $uniqueCode = $isManualUnpaid ? (int) $transaction->payment_unique_code : 0;
+
     $isPaid = $transaction->is_settled;
     $isAwaitingVerification = $transaction->is_awaiting_verification;
     $isRejected = $transaction->payment_status === VipTransaction::PAY_FAILED && $transaction->payment_reject_reason;
-    $isDeadEnd = !$isGatewayUnpaid && !$isManualUnpaid && !$isPaid && !$isAwaitingVerification;
+    // Manual yang baru kedaluwarsa masih boleh mengirim bukti dalam masa tenggang
+    // (config midtrans.manual_late_proof_grace_minutes) — diperiksa manual admin.
+    $lateProofOpen = !$isPaid && $transaction->is_late_proof_window_open;
+    $isDeadEnd = !$isGatewayUnpaid && !$isManualUnpaid && !$isPaid && !$isAwaitingVerification && !$lateProofOpen;
 
     $badge = match (true) {
         $localExpired, $transaction->payment_status === VipTransaction::PAY_EXPIRED => ['Kedaluwarsa', 'danger'],
@@ -66,8 +73,32 @@
                     </div>
 
                     <div class="ag-pay-total">
-                        <p class="ag-pay-total__label">Total Pembayaran</p>
-                        <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
+                        @if ($uniqueCode > 0)
+                            {{-- Kode unik wajib diperhatikan sebelum bayar: nominal pesanan, kode unik,
+                                 dan total dikelompokkan dalam satu kartu supaya terbaca sekali lihat. --}}
+                            <div class="ag-pay-unique" role="group" aria-label="Rincian nominal pembayaran">
+                                <div class="ag-pay-unique__row">
+                                    <span>Nominal pesanan</span>
+                                    <strong>Rp {{ number_format($transaction->payment_amount - $uniqueCode, 0, ',', '.') }}</strong>
+                                </div>
+                                <div class="ag-pay-unique__row ag-pay-unique__row--code">
+                                    <span>Kode unik</span>
+                                    <strong>+ Rp {{ number_format($uniqueCode, 0, ',', '.') }}</strong>
+                                </div>
+                                <div class="ag-pay-unique__total">
+                                    <span>Total yang harus {{ $isQrisManual ? 'dibayar' : 'ditransfer' }}</span>
+                                    <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
+                                </div>
+                                <p class="ag-pay-unique__note">
+                                    Silakan {{ $isQrisManual ? 'bayar' : 'transfer' }} tepat sesuai total di atas.
+                                    Kode unik digunakan untuk membantu proses pencocokan pembayaran.
+                                </p>
+                            </div>
+                        @else
+                            <p class="ag-pay-total__label">Total Pembayaran</p>
+                            <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
+                        @endif
+
                         @if ($transaction->payment_fee > 0)
                             <p class="ag-pay-total__fee">
                                 Harga produk Rp {{ number_format($transaction->sell_price, 0, ',', '.') }}
@@ -76,7 +107,9 @@
                         @endif
 
                         @if ($isGatewayUnpaid || $isManualUnpaid)
-                            <p class="ag-pay-total__note">Silakan lakukan pembayaran sesuai nominal yang tertera.</p>
+                            @if ($uniqueCode <= 0)
+                                <p class="ag-pay-total__note">Silakan lakukan pembayaran sesuai nominal yang tertera.</p>
+                            @endif
                             <p class="ag-pay-countdown" data-role="pay-countdown"></p>
                         @endif
                     </div>
@@ -106,6 +139,13 @@
                                 <x-ag-icon name="clock" class="ag-verify__status-icon" />
                                 <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
                             </div>
+
+                            @if ($transaction->is_late_payment)
+                                <p class="ag-verify__note">
+                                    Buktimu masuk setelah batas waktu pembayaran, jadi admin memeriksanya secara manual.
+                                    Pesanan diproses setelah dana dipastikan masuk.
+                                </p>
+                            @endif
 
                             @if ($transaction->masked_email)
                                 <p class="ag-verify__note">
@@ -274,6 +314,13 @@
 									<img src="{{ $meta['qris_manual_image_url'] }}" alt="QRIS {{ $meta['qris_manual_merchant_name'] ?? 'ALIGO' }}">
 								</a>
 								<span class="ag-pay-qr__zoom">Ketuk QR untuk memperbesar</span>
+								{{-- Mengunduh gambar QR yang SAMA dengan yang tampil di atas (src dibaca
+									 dari <img> saat diklik). Tanpa JS, atribut download/href tetap jalan. --}}
+								<a class="ag-btn ag-btn--ghost ag-pay-qr__download" href="{{ $meta['qris_manual_image_url'] }}"
+									download="QRIS-{{ $transaction->reference }}" data-role="qr-download" rel="noopener">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+									Unduh QR
+								</a>
 							</div>
 						@endif
 
@@ -292,7 +339,7 @@
                         <ol class="ag-pay-steps">
                             <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS, lalu pilih menu Scan QR.</li>
                             <li>Pindai kode QR di atas{{ !empty($meta['qris_manual_merchant_name']) ? ' dan pastikan nama merchant ' . $meta['qris_manual_merchant_name'] : '' }}.</li>
-                            <li>Masukkan nominal tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>, lalu selesaikan pembayaran.</li>
+                            <li>Masukkan nominal tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>@if ($uniqueCode > 0) <span class="ag-pay-hl">(sudah termasuk kode unik)</span>@endif, lalu selesaikan pembayaran.</li>
                             <li>Simpan bukti bayar, isi form konfirmasi di bawah, dan unggah buktinya.</li>
                         </ol>
 
@@ -324,12 +371,29 @@
                         @endif
 
                         <ol class="ag-pay-steps">
-                            <li>Transfer tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong> ke rekening di atas.</li>
+                            <li>Transfer tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>@if ($uniqueCode > 0) <span class="ag-pay-hl">(sudah termasuk kode unik)</span>@endif ke rekening di atas.</li>
                             <li>Simpan bukti transfer (screenshot/foto struk).</li>
                             <li>Isi form konfirmasi di bawah dan unggah bukti transfernya.</li>
                         </ol>
 
                         @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false])
+
+                    {{-- ============ KEDALUWARSA, MASIH DALAM MASA TENGGANG (MANUAL) ============ --}}
+                    @elseif ($lateProofOpen)
+                        <div class="ag-pay-center">
+                            <x-ag-icon name="clock" class="ag-pay-status-icon" style="color:var(--ag-amber)" />
+                            <p>Waktu pembayaran untuk pesanan ini sudah habis.</p>
+                            <p class="ag-muted" style="font-size:13px">
+                                Sudah terlanjur {{ $isQrisManual ? 'membayar' : 'transfer' }}
+                                <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>?
+                                Kirim bukti pembayaranmu sebelum
+                                <strong>{{ $transaction->late_proof_deadline->translatedFormat('d F Y, H:i') }} WIB</strong>.
+                                Karena sudah melewati batas waktu, pembayaranmu akan dicek manual oleh admin
+                                dan pesanan belum diproses otomatis.
+                            </p>
+                        </div>
+
+                        @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false, 'isQris' => $isQrisManual])
 
                     {{-- ============ KEDALUWARSA / GAGAL LAIN ============ --}}
                     @elseif ($isDeadEnd)
@@ -342,7 +406,39 @@
                                     Pembayaran untuk pesanan ini tidak berhasil diselesaikan.
                                 @endif
                             </p>
-                            <p class="ag-muted" style="font-size:13px">Silakan lakukan pemesanan baru dari halaman produk.</p>
+                            @php
+                                $expiredManual = $isManualGroup && ($localExpired || $transaction->payment_status === VipTransaction::PAY_EXPIRED);
+                            @endphp
+
+                            @unless ($expiredManual)
+                                <p class="ag-muted" style="font-size:13px">Silakan lakukan pemesanan baru dari halaman produk.</p>
+                            @endunless
+
+                            @if ($expiredManual)
+                                {{-- Masa tenggang unggah bukti sudah habis: jalur penyelesaiannya lewat
+                                     WhatsApp, dengan referensi + nominal terisi supaya admin bisa langsung
+                                     mencocokkan mutasi. --}}
+                                @php
+                                    $lateHelpText = 'Halo Aligo, saya sudah ' . ($isQrisManual ? 'membayar' : 'transfer')
+                                        . " untuk pesanan {$transaction->reference} sebesar Rp"
+                                        . number_format($transaction->payment_amount, 0, ',', '.')
+                                        . ', tetapi pesanannya sudah kedaluwarsa. Mohon bantuannya untuk mengecek pembayaran saya.';
+                                @endphp
+                                <p class="ag-muted" style="font-size:13px;margin-top:14px">
+                                    Sudah terlanjur {{ $isQrisManual ? 'membayar' : 'transfer' }}? Jangan bayar ulang.
+                                    Hubungi kami dengan menyebutkan nomor referensi
+                                    <span class="ag-mono">{{ $transaction->reference }}</span>
+                                    dan nominal <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>,
+                                    supaya pembayaranmu bisa segera kami cek.
+                                </p>
+                                <a class="ag-btn ag-btn--ghost ag-btn--block" style="margin-top:8px"
+                                   href="{{ config('storefront.whatsapp.link') }}?text={{ rawurlencode($lateHelpText) }}"
+                                   target="_blank" rel="noopener">Chat via WhatsApp</a>
+
+                                <p class="ag-muted" style="font-size:12.5px;margin-top:14px">
+                                    Belum membayar? Silakan buat pesanan baru dari halaman produk.
+                                </p>
+                            @endif
                         </div>
                     @endif
 

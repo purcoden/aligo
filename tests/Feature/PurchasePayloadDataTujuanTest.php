@@ -69,7 +69,7 @@ class PurchasePayloadDataTujuanTest extends TestCase
 
         $p = $this->payload($cat, $this->service(900011));
 
-        $this->assertSame('Zone ID', $p['zoneLabel']);
+        $this->assertSame('Server', $p['zoneLabel']);
         $this->assertTrue($p['zoneNumeric']);
         // Ambang auto-check Zone khusus preset ini (lihat config/vipayment.php
         // 'game_id_zone') — bukti bug "19257" ter-cek sebagai "192" tertutup.

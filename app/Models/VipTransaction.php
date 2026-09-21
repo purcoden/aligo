@@ -221,6 +221,48 @@ class VipTransaction extends Model
             && !($this->payment_expired_at !== null && $this->payment_expired_at->isPast());
     }
 
+    /** Batas akhir masa tenggang unggah bukti untuk pembayaran manual yang
+     *  sudah kedaluwarsa (payment_expired_at + config midtrans.
+     *  manual_late_proof_grace_minutes). Null bila tidak ada batas waktu. */
+    public function getLateProofDeadlineAttribute(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->payment_expired_at === null) {
+            return null;
+        }
+
+        return $this->payment_expired_at->copy()
+            ->addMinutes(max(0, (int) config('midtrans.manual_late_proof_grace_minutes', 120)));
+    }
+
+    /** Pembayaran manual yang sudah kedaluwarsa tetapi masih dalam masa tenggang
+     *  unggah bukti. Hanya yang belum pernah diteruskan ke provider dan belum
+     *  ditolak admin (payment_status failed tidak pernah masuk sini). */
+    public function getIsLateProofWindowOpenAttribute(): bool
+    {
+        // Yang sudah dibuka kembali lewat bukti terlambat (menunggu verifikasi,
+        // bertanda late_payment) boleh memperbaiki kirimannya selama masa tenggang;
+        // menunggu verifikasi yang masuk tepat waktu tidak ikut jendela ini.
+        $statuses = $this->is_late_payment
+            ? [self::PAY_UNPAID, self::PAY_EXPIRED, self::PAY_AWAITING_VERIFICATION]
+            : [self::PAY_UNPAID, self::PAY_EXPIRED];
+
+        if (!in_array($this->payment_group, self::MANUAL_GROUPS, true)
+            || $this->trx_id !== null
+            || !in_array($this->payment_status, $statuses, true)
+            || $this->payment_expired_at === null
+            || !$this->payment_expired_at->isPast()) {
+            return false;
+        }
+
+        return now()->lte($this->late_proof_deadline);
+    }
+
+    /** Bukti pembayaran ini diterima SETELAH batas waktu (lihat meta.late_payment). */
+    public function getIsLatePaymentAttribute(): bool
+    {
+        return filled(data_get($this->meta, 'late_payment.submitted_at'));
+    }
+
     public function getIsManualPaymentAttribute(): bool
     {
         return in_array($this->payment_group, self::MANUAL_GROUPS, true);

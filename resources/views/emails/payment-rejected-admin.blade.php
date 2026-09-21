@@ -8,7 +8,7 @@
 @extends('emails.layouts.base')
 
 @section('content')
-    <p style="margin:0 0 16px 0;color:#94a3b8;">
+    <p style="margin:0 0 16px 0;color:#b6c3d4;">
         Pelanggan sudah membayar lewat Midtrans, tetapi <strong style="color:#ffffff;">VIP Reseller menolak pesanan ini</strong>.
         Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah
         masalah teratasi, atau proses refund.
@@ -25,7 +25,7 @@
         </tr>
         <tr>
             <td class="stack k">Email</td>
-            <td class="stack stack-val v">{{ $transaction->customer_email ?: '-' }}</td>
+            <td class="stack stack-val v">{!! str_replace(['@', '.'], ['<wbr>@', '<wbr>.'], e($transaction->customer_email ?: '-')) !!}</td>
         </tr>
         <tr>
             <td class="stack k">WhatsApp</td>
@@ -37,7 +37,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Jumlah Dibayar Pelanggan</td>

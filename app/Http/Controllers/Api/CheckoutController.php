@@ -96,7 +96,7 @@ class CheckoutController extends Controller
             'email.required' => 'Email wajib diisi untuk pengiriman bukti pembayaran.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'target.required' => 'Data tujuan wajib diisi.',
-            'zone.required'   => 'Server / Zone wajib diisi.',
+            'zone.required'   => 'Server wajib diisi.',
             'payment_group.required'   => 'Pilih metode pembayaran terlebih dahulu.',
             'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',
             'manual_transfer_account_id.required' => 'Pilih rekening tujuan transfer.',

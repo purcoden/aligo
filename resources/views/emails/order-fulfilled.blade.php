@@ -11,7 +11,7 @@
 
 @section('content')
     <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
-    <p style="margin:10px 0 0 0;color:#94a3b8;">
+    <p style="margin:10px 0 0 0;color:#b6c3d4;">
         Pembayaran Anda sudah kami terima dan pesanan sedang diproses oleh sistem kami.
     </p>
 
@@ -26,7 +26,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Jumlah Dibayar</td>
@@ -41,12 +41,12 @@
     </table>
 
     @if (!$isDone)
-        <p style="margin:20px 0 0 0;color:#94a3b8;">
+        <p style="margin:20px 0 0 0;color:#b6c3d4;">
             Proses biasanya selesai dalam beberapa menit. Anda dapat memeriksa status terbaru kapan saja menggunakan
             nomor referensi di atas.
         </p>
     @else
-        <p style="margin:20px 0 0 0;color:#94a3b8;">
+        <p style="margin:20px 0 0 0;color:#b6c3d4;">
             Pesanan Anda telah berhasil diselesaikan. Terima kasih telah berbelanja di {{ config('app.name') }}.
         </p>
     @endif

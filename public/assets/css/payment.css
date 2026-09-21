@@ -25,17 +25,26 @@
   font-size: 13px;
 }
 
+.ag-pay-total,
+.ag-pay-account,
+.ag-pay-steps,
+.ag-pay-qr,
+.ag-pay-box {
+  /* Teks pendukung: lebih terang dari --ag-muted supaya terbaca di HP,
+     tapi tetap di bawah --ag-text (teks utama). */
+  --ag-pay-soft: #b9c8da;
+}
+
 .ag-pay-total {
   text-align: center;
-  padding: 18px 0 22px;
-  border-bottom: 1px dashed var(--ag-line-strong);
+  padding: 18px 0 8px;
   margin-bottom: 18px;
 }
 
 .ag-pay-total__label {
   margin: 0 0 6px;
   font-size: 12.5px;
-  color: var(--ag-muted);
+  color: var(--ag-pay-soft);
 }
 
 .ag-pay-total__value {
@@ -46,15 +55,93 @@
 }
 
 .ag-pay-total__fee {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--ag-muted);
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ag-pay-soft);
+}
+
+.ag-pay-unique {
+  margin: 0 0 4px;
+  padding: 16px;
+  border: 1px solid var(--ag-line-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .035);
+  text-align: left;
+}
+
+.ag-pay-unique__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px;
+  font-size: 14px;
+  color: var(--ag-pay-soft);
+}
+
+.ag-pay-unique__row strong {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ag-text);
+}
+
+/* Kode unik: satu-satunya baris berwarna — wajib dilihat sebelum bayar. */
+.ag-pay-unique__row--code {
+  margin: 8px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 176, 32, .5);
+  border-radius: 10px;
+  background: rgba(255, 176, 32, .12);
+  color: var(--ag-text);
+  font-weight: 600;
+}
+
+.ag-pay-unique__row--code strong {
+  font-family: var(--ag-font-display);
+  font-size: 20px;
+  color: var(--ag-amber, #ffb020);
+}
+
+.ag-pay-unique__total {
+  margin-top: 14px;
+  padding-top: 4px;
+  text-align: center;
+}
+
+.ag-pay-unique__total span {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ag-pay-soft);
+}
+
+.ag-pay-unique__total strong {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--ag-font-display);
+  font-size: 32px;
+  line-height: 1.15;
+  color: #fff;
+}
+
+.ag-pay-unique__note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--ag-pay-soft);
+}
+
+.ag-pay-hl {
+  color: var(--ag-amber, #ffb020);
+  font-weight: 600;
 }
 
 .ag-pay-total__note {
   margin: 8px 0 0;
   font-size: 12.5px;
-  color: var(--ag-muted);
+  color: var(--ag-pay-soft);
 }
 
 .ag-pay-countdown {
@@ -81,7 +168,7 @@
 .ag-pay-box__label {
   margin: 0 0 3px;
   font-size: 11.5px;
-  color: var(--ag-muted);
+  color: var(--ag-pay-soft);
 }
 
 .ag-pay-box__value {
@@ -129,7 +216,21 @@
   display: block;
   margin-top: 8px;
   font-size: 12.5px;
-  color: var(--ag-muted);
+  color: var(--ag-pay-soft);
+}
+
+.ag-pay-qr__download {
+  margin-top: 14px;
+  min-height: 42px;
+  padding: 0 20px;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .ag-pay-qr__download {
+    display: flex;
+    width: 100%;
+  }
 }
 
 .ag-pay-accounts {
@@ -159,7 +260,7 @@
 }
 
 .ag-pay-account__name { margin: 0; font-weight: 700; font-size: 13.5px; }
-.ag-pay-account__meta { margin: 2px 0 0; font-size: 12.5px; color: var(--ag-muted); }
+.ag-pay-account__meta { margin: 2px 0 0; font-size: 13px; color: var(--ag-pay-soft, #b9c8da); }
 
 .ag-pay-upload {
   border: 1px dashed var(--ag-line-strong);
@@ -289,7 +390,6 @@
 
 .ag-verify__detail {
   padding-top: 4px;
-  border-top: 1px dashed var(--ag-line);
 }
 
 .ag-verify__detail-title {
@@ -310,13 +410,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px dashed var(--ag-line);
   font-size: 13.5px;
   line-height: 1.5;
-}
-
-.ag-verify__list > div:last-child {
-  border-bottom: 0;
 }
 
 .ag-verify__list dt {
@@ -706,10 +801,6 @@
   text-align: left;
   color: var(--ag-text);
   font-family: inherit;
-}
-
-.pp-method-row + .pp-method-row {
-  border-top: 1px solid var(--ag-line);
 }
 
 .pp-method-row:hover { background: var(--ag-panel-2); }

@@ -62,7 +62,7 @@
         }
 
         .lbl {
-            color: #94a3b8;
+            color: #b6c3d4;
         }
 
         .badge {
@@ -90,63 +90,73 @@
             color: #f59e0b;
         }
 
-        /* Tabel label/nilai dipakai di seluruh email — satu gaya konsisten. */
+        /* Tabel label/nilai dipakai di seluruh email — satu gaya konsisten.
+           Tanpa garis pemisah antar-baris: ritme dijaga lewat padding, bukan border. */
         .dtable {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: separate !important;
+            border-spacing: 0;
             background: #0f1422;
-            border: 1px solid #1e293b;
-            border-radius: 8px;
-            overflow: hidden;
+            border-radius: 12px;
             font-family: 'Segoe UI', Arial, sans-serif;
-            font-size: 13px;
-        }
-
-        .dtable tr:nth-child(odd) td {
-            background: #0d111a;
-        }
-
-        .dtable tr:nth-child(even) td {
-            background: #111625;
+            font-size: 13.5px;
+            line-height: 1.55;
+            table-layout: fixed;
         }
 
         .dtable td {
-            padding: 12px 16px;
-            border-bottom: 1px solid #1a2035;
+            padding: 9px 20px;
             vertical-align: top;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: normal;
+        }
+
+        .dtable tr:first-child td {
+            padding-top: 20px;
         }
 
         .dtable tr:last-child td {
-            border-bottom: 0;
+            padding-bottom: 20px;
         }
 
         .dtable td.k {
-            color: #94a3b8;
-            width: 42%;
+            color: #b6c3d4;
+            width: 32%;
+            padding-right: 12px;
         }
 
         .dtable td.v {
             color: #ffffff;
             font-weight: 600;
             text-align: right;
+            padding-left: 12px;
         }
 
         .dtable tr.total td {
-            background: #161c2e !important;
+            background: #161c2e;
+            padding-top: 16px;
+            padding-bottom: 16px;
             font-weight: bold;
+        }
+
+        .dtable tr.total td.k {
+            border-radius: 0 0 0 12px;
         }
 
         .dtable tr.total td.v {
             color: #00e676;
-            font-size: 14.5px;
+            font-size: 15px;
+            border-radius: 0 0 12px 0;
         }
 
         .panel {
             background: #0f1422;
-            border: 1px solid #1e293b;
-            border-radius: 10px;
-            padding: 18px 20px;
+            border-radius: 12px;
+            padding: 20px;
             margin: 16px 0;
+            overflow-wrap: break-word;
+            word-break: normal;
         }
 
         .panel p {
@@ -197,15 +207,36 @@
             .dtable td.k {
                 display: block !important;
                 width: 100% !important;
-                padding-bottom: 2px !important;
-                border-bottom: 0 !important;
+                box-sizing: border-box;
+                padding: 10px 20px 0 20px !important;
             }
 
             .dtable td.v {
                 display: block !important;
                 width: 100% !important;
+                box-sizing: border-box;
                 text-align: left !important;
-                padding-top: 0 !important;
+                padding: 2px 20px 10px 20px !important;
+            }
+
+            .dtable tr:first-child td.k {
+                padding-top: 18px !important;
+            }
+
+            .dtable tr:last-child td.v {
+                padding-bottom: 18px !important;
+            }
+
+            .dtable tr.total td.k {
+                padding-top: 14px !important;
+                padding-bottom: 0 !important;
+                border-radius: 0 !important;
+            }
+
+            .dtable tr.total td.v {
+                padding-top: 2px !important;
+                padding-bottom: 16px !important;
+                border-radius: 0 0 12px 12px !important;
             }
         }
     </style>
@@ -226,7 +257,7 @@
 
                     <!-- HEADER -->
                     <tr>
-                        <td class="px" style="background:#0f172a;padding:24px 32px;border-bottom:2px solid #334155;">
+                        <td class="px" style="background:#0f172a;padding:26px 32px;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="left" style="vertical-align:middle;">
@@ -236,7 +267,7 @@
                                     <td align="right" style="vertical-align:middle;font-family:'Segoe UI',Arial,sans-serif;">
                                         <span style="font-size:22px;font-weight:900;color:#ffffff;letter-spacing:1.5px;display:block;">{{ $badge }}</span>
                                         @isset($badgeSubtitle)
-                                            <span style="font-size:12px;color:#94a3b8;letter-spacing:0.5px;display:block;margin-top:2px;">{{ $badgeSubtitle }}</span>
+                                            <span style="font-size:12px;color:#b6c3d4;letter-spacing:0.5px;display:block;margin-top:2px;">{{ $badgeSubtitle }}</span>
                                         @endisset
                                     </td>
                                 </tr>
@@ -246,7 +277,7 @@
 
                     <!-- ISI -->
                     <tr>
-                        <td class="px" style="padding:26px 32px 6px 32px;background:#090c15;font-family:'Segoe UI',Arial,sans-serif;font-size:14.5px;line-height:1.7;color:#e2e8f0;">
+                        <td class="px" style="padding:32px 32px 12px 32px;background:#090c15;font-family:'Segoe UI',Arial,sans-serif;font-size:14.5px;line-height:1.7;word-wrap:break-word;overflow-wrap:break-word;color:#e2e8f0;">
                             @yield('content')
                         </td>
                     </tr>
@@ -254,11 +285,11 @@
                     <!-- WHATSAPP CTA (hanya email pelanggan yang mengisi $waMessage) -->
                     @if ($waHref)
                         <tr>
-                            <td class="px" style="padding:8px 32px 6px 32px;background:#090c15;">
+                            <td class="px" style="padding:12px 32px 8px 32px;background:#090c15;">
                                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                                    style="background:#0f1422;border:1px solid #1e293b;border-radius:10px;">
+                                    style="background:#0f1422;border-radius:12px;">
                                     <tr>
-                                        <td style="padding:18px 20px;" valign="middle">
+                                        <td style="padding:20px;" valign="middle">
                                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                                 <tr>
                                                     <td style="font-family:'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.6;color:#cbd5e1;">
@@ -288,12 +319,12 @@
                     @endif
 
                     <tr>
-                        <td class="px" style="padding:22px 32px 0 32px;background:#090c15;">&nbsp;</td>
+                        <td class="px" style="padding:12px 32px 0 32px;background:#090c15;font-size:1px;line-height:1px;">&nbsp;</td>
                     </tr>
 
                     <!-- FOOTER -->
                     <tr>
-                        <td class="px" style="padding:22px 32px;background:#06080e;border-top:1px solid #1e293b;">
+                        <td class="px" style="padding:24px 32px;background:#06080e;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="center" style="font-family:'Segoe UI',Arial,sans-serif;font-size:13px;letter-spacing:3px;color:#cbd5e1;font-weight:600;">
@@ -310,7 +341,7 @@
                 <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
                     <tr>
                         <td class="px" align="center" style="padding:16px 32px 0 32px;">
-                            <p style="margin:0;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.7;color:#475569;">
+                            <p style="margin:0;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.7;color:#7d8da3;">
                                 Email ini dikirim otomatis oleh {{ config('app.name') }}. Mohon tidak membalas email ini —
                                 gunakan tombol WhatsApp di atas atau hubungi kami lewat situs untuk bantuan lebih lanjut.
                             </p>

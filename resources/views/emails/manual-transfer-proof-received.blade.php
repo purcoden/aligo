@@ -10,10 +10,17 @@
 
 @section('content')
     <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $transaction->buyer_name }}</strong>,</p>
-    <p style="margin:10px 0 0 0;color:#94a3b8;">
+    <p style="margin:10px 0 0 0;color:#b6c3d4;">
         Terima kasih. Konfirmasi pembayaran untuk pesanan <strong style="color:#ffffff;">{{ $transaction->reference }}</strong>
         sudah kami terima dan sedang diperiksa admin.
     </p>
+
+    @if ($transaction->is_late_payment)
+        <p style="margin:10px 0 0 0;color:#b6c3d4;">
+            Bukti pembayaran Anda diterima setelah batas waktu, sehingga admin memeriksanya secara manual. Pesanan
+            diproses setelah dana dipastikan masuk.
+        </p>
+    @endif
 
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0" style="margin-top:16px;">
         <tr>
@@ -22,8 +29,14 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Zone: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
         </tr>
+        @if ($transaction->payment_unique_code)
+            <tr>
+                <td class="stack k">Kode unik</td>
+                <td class="stack stack-val v">+Rp{{ number_format($transaction->payment_unique_code, 0, ',', '.') }}</td>
+            </tr>
+        @endif
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Tagihan</td>
             <td class="stack stack-val v">Rp{{ number_format($transaction->payment_amount, 0, ',', '.') }}</td>
@@ -36,7 +49,7 @@
         </tr>
     </table>
 
-    <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#94a3b8;">DATA YANG ANDA KIRIM</p>
+    <p style="margin:20px 0 8px 0;font-size:11px;font-weight:bold;letter-spacing:1px;color:#b6c3d4;">DATA YANG ANDA KIRIM</p>
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
         <tr>
             <td class="stack k">Nama pengirim</td>
@@ -61,7 +74,7 @@
     </table>
 
     @if ($transaction->transfer_difference !== null && $transaction->transfer_difference !== 0)
-        <p style="margin:16px 0 0 0;color:#94a3b8;">
+        <p style="margin:16px 0 0 0;color:#b6c3d4;">
             Catatan: nominal yang Anda tulis berbeda {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
             Rp{{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }} dari tagihan. Admin akan
             memeriksa dana yang masuk ke rekening kami terlebih dahulu sebelum memutuskan, jadi tidak perlu mengirim
@@ -69,7 +82,7 @@
         </p>
     @endif
 
-    <p style="margin:16px 0 0 0;color:#94a3b8;">
+    <p style="margin:16px 0 0 0;color:#b6c3d4;">
         Verifikasi biasanya selesai dalam beberapa jam pada jam kerja. Begitu disetujui, pesanan otomatis diteruskan
         ke penyedia layanan dan Anda menerima email berikutnya.
     </p>
@@ -82,7 +95,7 @@
         </tr>
     </table>
 
-    <p style="margin:16px 0 0 0;font-size:12px;color:#64748b;">
+    <p style="margin:16px 0 0 0;font-size:12px;color:#8a9ab0;">
         Ada data yang keliru? Buka tautan di atas dan kirim ulang konfirmasi selama admin belum memutuskan.
     </p>
 @endsection

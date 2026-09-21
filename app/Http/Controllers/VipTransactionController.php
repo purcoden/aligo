@@ -145,7 +145,7 @@ class VipTransactionController extends Controller
             'customer_phone'  => 'nullable|string|max:24',
         ], [
             'target.required' => 'Data tujuan wajib diisi.',
-            'zone.required'   => 'Server / Zone wajib diisi.',
+            'zone.required'   => 'Server wajib diisi.',
         ]);
 
         $customer = $data['customer_id'] ? Customer::find($data['customer_id']) : null;
@@ -235,6 +235,7 @@ class VipTransactionController extends Controller
                 'payment_method'  => $vipTransaction->payment_method,
                 'payment_amount'  => $vipTransaction->payment_amount,
                 'payment_unique_code' => $vipTransaction->payment_unique_code,
+                'late_payment'    => $vipTransaction->is_late_payment,
                 'payment_group'   => $vipTransaction->payment_group,
                 'payment_fee'     => $vipTransaction->payment_fee,
                 'payment_proof_url' => $vipTransaction->payment_proof_url,
@@ -275,7 +276,12 @@ class VipTransactionController extends Controller
             ], 422);
         }
 
-        $payments->approveManualTransfer($vipTransaction, auth()->user());
+        try {
+            $payments->approveManualTransfer($vipTransaction, auth()->user());
+        } catch (\RuntimeException $e) {
+            // Sudah ditolak/ditutup oleh keputusan lain yang mendahului klik ini.
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         LogHelper::storeLog(
             'Verifikasi Pembayaran',
@@ -495,7 +501,7 @@ class VipTransactionController extends Controller
             'target' => 'required|string|max:64',
             'zone'   => [$lookup['zone'] ? 'required' : 'nullable', 'string', 'max:64'],
         ], [
-            'zone.required' => "Zone / Server ID wajib diisi untuk {$vipService->category}.",
+            'zone.required' => "Server wajib diisi untuk {$vipService->category}.",
         ]);
 
         try {

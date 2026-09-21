@@ -50,7 +50,7 @@
                     </div>
 
                     <div class="ios-item d-none" id="ordZoneWrap">
-                        <label id="ordZoneLabel">Zone ID</label>
+                        <label id="ordZoneLabel">Server</label>
                         <input type="text" id="ordZone" class="form-control" autocomplete="off">
                     </div>
 

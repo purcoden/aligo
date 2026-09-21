@@ -48,6 +48,17 @@ return [
     'qris_manual_expiry_minutes' => (int) env('QRIS_MANUAL_EXPIRY_MINUTES', 180),
 
     /*
+    | Masa tenggang unggah bukti untuk pembayaran manual yang SUDAH kedaluwarsa
+    | (PaymentService::submitManualTransferProof()). Pelanggan yang terlanjur
+    | transfer/scan QR setelah batas waktu masih boleh mengirim bukti dalam
+    | jendela ini; pesanan masuk "menunggu verifikasi" dengan penanda
+    | pembayaran terlambat dan TETAP wajib disetujui admin — tidak pernah
+    | otomatis lunas. Kode unik tidak dipasang ulang. 0 = tanpa masa tenggang.
+    | Default 2 jam.
+    */
+    'manual_late_proof_grace_minutes' => (int) env('MANUAL_LATE_PROOF_GRACE_MINUTES', 120),
+
+    /*
     | Batas atas kode unik nominal (App\Services\Midtrans\PaymentService::
     | chargeManualWithUniqueCode()) untuk Transfer Manual & QRIS Manual —
     | ditambahkan ke payment_amount supaya tiap transaksi aktif punya

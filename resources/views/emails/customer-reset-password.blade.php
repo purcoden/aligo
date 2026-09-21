@@ -10,7 +10,7 @@
 
 @section('content')
     <p style="margin:0;">Halo <strong style="color:#ffffff;">{{ $name }}</strong>,</p>
-    <p style="margin:10px 0 0 0;color:#94a3b8;">
+    <p style="margin:10px 0 0 0;color:#b6c3d4;">
         Kami menerima permintaan untuk mengatur ulang kata sandi akun {{ config('app.name') }} Anda.
     </p>
 
@@ -22,10 +22,10 @@
         </tr>
     </table>
 
-    <p style="margin:18px 0 0 0;color:#94a3b8;">
+    <p style="margin:18px 0 0 0;color:#b6c3d4;">
         Tautan ini berlaku selama <strong style="color:#ffffff;">{{ $expire }} menit</strong> sejak email ini dikirim.
     </p>
-    <p style="margin:10px 0 0 0;color:#94a3b8;">
+    <p style="margin:10px 0 0 0;color:#b6c3d4;">
         Jika Anda tidak merasa meminta ini, abaikan email ini — kata sandi akun Anda tidak akan berubah.
     </p>
 @endsection
