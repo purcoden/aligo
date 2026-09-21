@@ -3454,7 +3454,8 @@ button.ag-menu__item {
   color: var(--ag-text);
 }
 
-.ag-legal ul {
+.ag-legal ul,
+.ag-legal ol {
   margin: 0 0 12px;
   padding-left: 20px;
 }
@@ -3465,6 +3466,80 @@ button.ag-menu__item {
 
 .ag-legal strong {
   color: #f1b715;
+}
+
+/* ==========================================================================
+   FAQ & KONTAK — akordeon pertanyaan (.ag-faq) dan grid kartu kontak
+   (.ag-contact-grid, isinya .product-help-card yang sudah ada di halaman
+   produk). Dipakai di store/legal/faq.blade.php & contact.blade.php.
+   ========================================================================== */
+
+.ag-faq {
+  margin: 0 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ag-faq__item {
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  background: var(--ag-panel);
+  overflow: hidden;
+}
+
+.ag-faq__item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  font-family: var(--ag-font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ag-text);
+  list-style: none;
+}
+
+.ag-faq__item summary::-webkit-details-marker {
+  display: none;
+}
+
+.ag-faq__item summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--ag-muted);
+  border-bottom: 2px solid var(--ag-muted);
+  transform: rotate(45deg);
+  transition: transform .2s ease;
+}
+
+.ag-faq__item[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.ag-faq__item p {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--ag-muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.ag-contact-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+@media (min-width: 560px) {
+  .ag-contact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ==========================================================================

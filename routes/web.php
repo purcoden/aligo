@@ -90,6 +90,9 @@ Route::prefix('calculator')->name('storefront.calculator.')->group(function () {
 
 Route::view('/syarat-ketentuan', 'store.legal.terms')->name('storefront.terms');
 Route::view('/kebijakan-privasi', 'store.legal.privacy')->name('storefront.privacy');
+Route::view('/faq', 'store.legal.faq')->name('storefront.faq');
+Route::view('/refund-policy', 'store.legal.refund')->name('storefront.refund');
+Route::view('/kontak', 'store.legal.contact')->name('storefront.contact');
 
 // Auth session pelanggan — guard 'customer', terpisah dari guard 'web' panel
 // admin. 'guest:customer' / 'auth:customer' supaya pelanggan yang sudah

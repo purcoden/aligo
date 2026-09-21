@@ -73,8 +73,11 @@ return [
     ],
 
     'legal' => [
+        ['href' => '/faq',               'label' => 'FAQ',                'icon' => 'info',   'enabled' => true],
+        ['href' => '/refund-policy',     'label' => 'Refund policy',      'icon' => 'wallet', 'enabled' => true],
         ['href' => '/syarat-ketentuan',  'label' => 'Syarat & ketentuan', 'icon' => 'doc',    'enabled' => true],
         ['href' => '/kebijakan-privasi', 'label' => 'Kebijakan privasi',  'icon' => 'shield', 'enabled' => true],
+        ['href' => '/kontak',            'label' => 'Kontak',             'icon' => 'headset', 'enabled' => true],
     ],
 
     /*
