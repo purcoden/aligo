@@ -125,7 +125,7 @@
     function renderMobileState() {
       if (mobileDrawer) {
         mobileDrawer.classList.toggle('is-open', mobileOpen);
-        mobileDrawer.setAttribute('aria-hidden', String(!mobileOpen));
+        mobileDrawer.inert = !mobileOpen;
       }
       if (mobileMenuToggle) {
         mobileMenuToggle.setAttribute('aria-expanded', String(mobileOpen));

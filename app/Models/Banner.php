@@ -41,6 +41,25 @@ class Banner extends Model
         return Media::publicUrl($this->image_thumb ?: $this->image_path);
     }
 
+    /**
+     * srcset hanya valid bila thumbnail benar-benar ada; tanpa thumbnail
+     * browser cukup memakai src (original).
+     */
+    public function getSrcsetAttribute(): ?string
+    {
+        if (!$this->image_thumb || !$this->image_path) {
+            return null;
+        }
+
+        return sprintf(
+            '%s %dw, %s %dw',
+            $this->thumb_url,
+            config('media.banner.thumb_width'),
+            $this->image_url,
+            config('media.banner.width'),
+        );
+    }
+
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('priority')->orderBy('id');

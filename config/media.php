@@ -20,7 +20,9 @@ return [
         'thumb_folder' => 'banners/thumbs',
         'width'        => 1974,
         'height'       => 797,
-        'thumb_width'  => 480,
+        // 960w = varian mobile (lebar tampil ~360-412px x DPR 2-3) untuk srcset
+        // banner beranda. Ubah angka ini => jalankan `php artisan media:rebuild-thumbs banner`.
+        'thumb_width'  => 960,
         'max_kb'       => 4096,
         'required'     => true,
     ],

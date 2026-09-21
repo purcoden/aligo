@@ -66,26 +66,30 @@
                  aria-roledescription="carousel" aria-label="Banner promosi" tabindex="0">
 
                 <div class="ag-banner__track" data-role="carousel-track">
+                    {{-- sizes mengikuti .ag-banner__frame: penuh dikurangi padding 16px
+                         kiri-kanan di mobile, mentok --ag-shell (1200px) di desktop.
+                         Mobile (DPR 2-3) mengambil varian 960w, bukan original 1974w. --}}
+                    @php $bannerSizes = '(min-width: 1248px) 1200px, calc(100vw - 32px)'; @endphp
+
                     @forelse ($banners as $index => $banner)
-                        <div class="ag-banner__slide" aria-hidden="{{ $index === 0 ? 'false' : 'true' }}">
+                        <div class="ag-banner__slide" @if ($index > 0) inert @endif>
                             @if ($banner->link)
                                 <a href="{{ $banner->link }}" target="_blank" rel="noopener noreferrer">
-                                    <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}"
-                                         width="1080" height="424"
-                                         loading="{{ $loop->first ? 'eager' : 'lazy' }}"
-                                         @if ($loop->first) fetchpriority="high" @endif>
+                            @endif
+                            <img src="{{ $banner->image_url }}"
+                                 @if ($banner->srcset) srcset="{{ $banner->srcset }}" sizes="{{ $bannerSizes }}" @endif
+                                 alt="{{ $banner->title }}" width="1080" height="424"
+                                 @if ($loop->first) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
+                            @if ($banner->link)
                                 </a>
-                            @else
-                                <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}"
-                                     width="1080" height="424"
-                                     loading="{{ $loop->first ? 'eager' : 'lazy' }}"
-                                     @if ($loop->first) fetchpriority="high" @endif>
                             @endif
                         </div>
                     @empty
-                        <div class="ag-banner__slide" aria-hidden="false">
-                            <img src="{{ asset('assets/images/general/hero-banner.webp') }}" alt="ALIGO — Top Up Games"
-                                 width="1080" height="424" fetchpriority="high">
+                        <div class="ag-banner__slide">
+                            <img src="{{ asset('assets/images/general/hero-banner.webp') }}"
+                                 srcset="{{ asset('assets/images/general/hero-banner-960.webp') }} 960w, {{ asset('assets/images/general/hero-banner.webp') }} 1974w"
+                                 sizes="{{ $bannerSizes }}"
+                                 alt="ALIGO — Top Up Games" width="1080" height="424" fetchpriority="high">
                         </div>
                     @endforelse
                 </div>
@@ -241,7 +245,7 @@
                             @foreach ($articles as $item)
                                 <article class="ag-news__card">
                                     <a href="{{ route('storefront.articles.show', $item->slug) }}" class="ag-news__thumb ag-news__thumb--cover">
-                                        <img src="{{ $item->thumb_url }}" alt="{{ $item->title }}" loading="lazy">
+                                        <img src="{{ $item->thumb_url }}" alt="{{ $item->title }}" width="480" height="300" loading="lazy" decoding="async">
                                         <span class="ag-news__cat">{{ $item->category }}</span>
                                     </a>
 

@@ -22,6 +22,7 @@
 
                 {{-- 1. Logo --}}
                 <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}"
+                    width="180" height="120" loading="lazy" decoding="async"
                     style="max-width: 120px; width: 100%; height: auto; margin-bottom: 16px;">
 
                 {{-- 2. Short Description --}}

@@ -16,6 +16,15 @@
 @php
     $page = $page ?? '';
     $bodyClass = $bodyClass ?? '';
+
+    // Bundle hasil scripts/build-storefront-assets.sh; ?v=mtime untuk cache-busting
+    // supaya nginx bisa kirim Cache-Control immutable 1 tahun.
+    $dist = static fn (string $file) => is_file($path = public_path("assets/dist/{$file}"))
+        ? asset("assets/dist/{$file}") . '?v=' . filemtime($path)
+        : null;
+    $cssBundle = $dist('storefront.min.css');
+    $jsBundle = $dist('storefront.min.js');
+    $mediaOrigin = config('filesystems.disks.r2_public.url');
 @endphp
 <!doctype html>
 <html lang="id">
@@ -38,8 +47,16 @@
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
 
-    <link rel="stylesheet" href="{{ asset('assets/css/aligo-ui.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/storefront.css') }}">
+    @if ($mediaOrigin)
+        <link rel="preconnect" href="{{ $mediaOrigin }}">
+    @endif
+
+    @if ($cssBundle)
+        <link rel="stylesheet" href="{{ $cssBundle }}">
+    @else
+        <link rel="stylesheet" href="{{ asset('assets/css/aligo-ui.css') }}">
+        <link rel="stylesheet" href="{{ asset('assets/css/storefront.css') }}">
+    @endif
 
     @stack('head')
 </head>
@@ -54,8 +71,12 @@
 
     {{-- Semua script eksternal: server produksi memasang CSP "script-src 'self'",
          jadi tidak ada satu pun blok <script> inline di storefront. --}}
-    <script src="{{ asset('assets/js/main.js') }}"></script>
-    <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
+    @if ($jsBundle)
+        <script src="{{ $jsBundle }}"></script>
+    @else
+        <script src="{{ asset('assets/js/main.js') }}"></script>
+        <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
+    @endif
 
     @stack('scripts')
 </body>

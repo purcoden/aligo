@@ -47,7 +47,7 @@
 
                 // Update accessibility attribute
                 slides.forEach((slide, i) => {
-                    slide.setAttribute('aria-hidden', i === currentIndex ? 'false' : 'true');
+                    slide.inert = i !== currentIndex;
                 });
             }
 

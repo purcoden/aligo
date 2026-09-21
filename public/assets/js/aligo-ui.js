@@ -10,7 +10,7 @@
   function openDrawer() {
     if (!drawer) return;
     drawer.classList.add('is-open');
-    drawer.setAttribute('aria-hidden', 'false');
+    drawer.inert = false;
     if (toggle) toggle.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
   }
@@ -18,7 +18,7 @@
   function closeDrawer() {
     if (!drawer) return;
     drawer.classList.remove('is-open');
-    drawer.setAttribute('aria-hidden', 'true');
+    drawer.inert = true;
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }

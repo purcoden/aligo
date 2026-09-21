@@ -155,7 +155,7 @@
     </div>
 </header>
 
-<div class="ag-drawer" data-role="mobile-drawer" aria-hidden="true">
+<div class="ag-drawer" data-role="mobile-drawer" inert>
     <div class="ag-drawer__backdrop" data-role="mobile-drawer-backdrop"></div>
 
     <div class="drawer-panel" role="dialog" aria-label="Menu">
