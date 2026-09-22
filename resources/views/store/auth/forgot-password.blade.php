@@ -9,12 +9,6 @@
 
 @section('content')
     <main class="ag-auth">
-        @if (session('status'))
-            <div class="ag-toast page-toast">
-                <x-ag-icon name="info" />
-                <span>{{ session('status') }}</span>
-            </div>
-        @endif
         <div class="ag-auth__card">
             <h1 class="ag-auth__title">Lupa Kata Sandi</h1>
             <p class="ag-auth__subtitle">

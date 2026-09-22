@@ -27,8 +27,6 @@ use Illuminate\Validation\ValidationException;
  */
 class PasswordResetController extends Controller
 {
-    private const GENERIC_MESSAGE = 'Bila email tersebut terdaftar, tautan reset kata sandi sudah dikirim. Cek juga folder spam.';
-
     public function showRequest(): View
     {
         return view('store.auth.forgot-password');
@@ -62,7 +60,29 @@ class PasswordResetController extends Controller
             $request->only('email'),
         );
 
-        return back()->with('status', self::GENERIC_MESSAGE);
+        // Halaman tersendiri (bukan popup di halaman yang sama) — email ikut
+        // di query string (sama seperti showReset() di bawah) supaya
+        // pesannya tetap utuh kalau halaman ini di-refresh, bukan cuma
+        // mengandalkan flash session yang hanya bertahan satu request.
+        return redirect()->route('storefront.password.sent', ['email' => $data['email']])
+            ->with('status', self::genericMessage($data['email']));
+    }
+
+    /** Pesan hasil kirim tautan reset — SENGAJA sama persis baik email
+     *  ditemukan maupun tidak, lihat catatan di sendResetLink(). */
+    private static function genericMessage(string $email): string
+    {
+        return "Bila email {$email} terdaftar, tautan reset kata sandi sudah dikirim. Cek juga folder spam.";
+    }
+
+    public function showSent(Request $request): View
+    {
+        $email = $request->query('email', '');
+
+        return view('store.auth.forgot-password-sent', [
+            'email'   => $email,
+            'message' => session('status', self::genericMessage($email)),
+        ]);
     }
 
     public function showReset(Request $request, string $token): View

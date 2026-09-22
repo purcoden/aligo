@@ -2128,6 +2128,37 @@ button.ag-menu__item {
   width: auto;
 }
 
+/* Badge ikon bundar di halaman status (mis. "Cek Email Kamu" setelah minta
+   reset kata sandi) — warna & bentuk sama dengan .ag-why__icon--lime
+   (badge fitur di beranda), cuma diperbesar karena di sini jadi fokus
+   utama halaman, bukan aksen kecil di samping teks. */
+.ag-auth__icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: rgba(127, 219, 77, .14);
+  color: #f1b715;
+}
+
+.ag-auth__icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Varian kartu untuk halaman status (bukan form) — mis. "Cek Email Kamu":
+   isinya cuma ikon + judul + teks + satu tombol, semua rata tengah,
+   beda dari .ag-auth__card biasa yang isinya form (rata kiri). */
+.ag-auth__card--center {
+  text-align: center;
+}
+
+.ag-auth__cta {
+  margin-top: 18px;
+}
+
 .ag-auth__card {
   width: 100%;
   max-width: 420px;

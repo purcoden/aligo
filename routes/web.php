@@ -114,6 +114,7 @@ Route::middleware('guest:customer')->group(function () {
     // tempat, bukan dua lapis pembatas dengan pesan berbeda).
     Route::get('/lupa-password', [PasswordResetController::class, 'showRequest'])->name('storefront.password.request');
     Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])->name('storefront.password.email');
+    Route::get('/lupa-password/terkirim', [PasswordResetController::class, 'showSent'])->name('storefront.password.sent');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('storefront.password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])
         ->middleware('throttle:10,1')
