@@ -2234,13 +2234,22 @@ button.ag-menu__item {
   object-fit: cover;
 }
 
+/* Warna diambil dari palet yang SUDAH dipakai di aligo-ui.css, bukan palet
+   baru: sudut 135deg + pasangan gold #f1b715 -> var(--ag-blue) persis sama
+   dengan .ag-avatar (fallback chip user tanpa foto profil — kasus yang sama
+   persis: placeholder saat foto belum ada). Gold juga warna ikon badge
+   ("Proses otomatis" dkk) tepat di bawah section ini, jadi tidak terasa
+   asing. Base var(--ag-panel-2) sama dengan bg .product-hero__banner sendiri
+   supaya gradasinya tetap gelap & kontras aman untuk logo terang di atasnya
+   (dulu rgba(127,219,77,...) lime pekat terasa "hijau", bukan bagian dari
+   palet manapun yang dipakai storefront). */
 .product-hero__banner-fallback {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(127, 219, 77, .18), rgba(42, 104, 159, .32));
+  background: linear-gradient(135deg, rgba(241, 183, 21, .22), rgba(42, 104, 159, .30)), var(--ag-panel-2);
 }
 
 .product-hero__banner-fallback-logo {
