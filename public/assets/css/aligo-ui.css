@@ -2265,33 +2265,17 @@ button.ag-menu__item {
   object-fit: cover;
 }
 
-/* Warna diambil dari palet yang SUDAH dipakai di aligo-ui.css, bukan palet
-   baru: sudut 135deg + pasangan gold #f1b715 -> var(--ag-blue) persis sama
-   dengan .ag-avatar (fallback chip user tanpa foto profil — kasus yang sama
-   persis: placeholder saat foto belum ada). Gold juga warna ikon badge
-   ("Proses otomatis" dkk) tepat di bawah section ini, jadi tidak terasa
-   asing. Base var(--ag-panel-2) sama dengan bg .product-hero__banner sendiri
-   supaya gradasinya tetap gelap & kontras aman untuk logo terang di atasnya
-   (dulu rgba(127,219,77,...) lime pekat terasa "hijau", bukan bagian dari
-   palet manapun yang dipakai storefront). */
+/* Placeholder solid abu gelap netral — sebelumnya gradient gold/biru dengan
+   logo kategori besar di tengah, diganti flat karena dianggap terlalu ramai
+   untuk sekadar placeholder tanpa foto. Sengaja bukan salah satu token
+   --ag-panel atau --ag-bg (semuanya bernuansa navy gelap): abu netral di
+   sini supaya section ini terbaca sebagai "placeholder" yang jelas beda
+   dari panel biasa, dan tetap tidak terlalu gelap (~lightness 24%) supaya
+   tidak menyatu dengan avatar/ring di atasnya. */
 .product-hero__banner-fallback {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, rgba(241, 183, 21, .22), rgba(42, 104, 159, .30)), var(--ag-panel-2);
-}
-
-.product-hero__banner-fallback-logo {
-  height: 44%;
-  width: auto;
-  max-width: 30%;
-  max-height: 120px;
-  aspect-ratio: 1 / 1;
-  object-fit: contain;
-  opacity: .92;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35));
+  background: #3a3f47;
 }
 
 .product-hero__inner {

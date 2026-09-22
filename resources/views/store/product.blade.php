@@ -31,14 +31,14 @@
                 {{-- Belum ada foto hero global (dilepas — lihat riwayat commit
                      untuk versi dengan public/assets/images/hero/desktop-hero.webp
                      + mobile-hero.webp). Selama itu belum ada, banner pakai
-                     fallback gradient + logo kategori. Layout/ukuran section
-                     (rasio 21:5 desktop, fixed 224px mobile/tablet, breakpoint
-                     1024px, overlap avatar) TIDAK berubah — murni di CSS
-                     .product-hero__banner di aligo-ui.css, tidak tersentuh
-                     oleh ada/tidaknya foto. --}}
-                <div class="product-hero__banner-fallback" aria-hidden="true">
-                    <img src="{{ $detail['image'] }}" alt="" class="product-hero__banner-fallback-logo">
-                </div>
+                     fallback solid polos (lihat .product-hero__banner-fallback
+                     di aligo-ui.css) — tanpa logo kategori besar di tengah,
+                     logo kategori sudah tampil di .product-hero__avatar di
+                     bawahnya. Layout/ukuran section (rasio 21:5 desktop, fixed
+                     224px mobile/tablet, breakpoint 1024px, overlap avatar)
+                     TIDAK berubah — murni di CSS .product-hero__banner,
+                     tidak tersentuh oleh ada/tidaknya foto. --}}
+                <div class="product-hero__banner-fallback" aria-hidden="true"></div>
             </div>
             <div class="ag-shell product-hero__inner">
                 <div class="product-hero__avatar">
