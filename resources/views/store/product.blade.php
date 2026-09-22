@@ -4,12 +4,23 @@
 @section('description', 'Beli ' . $category->label . ' di ALIGO. Proses otomatis, harga bersaing, buka 24 jam dengan metode pembayaran terlengkap di Indonesia.')
 @section('canonical', route('storefront.product', $category->slug))
 
+@php
+    // ?v=mtime supaya deploy baru langsung kepakai di browser/CDN pengunjung
+    // — dua berkas ini paling sering berubah (metode pembayaran) tapi
+    // sebelumnya TANPA cache-busting sama sekali, beda dari bundle dist di
+    // layouts/app.blade.php yang sudah pakai pola ini. Tanpa versi, browser
+    // yang sudah menyimpan salinan lama bisa terus memakainya walau server
+    // sudah punya berkas baru — kartu metode pembayaran jadi statis karena
+    // JS-nya masih versi sebelum accordion ini ada.
+    $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
+@endphp
+
 @push('head')
     <meta property="og:title" content="{{ $category->label }} — {{ $detail['kindLabel'] }} Termurah | ALIGO">
     <meta property="og:url" content="{{ route('storefront.product', $category->slug) }}">
     <meta property="og:image" content="{{ $detail['image'] }}">
     <meta property="og:type" content="product">
-    <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}{{ $assetVer('assets/css/payment.css') }}">
 @endpush
 
 @section('content')
@@ -119,5 +130,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('assets/js/purchase-panel.js') }}"></script>
+    <script src="{{ asset('assets/js/purchase-panel.js') }}{{ $assetVer('assets/js/purchase-panel.js') }}"></script>
 @endpush
