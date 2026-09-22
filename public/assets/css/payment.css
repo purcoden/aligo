@@ -451,44 +451,56 @@
    pp-nominal-step, dst — lihat aligo-ui.css).
    ========================================================================== */
 
-.pp-pay-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.pp-pay-group {
+/* Kartu accordion per kategori (Virtual Account, Gerai Retail, QRIS,
+   E-Wallet, Transfer Manual) — klik header buka/tutup grid logo metode di
+   dalamnya, menggantikan modal terpisah lama (lihat toggleGroup() +
+   payGroupPanelHtml() di purchase-panel.js). */
+.pp-pay-accordion {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 10px 12px;
-  background: var(--ag-panel-2);
+  gap: 8px;
+}
+
+.pp-pay-card {
   border: 1px solid var(--ag-line);
   border-radius: var(--ag-r-sm);
+  background: var(--ag-panel-2);
+  overflow: hidden;
+}
+
+.pp-pay-card.is-selected { border-color: var(--ag-pink); }
+.pp-pay-card.is-disabled { opacity: .45; }
+
+.pp-pay-card__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: none;
+  border: none;
   cursor: pointer;
   text-align: left;
-  font-family: inherit;
   color: var(--ag-text);
+  font-family: inherit;
 }
 
-.pp-pay-group.is-selected {
-  border-color: var(--ag-pink);
-  background: color-mix(in srgb, var(--ag-pink) 12%, var(--ag-panel-2));
+.pp-pay-card__head:disabled { cursor: not-allowed; }
+
+.pp-pay-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.pp-pay-group.is-disabled,
-.pp-pay-group:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
-
-.pp-pay-group__label { font-size: 13px; font-weight: 700; }
-.pp-pay-group__fee { font-size: 11.5px; color: var(--ag-muted); }
+.pp-pay-card__title { font-size: 13.5px; font-weight: 700; }
+.pp-pay-card__note { font-size: 11.5px; color: var(--ag-muted); }
+.pp-pay-card.is-selected .pp-pay-card__note { color: var(--ag-pink); }
 
 /* Pembeda QRIS otomatis (Tripay) vs QRIS manual (kirim bukti). */
-.pp-pay-group__badge {
+.pp-pay-card__badge {
   display: inline-block;
   margin-left: 4px;
   padding: 1px 6px;
@@ -499,42 +511,78 @@
   color: var(--ag-muted);
   border: 1px solid currentColor;
 }
-.pp-pay-group.is-selected .pp-pay-group__fee { color: var(--ag-pink); }
 
-.pp-pay-methods {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 8px;
+.pp-pay-card__chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ag-muted);
+  transition: transform .2s ease;
 }
 
-.pp-pay-method {
+.pp-pay-card__head.is-open .pp-pay-card__chevron { transform: rotate(180deg); }
+
+.pp-pay-card__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--ag-line);
+}
+
+.pp-pay-tile {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background: var(--ag-panel-2);
+  gap: 6px;
+  padding: 10px 8px;
+  background: var(--ag-panel);
   border: 1px solid var(--ag-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: 10px;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   font-family: inherit;
   color: var(--ag-text);
-  font-size: 12.5px;
 }
 
-.pp-pay-method.is-selected {
+.pp-pay-tile.is-selected {
   border-color: var(--ag-pink);
+  background: color-mix(in srgb, var(--ag-pink) 10%, var(--ag-panel));
 }
 
-.pp-pay-method__logo {
-  width: 30px;
-  height: 30px;
+.pp-pay-tile.is-disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.pp-pay-tile__logo-wrap {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-pay-tile__logo {
+  max-width: 44px;
+  max-height: 32px;
   object-fit: contain;
   border-radius: 6px;
   background: #fff;
   padding: 3px;
-  flex: none;
 }
+
+.pp-pay-tile__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pp-pay-tile__sub {
+  font-size: 10px;
+  color: var(--ag-muted);
+}
+
+.pp-pay-tile.is-disabled .pp-pay-tile__sub { color: #f28b8b; }
 
 
 /* ==========================================================================
@@ -699,205 +747,6 @@
 }
 
 /* ==========================================================================
-   MODAL PILIH SUB-METODE (bank VA / gerai / e-wallet / rekening manual) —
-   markup statis di product.blade.php (pp-method-modal), dibuka/ditutup oleh
-   purchase-panel.js (openMethodModal/closeMethodModal). Struktur overlay
-   sama persis dengan pp-cc-modal, isinya beda: daftar pilihan, bukan form.
-   ========================================================================== */
-
-.pp-method-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
-.pp-method-modal__backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(6, 8, 15, .72);
-  backdrop-filter: blur(2px);
-  opacity: 0;
-  transition: opacity .18s ease;
-}
-
-.pp-method-modal__box {
-  position: relative;
-  width: 100%;
-  max-width: 420px;
-  max-height: 80vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--ag-panel);
-  border: 1px solid var(--ag-line-strong);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
-  transform: translateY(12px) scale(.98);
-  opacity: 0;
-  transition: transform .2s ease, opacity .2s ease;
-  overflow: hidden;
-}
-
-.pp-method-modal.is-open .pp-method-modal__backdrop { opacity: 1; }
-.pp-method-modal.is-open .pp-method-modal__box { transform: translateY(0) scale(1); opacity: 1; }
-
-.pp-method-modal__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--ag-line);
-  flex: none;
-}
-
-.pp-method-modal__head h3 {
-  margin: 0;
-  font-family: var(--ag-font-display);
-  font-size: 16px;
-}
-
-.pp-method-modal__list {
-  overflow-y: auto;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pp-method-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: none;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  text-align: left;
-  color: var(--ag-text);
-  font-family: inherit;
-}
-
-.pp-method-row:hover { background: var(--ag-panel-2); }
-
-.pp-method-row.is-disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.pp-method-row.is-disabled .pp-method-row__sub {
-  color: var(--ag-pink);
-}
-
-.pp-method-row.is-selected {
-  background: color-mix(in srgb, var(--ag-pink) 8%, transparent);
-}
-
-.pp-method-row__logo {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-  border-radius: 8px;
-  background: #fff;
-  padding: 4px;
-  flex: none;
-}
-
-.pp-method-row__text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pp-method-row__label {
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pp-method-row__sub {
-  font-size: 11.5px;
-  color: var(--ag-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pp-method-row__check {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--ag-line-strong);
-  flex: none;
-}
-
-.pp-method-row.is-selected .pp-method-row__check {
-  border-color: var(--ag-pink);
-  background: var(--ag-pink);
-  box-shadow: inset 0 0 0 3px var(--ag-panel);
-}
-
-/* Ringkasan sub-metode terpilih (menggantikan grid inline lama), tampil di
-   bawah kartu grup — tombol "Ganti" membuka lagi pp-method-modal. */
-.pp-method-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  background: var(--ag-panel-2);
-  border: 1px solid var(--ag-line);
-  border-radius: var(--ag-r-sm);
-  margin-top: 8px;
-}
-
-.pp-method-summary__info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.pp-method-summary__logo {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  border-radius: 8px;
-  background: #fff;
-  padding: 4px;
-  flex: none;
-}
-
-.pp-method-summary__text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pp-method-summary__label {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pp-method-summary__sub {
-  font-size: 11.5px;
-  color: var(--ag-muted);
-}
-
-/* ==========================================================================
    MODAL IFRAME VERIFIKASI 3DS KARTU KREDIT — lihat catatan panjang di
    product.blade.php soal kenapa ini HARUS iframe, bukan pindah halaman.
    ========================================================================== */
@@ -905,7 +754,7 @@
 .pp-3ds-modal {
   position: fixed;
   inset: 0;
-  z-index: 300; /* di atas pp-cc-modal/pp-method-modal (z-index 200) */
+  z-index: 300; /* di atas pp-cc-modal (z-index 200) */
   display: flex;
   align-items: center;
   justify-content: center;

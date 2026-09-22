@@ -62,22 +62,6 @@
                 <span data-role="pp-toast-text"></span>
             </div>
 
-            {{-- Modal pilih sub-metode (bank VA, gerai retail, e-wallet,
-                 rekening transfer manual) — daftar opsi diisi JS lewat
-                 renderMethodModalList() di purchase-panel.js, karena
-                 jumlah & isinya beda per grup dan bisa berubah dari admin
-                 (rekening transfer manual, biaya, dst). --}}
-            <div class="pp-method-modal" data-role="pp-method-modal" hidden>
-                <div class="pp-method-modal__backdrop" data-role="pp-method-modal-close"></div>
-                <div class="pp-method-modal__box">
-                    <div class="pp-method-modal__head">
-                        <h3 data-role="pp-method-modal-title">Pilih Metode</h3>
-                        <button type="button" class="pp-cc-modal__x" data-role="pp-method-modal-close" aria-label="Tutup">&times;</button>
-                    </div>
-                    <div class="pp-method-modal__list" data-role="pp-method-modal-list"></div>
-                </div>
-            </div>
-
             <div class="pp-tabs" data-role="pp-tabs">
                 <button type="button" class="pp-tab is-active" data-role="pp-tab-transaksi" data-tab="transaksi">Transaksi</button>
                 <button type="button" class="pp-tab" data-role="pp-tab-keterangan" data-tab="keterangan">Keterangan</button>

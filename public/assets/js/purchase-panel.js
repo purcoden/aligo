@@ -237,11 +237,9 @@
     var ctaEl = root.querySelector('[data-role="pp-cta"]');
     var ctaSummaryEl = root.querySelector('[data-role="pp-cta-summary"]');
 
-    // Modal generik pilih sub-metode (bank VA/gerai/e-wallet/rekening manual)
-    // — statis di luar root (product.blade.php), listener dipasang sekali.
-    var methodModalEl = document.querySelector('[data-role="pp-method-modal"]');
-    var methodModalTitleEl = methodModalEl ? methodModalEl.querySelector('[data-role="pp-method-modal-title"]') : null;
-    var methodModalListEl = methodModalEl ? methodModalEl.querySelector('[data-role="pp-method-modal-list"]') : null;
+    // Grup metode pembayaran yang kartunya sedang terbuka (accordion) — UI-only,
+    // bukan bagian dari state pesanan (lihat renderPaymentStep()).
+    var expandedPayGroup = null;
 
     /* ---------------------------------------------------------------- toast */
 
@@ -1136,17 +1134,11 @@
       }
     }
 
-    /** Kelayakan pilihan LENGKAP untuk grup yang butuh sub-metode — dipakai
-     *  untuk memutuskan apakah menampilkan ringkasan atau tombol "+ Pilih",
-     *  dan apakah modal boleh ditutup tanpa membatalkan grup yang dipilih. */
-    function hasCompleteSelection(group) {
-      if (group === 'manual_transfer') return Boolean(state.manualAccountId);
-      return Boolean(state.paymentMethod);
-    }
-
+    /** Menetapkan grup aktif (tanpa render — dipanggil dari toggleGroup()).
+     *  Grup dengan hanya satu opsi langsung memilih opsi itu juga, sama
+     *  seperti sebelumnya, supaya tidak ada klik ekstra buat kanal seperti
+     *  QRIS yang cuma satu metode. */
     function selectPaymentGroup(group) {
-      if (!groupEligible(group) || state.paymentGroup === group) return;
-
       state.paymentGroup = group;
       state.paymentMethod = null;
       state.manualAccountId = null;
@@ -1155,135 +1147,94 @@
       var optionCount = group === 'manual_transfer' ? (rule.accounts || []).length : (rule.methods || []).length;
       var usable = group === 'manual_transfer' ? [] : eligibleMethods(group);
 
-      // Satu-satunya pilihan dalam grup langsung terpilih — tidak perlu buka
-      // modal segala kalau memang cuma ada satu opsi (mis. QRIS, atau
-      // transfer manual saat rekeningnya baru satu).
       if (optionCount === 1) {
         if (group === 'manual_transfer') state.manualAccountId = rule.accounts[0].id;
         else if (usable.length === 1) state.paymentMethod = usable[0].code;
-      }
-
-      renderPaymentStep();
-      renderOrderSummary();
-
-      // Grup yang masih butuh input lanjutan langsung membuka modalnya saat
-      // itu juga — bukan menampilkan tombol tambahan yang berarti klik
-      // ekstra, dan bukan pula ditunda sampai "Pesan Sekarang" (bikin tombol
-      // itu terasa tidak konsisten: kadang langsung checkout, kadang malah
-      // membuka modal dulu).
-      if (optionCount > 1) {
-        openMethodModal(group);
       }
     }
 
     function selectPaymentMethod(code) {
       state.paymentMethod = code;
+      expandedPayGroup = null;
+      renderPaymentStep();
+      renderOrderSummary();
     }
 
     function selectManualAccount(id) {
       state.manualAccountId = id;
+      expandedPayGroup = null;
+      renderPaymentStep();
+      renderOrderSummary();
     }
 
-    /* ---------------------------------------- modal pilih sub-metode ---- */
+    /** Klik header kartu grup — buka/tutup panel logo di dalamnya (gaya
+     *  accordion, gantinya modal terpisah). Grup lain otomatis tertutup:
+     *  cuma satu kartu yang terbuka sekaligus. */
+    function toggleGroup(group) {
+      if (!groupEligible(group)) return;
 
-    function openMethodModal(group) {
-      if (!methodModalEl) return;
+      if (state.paymentGroup !== group) {
+        selectPaymentGroup(group);
+        expandedPayGroup = group;
+      } else {
+        expandedPayGroup = expandedPayGroup === group ? null : group;
+      }
 
+      renderPaymentStep();
+      renderOrderSummary();
+    }
+
+    var PAY_CHEVRON =
+      '<svg class="pp-pay-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="m6 9 6 6 6-6"/></svg>';
+
+    /** Label metode/rekening yang sedang terpilih di grup ini, buat teks
+     *  ringkas di header kartu saat panelnya tertutup — null bila grup ini
+     *  belum (lengkap) dipilih. */
+    function selectedItemLabel(group) {
       var rule = paymentChannels[group] || {};
-      if (methodModalTitleEl) methodModalTitleEl.textContent = 'Pilih ' + (rule.label || 'Metode');
+      if (group === 'manual_transfer') {
+        var acc = (rule.accounts || []).filter(function (a) { return a.id === state.manualAccountId; })[0];
+        return acc ? acc.bank_name : null;
+      }
+      var m = (rule.methods || []).filter(function (x) { return x.code === state.paymentMethod; })[0];
+      return m ? m.label : null;
+    }
+
+    /** Grid logo di dalam kartu grup yang sedang terbuka — bank VA/gerai/
+     *  e-wallet/rekening manual, tergantung isi grup itu. */
+    function payGroupPanelHtml(group) {
+      var rule = paymentChannels[group] || {};
 
       var items = group === 'manual_transfer'
         ? (rule.accounts || []).map(function (acc) {
           return { key: String(acc.id), logo: acc.logo, label: acc.bank_name, sub: acc.account_number, selected: state.manualAccountId === acc.id };
         })
         : (rule.methods || []).map(function (m) {
-          // Biaya per metode ditampilkan hanya bila memang berbeda-beda.
           var methodFee = m.fee ? estimateFee(group, m.code) : null;
           var sub = methodFee === null ? '' : feeText(methodFee);
           var blocked = methodLimitNote(group, m);
           return { key: m.code, logo: m.logo, label: m.label, sub: blocked || sub, disabled: Boolean(blocked), selected: state.paymentMethod === m.code };
         });
 
-      methodModalListEl.innerHTML = items.map(function (item) {
+      return '<div class="pp-pay-card__grid">' + items.map(function (item) {
         return (
-          '<button type="button" class="pp-method-row' + (item.selected ? ' is-selected' : '') + (item.disabled ? ' is-disabled' : '') +
+          '<button type="button" class="pp-pay-tile' + (item.selected ? ' is-selected' : '') + (item.disabled ? ' is-disabled' : '') +
           '" data-method-key="' + escapeHtml(item.key) + '"' + (item.disabled ? ' disabled aria-disabled="true"' : '') + '>' +
-          '<img src="' + escapeHtml(item.logo) + '" alt="" class="pp-method-row__logo">' +
-          '<span class="pp-method-row__text">' +
-          '<span class="pp-method-row__label">' + escapeHtml(item.label) + '</span>' +
-          (item.sub ? '<span class="pp-method-row__sub">' + escapeHtml(item.sub) + '</span>' : '') +
-          '</span>' +
-          '<span class="pp-method-row__check"></span>' +
+          '<span class="pp-pay-tile__logo-wrap"><img src="' + escapeHtml(item.logo) + '" alt="" class="pp-pay-tile__logo"></span>' +
+          '<span class="pp-pay-tile__label">' + escapeHtml(item.label) + '</span>' +
+          (item.sub ? '<span class="pp-pay-tile__sub">' + escapeHtml(item.sub) + '</span>' : '') +
           '</button>'
         );
-      }).join('');
-
-      methodModalListEl.querySelectorAll('[data-method-key]:not([disabled])').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var key = btn.getAttribute('data-method-key');
-          if (group === 'manual_transfer') selectManualAccount(Number(key));
-          else selectPaymentMethod(key);
-          closeMethodModal();
-        });
-      });
-
-      methodModalEl.hidden = false;
-      requestAnimationFrame(function () { methodModalEl.classList.add('is-open'); });
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeMethodModal() {
-      if (!methodModalEl) return;
-      methodModalEl.classList.remove('is-open');
-      document.body.style.overflow = '';
-      setTimeout(function () { methodModalEl.hidden = true; }, 200);
-
-      // Ditutup tanpa memilih apa pun -> grup ini dianggap batal terpilih.
-      if (state.paymentGroup && !hasCompleteSelection(state.paymentGroup)) {
-        state.paymentGroup = null;
-      }
-
-      renderPaymentStep();
-      renderOrderSummary();
-    }
-
-    /** Ringkasan sub-metode terpilih (atau tombol buka modal bila belum ada)
-     *  untuk grup yang punya lebih dari satu opsi — lihat openMethodModal(). */
-    function methodSummaryHtml(group) {
-      var rule = paymentChannels[group] || {};
-
-      if (!hasCompleteSelection(group)) {
-        return '<button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-role="pp-method-open">+ Pilih ' + escapeHtml(rule.label || 'Metode') + '</button>';
-      }
-
-      var logo = '', label = '', sub = '';
-
-      if (group === 'manual_transfer') {
-        var acc = (rule.accounts || []).filter(function (a) { return a.id === state.manualAccountId; })[0];
-        if (acc) { logo = acc.logo; label = acc.bank_name; sub = acc.account_number; }
-      } else {
-        var m = (rule.methods || []).filter(function (x) { return x.code === state.paymentMethod; })[0];
-        if (m) { logo = m.logo; label = m.label; }
-      }
-
-      return (
-        '<div class="pp-method-summary">' +
-        '<div class="pp-method-summary__info">' +
-        '<img src="' + escapeHtml(logo) + '" alt="" class="pp-method-summary__logo">' +
-        '<span class="pp-method-summary__text">' +
-        '<span class="pp-method-summary__label">' + escapeHtml(label) + '</span>' +
-        (sub ? '<span class="pp-method-summary__sub">' + escapeHtml(sub) + '</span>' : '') +
-        '</span>' +
-        '</div>' +
-        '<button type="button" class="ag-btn ag-btn--ghost" data-role="pp-method-open">Ganti</button>' +
-        '</div>'
-      );
+      }).join('') + '</div>';
     }
 
     function renderPaymentStep() {
       if (!paymentStepEl) return;
 
       dropStalePaymentSelection();
+      if (!state.paymentGroup) expandedPayGroup = null;
 
       if (!state.selectedNominal) {
         paymentStepEl.innerHTML =
@@ -1292,43 +1243,47 @@
         return;
       }
 
-      var groupsHtml = PAYMENT_GROUP_ORDER.filter(function (g) { return paymentChannels[g]; }).map(function (group) {
+      var cardsHtml = PAYMENT_GROUP_ORDER.filter(function (g) { return paymentChannels[g]; }).map(function (group) {
         var rule = paymentChannels[group];
         var eligible = groupEligible(group);
         var selected = state.paymentGroup === group;
-        var note = eligible ? feeLabel(group) : groupBlockedNote(group);
+        var open = expandedPayGroup === group;
+        var selectedLabel = eligible && selected ? selectedItemLabel(group) : null;
+        var note = !eligible ? groupBlockedNote(group)
+          : selectedLabel ? (selectedLabel + ' · ' + feeLabel(group))
+          : feeLabel(group);
 
         return (
-          '<button type="button" class="pp-pay-group' + (selected ? ' is-selected' : '') + (!eligible ? ' is-disabled' : '') +
+          '<div class="pp-pay-card' + (selected ? ' is-selected' : '') + (!eligible ? ' is-disabled' : '') + '">' +
+          '<button type="button" class="pp-pay-card__head' + (open ? ' is-open' : '') +
           '" data-pay-group="' + group + '"' + (!eligible ? ' disabled' : '') + '>' +
-          '<span class="pp-pay-group__label">' + escapeHtml(rule.label) +
-          (rule.badge ? ' <span class="pp-pay-group__badge">' + escapeHtml(rule.badge) + '</span>' : '') + '</span>' +
-          '<span class="pp-pay-group__fee">' + escapeHtml(note) + '</span>' +
-          '</button>'
+          '<span class="pp-pay-card__text">' +
+          '<span class="pp-pay-card__title">' + escapeHtml(rule.label) +
+          (rule.badge ? ' <span class="pp-pay-card__badge">' + escapeHtml(rule.badge) + '</span>' : '') + '</span>' +
+          '<span class="pp-pay-card__note">' + escapeHtml(note) + '</span>' +
+          '</span>' +
+          PAY_CHEVRON +
+          '</button>' +
+          (eligible && open ? payGroupPanelHtml(group) : '') +
+          '</div>'
         );
       }).join('');
 
-      var extraHtml = '';
-
-      if (state.paymentGroup) {
-        var rule = paymentChannels[state.paymentGroup] || {};
-        var optionCount = state.paymentGroup === 'manual_transfer' ? (rule.accounts || []).length : (rule.methods || []).length;
-        if (optionCount > 1) extraHtml = methodSummaryHtml(state.paymentGroup);
-      }
-
       paymentStepEl.innerHTML =
         stepHeaderHtml(STEP_PAYMENT, 'Metode pembayaran') +
-        '<div class="pp-step__body">' +
-        '<div class="pp-pay-groups">' + groupsHtml + '</div>' +
-        extraHtml +
-        '</div>';
+        '<div class="pp-step__body"><div class="pp-pay-accordion">' + cardsHtml + '</div></div>';
 
-      paymentStepEl.querySelectorAll('[data-pay-group]').forEach(function (btn) {
-        btn.addEventListener('click', function () { selectPaymentGroup(btn.getAttribute('data-pay-group')); });
+      paymentStepEl.querySelectorAll('[data-pay-group]:not([disabled])').forEach(function (btn) {
+        btn.addEventListener('click', function () { toggleGroup(btn.getAttribute('data-pay-group')); });
       });
 
-      var openMethodBtn = paymentStepEl.querySelector('[data-role="pp-method-open"]');
-      if (openMethodBtn) openMethodBtn.addEventListener('click', function () { openMethodModal(state.paymentGroup); });
+      paymentStepEl.querySelectorAll('[data-method-key]:not([disabled])').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-method-key');
+          if (state.paymentGroup === 'manual_transfer') selectManualAccount(Number(key));
+          else selectPaymentMethod(key);
+        });
+      });
     }
 
     /* --------------------------------------------------- step: kontak */
@@ -1493,7 +1448,7 @@
         (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) ||
         (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod);
       if (paymentUnmet) {
-        var pf = paymentStepEl.querySelector('[data-role="pp-method-open"]') ||
+        var pf = paymentStepEl.querySelector('[data-method-key]:not([disabled])') ||
           paymentStepEl.querySelector('[data-pay-group]:not([disabled])');
         return { step: paymentStepEl, focus: pf };
       }
@@ -1647,15 +1602,6 @@
     });
 
     if (orderButtonEl) orderButtonEl.addEventListener('click', handleOrder);
-
-    if (methodModalEl) {
-      methodModalEl.querySelectorAll('[data-role="pp-method-modal-close"]').forEach(function (el) {
-        el.addEventListener('click', closeMethodModal);
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !methodModalEl.hidden) closeMethodModal();
-      });
-    }
 
     /* ----------------------------------------------------------- boot */
 
