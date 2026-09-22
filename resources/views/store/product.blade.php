@@ -15,10 +15,50 @@
 @section('content')
     <main class="ag-main">
 
+        @php
+            // Banner hero — GLOBAL untuk SEMUA produk (bukan per-slug/per-game).
+            // Cuma 2 file statis, dipakai sama persis di setiap halaman produk.
+            // File-based (bukan DB/admin panel/R2 — beda dari image_path/
+            // image_thumb kategori yang di-upload admin lewat
+            // App\Services\ImageUploadService): tinggal ganti isi file untuk
+            // update tampilan semua produk sekaligus, tidak perlu migrasi
+            // kolom atau ubah controller/model.
+            //
+            // Path tetap:
+            //   public/assets/images/hero/desktop-hero.webp (1600x380, rasio 21:5)
+            //   public/assets/images/hero/mobile-hero.webp  (780x430, ~1.81:1)
+            // Breakpoint <source> di bawah (1024px) HARUS sama dengan
+            // breakpoint aspect-ratio di aligo-ui.css — kalau salah satu
+            // diubah, ubah juga yang satunya.
+            // Kalau salah satu/kedua file belum ada, is_file() gagal dan
+            // section di bawah otomatis pakai fallback gradient + logo
+            // kategori (bukan menstretch foto kotak kecil yang sekarang jadi
+            // banner lebar — hasilnya pecah/blur).
+            $heroBannerDesktopPath = 'assets/images/hero/desktop-hero.webp';
+            $heroBannerMobilePath  = 'assets/images/hero/mobile-hero.webp';
+
+            $heroBannerDesktop = is_file(public_path($heroBannerDesktopPath)) ? asset($heroBannerDesktopPath) : null;
+            $heroBannerMobile  = is_file(public_path($heroBannerMobilePath)) ? asset($heroBannerMobilePath) : null;
+        @endphp
+
         <section class="product-hero">
+            <div class="product-hero__banner">
+                @if($heroBannerDesktop || $heroBannerMobile)
+                    <picture>
+                        @if($heroBannerDesktop)
+                            <source media="(min-width: 1024px)" srcset="{{ $heroBannerDesktop }}">
+                        @endif
+                        <img src="{{ $heroBannerMobile ?? $heroBannerDesktop }}" alt="{{ $category->label }}" class="product-hero__banner-img" fetchpriority="high">
+                    </picture>
+                @else
+                    <div class="product-hero__banner-fallback" aria-hidden="true">
+                        <img src="{{ $detail['image'] }}" alt="" class="product-hero__banner-fallback-logo">
+                    </div>
+                @endif
+            </div>
             <div class="ag-shell product-hero__inner">
                 <div class="product-hero__avatar">
-                    <img src="{{ $detail['image'] }}" alt="{{ $category->label }}" fetchpriority="high">
+                    <img src="{{ $detail['image'] }}" alt="{{ $category->label }}">
                 </div>
                 <div class="product-hero__meta">
                     <h1 class="product-hero__title">{{ $category->label }}</h1>

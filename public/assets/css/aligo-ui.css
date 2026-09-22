@@ -2193,6 +2193,67 @@ button.ag-menu__item {
   border-bottom: 1px solid var(--ag-line);
 }
 
+/* Banner lebar full-bleed di atas (struktur ala ourastore.com/mobile-legends:
+   banner besar dulu, info produk baru di bawah). Ukuran diambil dari audit
+   terukur langsung di ourastore.com/id-id/mobile-legends (bukan tebakan):
+   elemen bannernya pakai min-height 224px + object-fit:cover TETAP di
+   seluruh <1024px (bukan aspect-ratio yang ikut lebar layar — kalau ikut
+   lebar, di lebar 700-767px banner bisa >400px tinggi, jauh lebih dominan
+   dari referensi), lalu di >=1024px baru object-fit:contain dan tingginya
+   mengikuti rasio asli gambar mereka (~4.19:1, dibulatkan 21:5 di sini).
+   Breakpoint 1024px dipakai karena itu breakpoint asli mereka (Tailwind lg),
+   BUKAN 768px yang dipakai ALIGO di tempat lain — sengaja beda supaya pola
+   "fixed height mobile/tablet, baru scale di desktop" ini konsisten dengan
+   breakpoint tempat perilakunya berubah, bukan breakpoint ALIGO yang lain.
+   Rasio kotak desktop (21:5) SENGAJA dibuat sama persis dengan rasio file
+   rekomendasi (1600x380) supaya object-fit:cover tidak nge-crop apa pun di
+   desktop — gambar tinggal scale mulus.
+   Selama $heroBannerDesktop/$heroBannerMobile masih null (belum ada foto),
+   .product-hero__banner-fallback tampil: gradient brand + logo kategori
+   di-contain (bukan cover) supaya tidak pecah/blur. */
+.product-hero__banner {
+  position: relative;
+  width: 100%;
+  height: 224px;
+  overflow: hidden;
+  background: var(--ag-panel-2);
+}
+
+@media (min-width: 1024px) {
+  .product-hero__banner {
+    height: auto;
+    aspect-ratio: 21 / 5;
+  }
+}
+
+.product-hero__banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-hero__banner-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(127, 219, 77, .18), rgba(42, 104, 159, .32));
+}
+
+.product-hero__banner-fallback-logo {
+  height: 44%;
+  width: auto;
+  max-width: 30%;
+  max-height: 120px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  opacity: .92;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35));
+}
+
 .product-hero__inner {
   display: flex;
   flex-direction: column;
@@ -2207,20 +2268,27 @@ button.ag-menu__item {
   }
 }
 
+/* Avatar/logo kategori ditarik naik (margin-top negatif) supaya menumpuk
+   sebagian di atas tepi bawah banner — ring box-shadow (warna = bg section,
+   bukan bg halaman, karena sekarang menumpuk di atas banner) memberi
+   pemisah bersih dari foto/gradient di belakangnya. */
 .product-hero__avatar {
   position: relative;
   flex: none;
   width: 96px;
   height: 96px;
+  margin-top: -36px;
   border-radius: var(--ag-r-lg);
   overflow: hidden;
-  box-shadow: 0 0 0 4px var(--ag-bg);
+  background: var(--ag-panel);
+  box-shadow: 0 0 0 4px var(--ag-panel);
 }
 
 @media (min-width: 640px) {
   .product-hero__avatar {
     width: 128px;
     height: 128px;
+    margin-top: -52px;
   }
 }
 
