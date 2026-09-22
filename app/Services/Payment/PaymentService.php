@@ -1,16 +1,18 @@
 <?php
 
-namespace App\Services\Midtrans;
+namespace App\Services\Payment;
 
 use App\Mail\ManualTransferProofReceivedMail;
 use App\Mail\ManualTransferProofSubmittedMail;
 use App\Mail\ManualTransferRejectedMail;
 use App\Models\ManualTransferAccount;
-use App\Models\MidtransNotification;
 use App\Models\PaymentSetting;
+use App\Models\TripayCallback;
 use App\Models\User;
 use App\Models\VipTransaction;
+use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
+use App\Support\PaymentChannelCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -23,24 +25,25 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Pembayaran multi-kanal lewat Core API Midtrans (VA, cstore, QRIS,
- * e-wallet) + transfer manual (tanpa gateway sama sekali).
+ * Pembayaran multi-kanal lewat Tripay closed payment (VA, gerai retail,
+ * QRIS, e-wallet) + pembayaran manual (transfer bank & QRIS statis) tanpa
+ * gateway.
  *
- * BUKAN Snap. Snap membiarkan pelanggan memilih kanal DI DALAM popup
- * Midtrans setelah tagihan terbit dengan satu gross_amount tetap — itu
- * tidak cocok lagi begitu setiap grup kanal punya aturan minimal transaksi
- * dan biaya layanan sendiri-sendiri (lihat PaymentSetting): kanalnya harus
- * sudah dipilih SEBELUM gross_amount dihitung. Karena itu pelanggan
- * memilih kanal di halaman produk (lihat purchase-panel.js), lalu
- * CheckoutController memanggil charge() di sini dengan kanal yang sudah
- * pasti, dan hasilnya (nomor VA / kode toko / qr_string / actions)
- * dirender di halaman /pembayaran/{reference} milik kita sendiri —
- * bukan di halaman yang di-hosting Midtrans.
+ * Kanal dipilih pelanggan di halaman produk SEBELUM tagihan terbit karena
+ * tiap grup kanal punya minimal transaksi & biaya layanan sendiri (lihat
+ * PaymentSetting). Detail bayar (nomor VA / kode bayar / QR / link) dirender
+ * di halaman /pembayaran/{reference} milik sendiri.
  */
 class PaymentService
 {
+    /** Kunci `meta` milik tagihan gateway — diganti tiap percobaan bayar. */
+    private const GATEWAY_META_KEYS = [
+        'tripay_reference', 'va_number', 'va_bank', 'payment_code', 'store',
+        'qr_string', 'qr_code_url', 'checkout_url', 'pay_url', 'instructions',
+    ];
+
     public function __construct(
-        private readonly MidtransClient $midtrans,
+        private readonly TripayClient $tripay,
         private readonly OrderService $orders,
     ) {}
 
@@ -53,7 +56,7 @@ class PaymentService
      *
      * @return array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string}
      */
-    public function quote(string $group, int $baseAmount): array
+    public function quote(string $group, int $baseAmount, ?string $methodCode = null): array
     {
         $groupConfig = config("payment_channels.groups.{$group}");
 
@@ -68,7 +71,7 @@ class PaymentService
         $settings    = PaymentSetting::current();
         $settingsKey = $groupConfig['settings_key'];
         $minAmount   = $settings->minAmountFor($settingsKey);
-        $fee         = $settings->feeFor($settingsKey, $baseAmount);
+        $fee         = $settings->feeFor($settingsKey, $baseAmount, $methodCode);
         $eligible    = $baseAmount >= $minAmount;
 
         return [
@@ -82,25 +85,18 @@ class PaymentService
 
     /**
      * Terbitkan pembayaran untuk transaksi pada kanal yang sudah dipilih
-     * pelanggan. Untuk transfer manual: tidak ada panggilan gateway sama
-     * sekali, hanya menyimpan rekening tujuan yang dipilih. Untuk kanal
-     * lain: memanggil Core API charge dan menyimpan detail pembayaran
-     * (VA/kode toko/QR/actions) ke kolom `meta`.
+     * pelanggan. Transfer/QRIS manual: tanpa panggilan gateway. Kanal lain:
+     * transaction/create Tripay, detail bayarnya disimpan ke `meta`.
      *
-     * $cardToken WAJIB diisi untuk group=credit_card — token_id hasil
-     * tokenisasi kartu di BROWSER pelanggan (lihat purchase-panel.js
-     * getCreditCardToken()), bukan nomor kartu mentah. Nomor kartu asli
-     * tidak pernah menyentuh server ALIGO sama sekali.
-     *
-     * @return array{va_number?: string, bank?: string, payment_code?: string, store?: string, qr_string?: string, actions?: array, bill_key?: string, biller_code?: string, redirect_url?: string}
+     * @return array<string, mixed>
      */
-    public function charge(VipTransaction $transaction, string $group, string $methodCode, ?ManualTransferAccount $manualAccount = null, ?string $cardToken = null): array
+    public function charge(VipTransaction $transaction, string $group, string $methodCode, ?ManualTransferAccount $manualAccount = null): array
     {
         if ($transaction->is_settled) {
             throw new RuntimeException("Transaksi {$transaction->reference} sudah lunas.");
         }
 
-        $quote = $this->quote($group, (int) $transaction->sell_price);
+        $quote = $this->quote($group, (int) $transaction->sell_price, $methodCode);
 
         if (!$quote['eligible']) {
             throw new RuntimeException($quote['message']);
@@ -114,100 +110,85 @@ class PaymentService
             return $this->beginQrisManual($transaction, $quote);
         }
 
-        if ($group === VipTransaction::GROUP_CREDIT_CARD && !$cardToken) {
-            throw new RuntimeException('Token kartu tidak ditemukan. Coba masukkan ulang data kartu.');
-        }
+        $method      = config("payment_channels.groups.{$group}.methods.{$methodCode}");
+        $channelCode = is_array($method) ? PaymentChannelCatalog::resolveTripayCode($method) : null;
 
-        $methodConfig = config("payment_channels.groups.{$group}.methods.{$methodCode}");
-
-        if ($methodConfig === null) {
+        if ($channelCode === null) {
             throw new InvalidArgumentException("Metode pembayaran tidak dikenal: {$group}.{$methodCode}");
         }
 
-        $attempt = (int) $transaction->payment_attempt + 1;
-        $orderId = $transaction->reference . '-' . $attempt;
-        $minutes = max(5, (int) config('midtrans.expiry_minutes', 60));
+        // Batas nominal channel Tripay berlaku untuk total tagihan. Ditolak di
+        // sini dengan pesan jelas, bukan dibiarkan ditolak Tripay dengan pesan
+        // generik.
+        $limits = PaymentChannelCatalog::tripayLimits($method);
 
-        $response = $this->midtrans->charge($this->buildChargePayload(
-            $transaction,
-            $orderId,
-            $quote['total'],
-            $methodConfig['midtrans'],
-            $minutes,
-            $cardToken
-        ));
+        if ($limits['min'] !== null && $quote['total'] < $limits['min']) {
+            throw new RuntimeException('Minimal pembayaran dengan ' . $method['label'] . ' Rp' . number_format($limits['min'], 0, ',', '.') . '. Pilih metode lain.');
+        }
 
-        $meta = $this->extractChannelMeta($response);
+        if ($limits['max'] !== null && $quote['total'] > $limits['max']) {
+            throw new RuntimeException('Maksimal pembayaran dengan ' . $method['label'] . ' Rp' . number_format($limits['max'], 0, ',', '.') . '. Pilih metode lain.');
+        }
+
+        $attempt     = (int) $transaction->payment_attempt + 1;
+        $merchantRef = $transaction->reference . '-' . $attempt;
+        $expiresAt   = Carbon::now()->addMinutes(max(5, (int) config('tripay.expiry_minutes', 60)));
+
+        $data = $this->tripay->createTransaction([
+            'method'         => $channelCode,
+            'merchant_ref'   => $merchantRef,
+            'amount'         => $quote['total'],
+            'customer_name'  => $transaction->customer_name ?: 'Pelanggan ALIGO',
+            'customer_email' => $transaction->customer_email ?: config('mail-notifications.admin_email'),
+            'customer_phone' => $transaction->customer_phone,
+            'order_items'    => $this->orderItems($transaction, $quote['total']),
+            'callback_url'   => route('webhooks.tripay'),
+            'return_url'     => route('storefront.payment.show', $transaction->reference),
+            'expired_time'   => $expiresAt->timestamp,
+        ]);
+
+        $meta = $this->extractChannelMeta($data, $group, $methodCode);
+
+        // Tripay adalah sumber kebenaran expired_time; jatuh ke nilai lokal
+        // bila respons tidak menyertakannya. Zona waktu WAJIB eksplisit:
+        // Carbon 3 membuat createFromTimestamp() dalam UTC, dan kolom datetime
+        // disimpan tanpa zona — tanpa ini batas bayar mundur 7 jam (WIB).
+        $expiredTime = (int) data_get($data, 'expired_time');
 
         $transaction->update([
             'payment_status'        => VipTransaction::PAY_UNPAID,
-            'payment_gateway'       => 'midtrans',
+            'payment_gateway'       => VipTransaction::GATEWAY_TRIPAY,
             'payment_group'         => $group,
             'payment_channel_code'  => $methodCode,
-            'payment_reference'     => $orderId,
+            'payment_method'        => $channelCode,
+            'payment_reference'     => $merchantRef,
             'payment_attempt'       => $attempt,
             'payment_fee'           => $quote['fee'],
             'payment_amount'        => $quote['total'],
-            'payment_expired_at'    => Carbon::now()->addMinutes($minutes),
+            'payment_expired_at'    => $expiredTime > 0 ? Carbon::createFromTimestamp($expiredTime, config('app.timezone')) : $expiresAt,
             'status'                => VipTransaction::STATUS_UNPAID,
-            'meta'                  => array_merge($transaction->meta ?? [], $meta),
+            // Detail kanal percobaan sebelumnya dibuang supaya halaman bayar
+            // tidak menampilkan nomor VA / QR yang sudah tidak berlaku.
+            'meta'                  => array_merge(
+                array_diff_key($transaction->meta ?? [], array_flip(self::GATEWAY_META_KEYS)),
+                $meta
+            ),
         ]);
 
         return $meta;
     }
 
-    /** @param array<string, mixed> $midtransConfig */
-    private function buildChargePayload(VipTransaction $transaction, string $orderId, int $grossAmount, array $midtransConfig, int $expiryMinutes, ?string $cardToken = null): array
-    {
-        $paymentType = $midtransConfig['payment_type'];
-
-        $payload = [
-            'payment_type'        => $paymentType,
-            'transaction_details' => [
-                'order_id'     => $orderId,
-                'gross_amount' => $grossAmount,
-            ],
-            'item_details' => $this->itemDetails($transaction, $grossAmount),
-            'customer_details' => array_filter([
-                'first_name' => $transaction->customer_name,
-                'email'      => $transaction->customer_email,
-                'phone'      => $transaction->customer_phone,
-            ]),
-        ];
-
-        // custom_expiry TIDAK dipakai untuk kartu kredit: masa berlaku
-        // token_id (3 menit) dan redirect_url 3DS (10 menit) sudah ditetapkan
-        // Midtrans sendiri dan tidak bisa dikustomisasi lewat parameter ini.
-        if ($paymentType !== 'credit_card') {
-            $payload['custom_expiry'] = [
-                'order_time'      => Carbon::now()->format('Y-m-d H:i:s O'),
-                'expiry_duration' => $expiryMinutes,
-                'unit'            => 'minute',
-            ];
-        }
-
-        $paymentPageUrl = route('storefront.payment.show', $transaction->reference);
-
-        $payload += match ($paymentType) {
-            'bank_transfer' => ['bank_transfer' => ['bank' => $midtransConfig['bank']]],
-            'echannel'      => ['echannel' => ['bill_info1' => 'Pembayaran ALIGO', 'bill_info2' => $transaction->reference]],
-            'cstore'        => ['cstore' => ['store' => $midtransConfig['store'], 'message' => 'Pembayaran ALIGO ' . $transaction->reference]],
-            'qris'          => ['qris' => array_filter(['acquirer' => $midtransConfig['acquirer'] ?? null])],
-            'gopay'         => ['gopay' => ['enable_callback' => true, 'callback_url' => $paymentPageUrl]],
-            'shopeepay'     => ['shopeepay' => ['callback_url' => $paymentPageUrl]],
-            'credit_card'   => ['credit_card' => ['token_id' => $cardToken, 'authentication' => true]],
-            default         => [],
-        };
-
-        return $payload;
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function itemDetails(VipTransaction $transaction, int $grossAmount): array
+    /**
+     * Tripay mewajibkan total order_items sama dengan amount, jadi biaya
+     * layanan (bila ada) ikut sebagai baris tersendiri.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function orderItems(VipTransaction $transaction, int $grossAmount): array
     {
         $items = [[
-            'id'       => $transaction->service_code,
-            'name'     => mb_substr(\App\Support\ServiceLabel::clean($transaction->service_name), 0, 50),
+            'sku'      => mb_substr((string) $transaction->service_code, 0, 50),
+            'name'     => mb_substr(\App\Support\ServiceLabel::clean($transaction->service_name), 0, 100),
             'price'    => (int) $transaction->sell_price,
             'quantity' => 1,
         ]];
@@ -216,7 +197,7 @@ class PaymentService
 
         if ($fee > 0) {
             $items[] = [
-                'id'       => 'BIAYA-LAYANAN',
+                'sku'      => 'BIAYA-LAYANAN',
                 'name'     => 'Biaya Layanan',
                 'price'    => $fee,
                 'quantity' => 1,
@@ -227,27 +208,28 @@ class PaymentService
     }
 
     /**
-     * Ambil detail pembayaran channel-spesifik dari respons charge, untuk
-     * dirender di halaman /pembayaran/{reference} dan disimpan ke `meta`.
+     * Detail bayar dari respons transaction/create untuk halaman
+     * /pembayaran/{reference}.
      *
-     * @param array<string, mixed> $response
+     * @param  array<string, mixed> $data
      * @return array<string, mixed>
      */
-    private function extractChannelMeta(array $response): array
+    private function extractChannelMeta(array $data, string $group, string $methodCode): array
     {
+        $payCode = data_get($data, 'pay_code');
+
         return array_filter([
-            'va_number'      => data_get($response, 'va_numbers.0.va_number') ?? data_get($response, 'permata_va_number'),
-            'va_bank'        => data_get($response, 'va_numbers.0.bank') ?? (data_get($response, 'permata_va_number') ? 'permata' : null),
-            'bill_key'       => data_get($response, 'bill_key'),
-            'biller_code'    => data_get($response, 'biller_code'),
-            'payment_code'   => data_get($response, 'payment_code'),
-            'store'          => data_get($response, 'store'),
-            'qr_string'      => data_get($response, 'qr_string'),
-            'qr_code_url'    => collect(data_get($response, 'actions', []))->firstWhere('name', 'generate-qr-code')['url'] ?? null,
-            'deeplink_url'   => collect(data_get($response, 'actions', []))->firstWhere('name', 'deeplink-redirect')['url'] ?? null,
-            'redirect_url'   => data_get($response, 'redirect_url'),
-            'midtrans_transaction_id' => data_get($response, 'transaction_id'),
-        ], fn($v) => $v !== null);
+            'tripay_reference' => data_get($data, 'reference'),
+            'va_number'        => $group === VipTransaction::GROUP_VIRTUAL_ACCOUNT ? $payCode : null,
+            'va_bank'          => $group === VipTransaction::GROUP_VIRTUAL_ACCOUNT ? $methodCode : null,
+            'payment_code'     => $group === VipTransaction::GROUP_CSTORE ? $payCode : null,
+            'store'            => $group === VipTransaction::GROUP_CSTORE ? $methodCode : null,
+            'qr_string'        => data_get($data, 'qr_string'),
+            'qr_code_url'      => data_get($data, 'qr_url'),
+            'checkout_url'     => data_get($data, 'checkout_url'),
+            'pay_url'          => data_get($data, 'pay_url'),
+            'instructions'     => data_get($data, 'instructions') ?: null,
+        ], fn($v) => $v !== null && $v !== '');
     }
 
     // ------------------------------------------------------------------
@@ -273,7 +255,7 @@ class PaymentService
             throw new RuntimeException('Pembayaran QRIS manual sedang tidak tersedia. Pilih metode lain.');
         }
 
-        $minutes = max(15, (int) config('midtrans.qris_manual_expiry_minutes', 180));
+        $minutes = max(15, (int) config('payment.qris_manual_expiry_minutes', 180));
 
         $meta = array_filter([
             'qris_manual_image_url'     => $settings->qris_manual_image_url,
@@ -320,7 +302,7 @@ class PaymentService
             throw new RuntimeException('Rekening transfer manual tidak tersedia. Pilih metode lain.');
         }
 
-        $minutes = max(60, (int) config('midtrans.manual_transfer_expiry_minutes', 1440));
+        $minutes = max(60, (int) config('payment.manual_transfer_expiry_minutes', 1440));
 
         $this->chargeManualWithUniqueCode(
             $transaction,
@@ -386,7 +368,7 @@ class PaymentService
         array $fields
     ): void {
         $scope   = $group === VipTransaction::GROUP_QRIS_MANUAL ? 0 : $manualAccountId;
-        $maxCode = max(1, (int) config('midtrans.manual_unique_code_max', 999));
+        $maxCode = max(1, (int) config('payment.manual_unique_code_max', 999));
 
         for ($attempt = 1; $attempt <= 5; $attempt++) {
             $code = $scope !== null
@@ -624,7 +606,7 @@ class PaymentService
     }
 
     /** Admin menyetujui bukti bayar (transfer manual maupun QRIS manual) —
-     *  lunas, lalu diteruskan ke provider persis seperti transaksi Midtrans
+     *  lunas, lalu diteruskan ke provider persis seperti transaksi gateway
      *  yang baru lunas (lihat apply()). */
     public function approveManualTransfer(VipTransaction $transaction, User $admin): void
     {
@@ -719,54 +701,104 @@ class PaymentService
     }
 
     // ------------------------------------------------------------------
-    // Notifikasi Midtrans (VA/cstore/QRIS/e-wallet) — tidak berubah dari
-    // versi Snap sebelumnya: transaction_status sudah generik lintas
-    // payment_type, jadi resolve()/apply() tetap sama persis.
+    // Callback & sinkronisasi status Tripay
     // ------------------------------------------------------------------
 
     /**
-     * Proses notifikasi Midtrans.
-     *
-     * Notifikasi disimpan mentah lebih dulu, lalu diverifikasi tanda tangannya,
-     * lalu — untuk status lunas — diverifikasi ulang langsung ke API Midtrans.
-     * Dokumentasi Midtrans sendiri menyebut notifikasi bisa dikirim berkali-kali
-     * dan tidak berurutan, jadi penerapannya dibuat idempoten lewat kunci baris.
-     *
-     * @param  array<string, mixed> $payload
+     * Proses callback Tripay. Callback dicatat mentah lebih dulu, lalu
+     * diverifikasi signature-nya (HMAC body mentah), lalu — untuk status
+     * lunas — dikonfirmasi ulang ke transaction/detail. Tripay mengirim ulang
+     * callback bila balasan tidak sesuai, jadi penerapannya idempoten lewat
+     * kunci baris di apply().
      */
-    public function handleNotification(array $payload, ?string $ip = null): MidtransNotification
+    public function handleCallback(string $rawBody, ?string $signature, ?string $event, ?string $ip = null): TripayCallback
     {
-        $orderId = (string) data_get($payload, 'order_id');
+        $payload = json_decode($rawBody, true);
+        $payload = is_array($payload) ? $payload : [];
 
-        // Payload yang kita tarik sendiri dari API /status Midtrans tidak
-        // memuat signature_key — memang tidak ada yang perlu diverifikasi di
-        // sana, sumbernya sudah Midtrans langsung lewat koneksi kita sendiri.
-        // Hanya midtrans:reconcile yang boleh menyetel penanda ini; payload
-        // webhook datang dari luar dan selalu melewati pemeriksaan signature.
-        $trusted = (bool) data_get($payload, 'trusted_source', false);
-        unset($payload['trusted_source']);
-
-        $log = MidtransNotification::create([
-            'order_id'           => $orderId,
-            'transaction_status' => data_get($payload, 'transaction_status'),
-            'fraud_status'       => data_get($payload, 'fraud_status'),
-            'payment_type'       => data_get($payload, 'payment_type'),
-            'gross_amount'       => data_get($payload, 'gross_amount'),
-            'payload'            => $payload,
-            'ip'                 => $ip,
-            'signature_valid'    => $trusted || $this->midtrans->signatureValid($payload),
+        $log = $this->logCallback($payload, [
+            'event'           => $event,
+            'ip'              => $ip,
+            'signature_valid' => $this->tripay->callbackSignatureValid($rawBody, $signature),
         ]);
 
         if (!$log->signature_valid) {
-            $log->update(['note' => 'Tanda tangan tidak cocok.']);
+            $log->update(['note' => 'Signature tidak cocok.']);
 
             return $log;
         }
 
-        $transaction = VipTransaction::where('payment_reference', $orderId)->first();
+        if ($event !== 'payment_status') {
+            $log->update(['note' => 'Event diabaikan: ' . ($event ?: '-')]);
+
+            return $log;
+        }
+
+        return $this->process($log, $payload, false);
+    }
+
+    /**
+     * Tarik status resmi satu transaksi langsung dari Tripay — jaring
+     * pengaman bila callback tidak pernah sampai (tripay:reconcile).
+     */
+    public function syncFromGateway(VipTransaction $transaction): ?TripayCallback
+    {
+        $tripayReference = (string) data_get($transaction->meta, 'tripay_reference');
+
+        if ($tripayReference === '') {
+            return null;
+        }
+
+        $detail = $this->tripay->transactionDetail($tripayReference);
+
+        $log = $this->logCallback($detail, [
+            'event'           => 'reconcile',
+            'ip'              => 'console',
+            'signature_valid' => true, // ditarik sendiri lewat koneksi kita ke Tripay
+        ]);
+
+        return $this->process($log, $detail, true);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $extra
+     */
+    private function logCallback(array $payload, array $extra): TripayCallback
+    {
+        return TripayCallback::create($extra + [
+            'reference'    => data_get($payload, 'reference'),
+            'merchant_ref' => data_get($payload, 'merchant_ref'),
+            'status'       => data_get($payload, 'status'),
+            'method_code'  => data_get($payload, 'payment_method_code') ?? data_get($payload, 'payment_method'),
+            'total_amount' => data_get($payload, 'total_amount') ?? data_get($payload, 'amount'),
+            'payload'      => $payload,
+        ]);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function process(TripayCallback $log, array $payload, bool $verified): TripayCallback
+    {
+        $merchantRef = (string) data_get($payload, 'merchant_ref');
+
+        $transaction = $merchantRef === ''
+            ? null
+            : VipTransaction::where('payment_reference', $merchantRef)
+                ->where('payment_gateway', VipTransaction::GATEWAY_TRIPAY)
+                ->first();
 
         if ($transaction === null) {
             $log->update(['note' => 'Transaksi tidak ditemukan.']);
+
+            return $log;
+        }
+
+        // merchant_ref menyertakan nomor percobaan, tapi reference Tripay tetap
+        // dicocokkan: callback tagihan lama tidak boleh menyentuh tagihan baru.
+        $expectedReference = (string) data_get($transaction->meta, 'tripay_reference');
+
+        if ($expectedReference !== '' && $expectedReference !== (string) data_get($payload, 'reference')) {
+            $log->update(['note' => 'Reference Tripay tidak cocok dengan tagihan aktif.']);
 
             return $log;
         }
@@ -780,23 +812,29 @@ class PaymentService
         }
 
         if ($status === VipTransaction::PAY_PAID) {
-            // Notifikasi bisa dipalsukan isinya walau tanda tangan cocok bila
-            // server key pernah bocor. Untuk status lunas, jawaban langsung
-            // dari API Midtrans yang dipakai sebagai kebenaran.
-            try {
-                $verified = $this->midtrans->status($orderId);
-
-                if ($this->resolve($verified) !== VipTransaction::PAY_PAID) {
-                    $log->update(['note' => 'API Midtrans tidak mengonfirmasi status lunas.']);
+            // Signature cocok belum tentu cukup bila private key pernah bocor —
+            // untuk status lunas, jawaban transaction/detail yang dipakai.
+            if (!$verified) {
+                try {
+                    $detail = $this->tripay->transactionDetail((string) data_get($payload, 'reference'));
+                } catch (Throwable $e) {
+                    report($e);
+                    $log->update(['note' => 'Verifikasi ulang ke Tripay gagal: ' . $e->getMessage()]);
 
                     return $log;
                 }
 
-                $payload = $verified + $payload;
-            } catch (Throwable $e) {
-                report($e);
+                if ($this->resolve($detail) !== VipTransaction::PAY_PAID) {
+                    $log->update(['note' => 'Tripay tidak mengonfirmasi status lunas.']);
 
-                $log->update(['note' => 'Verifikasi ulang ke Midtrans gagal: ' . $e->getMessage()]);
+                    return $log;
+                }
+
+                $payload = $detail + $payload;
+            }
+
+            if ((int) data_get($payload, 'amount') !== (int) $transaction->payment_amount) {
+                $log->update(['note' => 'Nominal Tripay (' . data_get($payload, 'amount') . ') tidak sama dengan tagihan (' . $transaction->payment_amount . ').']);
 
                 return $log;
             }
@@ -810,23 +848,18 @@ class PaymentService
     }
 
     /**
-     * Terjemahkan transaction_status Midtrans ke status pembayaran lokal.
-     * Null berarti belum final dan tidak boleh mengubah apa pun.
+     * Status Tripay → status pembayaran lokal. Null = belum final (UNPAID).
      *
-     * @param  array<string, mixed> $payload
+     * @param array<string, mixed> $payload
      */
     private function resolve(array $payload): ?string
     {
-        $status = (string) data_get($payload, 'transaction_status');
-        $fraud  = (string) data_get($payload, 'fraud_status');
-
-        return match ($status) {
-            'settlement'                    => VipTransaction::PAY_PAID,
-            'capture'                       => $fraud === 'accept' ? VipTransaction::PAY_PAID : null,
-            'deny', 'cancel', 'failure'     => VipTransaction::PAY_FAILED,
-            'expire'                        => VipTransaction::PAY_EXPIRED,
-            'refund', 'partial_refund'      => VipTransaction::PAY_REFUND,
-            default                         => null,
+        return match (strtoupper((string) data_get($payload, 'status'))) {
+            'PAID'    => VipTransaction::PAY_PAID,
+            'EXPIRED' => VipTransaction::PAY_EXPIRED,
+            'FAILED'  => VipTransaction::PAY_FAILED,
+            'REFUND'  => VipTransaction::PAY_REFUND,
+            default   => null,
         };
     }
 
@@ -851,15 +884,14 @@ class PaymentService
 
             $fresh->fill([
                 'payment_status' => $status,
-                'payment_method' => data_get($payload, 'payment_type') ?: $fresh->payment_method,
-                'meta'           => array_merge($fresh->meta ?? [], array_filter([
-                    'midtrans_transaction_id' => data_get($payload, 'transaction_id'),
-                    'midtrans_va'             => data_get($payload, 'va_numbers.0.va_number'),
-                ], fn($v) => $v !== null)),
+                'payment_method' => data_get($payload, 'payment_method_code')
+                    ?: data_get($payload, 'payment_method')
+                    ?: $fresh->payment_method,
             ]);
 
             if ($status === VipTransaction::PAY_PAID) {
-                $fresh->paid_at = Carbon::now();
+                $paidAt         = (int) data_get($payload, 'paid_at');
+                $fresh->paid_at = $paidAt > 0 ? Carbon::createFromTimestamp($paidAt, config('app.timezone')) : Carbon::now();
                 $shouldFulfill  = $fresh->trx_id === null;
             }
 

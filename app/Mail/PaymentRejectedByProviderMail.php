@@ -11,7 +11,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Kasus paling penting untuk diberi tahu admin: uang pelanggan sudah masuk
- * (via Midtrans) tapi VIP Reseller MENOLAK order-nya (saldo habis, layanan
+ * (via Tripay) tapi VIP Reseller MENOLAK order-nya (saldo habis, layanan
  * kosong mendadak, dsb). Saldo TIDAK terpotong pada kasus ini — provider
  * menolak sebelum memproses — tapi pelanggan sudah bayar dan pesanannya
  * menggantung, butuh penanganan manual (refund atau retry setelah masalah

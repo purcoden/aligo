@@ -74,7 +74,7 @@ class OrderService
             return $transaction;
         }
 
-        // Kunci per transaksi: webhook Midtrans, approve admin, dan tombol
+        // Kunci per transaksi: callback Tripay, approve admin, dan tombol
         // "Kirim Ulang" bisa tiba bersamaan, sementara pemanggilan provider
         // baru menyimpan trx_id setelah balasannya diterima. Tanpa kunci ini
         // keduanya lolos pengecekan trx_id dan memesan dua kali (dobel potong
@@ -98,7 +98,7 @@ class OrderService
     private function sendToProvider(VipTransaction $transaction): VipTransaction
     {
         if ($transaction->trx_id !== null) {
-            // Sudah pernah diteruskan. Notifikasi Midtrans bisa tiba lebih dari
+            // Sudah pernah diteruskan. Callback Tripay bisa tiba lebih dari
             // sekali; mengirim ulang order berarti dobel potong saldo.
             return $transaction;
         }
@@ -119,7 +119,7 @@ class OrderService
             $response = $this->dispatch($service, $transaction);
         } catch (VipaymentRejectedException $e) {
             // Saldo reseller habis bukan kesalahan pesanan. Pelanggan sudah
-            // membayar lewat Midtrans, jadi pesanannya dibiarkan `pending`
+            // membayar lewat Tripay, jadi pesanannya dibiarkan `pending`
             // supaya bisa diteruskan ulang begitu saldo diisi — bukan ditandai
             // `error`, yang berarti gagal permanen dan menutup jalan retry.
             if ($this->isBalanceShortage($e->getMessage())) {
@@ -169,7 +169,7 @@ class OrderService
         $fulfilled = $this->applyOrderResponse($transaction, $response);
 
         // Notifikasi "lunas & diproses" hanya untuk pesanan storefront yang
-        // benar-benar melewati pembayaran Midtrans. Order manual admin (channel
+        // benar-benar melewati pembayaran Tripay. Order manual admin (channel
         // admin, payment_status manual) tidak lewat gateway sama sekali, jadi
         // frasa "pembayaran lunas" tidak relevan untuknya — lihat notifyFulfilled().
         if ($fulfilled->channel === VipTransaction::CHANNEL_WEB) {

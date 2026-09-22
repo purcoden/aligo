@@ -39,12 +39,10 @@ Schedule::command('vipayment:reconcile')
     ->withoutOverlapping(5)
     ->runInBackground();
 
-// Jaring pengaman STATUS PEMBAYARAN di sisi gateway. Perintahnya sudah ada
-// sejak lama tetapi belum pernah dijadwalkan: selama itu, notifikasi Midtrans
-// yang gagal sampai (server mati, URL notifikasi berubah) tidak punya
-// pemulihan otomatis sama sekali. Jedanya 5 menit seperti reconcile provider —
-// keduanya ringan karena hanya menyentuh transaksi yang belum final.
-Schedule::command('midtrans:reconcile')
+// Jaring pengaman STATUS PEMBAYARAN di sisi gateway: callback Tripay yang
+// gagal sampai (server mati, URL berubah) dipulihkan dari transaction/detail.
+// Ringan — hanya menyentuh transaksi Tripay yang belum final.
+Schedule::command('tripay:reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(5)
     ->runInBackground();

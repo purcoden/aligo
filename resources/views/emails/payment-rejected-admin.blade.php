@@ -9,7 +9,7 @@
 
 @section('content')
     <p style="margin:0 0 16px 0;color:#b6c3d4;">
-        Pelanggan sudah membayar lewat Midtrans, tetapi <strong style="color:#ffffff;">VIP Reseller menolak pesanan ini</strong>.
+        Pelanggan sudah membayar lewat Tripay, tetapi <strong style="color:#ffffff;">VIP Reseller menolak pesanan ini</strong>.
         Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah
         masalah teratasi, atau proses refund.
     </p>

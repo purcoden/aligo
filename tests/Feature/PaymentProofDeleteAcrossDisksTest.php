@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\Midtrans\MidtransClient;
-use App\Services\Midtrans\PaymentService;
+use App\Services\Payment\PaymentService;
+use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
 use Illuminate\Support\Facades\Storage;
 use ReflectionMethod;
@@ -34,7 +34,7 @@ class PaymentProofDeleteAcrossDisksTest extends TestCase
     private function service(): PaymentService
     {
         return new PaymentService(
-            app(MidtransClient::class),
+            app(TripayClient::class),
             app(OrderService::class),
         );
     }

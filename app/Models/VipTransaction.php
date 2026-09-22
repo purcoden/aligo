@@ -53,6 +53,8 @@ class VipTransaction extends Model
      *  lewat gateway sama sekali, tidak pernah butuh verifikasi). */
     public const PAY_AWAITING_VERIFICATION = 'awaiting_verification';
 
+    public const GATEWAY_TRIPAY = 'tripay';
+
     public const CHANNEL_WEB   = 'web';
     public const CHANNEL_ADMIN = 'admin';
 
@@ -62,7 +64,6 @@ class VipTransaction extends Model
     public const GROUP_QRIS            = 'qris';
     public const GROUP_EWALLET         = 'ewallet';
     public const GROUP_MANUAL_TRANSFER = 'manual_transfer';
-    public const GROUP_CREDIT_CARD     = 'credit_card';
 
     /** QRIS statis milik merchant sendiri — tidak lewat gateway, dibuktikan
      *  pelanggan dengan unggah bukti bayar seperti transfer manual. */
@@ -122,8 +123,6 @@ class VipTransaction extends Model
         'payment_verified_by',
         'payment_verified_at',
         'payment_reject_reason',
-        'snap_token',
-        'snap_redirect_url',
         'paid_at',
         'payment_expired_at',
     ];
@@ -222,7 +221,7 @@ class VipTransaction extends Model
     }
 
     /** Batas akhir masa tenggang unggah bukti untuk pembayaran manual yang
-     *  sudah kedaluwarsa (payment_expired_at + config midtrans.
+     *  sudah kedaluwarsa (payment_expired_at + config payment.
      *  manual_late_proof_grace_minutes). Null bila tidak ada batas waktu. */
     public function getLateProofDeadlineAttribute(): ?\Illuminate\Support\Carbon
     {
@@ -231,7 +230,7 @@ class VipTransaction extends Model
         }
 
         return $this->payment_expired_at->copy()
-            ->addMinutes(max(0, (int) config('midtrans.manual_late_proof_grace_minutes', 120)));
+            ->addMinutes(max(0, (int) config('payment.manual_late_proof_grace_minutes', 120)));
     }
 
     /** Pembayaran manual yang sudah kedaluwarsa tetapi masih dalam masa tenggang

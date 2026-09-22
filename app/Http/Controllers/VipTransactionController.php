@@ -6,7 +6,7 @@ use App\Helpers\LogHelper;
 use App\Models\Customer;
 use App\Models\VipService;
 use App\Models\VipTransaction;
-use App\Services\Midtrans\PaymentService;
+use App\Services\Payment\PaymentService;
 use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\Reconciler;
 use App\Services\Vipayment\VipaymentClient;
@@ -238,6 +238,17 @@ class VipTransactionController extends Controller
                 'late_payment'    => $vipTransaction->is_late_payment,
                 'payment_group'   => $vipTransaction->payment_group,
                 'payment_fee'     => $vipTransaction->payment_fee,
+                'payment_gateway' => $vipTransaction->payment_gateway,
+                'payment_channel_code' => $vipTransaction->payment_channel_code,
+                'payment_reference'    => $vipTransaction->payment_reference,
+                'payment_expired_at'   => optional($vipTransaction->payment_expired_at)->format('d/m/Y H:i'),
+                'paid_at'              => optional($vipTransaction->paid_at)->format('d/m/Y H:i:s'),
+                'tripay' => $vipTransaction->payment_gateway === VipTransaction::GATEWAY_TRIPAY ? [
+                    'reference'    => data_get($vipTransaction->meta, 'tripay_reference'),
+                    'pay_code'     => data_get($vipTransaction->meta, 'va_number') ?? data_get($vipTransaction->meta, 'payment_code'),
+                    'checkout_url' => data_get($vipTransaction->meta, 'checkout_url'),
+                    'can_sync'     => $vipTransaction->payment_status === VipTransaction::PAY_UNPAID,
+                ] : null,
                 'payment_proof_url' => $vipTransaction->payment_proof_url,
                 'payment_proof_uploaded_at' => optional($vipTransaction->payment_proof_uploaded_at)->format('d/m/Y H:i'),
 
@@ -294,6 +305,43 @@ class VipTransactionController extends Controller
         ]);
     }
 
+    /**
+     * Tarik status pembayaran langsung dari Tripay (transaction/detail) —
+     * untuk kasus callback tidak sampai. Pemrosesnya sama dengan callback
+     * dan tripay:reconcile, jadi aman diklik berulang.
+     */
+    public function syncPayment(VipTransaction $vipTransaction, PaymentService $payments): JsonResponse
+    {
+        if ($vipTransaction->payment_gateway !== VipTransaction::GATEWAY_TRIPAY) {
+            return response()->json(['message' => 'Transaksi ini tidak dibayar lewat Tripay.'], 422);
+        }
+
+        if ($vipTransaction->payment_status !== VipTransaction::PAY_UNPAID) {
+            return response()->json(['message' => 'Status pembayaran sudah final.'], 422);
+        }
+
+        try {
+            $log = $payments->syncFromGateway($vipTransaction);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'message' => SafeMessage::forUser($e, 'Gagal menghubungi Tripay. Coba lagi beberapa saat lagi.'),
+            ], 502);
+        }
+
+        if ($log === null) {
+            return response()->json(['message' => 'Transaksi ini belum punya reference Tripay.'], 422);
+        }
+
+        LogHelper::storeLog('Sinkron Pembayaran Tripay', "Cek status {$vipTransaction->reference}: " . ($log->status ?? '-'));
+
+        return response()->json([
+            'message'        => 'Status Tripay: ' . ($log->status ?? '-') . '. ' . ($log->note ?? ''),
+            'payment_status' => $vipTransaction->fresh()->payment_status,
+        ]);
+    }
+
     /** Tolak bukti transfer manual — pesanan dibatalkan, pelanggan diberi
      *  tahu lewat email berikut alasannya (lihat ManualTransferRejectedMail). */
     public function rejectPayment(Request $request, VipTransaction $vipTransaction, PaymentService $payments): JsonResponse
@@ -328,7 +376,7 @@ class VipTransactionController extends Controller
      * Kirim ulang ke provider transaksi yang gagal terkirim (status error,
      * trx_id kosong) — kasus paling umum: saldo VIP Reseller habis saat
      * fulfill() pertama kali dipanggil, padahal pelanggan sudah bayar lunas
-     * lewat Midtrans. Setelah saldo diisi ulang, admin memakai tombol ini
+     * lewat Tripay. Setelah saldo diisi ulang, admin memakai tombol ini
      * alih-alih membuatkan pesanan manual baru untuk pelanggan yang sama.
      *
      * fulfill() sendiri sudah aman dipanggil berulang: baris pertamanya

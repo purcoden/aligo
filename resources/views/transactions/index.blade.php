@@ -442,15 +442,31 @@
                 const groupLabels = {
                     virtual_account: 'Virtual Account',
                     cstore: 'Gerai Retail (Alfamart/Indomaret)',
-                    qris: 'QRIS (Midtrans)',
+                    qris: 'QRIS Otomatis (Tripay)',
                     qris_manual: 'QRIS Manual',
                     ewallet: 'E-Wallet',
-                    credit_card: 'Kartu Kredit/Debit',
                     manual_transfer: 'Transfer Manual',
+                    credit_card: 'Kartu Kredit (lama)',
                 };
 
                 $('#trxPaymentStatus').text(paymentLabels[t.payment_status] || t.payment_status || '-');
-                $('#trxPaymentGroup').text(groupLabels[t.payment_group] || (t.payment_method || '-'));
+                const groupText = groupLabels[t.payment_group] || (t.payment_method || '-');
+                const channelText = t.tripay && t.payment_method ? ` · ${t.payment_method}` : '';
+                const gatewayText = t.payment_gateway === 'midtrans' ? ' (Midtrans, lama)' : '';
+                $('#trxPaymentGroup').text(groupText + channelText + gatewayText);
+
+                const tp = t.tripay || {};
+                $('#trxTripayRefRow').toggleClass('d-none', !tp.reference);
+                $('#trxTripayRef').text(tp.reference || '-');
+                $('#trxMerchantRefRow').toggleClass('d-none', !t.tripay || !t.payment_reference);
+                $('#trxMerchantRef').text(t.payment_reference || '-');
+                $('#trxPayCodeRow').toggleClass('d-none', !tp.pay_code);
+                $('#trxPayCode').text(tp.pay_code || '-');
+                $('#trxPaymentExpiredRow').toggleClass('d-none', !t.payment_expired_at || t.payment_status === 'paid');
+                $('#trxPaymentExpired').text(t.payment_expired_at || '-');
+                $('#trxPaidAtRow').toggleClass('d-none', !t.paid_at);
+                $('#trxPaidAt').text(t.paid_at || '-');
+                $('#trxTripaySyncRow').toggleClass('d-none', !tp.can_sync || !canRefresh);
 
                 $('#trxPaymentFeeRow').toggleClass('d-none', !t.payment_fee);
                 $('#trxPaymentFee').text(rupiah(t.payment_fee));
@@ -499,6 +515,29 @@
                         $('#trxProofLink').attr('href', t.payment_proof_url);
                     }
                 }
+            }
+
+            // Tarik status pembayaran dari Tripay (callback tidak sampai).
+            function syncTripayPayment() {
+                if (!currentTrxId) return;
+
+                showLoadingIos('Mengecek status di Tripay...');
+
+                $.ajax({
+                    url: `${routes.base}/${currentTrxId}/sync-payment`,
+                    type: 'POST',
+                    data: { _token: csrfToken },
+                    success: function(res) {
+                        Swal.close();
+                        if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                        reloadTable(true);
+                        openDetail(currentTrxId);
+                    },
+                    error: function(xhr) {
+                        Swal.close();
+                        swalError(xhr);
+                    }
+                });
             }
 
             function refreshStatus(id) {

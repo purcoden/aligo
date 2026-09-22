@@ -486,6 +486,19 @@
 
 .pp-pay-group__label { font-size: 13px; font-weight: 700; }
 .pp-pay-group__fee { font-size: 11.5px; color: var(--ag-muted); }
+
+/* Pembeda QRIS otomatis (Tripay) vs QRIS manual (kirim bukti). */
+.pp-pay-group__badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: 1px;
+  color: var(--ag-muted);
+  border: 1px solid currentColor;
+}
 .pp-pay-group.is-selected .pp-pay-group__fee { color: var(--ag-pink); }
 
 .pp-pay-methods {
@@ -523,39 +536,6 @@
   flex: none;
 }
 
-/* Form nomor kartu — hanya muncul saat grup "credit_card" dipilih (lihat
-   renderPaymentStep() di purchase-panel.js). Nomor kartu tidak pernah
-   dikirim ke server ALIGO, hanya diketik ke input ini lalu ditokenisasi
-   langsung ke Midtrans lewat MidtransNew3ds.getCardToken(). */
-.pp-cc-form {
-  margin-top: 10px;
-}
-
-.pp-cc-input {
-  width: 100%;
-  background: var(--ag-panel-2);
-  border: 1px solid var(--ag-line);
-  border-radius: var(--ag-r-sm);
-  padding: 10px 12px;
-  color: var(--ag-text);
-  font-size: 13.5px;
-  margin-bottom: 8px;
-}
-
-.pp-cc-input:focus {
-  outline: none;
-  border-color: var(--ag-pink);
-}
-
-.pp-cc-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-}
-
-.pp-cc-row .pp-cc-input {
-  margin-bottom: 0;
-}
 
 /* ==========================================================================
    MODAL KARTU KREDIT — markup statis di product.blade.php (pp-cc-modal),
@@ -805,6 +785,15 @@
 
 .pp-method-row:hover { background: var(--ag-panel-2); }
 
+.pp-method-row.is-disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.pp-method-row.is-disabled .pp-method-row__sub {
+  color: var(--ag-pink);
+}
+
 .pp-method-row.is-selected {
   background: color-mix(in srgb, var(--ag-pink) 8%, transparent);
 }
@@ -956,4 +945,24 @@
   flex: 1;
   width: 100%;
   border: none;
+}
+
+/* Instruksi bayar dari Tripay (partials/gateway-instructions.blade.php):
+   beberapa grup (Internet Banking, m-Banking, ATM) dilipat per judul. */
+.ag-pay-howto {
+  border: 1px solid var(--ag-line);
+  border-radius: var(--ag-r-sm);
+  margin-top: 10px;
+}
+
+.ag-pay-howto > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ag-pay-howto > .ag-pay-steps {
+  margin: 0;
+  padding: 0 12px 12px 30px;
 }

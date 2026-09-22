@@ -9,7 +9,7 @@
 
 @section('content')
     <p style="margin:0 0 12px 0;color:#b6c3d4;">
-        Pesanan ini <strong style="color:#ffffff;">sudah dibayar pelanggan</strong> lewat Midtrans, tetapi belum bisa
+        Pesanan ini <strong style="color:#ffffff;">sudah dibayar pelanggan</strong> lewat Tripay, tetapi belum bisa
         diteruskan ke VIP Reseller karena saldo reseller tidak mencukupi.
     </p>
     <p style="margin:0 0 16px 0;color:#b6c3d4;">

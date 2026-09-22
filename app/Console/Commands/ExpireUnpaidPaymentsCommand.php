@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\DB;
  * Tutup pesanan pembayaran manual (transfer bank & QRIS statis merchant)
  * yang tidak pernah dibayar.
  *
- * Kanal gateway tidak butuh ini: Midtrans punya expiry sendiri dan
- * mengirim notifikasi 'expire', yang kalaupun hilang tetap tertangkap
- * midtrans:reconcile. Transfer manual tidak lewat gateway sama sekali —
+ * Kanal gateway tidak butuh ini: Tripay punya expiry sendiri dan
+ * mengirim callback EXPIRED, yang kalaupun hilang tetap tertangkap
+ * tripay:reconcile. Transfer manual tidak lewat gateway sama sekali —
  * tanpa perintah ini, pesanan yang ditinggal pelanggan menggantung sebagai
  * "menunggu pembayaran" selamanya, mengotori daftar transaksi admin dan
  * membuat laporan konversi tidak berarti.

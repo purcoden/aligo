@@ -29,7 +29,7 @@ use Throwable;
  *
  * Sejak migrasi ke Cloudflare R2, bukti transfer TIDAK LAGI menyentuh disk
  * lokal ('public')/symlink public/storage sama sekali — lihat
- * App\Services\Midtrans\PaymentService::submitManualTransferProof(). Untuk
+ * App\Services\Payment\PaymentService::submitManualTransferProof(). Untuk
  * diagnosa storage R2 yang lebih luas (semua entity, bukan cuma bukti
  * transfer), lihat App\Console\Commands\DiagnoseR2StorageCommand
  * (`storage:diagnose-r2`).

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\VipTransaction;
-use App\Services\Midtrans\PaymentService;
+use App\Services\Payment\PaymentService;
 use App\Support\CustomerOrderStatus;
 use App\Support\SafeMessage;
 use Illuminate\Contracts\View\View;

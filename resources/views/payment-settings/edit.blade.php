@@ -60,6 +60,91 @@
             </div>
         @endif
 
+        {{-- Status koneksi Tripay: hanya baca. Biaya di tabel ini adalah
+             potongan Tripay ke merchant — acuan untuk mengisi biaya layanan
+             di bawah, bukan nilai yang ditagihkan ke pelanggan. --}}
+        <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <div class="ios-group-title mb-1">Payment Gateway: Tripay</div>
+                        @if (!$tripay['configured'])
+                            <span class="badge bg-danger">Belum dikonfigurasi</span>
+                            <span class="small text-muted ms-1">Isi TRIPAY_API_KEY, TRIPAY_PRIVATE_KEY, TRIPAY_MERCHANT_CODE di .env</span>
+                        @else
+                            <span class="badge {{ $tripay['is_production'] ? 'bg-success' : 'bg-warning text-dark' }}">
+                                {{ $tripay['is_production'] ? 'Production' : 'Sandbox' }}
+                            </span>
+                            <span class="small text-muted ms-1">Merchant {{ $tripay['merchant_code'] }}</span>
+                        @endif
+                    </div>
+                    @if ($tripay['configured'])
+                        <a href="{{ route('payment-settings.edit', ['refresh_channels' => 1]) }}" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
+                            <i class="fa-solid fa-rotate me-1"></i> Muat Ulang Channel
+                        </a>
+                    @endif
+                </div>
+
+                @if ($tripay['configured'] && $tripay['channels'] === null)
+                    <div class="ios-note mt-3" style="background:#f8d7da;color:#842029;">
+                        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                        Gagal mengambil daftar channel dari Tripay. Periksa API key, mode sandbox/production, dan whitelist IP server.
+                        Storefront tetap menampilkan semua channel sampai daftar ini berhasil diambil.
+                    </div>
+                @elseif ($tripay['configured'])
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead>
+                                <tr class="text-muted">
+                                    <th>Kode</th>
+                                    <th>Channel</th>
+                                    <th>Grup</th>
+                                    <th class="text-end">Biaya Tripay (merchant)</th>
+                                    <th class="text-end">Min – Maks</th>
+                                    <th class="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($tripay['channels'] as $channel)
+                                    @php
+                                        $flat    = (int) data_get($channel, 'fee_merchant.flat', 0);
+                                        $percent = (float) data_get($channel, 'fee_merchant.percent', 0);
+                                        $isMapped = in_array(data_get($channel, 'code'), $tripay['mapped'], true);
+                                    @endphp
+                                    <tr>
+                                        <td class="font-monospace">{{ data_get($channel, 'code') }}</td>
+                                        <td>{{ data_get($channel, 'name') }}</td>
+                                        <td class="text-muted">{{ data_get($channel, 'group') }}</td>
+                                        <td class="text-end">
+                                            {{ $flat ? 'Rp ' . number_format($flat, 0, ',', '.') : '' }}{{ $flat && $percent ? ' + ' : '' }}{{ $percent ? rtrim(rtrim(number_format($percent, 2, ',', '.'), '0'), ',') . '%' : '' }}{{ !$flat && !$percent ? '-' : '' }}
+                                        </td>
+                                        <td class="text-end text-muted">
+                                            Rp {{ number_format((int) data_get($channel, 'minimum_amount', 0), 0, ',', '.') }}
+                                            – Rp {{ number_format((int) data_get($channel, 'maximum_amount', 0), 0, ',', '.') }}
+                                        </td>
+                                        <td class="text-center">
+                                            @if (!data_get($channel, 'active'))
+                                                <span class="badge bg-secondary">Nonaktif</span>
+                                            @elseif ($isMapped)
+                                                <span class="badge bg-success">Tampil</span>
+                                            @else
+                                                <span class="badge bg-light text-dark" title="Aktif di Tripay tapi belum ada di config/payment_channels.php">Tidak dipakai</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="6" class="text-muted">Belum ada channel. Aktifkan di dashboard Tripay → Channel Pembayaran.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        Biaya di atas dipotong Tripay dari dana yang Anda terima. Atur biaya layanan pelanggan di bawah minimal setara biaya ini agar margin tidak tergerus.
+                    </div>
+                @endif
+            </div>
+        </div>
+
         {{-- enctype multipart: kartu QRIS Manual di bawah mengunggah berkas QR,
              satu form yang sama dengan seluruh pengaturan biaya layanan. --}}
         <form method="POST" action="{{ route('payment-settings.update') }}" enctype="multipart/form-data"
@@ -79,7 +164,7 @@
                     </div>
                     <div class="ios-note">
                         <i class="fa-solid fa-circle-info me-1"></i>
-                        Berlaku sama untuk kedua kanal ini — sesuai permintaan bisnis: minimal transaksi + biaya flat per transaksi.
+                        Minimal transaksi &amp; toggle berlaku untuk VA dan gerai retail. Biaya layanan diatur terpisah: satu biaya untuk semua VA, dan biaya sendiri untuk Alfamart &amp; Indomaret.
                     </div>
                     <div class="ios-group">
                         <div class="row g-3">
@@ -91,17 +176,31 @@
                                 @error('va_cstore_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-md-6 ios-item">
-                                <label for="va_cstore_fee">Biaya Layanan Flat (Rp / transaksi)</label>
+                                <label for="va_cstore_fee">Biaya Layanan Virtual Account (Rp)</label>
                                 <input type="text" inputmode="numeric" data-money name="va_cstore_fee" id="va_cstore_fee"
                                     class="form-control @error('va_cstore_fee') is-invalid @enderror"
                                     value="{{ old('va_cstore_fee', $setting->va_cstore_fee) }}">
                                 @error('va_cstore_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
+                            <div class="col-md-6 ios-item">
+                                <label for="alfamart_fee">Biaya Layanan Alfamart (Rp)</label>
+                                <input type="text" inputmode="numeric" data-money name="alfamart_fee" id="alfamart_fee"
+                                    class="form-control @error('alfamart_fee') is-invalid @enderror"
+                                    value="{{ old('alfamart_fee', $setting->alfamart_fee) }}">
+                                @error('alfamart_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6 ios-item">
+                                <label for="indomaret_fee">Biaya Layanan Indomaret (Rp)</label>
+                                <input type="text" inputmode="numeric" data-money name="indomaret_fee" id="indomaret_fee"
+                                    class="form-control @error('indomaret_fee') is-invalid @enderror"
+                                    value="{{ old('indomaret_fee', $setting->indomaret_fee) }}">
+                                @error('indomaret_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-start mt-4">
-                        <div class="ios-group-title mb-0">QRIS (Midtrans)</div>
+                        <div class="ios-group-title mb-0">QRIS Otomatis (Tripay)</div>
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" role="switch" name="qris_active" id="qris_active" value="1"
                                 {{ old('qris_active', $setting->qris_active) ? 'checked' : '' }}>
@@ -111,20 +210,18 @@
                     <div class="ios-group">
                         <div class="row g-3">
                             <div class="col-md-4 ios-item">
-                                <label for="qris_fee_type">Tipe Biaya</label>
-                                <select name="qris_fee_type" id="qris_fee_type" data-fee-type-for="qris_fee_value"
-                                        class="form-select @error('qris_fee_type') is-invalid @enderror">
-                                    <option value="percent" {{ old('qris_fee_type', $setting->qris_fee_type) === 'percent' ? 'selected' : '' }}>Persentase (%)</option>
-                                    <option value="flat" {{ old('qris_fee_type', $setting->qris_fee_type) === 'flat' ? 'selected' : '' }}>Flat (Rp)</option>
-                                </select>
-                                @error('qris_fee_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                <label for="qris_fee_flat">Biaya Flat (Rp)</label>
+                                <input type="text" inputmode="numeric" data-money name="qris_fee_flat" id="qris_fee_flat"
+                                    class="form-control @error('qris_fee_flat') is-invalid @enderror"
+                                    value="{{ old('qris_fee_flat', $setting->qris_fee_flat) }}">
+                                @error('qris_fee_flat') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-md-4 ios-item">
-                                <label for="qris_fee_value">Nilai Biaya</label>
-                                <input type="text" inputmode="decimal" data-money data-fee-type="qris_fee_type" name="qris_fee_value" id="qris_fee_value"
-                                    class="form-control @error('qris_fee_value') is-invalid @enderror"
-                                    value="{{ old('qris_fee_value', $setting->qris_fee_value) }}">
-                                @error('qris_fee_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                <label for="qris_fee_percent">+ Biaya Persentase (%)</label>
+                                <input type="text" inputmode="decimal" data-money data-percent name="qris_fee_percent" id="qris_fee_percent"
+                                    class="form-control @error('qris_fee_percent') is-invalid @enderror"
+                                    value="{{ old('qris_fee_percent', $setting->qris_fee_percent) }}">
+                                @error('qris_fee_percent') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-md-4 ios-item">
                                 <label for="qris_min_amount">Minimal Transaksi (Rp)</label>
@@ -134,10 +231,13 @@
                                 @error('qris_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                         </div>
+                        <div class="small text-muted mt-2">
+                            Biaya = flat + persen dari harga produk (mis. Rp 750 + 0,7% mengikuti tarif Tripay). Minimal transaksi QRIS Tripay Rp 1.000.
+                        </div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-start mt-4">
-                        <div class="ios-group-title mb-0">E-Wallet (GoPay, ShopeePay)</div>
+                        <div class="ios-group-title mb-0">E-Wallet (OVO, DANA, ShopeePay)</div>
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" role="switch" name="ewallet_active" id="ewallet_active" value="1"
                                 {{ old('ewallet_active', $setting->ewallet_active) ? 'checked' : '' }}>
@@ -194,7 +294,7 @@
 
                     <div class="ios-note">
                         <i class="fa-solid fa-circle-info me-1"></i>
-                        Kanal terpisah dari QRIS Midtrans di atas: dana masuk <strong>langsung ke rekening merchant</strong>,
+                        Kanal terpisah dari QRIS Tripay di atas: dana masuk <strong>langsung ke rekening merchant</strong>,
                         tanpa gateway. Karena tidak ada notifikasi otomatis, pelanggan mengunggah bukti bayar dan pesanan
                         baru diproses setelah Anda menyetujuinya di menu <strong>Transaksi</strong> — alurnya sama persis
                         dengan Transfer Manual.
@@ -304,52 +404,6 @@
                 </div>
             </div>
 
-            <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="ios-group-title">Kartu Kredit/Debit</div>
-                        <div class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" role="switch" name="cc_active" id="cc_active" value="1"
-                                {{ old('cc_active', $setting->cc_active) ? 'checked' : '' }}>
-                            <label class="form-check-label small text-muted" for="cc_active">Tampilkan di frontend</label>
-                        </div>
-                    </div>
-                    <div class="ios-note" style="background:#fff3cd;color:#664d03;">
-                        <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                        Nilai default (3%) hanya titik awal — <strong>sesuaikan dengan Merchant Discount Rate (MDR)
-                        di perjanjian Midtrans Anda</strong> sebelum dipakai transaksi sungguhan, supaya biaya yang
-                        dibebankan ke pelanggan menutup potongan yang sebenarnya dari acquiring bank.
-                    </div>
-                    <div class="ios-group">
-                        <div class="row g-3">
-                            <div class="col-md-4 ios-item">
-                                <label for="cc_fee_type">Tipe Biaya</label>
-                                <select name="cc_fee_type" id="cc_fee_type" data-fee-type-for="cc_fee_value"
-                                        class="form-select @error('cc_fee_type') is-invalid @enderror">
-                                    <option value="percent" {{ old('cc_fee_type', $setting->cc_fee_type) === 'percent' ? 'selected' : '' }}>Persentase (%)</option>
-                                    <option value="flat" {{ old('cc_fee_type', $setting->cc_fee_type) === 'flat' ? 'selected' : '' }}>Flat (Rp)</option>
-                                </select>
-                                @error('cc_fee_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                            <div class="col-md-4 ios-item">
-                                <label for="cc_fee_value">Nilai Biaya</label>
-                                <input type="text" inputmode="decimal" data-money data-fee-type="cc_fee_type" name="cc_fee_value" id="cc_fee_value"
-                                    class="form-control @error('cc_fee_value') is-invalid @enderror"
-                                    value="{{ old('cc_fee_value', $setting->cc_fee_value) }}">
-                                @error('cc_fee_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                            <div class="col-md-4 ios-item">
-                                <label for="cc_min_amount">Minimal Transaksi (Rp)</label>
-                                <input type="text" inputmode="numeric" data-money name="cc_min_amount" id="cc_min_amount"
-                                    class="form-control @error('cc_min_amount') is-invalid @enderror"
-                                    value="{{ old('cc_min_amount', $setting->cc_min_amount) }}">
-                                @error('cc_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <div class="d-flex justify-content-end">
                 <button type="submit" class="btn btn-ios-pink-shadow shadow-sm px-4" style="border-radius:10px;">
                     <i class="fa-solid fa-floppy-disk me-2"></i> Simpan Pengaturan
@@ -379,6 +433,7 @@
             }
 
             function isPercent(input) {
+                if (input.hasAttribute('data-percent')) return true;
                 var select = input.dataset.feeType ? form.querySelector('#' + input.dataset.feeType) : null;
                 return Boolean(select) && select.value === 'percent';
             }

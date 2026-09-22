@@ -23,18 +23,16 @@ class PaymentSetting extends Model
         'va_cstore_min_amount',
         'va_cstore_fee',
         'va_cstore_active',
-        'qris_fee_type',
-        'qris_fee_value',
+        'alfamart_fee',
+        'indomaret_fee',
+        'qris_fee_flat',
+        'qris_fee_percent',
         'qris_min_amount',
         'qris_active',
         'ewallet_fee_type',
         'ewallet_fee_value',
         'ewallet_min_amount',
         'ewallet_active',
-        'cc_fee_type',
-        'cc_fee_value',
-        'cc_min_amount',
-        'cc_active',
         'qris_manual_fee_type',
         'qris_manual_fee_value',
         'qris_manual_min_amount',
@@ -50,15 +48,15 @@ class PaymentSetting extends Model
         'va_cstore_min_amount' => 'integer',
         'va_cstore_fee'        => 'integer',
         'va_cstore_active'     => 'boolean',
-        'qris_fee_value'       => 'float',
+        'alfamart_fee'         => 'integer',
+        'indomaret_fee'        => 'integer',
+        'qris_fee_flat'        => 'integer',
+        'qris_fee_percent'     => 'float',
         'qris_min_amount'      => 'integer',
         'qris_active'          => 'boolean',
         'ewallet_fee_value'    => 'float',
         'ewallet_min_amount'   => 'integer',
         'ewallet_active'       => 'boolean',
-        'cc_fee_value'         => 'float',
-        'cc_min_amount'        => 'integer',
-        'cc_active'            => 'boolean',
         'qris_manual_fee_value'  => 'float',
         'qris_manual_min_amount' => 'integer',
         'qris_manual_active'     => 'boolean',
@@ -68,18 +66,16 @@ class PaymentSetting extends Model
         'va_cstore_min_amount' => 200000,
         'va_cstore_fee'        => 2000,
         'va_cstore_active'     => true,
-        'qris_fee_type'        => 'percent',
-        'qris_fee_value'       => 0.7,
+        'alfamart_fee'         => 6000,
+        'indomaret_fee'        => 3500,
+        'qris_fee_flat'        => 750,
+        'qris_fee_percent'     => 0.7,
         'qris_min_amount'      => 0,
         'qris_active'          => true,
         'ewallet_fee_type'     => 'percent',
         'ewallet_fee_value'    => 2,
         'ewallet_min_amount'   => 0,
         'ewallet_active'       => true,
-        'cc_fee_type'          => 'percent',
-        'cc_fee_value'         => 3,
-        'cc_min_amount'        => 0,
-        'cc_active'            => true,
         'qris_manual_fee_type'   => 'flat',
         'qris_manual_fee_value'  => 0,
         'qris_manual_min_amount' => 0,
@@ -94,28 +90,40 @@ class PaymentSetting extends Model
     }
 
     /**
-     * Hitung biaya layanan untuk grup kanal pada jumlah tertentu.
-     * Pembulatan KE ATAS (ceil) untuk fee persentase — merchant tidak
-     * boleh menombok selisih pembulatan biaya yang dipotong gateway.
+     * Aturan biaya (flat Rp + persen) untuk grup kanal, opsional per metode.
+     * Alfamart & Indomaret punya biaya flat sendiri walau minimal
+     * transaksi & toggle-nya ikut grup VA & Gerai Retail.
+     *
+     * @return array{flat: int, percent: float}
      */
-    public function feeFor(string $settingsKey, int $amount): int
+    public function feeRuleFor(string $settingsKey, ?string $methodCode = null): array
     {
+        $typed = fn(?string $type, $value) => $type === 'percent'
+            ? ['flat' => 0, 'percent' => (float) $value]
+            : ['flat' => (int) $value, 'percent' => 0.0];
+
         return match ($settingsKey) {
-            'va_cstore' => (int) $this->va_cstore_fee,
-            'qris'      => $this->qris_fee_type === 'percent'
-                ? (int) ceil($amount * ((float) $this->qris_fee_value / 100))
-                : (int) $this->qris_fee_value,
-            'ewallet' => $this->ewallet_fee_type === 'percent'
-                ? (int) ceil($amount * ((float) $this->ewallet_fee_value / 100))
-                : (int) $this->ewallet_fee_value,
-            'credit_card' => $this->cc_fee_type === 'percent'
-                ? (int) ceil($amount * ((float) $this->cc_fee_value / 100))
-                : (int) $this->cc_fee_value,
-            'qris_manual' => $this->qris_manual_fee_type === 'percent'
-                ? (int) ceil($amount * ((float) $this->qris_manual_fee_value / 100))
-                : (int) $this->qris_manual_fee_value,
-            default => 0,
+            'va_cstore' => ['flat' => (int) match ($methodCode) {
+                'alfamart'  => $this->alfamart_fee,
+                'indomaret' => $this->indomaret_fee,
+                default     => $this->va_cstore_fee,
+            }, 'percent' => 0.0],
+            'qris'        => ['flat' => (int) $this->qris_fee_flat, 'percent' => (float) $this->qris_fee_percent],
+            'ewallet'     => $typed($this->ewallet_fee_type, $this->ewallet_fee_value),
+            'qris_manual' => $typed($this->qris_manual_fee_type, $this->qris_manual_fee_value),
+            default       => ['flat' => 0, 'percent' => 0.0],
         };
+    }
+
+    /**
+     * Hitung biaya layanan. Pembulatan KE ATAS (ceil) untuk bagian persen —
+     * merchant tidak boleh menombok selisih pembulatan biaya gateway.
+     */
+    public function feeFor(string $settingsKey, int $amount, ?string $methodCode = null): int
+    {
+        $rule = $this->feeRuleFor($settingsKey, $methodCode);
+
+        return $rule['flat'] + (int) ceil($amount * ($rule['percent'] / 100));
     }
 
     /** Status aktif/nonaktif satu grup kanal. Grup tanpa settings_key
@@ -127,7 +135,6 @@ class PaymentSetting extends Model
             'va_cstore'   => $this->va_cstore_active,
             'qris'        => $this->qris_active,
             'ewallet'     => $this->ewallet_active,
-            'credit_card' => $this->cc_active,
             // Kanal ini butuh berkas QR-nya sendiri, bukan cuma flag: aktif
             // tanpa QR terunggah berarti pelanggan mendarat di halaman
             // pembayaran tanpa apa pun untuk dipindai.
@@ -142,7 +149,6 @@ class PaymentSetting extends Model
             'va_cstore' => (int) $this->va_cstore_min_amount,
             'qris'      => (int) $this->qris_min_amount,
             'ewallet'   => (int) $this->ewallet_min_amount,
-            'credit_card' => (int) $this->cc_min_amount,
             'qris_manual' => (int) $this->qris_manual_min_amount,
             default     => 0,
         };

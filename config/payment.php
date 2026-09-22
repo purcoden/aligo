@@ -1,0 +1,26 @@
+<?php
+
+/*
+| Aturan pembayaran manual (transfer bank & QRIS statis) — tidak lewat
+| gateway mana pun, jadi tidak ikut config/tripay.php.
+*/
+
+return [
+
+    /* Batas waktu unggah bukti transfer manual. Default 24 jam. */
+    'manual_transfer_expiry_minutes' => (int) env('MANUAL_TRANSFER_EXPIRY_MINUTES', 1440),
+
+    /* Batas waktu konfirmasi QRIS manual (QR statis merchant). Default 3 jam. */
+    'qris_manual_expiry_minutes' => (int) env('QRIS_MANUAL_EXPIRY_MINUTES', 180),
+
+    /*
+    | Masa tenggang unggah bukti untuk pembayaran manual yang SUDAH
+    | kedaluwarsa. Pesanan masuk "menunggu verifikasi" dengan penanda
+    | terlambat dan TETAP wajib disetujui admin. 0 = tanpa masa tenggang.
+    */
+    'manual_late_proof_grace_minutes' => (int) env('MANUAL_LATE_PROOF_GRACE_MINUTES', 120),
+
+    /* Batas atas kode unik nominal untuk Transfer Manual & QRIS Manual. */
+    'manual_unique_code_max' => (int) env('MANUAL_UNIQUE_CODE_MAX', 999),
+
+];

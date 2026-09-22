@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\LogHelper;
 use App\Models\PaymentSetting;
 use App\Services\ImageUploadService;
+use App\Services\Tripay\TripayClient;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,11 +27,11 @@ class PaymentSettingController extends Controller
     private function normalizeNumericInput(Request $request): void
     {
         $amounts = [
-            'va_cstore_min_amount', 'va_cstore_fee',
-            'qris_min_amount', 'ewallet_min_amount', 'cc_min_amount', 'qris_manual_min_amount',
+            'va_cstore_min_amount', 'va_cstore_fee', 'alfamart_fee', 'indomaret_fee',
+            'qris_fee_flat', 'qris_min_amount', 'ewallet_min_amount', 'qris_manual_min_amount',
         ];
 
-        $decimals = ['qris_fee_value', 'ewallet_fee_value', 'cc_fee_value', 'qris_manual_fee_value'];
+        $decimals = ['qris_fee_percent', 'ewallet_fee_value', 'qris_manual_fee_value'];
 
         $clean = [];
 
@@ -63,10 +64,26 @@ class PaymentSettingController extends Controller
         $request->merge($clean);
     }
 
-    public function edit(): View
+    public function edit(Request $request, TripayClient $tripay): View
     {
+        // Kode channel yang dipakai storefront (config/payment_channels.php),
+        // untuk menandai channel Tripay yang aktif tapi belum dipetakan.
+        $mapped = collect(config('payment_channels.groups'))
+            ->flatMap(fn(array $group) => collect($group['methods'])->pluck('tripay'))
+            ->flatten()
+            ->filter()
+            ->values()
+            ->all();
+
         return view('payment-settings.edit', [
             'setting' => PaymentSetting::current(),
+            'tripay'  => [
+                'configured'    => $tripay->isConfigured(),
+                'is_production' => $tripay->isProduction(),
+                'merchant_code' => config('tripay.merchant_code'),
+                'channels'      => $tripay->paymentChannels($request->boolean('refresh_channels')),
+                'mapped'        => $mapped,
+            ],
         ]);
     }
 
@@ -78,9 +95,11 @@ class PaymentSettingController extends Controller
             'va_cstore_min_amount' => 'required|integer|min:0|max:100000000',
             'va_cstore_fee'        => 'required|integer|min:0|max:1000000',
             'va_cstore_active'     => 'sometimes|boolean',
+            'alfamart_fee'         => 'required|integer|min:0|max:1000000',
+            'indomaret_fee'        => 'required|integer|min:0|max:1000000',
 
-            'qris_fee_type'   => ['required', Rule::in(['flat', 'percent'])],
-            'qris_fee_value'  => 'required|numeric|min:0|max:100000',
+            'qris_fee_flat'    => 'required|integer|min:0|max:1000000',
+            'qris_fee_percent' => 'required|numeric|min:0|max:50',
             'qris_min_amount' => 'required|integer|min:0|max:100000000',
             'qris_active'     => 'sometimes|boolean',
 
@@ -88,11 +107,6 @@ class PaymentSettingController extends Controller
             'ewallet_fee_value'  => 'required|numeric|min:0|max:100000',
             'ewallet_min_amount' => 'required|integer|min:0|max:100000000',
             'ewallet_active'     => 'sometimes|boolean',
-
-            'cc_fee_type'   => ['required', Rule::in(['flat', 'percent'])],
-            'cc_fee_value'  => 'required|numeric|min:0|max:100000',
-            'cc_min_amount' => 'required|integer|min:0|max:100000000',
-            'cc_active'     => 'sometimes|boolean',
 
             'qris_manual_fee_type'      => ['required', Rule::in(['flat', 'percent'])],
             'qris_manual_fee_value'     => 'required|numeric|min:0|max:100000',
@@ -106,6 +120,7 @@ class PaymentSettingController extends Controller
         ], [
             '*.required' => 'Kolom ini wajib diisi.',
             '*_fee_value.max' => 'Nilai biaya terlalu besar — periksa kembali apakah ini flat (Rp) atau persentase (%).',
+            'qris_fee_percent.max' => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
             'qris_manual_image.image' => 'Berkas QRIS harus berupa gambar (JPG/PNG/WebP).',
             'qris_manual_image.max'   => 'Ukuran gambar QRIS maksimal 4 MB.',
         ]);
@@ -113,7 +128,7 @@ class PaymentSettingController extends Controller
         // Persentase di atas 50% hampir pasti salah input (tertukar dengan
         // nominal rupiah) — ditolak di sini alih-alih diam-diam disimpan dan
         // membebani pelanggan secara keliru.
-        foreach (['qris', 'ewallet', 'cc', 'qris_manual'] as $group) {
+        foreach (['ewallet', 'qris_manual'] as $group) {
             if ($data["{$group}_fee_type"] === 'percent' && $data["{$group}_fee_value"] > 50) {
                 return back()->withInput()->withErrors([
                     "{$group}_fee_value" => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
@@ -124,7 +139,7 @@ class PaymentSettingController extends Controller
         // Checkbox yang di-uncheck tidak dikirim browser sama sekali —
         // tanpa ini, matikan satu toggle lalu simpan akan diam-diam
         // menyalakannya lagi karena kolomnya tidak ikut ter-fill dari $data.
-        foreach (['va_cstore_active', 'qris_active', 'ewallet_active', 'cc_active', 'qris_manual_active'] as $flag) {
+        foreach (['va_cstore_active', 'qris_active', 'ewallet_active', 'qris_manual_active'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

@@ -16,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
  *
  * Dikirim dari OrderService::fulfill(), bukan dari PaymentService, karena
  * fulfill() adalah titik tunggal tempat trx_id benar-benar terbit — baik
- * lewat webhook Midtrans maupun (bagi transaksi non-web) tidak sama sekali,
+ * lewat callback Tripay maupun (bagi transaksi non-web) tidak sama sekali,
  * lihat catatan channel check di pemanggilnya.
  */
 class OrderFulfilledMail extends Mailable

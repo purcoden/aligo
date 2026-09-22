@@ -5,30 +5,16 @@
 | Katalog Kanal Pembayaran
 |--------------------------------------------------------------------------
 |
-| Sumber kebenaran untuk kanal apa saja yang ditawarkan ke pelanggan dan
-| bagaimana masing-masing dipetakan ke parameter Core API Midtrans (bukan
-| Snap — lihat catatan di App\Services\Midtrans\PaymentService). Biaya
-| layanan & minimal transaksi TIDAK ada di sini — itu di tabel
-| payment_settings (App\Models\PaymentSetting) karena harus bisa diubah
-| admin tanpa deploy ulang. File ini murni struktur kanal yang statis.
+| Struktur kanal yang ditawarkan ke pelanggan dan pemetaannya ke kode
+| channel Tripay ('tripay' => kode `method` pada transaction/create — string,
+| atau daftar kandidat kode: yang pertama AKTIF di akun merchant dipakai). Biaya
+| layanan & minimal transaksi ada di tabel payment_settings (bisa diubah
+| admin tanpa deploy).
 |
-| 'midtrans' per sub-metode:
-|   - payment_type : nilai payment_type pada request charge Core API
-|   - bank          : untuk payment_type=bank_transfer, isi bank_transfer.bank
-|                      (bca|bni|bri) — dokumentasi Midtrans membatasi hanya
-|                      3 bank ini untuk bank_transfer biasa
-|   - store         : untuk payment_type=cstore, isi cstore.store
-|   - acquirer      : untuk payment_type=qris, isi qris.acquirer (opsional)
-|
-| Permata & Mandiri tidak memakai bank_transfer.bank — Permata charge
-| langsung dengan payment_type "permata", Mandiri lewat payment_type
-| "echannel" (Mandiri Bill Payment, respons bill_key/biller_code). Karena
-| itu keduanya ditandai 'payment_type' masing-masing, bukan 'bank'.
-|
-| group: virtual_account & cstore digabung aturan bisnisnya (minimal +
-| biaya flat sama — lihat PaymentSetting::va_cstore_*), tapi tetap dua
-| 'group' terpisah di sini karena keduanya kanal yang berbeda secara UX
-| (nomor VA vs kode bayar toko).
+| Metode dengan 'tripay' hanya tampil bila kodenya AKTIF di akun merchant
+| (merchant/payment-channel, lihat App\Services\Tripay\TripayClient::
+| activeChannelCodes()) — channel yang belum diaktifkan tersembunyi
+| otomatis, tidak menghasilkan checkout gagal.
 */
 
 return [
@@ -39,11 +25,15 @@ return [
             'label'        => 'Virtual Account',
             'settings_key' => 'va_cstore',
             'methods'      => [
-                'bca'     => ['label' => 'BCA Virtual Account', 'logo' => 'bca-va.webp', 'midtrans' => ['payment_type' => 'bank_transfer', 'bank' => 'bca']],
-                'bni'     => ['label' => 'BNI Virtual Account', 'logo' => 'bni-va.webp', 'midtrans' => ['payment_type' => 'bank_transfer', 'bank' => 'bni']],
-                'bri'     => ['label' => 'BRI Virtual Account', 'logo' => 'bri-va.webp', 'midtrans' => ['payment_type' => 'bank_transfer', 'bank' => 'bri']],
-                'permata' => ['label' => 'Permata Virtual Account', 'logo' => 'permata-va.webp', 'midtrans' => ['payment_type' => 'permata']],
-                'mandiri' => ['label' => 'Mandiri Bill Payment', 'logo' => 'mandiri-va.webp', 'midtrans' => ['payment_type' => 'echannel']],
+                'bca'      => ['label' => 'BCA Virtual Account', 'logo' => 'bca-va.webp', 'tripay' => 'BCAVA'],
+                'bni'      => ['label' => 'BNI Virtual Account', 'logo' => 'bni-va.webp', 'tripay' => 'BNIVA'],
+                'bri'      => ['label' => 'BRI Virtual Account', 'logo' => 'bri-va.webp', 'tripay' => 'BRIVA'],
+                'mandiri'  => ['label' => 'Mandiri Virtual Account', 'logo' => 'mandiri-va.webp', 'tripay' => 'MANDIRIVA'],
+                'permata'  => ['label' => 'Permata Virtual Account', 'logo' => 'permata-va.webp', 'tripay' => 'PERMATAVA'],
+                'cimb'     => ['label' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb-niaga-va.webp', 'tripay' => 'CIMBVA'],
+                'maybank'  => ['label' => 'Maybank Virtual Account', 'logo' => 'maybank-va.webp', 'tripay' => 'MYBVA'],
+                'sinarmas' => ['label' => 'Sinarmas Virtual Account', 'logo' => 'sinarmas-va.webp', 'tripay' => 'SMSVA'],
+                'muamalat' => ['label' => 'Muamalat Virtual Account', 'logo' => 'muamalat-va.png', 'tripay' => 'MUAMALATVA'],
             ],
         ],
 
@@ -51,77 +41,65 @@ return [
             'label'        => 'Gerai Retail',
             'settings_key' => 'va_cstore',
             'methods'      => [
-                'alfamart' => ['label' => 'Alfamart', 'logo' => 'alfamart.webp', 'midtrans' => ['payment_type' => 'cstore', 'store' => 'alfamart']],
-                'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'midtrans' => ['payment_type' => 'cstore', 'store' => 'indomaret']],
+                'alfamart'  => ['label' => 'Alfamart', 'logo' => 'alfamart.webp', 'tripay' => 'ALFAMART'],
+                'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'tripay' => 'INDOMARET'],
             ],
         ],
 
         'qris' => [
             'label'        => 'QRIS',
+            'badge'        => 'Otomatis',
             'settings_key' => 'qris',
             'methods'      => [
-                'qris' => ['label' => 'QRIS (semua e-wallet & m-banking)', 'logo' => 'qris.webp', 'midtrans' => ['payment_type' => 'qris']],
-            ],
-        ],
-
-        'ewallet' => [
-            'label'        => 'E-Wallet',
-            'settings_key' => 'ewallet',
-            'methods'      => [
-                'gopay'     => ['label' => 'GoPay', 'logo' => 'gopay.webp', 'midtrans' => ['payment_type' => 'gopay']],
-                'shopeepay' => ['label' => 'ShopeePay', 'logo' => 'shopeepay.webp', 'midtrans' => ['payment_type' => 'shopeepay']],
+                /*
+                | Tripay punya lebih dari satu produk QRIS dengan kode berbeda
+                | ("QRIS by ShopeePay" = QRIS pada dokumentasi; varian lain
+                | memakai kode lain). Kode persisnya terlihat di tabel channel
+                | halaman Pengaturan Pembayaran — sesuaikan urutan di sini.
+                */
+                'qris' => ['label' => 'QRIS (semua e-wallet & m-banking)', 'logo' => 'qris.webp', 'tripay' => ['QRIS2', 'QRISC', 'QRIS']],
             ],
         ],
 
         /*
-        | QRIS MANUAL — QR statis milik merchant sendiri (lihat menu admin
-        | Config > Biaya Layanan). Tidak ada 'midtrans': tidak ada charge ke
-        | gateway sama sekali, QR-nya sama untuk semua transaksi dan
-        | pelunasannya diverifikasi admin dari bukti bayar yang diunggah
-        | pelanggan — persis alur transfer manual, hanya medianya QR.
-        |
-        | Sengaja grup terpisah dari 'qris' (QRIS dinamis Midtrans): biaya,
-        | minimal transaksi, dan ketersediaannya berdiri sendiri, dan
-        | pelanggan harus bisa melihat keduanya berdampingan.
+        | E-wallet Tripay bertipe REDIRECT: pelanggan diarahkan ke checkout_url
+        | / pay_url. Kodenya tidak ada di contoh dokumentasi yang dipakai saat
+        | integrasi — bila berbeda di akun merchant, channel ini otomatis
+        | tersembunyi (lihat catatan di atas), sesuaikan kodenya di sini.
+        */
+        'ewallet' => [
+            'label'        => 'E-Wallet',
+            'settings_key' => 'ewallet',
+            'methods'      => [
+                'ovo'       => ['label' => 'OVO', 'logo' => 'ovo.webp', 'tripay' => 'OVO'],
+                'dana'      => ['label' => 'DANA', 'logo' => 'dana.webp', 'tripay' => 'DANA'],
+                'shopeepay' => ['label' => 'ShopeePay', 'logo' => 'shopeepay.webp', 'tripay' => 'SHOPEEPAY'],
+            ],
+        ],
+
+        /*
+        | QRIS MANUAL — QR statis milik merchant. Tanpa gateway: pelunasan
+        | diverifikasi admin dari bukti bayar yang diunggah pelanggan.
         */
         'qris_manual' => [
-            'label'        => 'QRIS',
+            'label'        => 'QRIS Manual',
+            'badge'        => 'Kirim bukti',
             'settings_key' => 'qris_manual',
             'methods'      => [
                 'qris_manual' => ['label' => 'QRIS — Scan & Kirim Bukti', 'logo' => 'qris.webp'],
             ],
         ],
 
-        // Tidak ada 'midtrans' — sengaja tanpa gateway, lihat PaymentService.
+        // Tanpa gateway — lihat PaymentService.
         'manual_transfer' => [
             'label'        => 'Transfer Manual',
             'settings_key' => null,
             'methods'      => [], // diisi dinamis dari ManualTransferAccount aktif
         ],
-
-        /*
-        | Kartu kredit BEDA dari kanal lain: tidak dicharge langsung dengan
-        | payment_type tetap seperti VA/QRIS. Alurnya nomor kartu di-tokenize
-        | di BROWSER lewat midtrans-new-3ds.min.js (lihat purchase-panel.js
-        | getCreditCardToken()), baru token_id-nya dikirim ke server untuk
-        | di-charge (lihat PaymentService::charge()) — nomor kartu asli TIDAK
-        | PERNAH menyentuh server ALIGO. Hasil charge biasanya berisi
-        | redirect_url untuk verifikasi 3DS yang wajib diselesaikan pelanggan
-        | sebelum transaksi dianggap sah.
-        */
-        'credit_card' => [
-            'label'        => 'Kartu Kredit/Debit',
-            'settings_key' => 'credit_card',
-            'methods'      => [
-                'credit_card' => ['label' => 'Visa / Mastercard / JCB', 'logo' => 'credit-card.svg', 'midtrans' => ['payment_type' => 'credit_card']],
-            ],
-        ],
     ],
 
     /*
-    | Dipetakan dari bank_code milik ManualTransferAccount ke aset logo yang
-    | sama dengan kanal VA otomatis di atas — 'other' dipakai bila bank
-    | admin tidak ada di daftar (tidak menghalangi penambahan rekening).
+    | Dipetakan dari bank_code milik ManualTransferAccount ke aset logo.
     */
     'bank_logos' => [
         'bca'      => 'bca-va.webp',

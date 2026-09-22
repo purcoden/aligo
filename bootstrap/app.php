@@ -31,12 +31,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Endpoint yang dipanggil server lain, bukan browser. Semuanya
         // diverifikasi lewat signature masing-masing, bukan token CSRF.
-        // Midtrans WAJIB ada di sini: tanpa itu notifikasi pembayarannya
-        // ditolak 419 sebelum controller sempat jalan, dan transaksi yang
-        // sudah dibayar akan tetap berstatus "Menunggu Pembayaran".
+        // Tripay WAJIB ada di sini: tanpa itu callback pembayarannya ditolak
+        // 419 sebelum controller sempat jalan, dan transaksi yang sudah
+        // dibayar akan tetap berstatus "Menunggu Pembayaran".
         $middleware->validateCsrfTokens(except: [
             'webhooks/vipayment',
-            'webhooks/midtrans',
+            'webhooks/tripay',
         ]);
 
         $middleware->statefulApi();

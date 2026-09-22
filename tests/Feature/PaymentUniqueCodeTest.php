@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
 use App\Models\VipTransaction;
-use App\Services\Midtrans\PaymentService;
+use App\Services\Payment\PaymentService;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -196,7 +196,7 @@ class PaymentUniqueCodeTest extends TestCase
         // Paksa pool jadi 1 nilai saja (kode 1) supaya dua transaksi ke
         // rekening BERBEDA yang tetap sukses dapat kode membuktikan
         // scope-nya memang terpisah per rekening, bukan global.
-        config(['midtrans.manual_unique_code_max' => 1]);
+        config(['payment.manual_unique_code_max' => 1]);
 
         $accountA = $this->account('BCA');
         $accountB = $this->account('Mandiri');
@@ -239,7 +239,7 @@ class PaymentUniqueCodeTest extends TestCase
 
     public function test_pool_exhaustion_degrades_gracefully_without_throwing(): void
     {
-        config(['midtrans.manual_unique_code_max' => 1]);
+        config(['payment.manual_unique_code_max' => 1]);
 
         $account = $this->account();
 
@@ -329,7 +329,7 @@ class PaymentUniqueCodeTest extends TestCase
 
     public function test_freed_code_can_be_reused_by_a_new_transaction_in_the_same_scope(): void
     {
-        config(['midtrans.manual_unique_code_max' => 1]);
+        config(['payment.manual_unique_code_max' => 1]);
 
         $account = $this->account();
         $service = app(PaymentService::class);
@@ -562,7 +562,7 @@ class PaymentUniqueCodeTest extends TestCase
         $this->assertTrue($this->expiredManualTransaction(119)->is_late_proof_window_open);
         $this->assertFalse($this->expiredManualTransaction(121)->is_late_proof_window_open);
 
-        config(['midtrans.manual_late_proof_grace_minutes' => 0]);
+        config(['payment.manual_late_proof_grace_minutes' => 0]);
         $this->assertFalse($this->expiredManualTransaction(1)->is_late_proof_window_open);
     }
 
@@ -690,7 +690,7 @@ class PaymentUniqueCodeTest extends TestCase
 
     public function test_awaiting_verification_transaction_keeps_its_code_out_of_the_pool(): void
     {
-        config(['midtrans.manual_unique_code_max' => 1]);
+        config(['payment.manual_unique_code_max' => 1]);
 
         $account = $this->account();
         $service = app(PaymentService::class);

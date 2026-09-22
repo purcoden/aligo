@@ -123,6 +123,34 @@
                         <span class="label">Kanal</span>
                         <span class="value" id="trxPaymentGroup">-</span>
                     </div>
+                    <div class="ios-row d-none" id="trxTripayRefRow">
+                        <span class="label">Ref. Tripay</span>
+                        <span class="value font-monospace" id="trxTripayRef">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxMerchantRefRow">
+                        <span class="label">Merchant Ref</span>
+                        <span class="value font-monospace" id="trxMerchantRef">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxPayCodeRow">
+                        <span class="label">Kode Bayar / VA</span>
+                        <span class="value font-monospace" id="trxPayCode">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxPaymentExpiredRow">
+                        <span class="label">Batas Bayar</span>
+                        <span class="value" id="trxPaymentExpired">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxPaidAtRow">
+                        <span class="label">Dibayar</span>
+                        <span class="value" id="trxPaidAt">-</span>
+                    </div>
+                    <div class="ios-row d-none" id="trxTripaySyncRow">
+                        <span class="label">Tripay</span>
+                        <span class="value">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;" onclick="syncTripayPayment()">
+                                <i class="fa-solid fa-rotate me-1"></i> Cek Status
+                            </button>
+                        </span>
+                    </div>
                     <div class="ios-row d-none" id="trxPaymentFeeRow">
                         <span class="label">Biaya Layanan</span>
                         <span class="value" id="trxPaymentFee">-</span>

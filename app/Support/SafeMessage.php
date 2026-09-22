@@ -19,7 +19,7 @@ use Throwable;
  *
  * Yang DISEMBUNYIKAN di balik $fallback (dan hanya masuk log):
  *  - Kegagalan jaringan / HTTP 5xx / respons non-JSON dari gateway/provider.
- *  - Pesan error mentah dari Midtrans/VIPayment (biasanya Bahasa Inggris).
+ *  - Pesan error mentah dari Tripay/VIPayment (biasanya Bahasa Inggris).
  *  - SQLSTATE, exception PHP, stack trace, atau detail developer lainnya.
  *
  * Caller WAJIB tetap memanggil report($e) / Log agar detail teknis tercatat.
@@ -71,7 +71,7 @@ class SafeMessage
         }
 
         // Pesan yang didominasi kata Bahasa Inggris (mis. balasan mentah
-        // Midtrans: "transaction_details.gross_amount is not equal ...").
+        // gateway: "Invalid signature", "Payment channel is not activated").
         $english = preg_match_all(
             '~\b(the|is|not|are|was|were|invalid|failed|error|request|response|payment|'
             . 'transaction|amount|channel|activated|denied|required|must|cannot|unable|'

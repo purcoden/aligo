@@ -118,7 +118,7 @@ return [
 
     /*
     | Logo metode pembayaran di beranda. Murni etalase: kanal yang benar-benar
-    | aktif ditentukan Midtrans, bukan daftar ini. Berkasnya sudah ada di
+    | aktif ditentukan Tripay, bukan daftar ini. Berkasnya sudah ada di
     | public/assets/images/payment.
     */
     /*

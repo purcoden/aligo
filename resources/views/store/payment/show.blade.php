@@ -34,7 +34,7 @@
     $isAwaitingVerification = $transaction->is_awaiting_verification;
     $isRejected = $transaction->payment_status === VipTransaction::PAY_FAILED && $transaction->payment_reject_reason;
     // Manual yang baru kedaluwarsa masih boleh mengirim bukti dalam masa tenggang
-    // (config midtrans.manual_late_proof_grace_minutes) — diperiksa manual admin.
+    // (config payment.manual_late_proof_grace_minutes) — diperiksa manual admin.
     $lateProofOpen = !$isPaid && $transaction->is_late_proof_window_open;
     $isDeadEnd = !$isGatewayUnpaid && !$isManualUnpaid && !$isPaid && !$isAwaitingVerification && !$lateProofOpen;
 
@@ -221,29 +221,23 @@
                             <div class="ag-pay-box">
                                 <div>
                                     <p class="ag-pay-box__label">{{ strtoupper($meta['va_bank'] ?? $transaction->payment_channel_code) }} Virtual Account</p>
-                                    <p class="ag-pay-box__value ag-mono">{{ $meta['va_number'] ?? $meta['bill_key'] ?? '-' }}</p>
+                                    <p class="ag-pay-box__value ag-mono">{{ $meta['va_number'] ?? '-' }}</p>
                                 </div>
                                 @if (!empty($meta['va_number']))
                                     <button type="button" class="ag-btn ag-btn--ghost ag-pay-copy" data-copy="{{ $meta['va_number'] }}">Salin</button>
                                 @endif
                             </div>
 
-                            @if (!empty($meta['bill_key']))
-                                <div class="ag-pay-box">
-                                    <div>
-                                        <p class="ag-pay-box__label">Kode Perusahaan (Biller Code)</p>
-                                        <p class="ag-pay-box__value ag-mono">{{ $meta['biller_code'] }}</p>
-                                    </div>
-                                    <button type="button" class="ag-btn ag-btn--ghost ag-pay-copy" data-copy="{{ $meta['biller_code'] }}">Salin</button>
-                                </div>
+                            @if (!empty($meta['instructions']))
+                                @include('store.payment.partials.gateway-instructions', ['instructions' => $meta['instructions']])
+                            @else
+                                <ol class="ag-pay-steps">
+                                    <li>Buka aplikasi m-banking, internet banking, atau ATM {{ strtoupper($meta['va_bank'] ?? '') }}.</li>
+                                    <li>Pilih menu Transfer &rarr; Virtual Account.</li>
+                                    <li>Masukkan nomor Virtual Account di atas.</li>
+                                    <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
+                                </ol>
                             @endif
-
-                            <ol class="ag-pay-steps">
-                                <li>Buka aplikasi m-banking, internet banking, atau ATM {{ strtoupper($meta['va_bank'] ?? '') }}.</li>
-                                <li>Pilih menu Transfer &rarr; Virtual Account{{ !empty($meta['bill_key']) ? ' / Bill Payment' : '' }}.</li>
-                                <li>Masukkan nomor {{ !empty($meta['bill_key']) ? 'Kode Perusahaan & Bill Key' : 'Virtual Account' }} di atas.</li>
-                                <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
-                            </ol>
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_CSTORE)
                             <div class="ag-pay-box">
@@ -256,17 +250,25 @@
                                 @endif
                             </div>
 
-                            <ol class="ag-pay-steps">
-                                <li>Datangi gerai {{ ucfirst($meta['store'] ?? '') }} terdekat.</li>
-                                <li>Beri tahu kasir kamu ingin membayar dengan kode pembayaran di atas.</li>
-                                <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk.</li>
-                            </ol>
+                            @if (!empty($meta['instructions']))
+                                @include('store.payment.partials.gateway-instructions', ['instructions' => $meta['instructions']])
+                            @else
+                                <ol class="ag-pay-steps">
+                                    <li>Datangi gerai {{ ucfirst($meta['store'] ?? '') }} terdekat.</li>
+                                    <li>Beri tahu kasir kamu ingin membayar dengan kode pembayaran di atas.</li>
+                                    <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk.</li>
+                                </ol>
+                            @endif
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_QRIS)
                             @if (!empty($meta['qr_code_url']))
                                 <div class="ag-pay-qr">
                                     <img src="{{ $meta['qr_code_url'] }}" alt="QRIS">
                                 </div>
+                            @elseif (!empty($meta['checkout_url']))
+                                <a href="{{ $meta['checkout_url'] }}" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg" style="margin-bottom:16px" rel="noopener">
+                                    Tampilkan Kode QR
+                                </a>
                             @endif
 
                             <ol class="ag-pay-steps">
@@ -277,31 +279,22 @@
                             </ol>
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_EWALLET)
-                            @if (!empty($meta['deeplink_url']))
-                                <a href="{{ $meta['deeplink_url'] }}" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg" style="margin-bottom:16px">
-                                    Buka Aplikasi {{ ucfirst($transaction->payment_channel_code) }}
+                            {{-- E-wallet Tripay bertipe REDIRECT: pembayaran diselesaikan di
+                                 halaman/aplikasi penyedia, status lunas datang lewat callback. --}}
+                            @php
+                                $payLink = $meta['pay_url'] ?? $meta['checkout_url'] ?? null;
+                            @endphp
+                            @if ($payLink)
+                                <a href="{{ $payLink }}" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg" style="margin-bottom:16px" rel="noopener">
+                                    Bayar dengan {{ strtoupper($transaction->payment_channel_code) }}
                                 </a>
                             @endif
 
-                            @if (!empty($meta['qr_code_url']))
-                                <div class="ag-pay-qr">
-                                    <img src="{{ $meta['qr_code_url'] }}" alt="{{ ucfirst($transaction->payment_channel_code) }} QR">
-                                </div>
-                                <p class="ag-note">Buka lewat tombol di atas jika kamu membuka halaman ini dari HP. Kalau dari laptop/PC, scan kode QR memakai aplikasi {{ ucfirst($transaction->payment_channel_code) }}.</p>
+                            @if (!empty($meta['instructions']))
+                                @include('store.payment.partials.gateway-instructions', ['instructions' => $meta['instructions']])
+                            @else
+                                <p class="ag-note">Setelah pembayaran selesai, halaman ini diperbarui otomatis.</p>
                             @endif
-
-                        @elseif ($transaction->payment_group === VipTransaction::GROUP_CREDIT_CARD)
-                            {{-- Normalnya pelanggan tidak lama di sini: setelah checkout mereka
-                                 langsung diarahkan ke verifikasi 3DS Midtrans, baru kembali ke
-                                 halaman ini (lihat openPayment() di purchase-panel.js). Kalau
-                                 statusnya masih unpaid di sini, berarti verifikasi 3DS belum
-                                 selesai / belum terkonfirmasi webhook — polling di bawah akan
-                                 me-refresh otomatis begitu statusnya berubah. --}}
-                            <div class="ag-pay-center">
-                                <x-ag-icon name="clock" class="ag-pay-status-icon" style="color:var(--ag-amber)" />
-                                <p>Menunggu konfirmasi pembayaran kartu. Halaman ini otomatis diperbarui begitu verifikasi selesai.</p>
-                                <p class="ag-muted" style="font-size:13px">Kalau proses verifikasi 3DS sempat tertutup atau gagal, silakan pesan ulang dan coba lagi.</p>
-                            </div>
                         @endif
 
                     {{-- ============ QRIS MANUAL (QR statis merchant) ============ --}}

@@ -4,16 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class MidtransNotification extends Model
+/** Log mentah callback & hasil reconcile Tripay — jejak audit jalur uang. */
+class TripayCallback extends Model
 {
-    protected $table = 'midtrans_notifications';
-
     protected $fillable = [
-        'order_id',
-        'transaction_status',
-        'fraud_status',
-        'payment_type',
-        'gross_amount',
+        'reference',
+        'merchant_ref',
+        'event',
+        'status',
+        'method_code',
+        'total_amount',
         'payload',
         'ip',
         'signature_valid',
@@ -23,6 +23,7 @@ class MidtransNotification extends Model
 
     protected $casts = [
         'payload'         => 'array',
+        'total_amount'    => 'integer',
         'signature_valid' => 'boolean',
         'applied'         => 'boolean',
     ];

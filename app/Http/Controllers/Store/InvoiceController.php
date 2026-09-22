@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Cek Transaksi — halaman PUBLIK, tanpa login. Siapa pun yang tahu nomor
  * invoice-nya sendiri (dikirim lewat email tagihan/konfirmasi, atau
- * terlihat di halaman pembayaran Midtrans) bisa memeriksa statusnya.
+ * terlihat di halaman pembayaran Tripay) bisa memeriksa statusnya.
  *
  * Desain statis (aligo-static/Cek Transaksi) punya tabel "Transaksi
  * Real-Time" yang menampilkan SEMUA order terbaru ke siapa saja — nomor
@@ -71,7 +71,7 @@ class InvoiceController extends Controller
         $orderStatus = CustomerOrderStatus::resolve($transaction);
 
         // Kedaluwarsa hanya berlaku untuk kanal gateway (VA/QRIS/dst) yang
-        // punya batas waktu Midtrans — transfer manual tidak punya expiry,
+        // punya batas waktu Tripay — transfer manual tidak punya expiry,
         // pelanggan boleh upload bukti kapan saja sebelum diverifikasi.
         $localExpired = $transaction->payment_status === VipTransaction::PAY_UNPAID
             && $transaction->payment_expired_at !== null

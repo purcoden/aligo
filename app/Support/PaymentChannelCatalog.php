@@ -4,16 +4,13 @@ namespace App\Support;
 
 use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
+use App\Services\Tripay\TripayClient;
 
 /**
- * Merangkai config/payment_channels.php + App\Models\PaymentSetting menjadi
- * satu payload untuk purchase-panel.js. Hanya ATURAN (minimal & tipe/nilai
- * fee) yang dikirim — bukan fee final, karena itu bergantung pada nominal
- * yang baru dipilih pelanggan di klien. purchase-panel.js menghitung
- * estimasi fee dari aturan ini murni untuk tampilan; App\Services\Midtrans\
- * PaymentService::quote() yang menghitung ulang secara otoritatif di server
- * saat checkout — mengikuti prinsip yang sama dengan harga/nominal lain di
- * halaman produk ini.
+ * Merangkai config/payment_channels.php + PaymentSetting + channel aktif
+ * Tripay menjadi satu payload untuk purchase-panel.js. Hanya ATURAN fee yang
+ * dikirim; fee final dihitung ulang otoritatif oleh PaymentService::quote()
+ * saat checkout.
  */
 class PaymentChannelCatalog
 {
@@ -26,24 +23,46 @@ class PaymentChannelCatalog
         foreach (config('payment_channels.groups') as $key => $group) {
             $settingsKey = $group['settings_key'];
 
-            // Grup dengan settings_key (semua kecuali Transfer Manual) bisa
-            // dimatikan admin dari halaman Pengaturan Pembayaran — kalau
-            // nonaktif, tidak dikirim sama sekali ke storefront supaya
-            // purchase-panel.js tidak perlu tahu soal status aktif/nonaktif.
             if ($settingsKey && !$settings->isActive($settingsKey)) {
+                continue;
+            }
+
+            $groupFee = $settingsKey ? $settings->feeRuleFor($settingsKey) : ['flat' => 0, 'percent' => 0.0];
+
+            $methods = collect($group['methods'])
+                ->filter(fn(array $method) => self::gatewayChannelActive($method))
+                ->map(function (array $method, string $code) use ($settings, $settingsKey, $groupFee) {
+                    $fee = $settingsKey ? $settings->feeRuleFor($settingsKey, $code) : $groupFee;
+
+                    $limits = self::tripayLimits($method);
+
+                    return array_filter([
+                        'code'  => $code,
+                        'label' => $method['label'],
+                        'logo'  => asset('assets/images/payment/' . $method['logo']),
+                        // Hanya dikirim bila berbeda dari biaya grup (Alfamart/Indomaret).
+                        'fee'   => $fee !== $groupFee ? $fee : null,
+                        // Batas nominal Tripay — berlaku untuk TOTAL tagihan
+                        // (harga + biaya layanan), bukan harga produk saja.
+                        'min'   => $limits['min'],
+                        'max'   => $limits['max'],
+                    ], fn($v) => $v !== null);
+                })
+                ->values()
+                ->all();
+
+            // Grup gateway yang seluruh channel-nya nonaktif di Tripay tidak
+            // ditampilkan sama sekali. Transfer Manual memang tanpa methods.
+            if ($methods === [] && $key !== 'manual_transfer') {
                 continue;
             }
 
             $groups[$key] = [
                 'label'      => $group['label'],
+                'badge'      => $group['badge'] ?? null,
                 'min_amount' => $settingsKey ? $settings->minAmountFor($settingsKey) : 0,
-                'fee_type'   => self::feeType($settings, $settingsKey),
-                'fee_value'  => self::feeValue($settings, $settingsKey),
-                'methods'    => collect($group['methods'])->map(fn(array $method, string $code) => [
-                    'code'  => $code,
-                    'label' => $method['label'],
-                    'logo'  => asset('assets/images/payment/' . $method['logo']),
-                ])->values()->all(),
+                'fee'        => $groupFee,
+                'methods'    => $methods,
             ];
         }
 
@@ -60,26 +79,75 @@ class PaymentChannelCatalog
         return $groups;
     }
 
-    private static function feeType(PaymentSetting $settings, ?string $settingsKey): string
+    /** Dipakai CheckoutController: metode harus lolos aturan yang sama
+     *  dengan yang ditampilkan storefront, bukan cuma ada di config. */
+    public static function isMethodAvailable(string $group, string $methodCode): bool
     {
-        return match ($settingsKey) {
-            'qris'        => $settings->qris_fee_type,
-            'ewallet'     => $settings->ewallet_fee_type,
-            'credit_card' => $settings->cc_fee_type,
-            'qris_manual' => $settings->qris_manual_fee_type,
-            default       => 'flat',
-        };
+        $method = config("payment_channels.groups.{$group}.methods.{$methodCode}");
+
+        return $method === null || self::gatewayChannelActive($method);
     }
 
-    private static function feeValue(PaymentSetting $settings, ?string $settingsKey): float
+    /**
+     * Kode Tripay yang dipakai untuk satu metode: 'tripay' boleh string atau
+     * daftar kandidat — yang pertama aktif di akun merchant menang. Bila
+     * daftar channel tidak diketahui (Tripay down), kandidat pertama dipakai.
+     *
+     * @param array<string, mixed> $method
+     */
+    public static function resolveTripayCode(array $method): ?string
     {
-        return match ($settingsKey) {
-            'va_cstore'   => (float) $settings->va_cstore_fee,
-            'qris'        => (float) $settings->qris_fee_value,
-            'ewallet'     => (float) $settings->ewallet_fee_value,
-            'credit_card' => (float) $settings->cc_fee_value,
-            'qris_manual' => (float) $settings->qris_manual_fee_value,
-            default       => 0.0,
-        };
+        $candidates = array_values(array_filter((array) ($method['tripay'] ?? []), 'is_string'));
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        // activeChannelCodes() di-cache (config tripay.channel_cache_minutes).
+        $active = app(TripayClient::class)->activeChannelCodes();
+
+        if ($active === null) {
+            return $candidates[0];
+        }
+
+        foreach ($candidates as $code) {
+            if (in_array($code, $active, true)) {
+                return $code;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Minimal & maksimal nominal channel Tripay (minimum_amount /
+     * maximum_amount dari merchant/payment-channel). Null = tanpa batas
+     * diketahui (metode manual, atau daftar channel tidak bisa diambil).
+     *
+     * @param  array<string, mixed> $method
+     * @return array{min: int|null, max: int|null}
+     */
+    public static function tripayLimits(array $method): array
+    {
+        $code    = self::resolveTripayCode($method);
+        $channel = $code ? app(TripayClient::class)->channel($code) : null;
+
+        $min = (int) data_get($channel, 'minimum_amount', 0);
+        $max = (int) data_get($channel, 'maximum_amount', 0);
+
+        return ['min' => $min > 0 ? $min : null, 'max' => $max > 0 ? $max : null];
+    }
+
+    /**
+     * Metode Tripay tampil hanya bila kodenya aktif di akun merchant.
+     * Bila daftar channel tidak bisa diambil (Tripay down / belum dikonfigurasi),
+     * katalog statis tetap dipakai — checkout yang gagal akan menolak dengan
+     * pesan aman, lebih baik daripada semua kanal mendadak hilang.
+     *
+     * @param array<string, mixed> $method
+     */
+    private static function gatewayChannelActive(array $method): bool
+    {
+        return empty($method['tripay']) || self::resolveTripayCode($method) !== null;
     }
 }

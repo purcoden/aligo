@@ -27,3 +27,6 @@ Thumbs.db
 error_log
 */error_log
 public/error_log
+
+# Database dumps
+*.sql
