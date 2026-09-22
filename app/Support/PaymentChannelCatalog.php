@@ -27,6 +27,37 @@ class PaymentChannelCatalog
                 continue;
             }
 
+            // Transfer Manual tidak lewat rangkaian gateway/methods di bawah
+            // (config-nya memang tanpa methods) — ketersediaannya murni dari
+            // ada/tidaknya rekening aktif, sama seperti grup lain yang
+            // hilang total dari respons saat tidak ada opsi yang bisa
+            // ditampilkan (bukan tampil disabled).
+            if ($key === 'manual_transfer') {
+                $accounts = ManualTransferAccount::active()->ordered()->get()
+                    ->map(fn(ManualTransferAccount $account) => [
+                        'id'             => $account->id,
+                        'bank_name'      => $account->bank_name,
+                        'account_number' => $account->account_number,
+                        'account_holder' => $account->account_holder,
+                        'note'           => $account->note,
+                        'logo'           => $account->logo_url,
+                    ])->values()->all();
+
+                if ($accounts === []) {
+                    continue;
+                }
+
+                $groups[$key] = [
+                    'label'      => $group['label'],
+                    'badge'      => $group['badge'] ?? null,
+                    'min_amount' => 0,
+                    'fee'        => ['flat' => 0, 'percent' => 0.0],
+                    'accounts'   => $accounts,
+                ];
+
+                continue;
+            }
+
             $groupFee = $settingsKey ? $settings->feeRuleFor($settingsKey) : ['flat' => 0, 'percent' => 0.0];
 
             $methods = collect($group['methods'])
@@ -52,8 +83,8 @@ class PaymentChannelCatalog
                 ->all();
 
             // Grup gateway yang seluruh channel-nya nonaktif di Tripay tidak
-            // ditampilkan sama sekali. Transfer Manual memang tanpa methods.
-            if ($methods === [] && $key !== 'manual_transfer') {
+            // ditampilkan sama sekali.
+            if ($methods === []) {
                 continue;
             }
 
@@ -65,16 +96,6 @@ class PaymentChannelCatalog
                 'methods'    => $methods,
             ];
         }
-
-        $groups['manual_transfer']['accounts'] = ManualTransferAccount::active()->ordered()->get()
-            ->map(fn(ManualTransferAccount $account) => [
-                'id'             => $account->id,
-                'bank_name'      => $account->bank_name,
-                'account_number' => $account->account_number,
-                'account_holder' => $account->account_holder,
-                'note'           => $account->note,
-                'logo'           => $account->logo_url,
-            ])->values()->all();
 
         return $groups;
     }
