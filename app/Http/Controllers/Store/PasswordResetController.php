@@ -52,6 +52,19 @@ class PasswordResetController extends Controller
 
         RateLimiter::hit($key, 300);
 
+        // Batas per alamat email, di luar batas per IP: tanpa ini satu email
+        // korban bisa dibanjiri tautan reset dari banyak IP. Responsnya
+        // sengaja tetap sama (pesan generik) supaya tidak jadi alat enumerasi
+        // akun; permintaan berlebih cukup tidak diteruskan ke broker.
+        $emailKey = 'password-reset-email:' . sha1(mb_strtolower(trim($data['email'])));
+
+        if (RateLimiter::tooManyAttempts($emailKey, 3)) {
+            return redirect()->route('storefront.password.sent', ['email' => $data['email']])
+                ->with('status', self::genericMessage($data['email']));
+        }
+
+        RateLimiter::hit($emailKey, 900);
+
         // Status hasil (berhasil dikirim / email tidak ditemukan / dilempar
         // ke sini SENGAJA tidak dibedakan di response: pesan yang ditampilkan
         // selalu sama. Membedakannya berarti endpoint ini bisa dipakai

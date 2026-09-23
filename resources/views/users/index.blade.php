@@ -147,6 +147,7 @@
                             'raw_data'   => $u->toArray(),
                         ],
                     ),
+                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP,
                 ) !!};
 
                 userTable = $('#userTable').DataTable({
@@ -271,7 +272,7 @@
                         icon: 'error',
                         iconColor: '#ff3b30',
                         title: 'Validasi Gagal',
-                        html: '{!! implode('<br>', $errors->all()) !!}',
+                        html: {!! json_encode(implode('<br>', array_map('e', $errors->all())), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
                         confirmButtonText: 'Perbaiki'
                     });
                 @endif

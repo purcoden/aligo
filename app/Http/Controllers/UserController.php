@@ -70,6 +70,7 @@ class UserController extends Controller
         $request->validate([
             'name'  => 'required|string|max:255',
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            'phone' => 'nullable|string|max:15',
             'role_id'  => ['required', 'integer', Rule::exists('roles', 'id')],
         ]);
 
@@ -122,8 +123,13 @@ class UserController extends Controller
         $target = Role::find($roleId);
         $actor  = auth()->user();
 
-        if ($target?->name === 'Administrator' && $actor?->role?->name !== 'Administrator') {
+        if ($target?->isAdministrator() && !$actor?->isAdministrator()) {
             return back()->with('error', 'Hanya Administrator yang dapat memberikan role Administrator.');
+        }
+
+        // Role yang izinnya melebihi milik pelaku = eskalasi hak akses.
+        if (!$actor?->canManageRole($target)) {
+            return back()->with('error', 'Anda tidak dapat memberikan role dengan hak akses yang lebih besar dari hak akses Anda sendiri.');
         }
 
         return null;
@@ -136,8 +142,16 @@ class UserController extends Controller
      */
     private function denyAdministratorTarget(User $target)
     {
-        if ($target->role?->name === 'Administrator' && auth()->user()?->role?->name !== 'Administrator') {
+        $actor = auth()->user();
+
+        if ($target->role?->isAdministrator() && !$actor?->isAdministrator()) {
             return back()->with('error', 'Hanya Administrator yang dapat mengubah atau menghapus akun Administrator.');
+        }
+
+        // Ubah data / reset password akun ber-role lebih kuat sama dengan
+        // mengambil alih akun itu.
+        if (!$actor?->canManageRole($target->role)) {
+            return back()->with('error', 'Anda tidak dapat mengelola akun dengan hak akses yang lebih besar dari hak akses Anda sendiri.');
         }
 
         return null;

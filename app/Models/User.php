@@ -43,6 +43,49 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class, 'role_id');
     }
 
+    public function isAdministrator(): bool
+    {
+        return $this->role?->name === Role::ADMINISTRATOR;
+    }
+
+    /**
+     * Boleh tidaknya user ini memberikan / mengelola $role (menetapkannya ke
+     * user lain, mengubah, atau menghapusnya).
+     *
+     *  - Administrator: boleh mengelola role apa pun.
+     *  - Lainnya: TIDAK boleh menyentuh role Administrator, dan hanya boleh
+     *    mengelola role yang izinnya merupakan subset dari izinnya sendiri.
+     *    Tanpa aturan subset, pemilik `users:create` bisa membuat akun dengan
+     *    role yang lebih kuat dari dirinya lalu login sebagai akun itu.
+     */
+    public function canManageRole(?Role $role): bool
+    {
+        if ($role === null || $this->isAdministrator()) {
+            return true;
+        }
+
+        if ($role->isAdministrator() || !$this->role) {
+            return false;
+        }
+
+        $columns = ['can_view', 'can_create', 'can_edit', 'can_delete'];
+
+        $mine = \DB::table('role_permissions')
+            ->where('role_id', $this->role_id)
+            ->get()
+            ->keyBy('module_id');
+
+        foreach (\DB::table('role_permissions')->where('role_id', $role->id)->get() as $row) {
+            foreach ($columns as $column) {
+                if ($row->{$column} && !($mine->get($row->module_id)?->{$column})) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     public function hasAccess($moduleSlug, $action)
     {
         if (!$this->role) return false;

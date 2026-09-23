@@ -713,20 +713,30 @@ class PaymentService
      */
     public function handleCallback(string $rawBody, ?string $signature, ?string $event, ?string $ip = null): TripayCallback
     {
+        // Signature diperiksa SEBELUM apa pun disimpan: endpoint ini publik,
+        // jadi menyimpan payload sembarang pengirim membuka jalan untuk
+        // memenuhi tabel tripay_callbacks. Callback tak valid cukup jadi satu
+        // baris log aplikasi (tanpa payload) dan model yang tidak disimpan
+        // supaya pemanggil tetap bisa membaca signature_valid = false.
+        if (!$this->tripay->callbackSignatureValid($rawBody, $signature)) {
+            Log::warning('Callback Tripay ditolak: signature tidak valid.', ['ip' => $ip, 'event' => $event]);
+
+            return (new TripayCallback())->forceFill([
+                'event'           => $event,
+                'ip'              => $ip,
+                'signature_valid' => false,
+                'note'            => 'Signature tidak cocok.',
+            ]);
+        }
+
         $payload = json_decode($rawBody, true);
         $payload = is_array($payload) ? $payload : [];
 
         $log = $this->logCallback($payload, [
             'event'           => $event,
             'ip'              => $ip,
-            'signature_valid' => $this->tripay->callbackSignatureValid($rawBody, $signature),
+            'signature_valid' => true,
         ]);
-
-        if (!$log->signature_valid) {
-            $log->update(['note' => 'Signature tidak cocok.']);
-
-            return $log;
-        }
 
         if ($event !== 'payment_status') {
             $log->update(['note' => 'Event diabaikan: ' . ($event ?: '-')]);

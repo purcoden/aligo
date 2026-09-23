@@ -23,6 +23,13 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthController extends Controller
 {
+    private static function dummyHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32));
+    }
+
     public function showLogin()
     {
         if (Auth::guard('customer')->check()) {
@@ -53,7 +60,11 @@ class AuthController extends Controller
             ->orWhere('phone', Customer::normalizePhone($data['login']) ?? '-')
             ->first();
 
-        if (!$customer || !\Illuminate\Support\Facades\Hash::check($data['password'], $customer->password)) {
+        // Hash::check dijalankan juga untuk akun yang tidak ada supaya waktu
+        // respons tidak membedakan "akun tidak ada" dari "sandi salah".
+        $hash = $customer?->password ?? self::dummyHash();
+
+        if (!\Illuminate\Support\Facades\Hash::check($data['password'], $hash) || !$customer) {
             RateLimiter::hit($key, 300);
 
             throw ValidationException::withMessages(['login' => 'Akun atau kata sandi salah.']);

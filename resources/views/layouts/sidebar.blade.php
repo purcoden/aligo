@@ -3,13 +3,16 @@
 </div>
 @php
     $currentUser = Auth::user();
-    $userData = json_encode([
+    // Array, bukan string JSON: dirender lewat Js::from() di atribut onclick
+    // (hex-escape ' " < > &), bukan {!! json_encode() !!} yang membiarkan
+    // tanda kutip tunggal keluar dari atribut.
+    $userData = [
         'id' => $currentUser->id,
         'name' => $currentUser->name,
         'email' => $currentUser->email,
         'phone' => $currentUser->phone ?? '',
         'role' => $currentUser->role ?? '',
-    ]);
+    ];
     $userPerms = DB::table('role_permissions')
         ->join('modules', 'role_permissions.module_id', '=', 'modules.id')
         ->where('role_id', auth()->user()->role_id)
@@ -32,7 +35,7 @@
                 <span class="position-absolute top-0 end-0 p-1 bg-blue border border-light rounded-circle"></span>
             </span>
             <div class="flex-grow-1 ps-2">
-                <a href="javascript:void(0)" onclick='editUser({!! $userData !!})'>
+                <a href="javascript:void(0)" onclick="editUser({{ \Illuminate\Support\Js::from($userData) }})">
                     <h6 class="text-primary mb-0">{{ Auth::user()->name ?? 'Guest' }}</h6>
                 </a>
                 <p class="text-muted f-s-12 mb-0">
@@ -47,7 +50,7 @@
                 <ul class="dropdown-menu">
                     <li class="dropdown-item">
 
-                        <a class="f-w-500" href="javascript:void(0)" onclick='editUser({!! $userData !!})'>
+                        <a class="f-w-500" href="javascript:void(0)" onclick="editUser({{ \Illuminate\Support\Js::from($userData) }})">
                             <i class="ph-duotone ph-user-circle pe-1 f-s-20"></i> Profile
                         </a>
                     </li>
@@ -261,7 +264,7 @@
                 <div class="col-4 col-sm-6 d-flex align-items-center justify-content-end header-right p-0">
                     <ul class="d-flex align-items-center">
                         <li>
-                            <a href="javascript:void(0)" onclick='editUser({!! $userData !!})'>
+                            <a href="javascript:void(0)" onclick="editUser({{ \Illuminate\Support\Js::from($userData) }})">
                                 <div class="sun-logo head-icon bg-light-dark rounded-circle f-s-22 p-2">
                                     <i class="ph ph-user"></i>
                                 </div>

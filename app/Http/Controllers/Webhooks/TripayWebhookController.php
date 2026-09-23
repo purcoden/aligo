@@ -19,6 +19,14 @@ class TripayWebhookController extends Controller
      */
     public function __invoke(Request $request, PaymentService $payments): JsonResponse
     {
+        // Callback Tripay hanya beberapa KB. Body besar hampir pasti bukan
+        // dari Tripay; ditolak sebelum di-HMAC atau di-decode.
+        $maxBytes = (int) config('tripay.callback_max_bytes', 65536);
+
+        if ((int) $request->headers->get('Content-Length', 0) > $maxBytes || strlen($request->getContent()) > $maxBytes) {
+            return response()->json(['success' => false, 'message' => 'Payload terlalu besar.'], 413);
+        }
+
         $allowedIps = (array) config('tripay.callback_ips', []);
 
         if ($allowedIps !== [] && !IpUtils::checkIp((string) $request->ip(), $allowedIps)) {

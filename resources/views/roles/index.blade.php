@@ -219,6 +219,7 @@
                             'created_at' => $r->created_at ? $r->created_at->format('d/m/Y') : '-',
                         ],
                     ),
+                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP,
                 ) !!};
 
                 roleTable = $('#roleTable').DataTable({

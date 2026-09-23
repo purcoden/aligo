@@ -184,7 +184,7 @@
 
 @once
     @push('scripts')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             // Progressive enhancement: form tetap berfungsi penuh tanpa JS.
             // Yang ditangani di sini hanya yang memang butuh klien — dropdown
             // bank, pemisah ribuan, pratinjau berkas, dan penguncian tombol

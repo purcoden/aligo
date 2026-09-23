@@ -19,11 +19,47 @@ class RoleController extends Controller
         return view('roles.index', compact('roles', 'modules'));
     }
 
+    /**
+     * Penjaga eskalasi hak akses. Pengenal super-admin adalah NAMA role, jadi
+     * nama itu dikunci: tidak boleh dipakai role lain, tidak boleh diubah,
+     * dan role Administrator hanya boleh disentuh oleh Administrator.
+     * Non-Administrator juga hanya boleh mengubah/menghapus role yang
+     * izinnya subset dari izinnya sendiri.
+     */
+    private function denyRoleChange(?Role $role, ?string $newName = null)
+    {
+        $actor = auth()->user();
+
+        if ($newName !== null && Role::isAdministratorName($newName) && !($role?->isAdministrator())) {
+            return back()->with('error', 'Nama "Administrator" dicadangkan dan tidak dapat dipakai role lain.');
+        }
+
+        if ($role?->isAdministrator()) {
+            if (!$actor?->isAdministrator()) {
+                return back()->with('error', 'Hanya Administrator yang dapat mengubah role Administrator.');
+            }
+
+            if ($newName !== null && !Role::isAdministratorName($newName)) {
+                return back()->with('error', 'Role Administrator tidak dapat diganti namanya.');
+            }
+        }
+
+        if ($role !== null && !$actor?->canManageRole($role)) {
+            return back()->with('error', 'Anda tidak dapat mengelola role dengan hak akses yang lebih besar dari hak akses Anda sendiri.');
+        }
+
+        return null;
+    }
+
     public function store(Request $request)
     {
         try {
             $request->validate(['name' => 'required|unique:roles,name']);
-            
+
+            if ($denied = $this->denyRoleChange(null, (string) $request->name)) {
+                return $denied;
+            }
+
             DB::transaction(function () use ($request) {
                 $role = Role::create(['name' => $request->name]);
                 $this->syncPermissions($role, $request->permissions);
@@ -46,6 +82,10 @@ class RoleController extends Controller
         $oldName = $role->name;
         
         $request->validate(['name' => 'required|unique:roles,name,' . $id]);
+
+        if ($denied = $this->denyRoleChange($role, (string) $request->name)) {
+            return $denied;
+        }
 
         try {
             DB::transaction(function () use ($request, $role, $oldName) {
@@ -70,6 +110,14 @@ class RoleController extends Controller
         try {
             $role = Role::findOrFail($id);
             $roleName = $role->name; // Variabel ini ada di luar closure
+
+            if ($role->isAdministrator()) {
+                return back()->with('error', 'Role Administrator tidak dapat dihapus.');
+            }
+
+            if ($denied = $this->denyRoleChange($role)) {
+                return $denied;
+            }
 
             if ($role->users()->exists()) {
                 return back()->with('error', 'Role masih dipakai oleh user. Pindahkan user ke role lain terlebih dahulu.');
@@ -102,6 +150,16 @@ class RoleController extends Controller
             }
 
             $roles = Role::whereIn('id', $ids)->get();
+
+            foreach ($roles as $candidate) {
+                if ($candidate->isAdministrator()) {
+                    return back()->with('error', 'Role Administrator tidak dapat dihapus.');
+                }
+
+                if ($denied = $this->denyRoleChange($candidate)) {
+                    return $denied;
+                }
+            }
             $roleNames = $roles->pluck('name')->implode(', ');
             $count = $roles->count();
 

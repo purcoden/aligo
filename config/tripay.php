@@ -40,6 +40,11 @@ return [
     | benar, request()->ip() berisi IP proxy dan filter ini justru memblok
     | semua callback. Signature HMAC tetap wajib valid.
     */
+    /*
+    | Batas ukuran body callback (byte). Callback asli Tripay jauh di bawah ini.
+    */
+    'callback_max_bytes' => (int) env('TRIPAY_CALLBACK_MAX_BYTES', 65536),
+
     'callback_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRIPAY_CALLBACK_IPS', ''))))),
 
 ];
