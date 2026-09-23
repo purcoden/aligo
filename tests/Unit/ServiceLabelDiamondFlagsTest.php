@@ -28,7 +28,7 @@ class ServiceLabelDiamondFlagsTest extends TestCase
         );
     }
 
-    public function test_ourastore_icon_assets_exist_and_are_wired(): void
+    public function test_catalog_icon_assets_exist_and_are_wired(): void
     {
         $root = dirname(__DIR__, 2);
         $js = file_get_contents($root.'/public/assets/js/purchase-panel.js');
@@ -36,7 +36,7 @@ class ServiceLabelDiamondFlagsTest extends TestCase
         foreach ([
             ServiceLabel::MLBB_WEEKLY_PASS_ICON,
             ServiceLabel::MLBB_TWILIGHT_PASS_ICON,
-            'ourastore-diamond-icon.png',
+            'aligo-diamond-icon.png',
         ] as $file) {
             $this->assertFileExists($root.'/public/assets/images/general/'.$file);
         }
@@ -44,7 +44,7 @@ class ServiceLabelDiamondFlagsTest extends TestCase
         // Ikon Pass datang dari server (item.passIcon), tidak dicocokkan dari nama di JS.
         $this->assertStringContainsString('item.passIcon', $js);
         $this->assertStringNotContainsString('mlbb-', $js);
-        $this->assertStringContainsString('ourastore-diamond-icon.png', $js);
+        $this->assertStringContainsString('aligo-diamond-icon.png', $js);
     }
 
     public function test_mobile_legends_twilight_pass_gets_twilight_icon(): void

@@ -45,7 +45,7 @@ class ServiceCategoryImageRatioTest extends TestCase
 
     public function test_near_square_within_rounding_tolerance_is_allowed(): void
     {
-        // Mirip data asli OURASTORE yang saya audit sebelumnya (1667x1668,
+        // Mirip data asli katalog yang diaudit sebelumnya (1667x1668,
         // dst) — rasio 0.9994/1.0006, bukan 1.0000 persis.
         $this->assertTrue($this->ratioMatches(1667, 1668));
         $this->assertTrue($this->ratioMatches(1334, 1333));

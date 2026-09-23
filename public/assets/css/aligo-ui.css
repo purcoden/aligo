@@ -1451,7 +1451,7 @@ button.ag-menu__item {
   height: 100%;
   overflow: hidden;
   /* 16px (bukan var(--ag-r)/14px global) — disamakan dengan rounded-2xl
-     kartu katalog OURASTORE, khusus komponen ini. */
+     kartu katalog referensi, khusus komponen ini. */
   border-radius: 16px;
   background: var(--ag-panel);
   border: 1px solid var(--ag-line);
@@ -1480,7 +1480,7 @@ button.ag-menu__item {
 .ag-scope .product-name {
   margin: 0;
   /* 14px/600 mobile, 16px di >=640px — sama seperti text-sm/text-base
-     font-semibold judul kartu katalog OURASTORE. */
+     font-semibold judul kartu katalog referensi. */
   font-size: 14px;
   font-weight: 600;
   color: var(--ag-text);
@@ -2265,10 +2265,9 @@ button.ag-menu__item {
   border-bottom: 1px solid var(--ag-line);
 }
 
-/* Banner lebar full-bleed di atas (struktur ala ourastore.com/mobile-legends:
-   banner besar dulu, info produk baru di bawah). Ukuran diambil dari audit
-   terukur langsung di ourastore.com/id-id/mobile-legends (bukan tebakan):
-   elemen bannernya pakai min-height 224px + object-fit:cover TETAP di
+/* Banner lebar full-bleed di atas (struktur referensi: banner besar dulu, info produk baru di bawah).
+   Ukuran diambil dari audit terukur langsung pada halaman referensi
+   (bukan tebakan): elemen bannernya pakai min-height 224px + object-fit:cover TETAP di
    seluruh <1024px (bukan aspect-ratio yang ikut lebar layar — kalau ikut
    lebar, di lebar 700-767px banner bisa >400px tinggi, jauh lebih dominan
    dari referensi), lalu di >=1024px baru object-fit:contain dan tingginya

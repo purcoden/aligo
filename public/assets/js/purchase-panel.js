@@ -78,7 +78,7 @@
     // Diamond TIDAK dicocokkan di sini: server yang memutuskan lewat
     // item.isDiamond (ServiceLabel::mentionsDiamond, per item).
   ];
-  var DIAMOND_ICON_FILE = 'ourastore-diamond-icon.png';
+  var DIAMOND_ICON_FILE = 'aligo-diamond-icon.png';
   var DEBOUNCE_CHECK_MS = 600;
   // Filter rentang harga baru ditampilkan kalau satu grup nominal punya lebih
   // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu
@@ -1195,8 +1195,8 @@
       var rule = paymentChannels[group] || {};
 
       // 'price' = harga nominal (+ jumlah) yang sudah dipilih user + biaya
-      // metode itu — dibulatkan, tampil langsung di bawah tiap logo (gaya
-      // OuraStore), jadi ikut berubah kalau nominal/jumlah gantinya nanti
+      // metode itu — dibulatkan, tampil langsung di bawah tiap logo (kartu
+      // ringkas), jadi ikut berubah kalau nominal/jumlah gantinya nanti
       // di-render ulang lewat renderPaymentStep(). 'sub' sekarang cuma
       // dipakai untuk alasan blocked (limit Tripay) atau nomor rekening
       // manual — info biaya sudah terwakili langsung di 'price'.
