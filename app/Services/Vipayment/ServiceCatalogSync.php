@@ -170,6 +170,9 @@ class ServiceCatalogSync
                 // Joki memakai skema field order yang berbeda, tapi API tidak
                 // menandainya. Deteksi lewat nama — heuristik, bukan jaminan.
                 'meta'     => ['joki' => $this->looksLikeJoki($row)],
+                // Hanya terpakai saat baris pertama kali dibuat (lihat catatan
+                // di bawah, sama seperti margin/is_active).
+                'nominal_group' => $this->detectNominalGroup((string) data_get($row, 'name', '')),
             ],
 
             VipService::KIND_PREPAID => [
@@ -233,6 +236,29 @@ class ServiceCatalogSync
         $haystack = strtolower((string) data_get($row, 'game') . ' ' . (string) data_get($row, 'name'));
 
         return str_contains($haystack, 'joki');
+    }
+
+    /**
+     * Deteksi awal grup nominal (kind='game') dari nama layanan provider —
+     * heuristik kata kunci, bukan jaminan. Hanya dipakai untuk mengisi nilai
+     * default saat baris BARU pertama kali dibuat (kolom tidak ada di
+     * SYNCABLE), supaya admin tetap bisa mengoreksi lewat panel tanpa
+     * tertimpa sinkronisasi berikutnya. Null berarti nominal reguler
+     * (top-up murni), yang di storefront tampil tanpa heading grup khusus.
+     */
+    private function detectNominalGroup(string $name): ?string
+    {
+        $haystack = strtolower($name);
+
+        return match (true) {
+            (bool) preg_match('/\bweekly\b|\bmingguan\b/', $haystack) => 'Weekly Pass',
+            (bool) preg_match('/\bmonthly\b|\bbulanan\b/', $haystack) => 'Monthly Bundle',
+            (bool) preg_match('/\btwilight\s*pass\b/', $haystack)     => 'Twilight Pass',
+            (bool) preg_match('/\bpass\b/', $haystack)                => 'Pass',
+            (bool) preg_match('/\bbundle\b|\bpaket\b/', $haystack)    => 'Bundle',
+            (bool) preg_match('/\bmember(ship)?\b/', $haystack)       => 'Membership',
+            default                                                   => null,
+        };
     }
 
     private function nullableString(mixed $value): ?string

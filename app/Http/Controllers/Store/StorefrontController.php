@@ -619,8 +619,10 @@ class StorefrontController extends Controller
 
     /**
      * Nominal dikelompokkan bila datanya memang punya pengelompokan yang
-     * berarti (prepaid: meta.type). Selain itu satu grup saja — grup buatan
-     * hanya menambah tinggi halaman tanpa membantu memilih.
+     * berarti (prepaid: meta.type; game: nominal_group — override admin,
+     * default diisi heuristik nama saat sync, lihat ServiceCatalogSync).
+     * Selain itu satu grup saja — grup buatan hanya menambah tinggi halaman
+     * tanpa membantu memilih.
      *
      * @param  Collection<int, VipService> $services
      * @return array<int, array{label: string, items: array<int, array<string, mixed>>}>
@@ -636,9 +638,17 @@ class StorefrontController extends Controller
         $repeated = $services->countBy('name')->filter(fn(int $count) => $count > 1);
 
         $groups = $services
-            ->groupBy(fn(VipService $service) => $category->kind === VipService::KIND_PREPAID
-                ? (string) (data_get($service->meta, 'type') ?: 'lainnya')
-                : '')
+            ->groupBy(function (VipService $service) use ($category): string {
+                if ($category->kind === VipService::KIND_PREPAID) {
+                    return (string) (data_get($service->meta, 'type') ?: 'lainnya');
+                }
+
+                if ($category->kind === VipService::KIND_GAME) {
+                    return (string) ($service->nominal_group ?: '');
+                }
+
+                return '';
+            })
             ->map(fn(Collection $items, string $key) => [
                 'label' => $key === '' ? 'Pilih Nominal' : Str::headline(str_replace('-', ' ', $key)),
                 'items' => $items
@@ -650,7 +660,10 @@ class StorefrontController extends Controller
                     ->all(),
             ]);
 
-        return $groups->values()->all();
+        // Grup reguler (key kosong) selalu tampil lebih dulu — string kosong
+        // otomatis terkecil secara leksikografis — nominal top-up murni
+        // adalah pilihan paling umum, bukan bundle/pass musiman.
+        return $groups->sortKeys(SORT_STRING)->values()->all();
     }
 
     /** @return array<string, mixed> */

@@ -590,10 +590,11 @@
                     descWrap.addClass('d-none');
                 }
 
+                $('#svcNominalGroup').val(s.nominal_group || '');
                 $('#svcMarginType').val(s.margin_type);
                 $('#svcMarginValue').val(s.margin_value);
                 $('#svcIsActive').prop('checked', s.is_active).prop('disabled', !canEdit);
-                $('#svcMarginType, #svcMarginValue').prop('disabled', !canEdit);
+                $('#svcNominalGroup, #svcMarginType, #svcMarginValue').prop('disabled', !canEdit);
                 $('#btnSaveService').prop('disabled', !canEdit);
 
                 updatePricePreview();
@@ -624,6 +625,7 @@
                     type: 'PUT',
                     data: {
                         _token: csrfToken,
+                        nominal_group: $('#svcNominalGroup').val().trim(),
                         margin_type: $('#svcMarginType').val(),
                         margin_value: $('#svcMarginValue').val() || 0,
                         is_active: $('#svcIsActive').is(':checked') ? 1 : 0,

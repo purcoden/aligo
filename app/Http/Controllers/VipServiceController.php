@@ -37,11 +37,16 @@ class VipServiceController extends Controller
         }
 
         return view('services.index', [
-            'kind'       => $kind,
-            'canOrder'   => auth()->user()->hasAccess('transactions', 'create'),
-            'meta'       => VipService::kinds()[$kind],
-            'categories' => VipService::kind($kind)->distinct()->orderBy('category')->pluck('category'),
-            'lastSynced' => VipService::kind($kind)->max('last_synced_at'),
+            'kind'           => $kind,
+            'canOrder'       => auth()->user()->hasAccess('transactions', 'create'),
+            'meta'           => VipService::kinds()[$kind],
+            'categories'     => VipService::kind($kind)->distinct()->orderBy('category')->pluck('category'),
+            'nominalGroups'  => VipService::kind($kind)
+                ->whereNotNull('nominal_group')
+                ->distinct()
+                ->orderBy('nominal_group')
+                ->pluck('nominal_group'),
+            'lastSynced'     => VipService::kind($kind)->max('last_synced_at'),
         ]);
     }
 
@@ -123,6 +128,7 @@ class VipServiceController extends Controller
                 'code'           => $vipService->code,
                 'category'       => $vipService->category,
                 'name'           => $vipService->display_name,
+                'nominal_group'  => $vipService->nominal_group,
                 'status'         => $vipService->status,
                 'is_active'      => $vipService->is_active,
                 'price_basic'    => $vipService->price_basic,
@@ -148,10 +154,13 @@ class VipServiceController extends Controller
     public function update(Request $request, VipService $vipService): JsonResponse
     {
         $data = $request->validate([
-            'margin_type'  => ['required', Rule::in(['percent', 'flat'])],
-            'margin_value' => 'required|numeric|min:0|max:10000000',
-            'is_active'    => 'required|boolean',
+            'margin_type'   => ['required', Rule::in(['percent', 'flat'])],
+            'margin_value'  => 'required|numeric|min:0|max:10000000',
+            'is_active'     => 'required|boolean',
+            'nominal_group' => 'nullable|string|max:60',
         ]);
+
+        $data['nominal_group'] = $data['nominal_group'] !== '' ? ($data['nominal_group'] ?? null) : null;
 
         $vipService->update($data);
 

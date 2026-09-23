@@ -24,6 +24,7 @@ class VipService extends Model
         'server',
         'meta',
         'input_type',
+        'nominal_group',
         'price_basic',
         'price_premium',
         'price_special',

@@ -66,6 +66,18 @@
                 <div class="ios-group-title">Pengaturan Jual</div>
                 <div class="ios-group">
                     <div class="ios-item">
+                        <label>Grup Nominal</label>
+                        <input type="text" id="svcNominalGroup" class="form-control" list="svcNominalGroupList"
+                            maxlength="60" placeholder="Kosongkan untuk grup reguler (mis. Diamonds)">
+                        <datalist id="svcNominalGroupList">
+                            @foreach ($nominalGroups ?? [] as $group)
+                                <option value="{{ $group }}"></option>
+                            @endforeach
+                        </datalist>
+                        <span class="ios-hint">Nominal dengan grup yang sama akan tampil sebagai satu bagian di
+                            halaman produk (mis. "Weekly Pass", "Monthly Bundle").</span>
+                    </div>
+                    <div class="ios-item">
                         <label>Jenis Margin</label>
                         <select id="svcMarginType" class="form-select">
                             <option value="percent">Persen (%)</option>
