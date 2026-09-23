@@ -8,7 +8,7 @@
         <p>Rekap belanja per hari. Hanya transaksi yang sudah dibayar yang dihitung.</p>
     </div>
 
-    <form method="GET" action="{{ route('storefront.dashboard.report') }}" class="ag-card ag-filter-card">
+    <form method="GET" action="{{ route('storefront.dashboard.report') }}" class="ag-card ag-filter-card" data-loading-title="Memuat laporan...">
         <div class="ag-filter-grid">
             <div class="ag-filter-field">
                 <label for="rFrom">Tanggal Mulai</label>

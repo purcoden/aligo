@@ -35,7 +35,7 @@
                         </p>
                     @enderror
 
-                    <form method="POST" action="{{ route('storefront.payment-confirmation.search') }}" class="ag-lookup__form">
+                    <form method="POST" action="{{ route('storefront.payment-confirmation.search') }}" class="ag-lookup__form" data-loading-title="Mencari pesanan...">
                         @csrf
                         <label class="ag-field">
                             <span class="ag-field__label">Nomor Referensi</span>

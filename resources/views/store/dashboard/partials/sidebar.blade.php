@@ -22,7 +22,7 @@
 
     <div class="ag-dashboard__sep"></div>
 
-    <form method="POST" action="{{ route('storefront.logout') }}">
+    <form method="POST" action="{{ route('storefront.logout') }}" data-loading-title="Sedang keluar...">
         @csrf
         <button type="submit" class="ag-dashboard__link ag-dashboard__link--danger">
             <x-ag-icon name="logout" /><span>Keluar</span>

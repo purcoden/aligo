@@ -18,7 +18,7 @@
             {{-- Tidak ada pengecekan "email tidak ditemukan" di sisi klien atau
                  server yang ditampilkan berbeda dari kasus berhasil — lihat
                  catatan di PasswordResetController::sendResetLink(). --}}
-            <form method="POST" action="{{ route('storefront.password.email') }}" class="ag-auth__form">
+            <form method="POST" action="{{ route('storefront.password.email') }}" class="ag-auth__form" data-loading-title="Mengirim tautan reset...">
                 @csrf
 
                 <label class="ag-field">

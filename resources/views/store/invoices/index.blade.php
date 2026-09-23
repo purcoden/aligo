@@ -14,7 +14,7 @@
                 <h1>Cek Transaksi Kamu dengan Mudah dan Cepat</h1>
                 <p>Lihat status pesananmu menggunakan nomor invoice.</p>
 
-                <form method="GET" action="{{ route('storefront.invoices.search') }}" class="ag-invoice-form">
+                <form method="GET" action="{{ route('storefront.invoices.search') }}" class="ag-invoice-form" data-loading-title="Mencari invoice...">
                     <label for="invoiceRef" class="ag-invoice-form__label">Cari status pesananmu di sini</label>
                     <div class="ag-invoice-form__row">
                         <input id="invoiceRef" type="text" name="reference" class="ag-input" required

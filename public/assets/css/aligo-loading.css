@@ -1,0 +1,204 @@
+/* ==========================================================================
+   ALIGO LOADING — lapisan loading global (aligo-loading.js).
+
+   Dua mode:
+   .is-soft      pil kecil di bawah header. TIDAK menahan klik dan berada di
+                 atas area konten, jadi tidak menutup sticky CTA checkout,
+                 tombol WhatsApp, maupun bottom navigation.
+   .is-blocking  kartu di tengah + scrim; dipakai saat order/pembayaran/unggah
+                 sedang diproses dan layar memang tidak boleh disentuh.
+   ========================================================================== */
+
+.ag-load {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+.ag-load[hidden] { display: none !important; }
+.ag-load.is-visible { opacity: 1; }
+.ag-load.is-blocking { pointer-events: auto; }
+
+/* Garis progres tipis di tepi atas layar. */
+.ag-load__bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    overflow: hidden;
+    background: rgba(127, 219, 77, .12);
+}
+
+.ag-load__bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, var(--ag-lime), var(--ag-blue), transparent);
+    animation: ag-load-slide 1.3s ease-in-out infinite;
+}
+
+.ag-load.is-error .ag-load__bar { display: none; }
+
+@keyframes ag-load-slide {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(250%); }
+}
+
+/* --- kartu ----------------------------------------------------------------- */
+.ag-load__card {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 32px);
+    color: var(--ag-text);
+    background: var(--ag-panel);
+    border: 1px solid var(--ag-line-strong);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, .45);
+    font-family: var(--ag-font-body);
+    transition: transform .2s ease;
+}
+
+.ag-load__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.ag-load__text {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ag-muted);
+    overflow-wrap: anywhere;
+}
+
+.ag-load__body { min-width: 0; }
+
+/* Spinner: cincin tipis, ujungnya lime. */
+.ag-load__icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .14);
+    border-top-color: var(--ag-lime);
+    animation: ag-load-spin .8s linear infinite;
+}
+
+@keyframes ag-load-spin { to { transform: rotate(360deg); } }
+
+/* --- soft: pil di bawah header -------------------------------------------- */
+.ag-load.is-soft .ag-load__card {
+    top: calc(env(safe-area-inset-top, 0px) + var(--ag-header, 60px) + 12px);
+    left: 50%;
+    transform: translate(-50%, -6px);
+    padding: 9px 16px 9px 13px;
+    border-radius: 999px;
+    pointer-events: auto;
+}
+
+.ag-load.is-soft.is-visible .ag-load__card { transform: translate(-50%, 0); }
+.ag-load.is-soft .ag-load__text { display: none; }
+
+.ag-load.is-soft.is-error .ag-load__card {
+    border-radius: 16px;
+    align-items: flex-start;
+}
+
+.ag-load.is-soft.is-error .ag-load__text { display: block; }
+
+/* --- blocking: kartu di tengah -------------------------------------------- */
+.ag-load.is-blocking {
+    background: rgba(6, 12, 20, .66);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+.ag-load.is-blocking .ag-load__card {
+    top: 50%;
+    left: 50%;
+    width: 360px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 26px 22px 22px;
+    border-radius: var(--ag-r-lg, 20px);
+    text-align: center;
+    transform: translate(-50%, calc(-50% + 8px));
+}
+
+.ag-load.is-blocking.is-visible .ag-load__card { transform: translate(-50%, -50%); }
+.ag-load.is-blocking .ag-load__icon { width: 34px; height: 34px; border-width: 3px; }
+.ag-load.is-blocking .ag-load__title { font-family: var(--ag-font-display); font-size: 16px; }
+
+/* --- error ---------------------------------------------------------------- */
+.ag-load.is-error .ag-load__icon {
+    animation: none;
+    border: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 77, 141, .14);
+    color: var(--ag-pink);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.ag-load.is-error .ag-load__icon::before { content: "!"; font-size: 12px; }
+.ag-load.is-blocking.is-error .ag-load__icon::before { font-size: 20px; }
+.ag-load.is-error .ag-load__card { border-color: rgba(255, 77, 141, .35); }
+
+.ag-load__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.ag-load.is-blocking .ag-load__actions { justify-content: center; }
+.ag-load__actions[hidden] { display: none !important; }
+
+.ag-load__btn {
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--ag-lime);
+    color: var(--ag-lime-ink);
+    font: 600 13.5px var(--ag-font-body);
+    cursor: pointer;
+}
+
+.ag-load__btn--ghost {
+    background: transparent;
+    color: var(--ag-text);
+    box-shadow: inset 0 0 0 1px var(--ag-line-strong);
+}
+
+.ag-load__btn:focus-visible {
+    outline: 2px solid var(--ag-lime);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .ag-load.is-blocking .ag-load__card { width: calc(100vw - 32px); }
+    .ag-load.is-soft .ag-load__card { max-width: calc(100vw - 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ag-load,
+    .ag-load__card { transition: none; }
+    .ag-load__icon { animation: ag-load-pulse 1.6s ease-in-out infinite; }
+    .ag-load__bar::before { animation: none; width: 100%; opacity: .5; }
+}
+
+@keyframes ag-load-pulse {
+    50% { opacity: .35; }
+}

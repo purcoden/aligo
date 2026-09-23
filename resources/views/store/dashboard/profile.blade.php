@@ -14,7 +14,7 @@
     <section class="ag-card ag-form-card">
         <h2 class="ag-section-title">Data akun</h2>
 
-        <form method="POST" action="{{ route('storefront.dashboard.profile.update') }}" class="ag-auth__form">
+        <form method="POST" action="{{ route('storefront.dashboard.profile.update') }}" class="ag-auth__form" data-loading-title="Menyimpan profil...">
             @csrf
             @method('PUT')
 
@@ -59,7 +59,7 @@
     <section class="ag-card ag-form-card">
         <h2 class="ag-section-title">Ubah kata sandi</h2>
 
-        <form method="POST" action="{{ route('storefront.dashboard.password.update') }}" class="ag-auth__form">
+        <form method="POST" action="{{ route('storefront.dashboard.password.update') }}" class="ag-auth__form" data-loading-title="Memperbarui kata sandi...">
             @csrf
             @method('PUT')
 

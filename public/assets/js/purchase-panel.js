@@ -154,12 +154,28 @@
     return meta ? meta.getAttribute('content') : '';
   }
 
+  var MSG_OUTAGE = 'Layanan sedang mengalami gangguan. Silakan coba lagi beberapa saat lagi.';
+  var MSG_NETWORK = 'Koneksi terputus. Periksa koneksi internet Anda, lalu coba lagi.';
+  var MSG_SESSION = 'Sesi Anda telah berakhir. Muat ulang halaman lalu coba lagi.';
+  var MSG_GENERIC = 'Terjadi kesalahan. Silakan coba lagi beberapa saat lagi.';
+
+  // Pesan validasi bawaan Laravel berbahasa Inggris ("The zone field is
+  // required."). Jangan ditampilkan apa adanya.
+  var ENGLISH_HINT = /\b(the|field|must|be|is|are|selected|invalid|required|may not|greater|less|characters)\b/i;
+
   /**
-   * Membaca body respons Laravel apa pun status-nya. 422 dari validasi punya
-   * bentuk {message, errors:{field:[...]}}; pesan di errors lebih spesifik
-   * daripada "The given data was invalid", jadi itu yang dipakai.
+   * Membaca body respons Laravel apa pun status-nya, lalu menentukan pesan
+   * yang AMAN untuk pengguna. Yang dipercaya hanya pesan 422/429 dari server
+   * (aturan validasi/bisnis berbahasa Indonesia). Status 5xx, jaringan putus,
+   * dan sesi kedaluwarsa tidak pernah meneruskan teks dari server/browser
+   * ("Server Error", "Failed to fetch", pesan exception saat debug, dst.).
+   *
+   * @param {{serverMessage?: string}} [opts] serverMessage: pesan untuk 5xx
+   *   yang sesuai konteks (mis. pemrosesan pesanan).
    */
-  function postJSON(url, payload) {
+  function postJSON(url, payload, opts) {
+    var serverMessage = (opts && opts.serverMessage) || MSG_OUTAGE;
+
     return fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
@@ -174,17 +190,34 @@
       return response.json().catch(function () { return {}; }).then(function (body) {
         if (response.ok) return body;
 
-        var message = body.message || 'Terjadi kesalahan. Coba lagi sebentar lagi.';
-        if (body.errors) {
-          var first = Object.keys(body.errors)[0];
-          if (first && body.errors[first] && body.errors[first][0]) {
-            message = body.errors[first][0];
+        var message;
+        if (response.status === 419) {
+          message = MSG_SESSION;
+        } else if (response.status === 422 || response.status === 429) {
+          message = body.message;
+          if (body.errors) {
+            var first = Object.keys(body.errors)[0];
+            if (first && body.errors[first] && body.errors[first][0]) {
+              message = body.errors[first][0];
+            }
           }
+          if (!message || ENGLISH_HINT.test(message)) message = MSG_GENERIC;
+        } else if (response.status >= 500) {
+          message = serverMessage;
+        } else {
+          message = MSG_GENERIC;
         }
+
         var error = new Error(message);
         error.status = response.status;
         throw error;
       });
+    }, function () {
+      // fetch() menolak hanya saat jaringan gagal — pesan aslinya
+      // ("Failed to fetch", "Load failed") tidak berguna bagi pengguna.
+      var error = new Error(MSG_NETWORK);
+      error.network = true;
+      throw error;
     });
   }
 
@@ -1590,6 +1623,15 @@
 
       setSubmitting(true);
 
+      // Pesanan sedang dibuat: layar ditahan supaya tidak ada klik/bayar ganda.
+      var loader = window.AligoLoading && window.AligoLoading.start({
+        title: 'Sedang memproses pesanan...',
+        text: 'Mohon tunggu dan jangan melakukan pembayaran ulang.',
+        blocking: true,
+        slowText: 'Masih diproses. Mohon tunggu dan jangan melakukan pembayaran ulang.',
+      });
+      var redirecting = false;
+
       Promise.resolve()
         .then(function () {
           var payload = {
@@ -1608,19 +1650,33 @@
             payload.phone = state.phone.trim();
           }
 
-          return postJSON(detail.checkoutUrl, payload);
+          return postJSON(detail.checkoutUrl, payload, {
+            serverMessage: 'Terjadi kendala saat memproses pesanan. Silakan coba lagi.',
+          });
         })
         .then(function (body) {
           var data = body.data || {};
-          openPayment(data);
+          redirecting = Boolean(data.redirect_url);
+          if (redirecting && loader) {
+            loader.update({ title: 'Menyiapkan pembayaran...', text: 'Anda akan dialihkan ke halaman pembayaran.' });
+          }
+          openPayment(data, loader);
         })
         .catch(function (err) {
-          showToast(err.message);
+          if (loader) loader.fail(err.message, { title: 'Pesanan belum dapat diproses' });
+          else showToast(err.message);
         })
         .then(function () {
-          setSubmitting(false);
+          // Setelah redirect tombol tetap terkunci sampai halaman berpindah;
+          // membukanya sekarang memberi celah klik ganda saat navigasi.
+          if (!redirecting) setSubmitting(false);
         });
     }
+
+    // Kembali dari halaman pembayaran (bfcache) — pulihkan tombol.
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) setSubmitting(false);
+    });
 
     /**
      * Pesanan dan tagihannya sudah sah terbit di titik ini (lihat
@@ -1628,12 +1684,14 @@
      * menuju halaman /pembayaran/{reference} milik sendiri yang merender
      * detail bayar Tripay (VA / kode bayar / QR / tombol e-wallet).
      */
-    function openPayment(data) {
+    function openPayment(data, loader) {
       if (data.redirect_url) {
         window.location.href = data.redirect_url;
         return;
       }
-      showToast('Pesanan dibuat, tapi halaman pembayaran gagal dibuka. Cek email untuk link bayarnya.');
+      var message = 'Pesanan dibuat, tapi halaman pembayaran gagal dibuka. Cek email untuk link bayarnya.';
+      if (loader) loader.fail(message, { title: 'Pesanan sudah dibuat' });
+      else showToast(message);
     }
 
     /* ------------------------------------------------- tab + responsif */

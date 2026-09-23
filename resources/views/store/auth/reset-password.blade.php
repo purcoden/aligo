@@ -13,7 +13,7 @@
             <h1 class="ag-auth__title">Atur Ulang Kata Sandi</h1>
             <p class="ag-auth__subtitle">Masukkan kata sandi baru untuk akunmu.</p>
 
-            <form method="POST" action="{{ route('storefront.password.update') }}" class="ag-auth__form">
+            <form method="POST" action="{{ route('storefront.password.update') }}" class="ag-auth__form" data-loading-title="Menyimpan kata sandi baru...">
                 @csrf
 
                 {{-- token & email dari link email — tersembunyi, bukan diisi

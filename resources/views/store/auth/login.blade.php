@@ -20,7 +20,7 @@
             <h1 class="ag-auth__title">Masuk</h1>
             <p class="ag-auth__subtitle">Masuk untuk mulai top up game favoritmu.</p>
 
-            <form method="POST" action="{{ route('storefront.login.submit') }}" class="ag-auth__form">
+            <form method="POST" action="{{ route('storefront.login.submit') }}" class="ag-auth__form" data-loading-title="Sedang masuk...">
                 @csrf
 
                 <label class="ag-field">

@@ -56,6 +56,7 @@
     @else
         <link rel="stylesheet" href="{{ asset('assets/css/aligo-ui.css') }}">
         <link rel="stylesheet" href="{{ asset('assets/css/storefront.css') }}">
+        <link rel="stylesheet" href="{{ asset('assets/css/aligo-loading.css') }}">
     @endif
 
     @stack('head')
@@ -76,6 +77,7 @@
     @else
         <script src="{{ asset('assets/js/main.js') }}"></script>
         <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
+        <script src="{{ asset('assets/js/aligo-loading.js') }}"></script>
     @endif
 
     @stack('scripts')

@@ -10,7 +10,7 @@
 
     {{-- GET, bukan POST: filter harus bisa di-bookmark dan di-refresh tanpa
          dialog "kirim ulang formulir". --}}
-    <form method="GET" action="{{ route('storefront.dashboard.history') }}" class="ag-card ag-filter-card">
+    <form method="GET" action="{{ route('storefront.dashboard.history') }}" class="ag-card ag-filter-card" data-loading-title="Memuat riwayat transaksi...">
         <div class="ag-filter-grid">
             <div class="ag-filter-field">
                 <label for="fStatus">Status</label>

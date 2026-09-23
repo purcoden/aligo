@@ -48,6 +48,8 @@
           enctype="multipart/form-data"
           action="{{ route('storefront.payment.confirm', $transaction->reference) }}"
           data-role="confirm-form"
+          data-loading-title="Mengunggah bukti pembayaran..."
+          data-loading-text="Mohon tunggu, jangan tutup halaman ini."
           novalidate>
         @csrf
 
@@ -333,8 +335,7 @@
                             return;
                         }
 
-                        submit.disabled = true;
-                        submit.textContent = 'Mengirim...';
+                        // Tombol dikunci dan loading ditampilkan oleh aligo-loading.js.
                     });
                 });
             })();

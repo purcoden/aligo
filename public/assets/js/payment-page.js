@@ -98,6 +98,9 @@
           var data = body.data || {};
           if (data.payment_status !== currentStatus || data.expired) {
             clearInterval(interval);
+            if (window.AligoLoading) {
+              window.AligoLoading.start({ title: 'Memperbarui status pembayaran...', delay: 0 });
+            }
             window.location.reload();
           }
         })

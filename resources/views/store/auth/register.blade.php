@@ -24,7 +24,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('storefront.register.submit') }}" class="ag-auth__form">
+            <form method="POST" action="{{ route('storefront.register.submit') }}" class="ag-auth__form" data-loading-title="Membuat akun...">
                 @csrf
 
                 <label class="ag-field">

@@ -136,7 +136,7 @@
                             {{-- Logout wajib POST + CSRF. Situs statis memakai
                                  window.Auth (cookie palsu) yang bisa dipalsukan
                                  dari DevTools; di sini sesinya sungguhan. --}}
-                            <form method="POST" action="{{ route('storefront.logout') }}">
+                            <form method="POST" action="{{ route('storefront.logout') }}" data-loading-title="Sedang keluar...">
                                 @csrf
                                 <button type="submit" class="ag-menu__item ag-menu__item--danger">
                                     <x-ag-icon name="logout" /><span><strong>Keluar</strong></span>
@@ -221,7 +221,7 @@
                         </a>
                     @endforeach
                 @endif
-                <form method="POST" action="{{ route('storefront.logout') }}">
+                <form method="POST" action="{{ route('storefront.logout') }}" data-loading-title="Sedang keluar...">
                     @csrf
                     <button type="submit" class="ag-drawer__link ag-drawer__link--danger">
                         <x-ag-icon name="logout" /><span>Keluar</span>
