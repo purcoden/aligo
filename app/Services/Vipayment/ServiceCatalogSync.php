@@ -42,9 +42,25 @@ class ServiceCatalogSync
 
         $before = VipService::kind($kind)->count();
 
-        DB::transaction(function () use ($payload) {
+        // nominal_group BUKAN bagian dari SYNCABLE (override admin tidak boleh
+        // tertimpa) — tapi baris LAMA yang belum pernah di-override (masih NULL)
+        // harus tetap kebagian hasil heuristik dari sync ini, bukan cuma baris
+        // baru. CASE WHEN ... IS NULL memastikan itu tanpa mengganggu nilai
+        // yang sudah pernah diisi admin. Hanya berlaku untuk kind game — payload
+        // prepaid/social tidak punya kolom ini sama sekali di baris insert-nya,
+        // jadi VALUES(nominal_group) akan gagal (kolom tak dikenal) bila ikut
+        // disertakan untuk kind lain.
+        $update = $kind === VipService::KIND_GAME
+            ? array_merge(VipService::SYNCABLE, [
+                'nominal_group' => DB::raw(
+                    'CASE WHEN `nominal_group` IS NULL THEN VALUES(`nominal_group`) ELSE `nominal_group` END'
+                ),
+            ])
+            : VipService::SYNCABLE;
+
+        DB::transaction(function () use ($payload, $update) {
             foreach (array_chunk($payload, 500) as $chunk) {
-                VipService::upsert($chunk, ['kind', 'code'], VipService::SYNCABLE);
+                VipService::upsert($chunk, ['kind', 'code'], $update);
             }
         });
 
