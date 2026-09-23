@@ -662,7 +662,7 @@ class StorefrontController extends Controller
                         $category->kind === VipService::KIND_GAME
                             ? ServiceLabel::mlbbPassIcon($category->name, $service->name)
                             : null,
-                        $category->kind !== VipService::KIND_SOCIAL
+                        ServiceLabel::showsInstantLabel($category)
                     ))
                     ->values()
                     ->all(),
@@ -701,11 +701,10 @@ class StorefrontController extends Controller
             // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.
             // Teks mentah provider tidak pernah dikirim ke klien.
             'notice'     => $notice,
-            // Label "Pengiriman Instan" di band bawah kartu — hanya bila data
-            // yang ada tidak menyiratkan proses manual/lambat (lihat
-            // ServiceLabel::isInstantDelivery). Sosial media tidak pernah instan.
+            // Label "Pengiriman Instan" di band bawah kartu: semua nominal pada
+            // kategori yang lolos config('storefront.instant_label') (game/topup-game), kecuali joki. Lihat ServiceLabel::showsInstantLabel().
             'instant'    => $instantAllowed
-                && ServiceLabel::isInstantDelivery($service->name, $notice, (bool) data_get($service->meta, 'joki', false)),
+                && !(bool) data_get($service->meta, 'joki', false),
             // Batas bawah jumlah = yang lebih besar antara meta.min provider dan
             // jumlah yang memenuhi minimum nilai pesanan (vipayment.social_min_order).
             'min'        => $min === null && $service->minQuantityForMinOrder() <= 1
