@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use App\Support\CustomerValidation;
 
 /**
  * Pintu masuk "Konfirmasi Pembayaran" untuk pembayaran manual — transfer
@@ -41,9 +42,9 @@ class PaymentConfirmationController extends Controller
     {
         $data = $request->validate([
             'reference' => 'required|string|max:40',
-        ], [
+        ], CustomerValidation::messages([
             'reference.required' => 'Masukkan nomor referensi pesanan terlebih dahulu.',
-        ]);
+        ]), CustomerValidation::attributes());
 
         $key = 'confirm-lookup:' . $request->ip();
 

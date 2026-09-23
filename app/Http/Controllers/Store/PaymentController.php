@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
+use App\Support\CustomerValidation;
 
 /**
  * Halaman pembayaran PUBLIK berdasar nomor referensi — pola yang sama
@@ -71,7 +72,7 @@ class PaymentController extends Controller
             'transferred_at' => 'required|date|before_or_equal:today|after_or_equal:' . $transaction->created_at->subDay()->toDateString(),
             'note'           => 'nullable|string|max:500',
             'proof'          => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
-        ], [
+        ], CustomerValidation::messages([
             'sender_name.required'    => 'Nama pemilik rekening pengirim wajib diisi.',
             'sender_bank.required'    => 'Bank / e-wallet pengirim wajib diisi.',
             'amount.required'         => 'Nominal yang kamu transfer wajib diisi.',
@@ -82,7 +83,10 @@ class PaymentController extends Controller
             'proof.required'          => 'Unggah bukti transfer terlebih dahulu.',
             'proof.image'             => 'Berkas harus berupa gambar (JPG/PNG/WebP).',
             'proof.max'               => 'Ukuran gambar maksimal 4 MB.',
-        ]);
+            'proof.mimes'             => 'Berkas harus berupa gambar (JPG/PNG/WebP).',
+            'amount.max'              => 'Nominal terlalu besar. Periksa kembali jumlah transfer.',
+            'amount.min'              => 'Nominal transfer tidak valid.',
+        ]), CustomerValidation::attributes());
 
         try {
             $payments->submitManualTransferProof($transaction, $data['proof'], [

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Support\CustomerValidation;
 
 /**
  * Dashboard pelanggan storefront.
@@ -94,7 +95,7 @@ class DashboardController extends Controller
             'to'             => ['nullable', 'date', 'after_or_equal:from'],
             'q'              => ['nullable', 'string', 'max:100'],
             'per_page'       => ['nullable', 'integer', 'in:10,25,50,100'],
-        ]);
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         $perPage = (int) ($filters['per_page'] ?? 10);
 
@@ -138,7 +139,7 @@ class DashboardController extends Controller
         $filters = $request->validate([
             'from' => ['nullable', 'date'],
             'to'   => ['nullable', 'date', 'after_or_equal:from'],
-        ]);
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         // Default 30 hari terakhir: tanpa batas, laporan pelanggan lama akan
         // memindai seluruh riwayatnya setiap kali halaman dibuka.
@@ -193,9 +194,9 @@ class DashboardController extends Controller
                 Rule::unique('customers', 'email')->ignore($customer->id),
             ],
             'phone'    => ['required', 'string', 'max:24'],
-        ], [
+        ], CustomerValidation::messages([
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
-        ])->validateWithBag('profile');
+        ]), CustomerValidation::attributes())->validateWithBag('profile');
 
         $phone = Customer::normalizePhone($data['phone']);
 
@@ -245,10 +246,10 @@ class DashboardController extends Controller
         $data = Validator::make($request->all(), [
             'current_password' => ['required', 'string'],
             'password'         => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
-        ], [
+        ], CustomerValidation::messages([
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.different' => 'Kata sandi baru harus berbeda dari yang sekarang.',
-        ])->validateWithBag('password');
+        ]), CustomerValidation::attributes())->validateWithBag('password');
 
         if (!Hash::check($data['current_password'], $customer->password)) {
             throw ValidationException::withMessages([

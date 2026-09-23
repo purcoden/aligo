@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use App\Support\CustomerValidation;
 
 /**
  * Cek Transaksi — halaman PUBLIK, tanpa login. Siapa pun yang tahu nomor
@@ -40,9 +41,9 @@ class InvoiceController extends Controller
     {
         $data = $request->validate([
             'reference' => 'required|string|max:60',
-        ], [
+        ], CustomerValidation::messages([
             'reference.required' => 'Masukkan nomor invoice terlebih dahulu.',
-        ]);
+        ]), CustomerValidation::attributes());
 
         // Dibatasi per IP, bukan per nomor invoice: nomor invoice sudah
         // acak, jadi risikonya bukan satu nomor ditebak berkali-kali,

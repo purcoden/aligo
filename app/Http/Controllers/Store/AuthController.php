@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use App\Support\CustomerValidation;
 
 /**
  * Auth SESSION untuk halaman storefront (/masuk, /daftar) — beda dari
@@ -44,7 +45,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'login'    => 'required|string|max:190',
             'password' => 'required|string',
-        ]);
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         $key = 'storefront-login:' . sha1(mb_strtolower($data['login']) . '|' . $request->ip());
 
@@ -104,10 +105,10 @@ class AuthController extends Controller
             'email'    => 'required|email|max:190|unique:customers,email',
             'phone'    => 'required|string|max:24',
             'password' => 'required|string|min:8|confirmed',
-        ], [
+        ], CustomerValidation::messages([
             'username.regex'     => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-        ]);
+        ]), CustomerValidation::attributes());
 
         $phone = Customer::normalizePhone($data['phone']);
 

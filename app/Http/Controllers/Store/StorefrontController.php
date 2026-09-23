@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
+use App\Support\CustomerValidation;
 
 class StorefrontController extends Controller
 {
@@ -206,10 +207,10 @@ class StorefrontController extends Controller
         $data = $request->validate([
             'target' => 'required|string|max:64',
             'zone'   => [$lookup['zone'] ? 'required' : 'nullable', 'string', 'max:64'],
-        ], [
+        ], CustomerValidation::messages([
             'target.required' => 'ID wajib diisi sebelum dicek.',
             'zone.required'   => "Server wajib diisi untuk {$category->label}.",
-        ]);
+        ]), CustomerValidation::attributes());
 
         try {
             $result = $client->gameNickname($lookup['code'], $data['target'], $data['zone'] ?? null);

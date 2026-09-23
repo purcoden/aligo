@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Support\CustomerValidation;
 
 /**
  * Lupa kata sandi untuk pelanggan storefront — guard 'customer', broker
@@ -36,7 +37,7 @@ class PasswordResetController extends Controller
     {
         $data = $request->validate([
             'email' => 'required|email|max:190',
-        ]);
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         // Rate limit di level request, terpisah dari throttle bawaan broker
         // (yang membatasi PEMBUATAN TOKEN per email). Ini membatasi per IP,
@@ -112,9 +113,9 @@ class PasswordResetController extends Controller
             'token'                 => 'required|string',
             'email'                 => 'required|email',
             'password'              => 'required|string|min:8|confirmed',
-        ], [
+        ], CustomerValidation::messages([
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-        ]);
+        ]), CustomerValidation::attributes());
 
         $status = Password::broker('customers')->reset(
             $data,
@@ -135,7 +136,7 @@ class PasswordResetController extends Controller
             // sudah membuka link dari emailnya sendiri, jadi menyebut alasan
             // gagal bukan lagi celah pembocor informasi seperti di sendResetLink().
             throw ValidationException::withMessages([
-                'email' => __($status),
+                'email' => CustomerValidation::passwordResetStatus($status),
             ]);
         }
 

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Support\CustomerValidation;
 
 class AuthController extends Controller
 {
@@ -21,10 +22,10 @@ class AuthController extends Controller
             'email'    => 'required|email|max:190|unique:customers,email',
             'phone'    => 'required|string|max:24',
             'password' => 'required|string|min:8|confirmed',
-        ], [
+        ], CustomerValidation::messages([
             'username.regex'      => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
             'password.confirmed'  => 'Konfirmasi kata sandi tidak cocok.',
-        ]);
+        ]), CustomerValidation::attributes());
 
         $phone = Customer::normalizePhone($data['phone']);
 
@@ -56,7 +57,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'login'    => 'required|string|max:190',
             'password' => 'required|string',
-        ]);
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         $key = 'login:' . sha1(mb_strtolower($data['login']) . '|' . $request->ip());
 
@@ -112,7 +113,7 @@ class AuthController extends Controller
             'email'    => ['required', 'email', 'max:190', Rule::unique('customers', 'email')->ignore($customer->id)],
             'phone'    => 'required|string|max:24',
             'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-zA-Z0-9._]+$/', Rule::unique('customers', 'username')->ignore($customer->id)],
-        ]);
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         $phone = Customer::normalizePhone($data['phone']);
 
@@ -130,7 +131,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'current_password' => 'required|string',
             'password'         => 'required|string|min:8|confirmed',
-        ]);
+        ], CustomerValidation::messages(['password.confirmed' => 'Konfirmasi kata sandi tidak cocok.']), CustomerValidation::attributes());
 
         /** @var Customer $customer */
         $customer = $request->user();

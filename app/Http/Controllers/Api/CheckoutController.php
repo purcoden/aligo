@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+use App\Support\CustomerValidation;
 
 class CheckoutController extends Controller
 {
@@ -87,7 +88,7 @@ class CheckoutController extends Controller
                 Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
                 Rule::exists('manual_transfer_accounts', 'id')->where('is_active', true),
             ],
-        ], [
+        ], CustomerValidation::messages([
             'name.required'  => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi untuk pengiriman bukti pembayaran.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
@@ -96,7 +97,9 @@ class CheckoutController extends Controller
             'payment_group.required'   => 'Pilih metode pembayaran terlebih dahulu.',
             'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',
             'manual_transfer_account_id.required' => 'Pilih rekening tujuan transfer.',
-        ]);
+            'quantity.min'   => 'Jumlah pesanan tidak valid.',
+            'quantity.max'   => 'Jumlah pesanan terlalu banyak.',
+        ]), CustomerValidation::attributes());
 
         $groupConfig = config("payment_channels.groups.{$data['payment_group']}");
 
