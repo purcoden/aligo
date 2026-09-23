@@ -1049,7 +1049,7 @@
     var PAYMENT_GROUP_ORDER = ['virtual_account', 'cstore', 'qris', 'qris_manual', 'ewallet', 'manual_transfer'];
 
     function feeText(fee) {
-      return fee > 0 ? 'Biaya layanan +Rp ' + formatIDR(fee) : 'Tanpa biaya layanan';
+      return fee > 0 ? 'Biaya +Rp ' + formatIDR(fee) : 'Tanpa biaya';
     }
 
     /** Label biaya di tombol grup. Bila biaya antar-metode berbeda dan
@@ -1155,14 +1155,12 @@
 
     function selectPaymentMethod(code) {
       state.paymentMethod = code;
-      expandedPayGroup = null;
       renderPaymentStep();
       renderOrderSummary();
     }
 
     function selectManualAccount(id) {
       state.manualAccountId = id;
-      expandedPayGroup = null;
       renderPaymentStep();
       renderOrderSummary();
     }
@@ -1207,15 +1205,27 @@
     function payGroupPanelHtml(group) {
       var rule = paymentChannels[group] || {};
 
+      // 'price' = harga nominal (+ jumlah) yang sudah dipilih user + biaya
+      // metode itu — dibulatkan, tampil langsung di bawah tiap logo (gaya
+      // OuraStore), jadi ikut berubah kalau nominal/jumlah gantinya nanti
+      // di-render ulang lewat renderPaymentStep(). 'sub' sekarang cuma
+      // dipakai untuk alasan blocked (limit Tripay) atau nomor rekening
+      // manual — info biaya sudah terwakili langsung di 'price'.
       var items = group === 'manual_transfer'
         ? (rule.accounts || []).map(function (acc) {
-          return { key: String(acc.id), logo: acc.logo, label: acc.bank_name, sub: acc.account_number, selected: state.manualAccountId === acc.id };
+          return { key: String(acc.id), logo: acc.logo, label: acc.bank_name, price: total(), sub: acc.account_number, selected: state.manualAccountId === acc.id };
         })
         : (rule.methods || []).map(function (m) {
-          var methodFee = m.fee ? estimateFee(group, m.code) : null;
-          var sub = methodFee === null ? '' : feeText(methodFee);
           var blocked = methodLimitNote(group, m);
-          return { key: m.code, logo: m.logo, label: m.label, sub: blocked || sub, disabled: Boolean(blocked), selected: state.paymentMethod === m.code };
+          return {
+            key: m.code,
+            logo: m.logo,
+            label: m.label,
+            price: total() + estimateFee(group, m.code),
+            sub: blocked,
+            disabled: Boolean(blocked),
+            selected: state.paymentMethod === m.code,
+          };
         });
 
       return '<div class="pp-pay-card__grid">' + items.map(function (item) {
@@ -1223,6 +1233,7 @@
           '<button type="button" class="pp-pay-tile' + (item.selected ? ' is-selected' : '') + (item.disabled ? ' is-disabled' : '') +
           '" data-method-key="' + escapeHtml(item.key) + '"' + (item.disabled ? ' disabled aria-disabled="true"' : '') + '>' +
           '<span class="pp-pay-tile__logo-wrap"><img src="' + escapeHtml(item.logo) + '" alt="" class="pp-pay-tile__logo"></span>' +
+          '<span class="pp-pay-tile__price">Rp ' + formatIDR(Math.round(item.price)) + '</span>' +
           '<span class="pp-pay-tile__label">' + escapeHtml(item.label) + '</span>' +
           (item.sub ? '<span class="pp-pay-tile__sub">' + escapeHtml(item.sub) + '</span>' : '') +
           '</button>'
@@ -1382,7 +1393,7 @@
         '<p class="pp-order-summary__name">' + escapeHtml(state.selectedNominal.name) + '</p>' +
         (state.nickname ? '<p class="pp-order-summary__qty">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
         '<p class="pp-order-summary__qty">Jumlah: ' + formatIDR(state.quantity) + '</p>' +
-        (fee > 0 ? '<p class="pp-order-summary__qty">Biaya layanan: Rp ' + formatIDR(fee) + '</p>' : '') +
+        (fee > 0 ? '<p class="pp-order-summary__qty">Biaya: Rp ' + formatIDR(fee) + '</p>' : '') +
         '<div class="pp-order-summary__total"><span>Total</span>' +
         '<span class="pp-order-summary__total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
         '</div>';

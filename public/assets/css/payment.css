@@ -571,6 +571,16 @@
   padding: 3px;
 }
 
+/* Harga total (nominal + biaya metode ini, dibulatkan) — info utama di
+   tiap kotak, gaya OuraStore ("Rp 47.686" langsung di bawah logo). Warna
+   sama dengan harga nominal lain di storefront (#f1b715), bukan warna baru. */
+.pp-pay-tile__price {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1b715;
+  line-height: 1.2;
+}
+
 .pp-pay-tile__label {
   font-size: 11.5px;
   font-weight: 600;
