@@ -1000,11 +1000,12 @@ html {
 
    ISI CTA berubah menurut state (purchase-panel.js: renderStickyCta):
      - data-state="empty"    -> hanya tombol "Pilih Nominal Top Up"
-     - data-state="selected" -> kartu ringkas (nama nominal, harga, catatan
-                                pajak) + tombol "Beli sekarang"
+     - data-state="selected" -> panel ringkas collapsible (gambar kecil, game, nominal,
+                                total, chevron; terbuka: Harga/Jumlah/Biaya/Total)
+                                + tombol "Beli sekarang"
    Tombol & listener checkout TETAP satu ([data-role="pp-order-button"]);
-   hanya teks & konten sekitarnya yang berubah. Full `.pp-order-summary`
-   disembunyikan di <1024px karena digantikan `.pp-cta__summary`.
+   hanya teks & konten sekitarnya yang berubah. `.pp-order-summary` di <1024px
+   tampil ringkas tanpa gambar produk (lihat aturan di bawah).
 
    Desktop (>=1024px, bagian O: `.pp-sidebar` sticky) TIDAK berubah: `.pp-cta`
    jadi `display: contents` -> tombol mengalir di sidebar seperti sebelumnya,
@@ -1020,7 +1021,9 @@ html {
 @media (max-width: 1023.98px) {
     .ag-scope .pp-sidebar:not([hidden]) { display: contents; }
 
-    /* Ringkasan panjang digantikan .pp-cta__summary yang ringkas di bar. */
+    /* Di mobile ringkasan pesanan MENYATU dengan bar CTA (.pp-cta__summary:
+       panel collapsible di atas tombol). Ringkasan statis .pp-order-summary
+       khusus desktop — disembunyikan supaya info tidak tampil dua kali. */
     .ag-scope .pp-order-summary { display: none; }
 
     .ag-scope .pp-cta {
@@ -1075,29 +1078,87 @@ html {
        ditukar. */
     .ag-scope .pp-cta__summary > * { animation: pp-cta-in .22s ease both; }
 
+    /* Baris atas (tombol buka/tutup): gambar kecil | game + nominal + total | chevron. */
+    .ag-scope .pp-cta__toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ag-text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+    .ag-scope .pp-cta__img {
+        width: 36px;
+        height: 36px;
+        flex: none;
+        object-fit: contain;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, .04);
+    }
+    .ag-scope .pp-cta__info {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
+    .ag-scope .pp-cta__game {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ag-muted);
+        line-height: 1.3;
+    }
     .ag-scope .pp-cta__name {
-        margin: 0;
         font-size: 13px;
         font-weight: 700;
-        line-height: 1.35;
+        line-height: 1.3;
         overflow-wrap: anywhere;
     }
-    .ag-scope .pp-cta__from {
-        margin: 5px 0 0;
-        font-size: 11px;
-        color: var(--ag-muted);
-    }
     .ag-scope .pp-cta__price {
-        margin: 1px 0 0;
-        font-size: 16px;
+        margin-top: 2px;
+        font-size: 15px;
         font-weight: 800;
         color: var(--ag-lime);
     }
-    .ag-scope .pp-cta__tax {
-        margin: 3px 0 0;
-        font-size: 10.5px;
+    .ag-scope .pp-cta__chev {
+        flex: none;
         color: var(--ag-muted);
+        transition: transform .2s ease;
     }
+    .ag-scope .pp-cta__toggle[aria-expanded="true"] .pp-cta__chev { transform: rotate(180deg); }
+    /* Terbuka: total sudah ada di baris "Total Pembayaran" — jangan dobel. */
+    .ag-scope .pp-cta__toggle[aria-expanded="true"] .pp-cta__price { display: none; }
+
+    /* Rincian (terbuka): tanpa gambar. */
+    .ag-scope .pp-cta__details {
+        margin: 10px 0 0;
+        padding: 10px 0 0;
+        display: grid;
+        gap: 6px;
+        border-top: 1px solid var(--ag-line);
+    }
+    .ag-scope .pp-cta__details[hidden] { display: none; }
+    .ag-scope .pp-cta__row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12.5px;
+    }
+    .ag-scope .pp-cta__row dt { color: var(--ag-muted); font-weight: 500; }
+    .ag-scope .pp-cta__row dd { margin: 0; font-weight: 600; color: var(--ag-text); text-align: right; }
+    .ag-scope .pp-cta__row--total {
+        margin-top: 4px;
+        padding-top: 8px;
+        border-top: 1px solid var(--ag-line);
+        font-weight: 700;
+    }
+    .ag-scope .pp-cta__row--total dt { color: var(--ag-text); font-weight: 700; }
+    .ag-scope .pp-cta__row--total dd { color: var(--ag-lime); font-size: 15px; font-weight: 800; white-space: nowrap; }
 
     /* FAB WhatsApp menghindari bar CTA. --pp-cta-h ditulis JS (tinggi bar
        aktual, 0 bila bar tersembunyi/di desktop); fallback ~62px sebelum JS

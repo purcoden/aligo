@@ -107,7 +107,7 @@
    * (prepaid) dan followers/likes (social) tidak pernah berikon — sekaligus
    * mencegah salah tangkap seperti paket TV "... Paket Diamond ...".
    */
-  function nominalIconHtml(item, kind) {
+  function nominalIconFile(item, kind) {
     if (kind !== 'game') {
       return '';
     }
@@ -128,6 +128,11 @@
     if (!file && item && item.isDiamond) {
       file = DIAMOND_ICON_FILE;
     }
+    return file;
+  }
+
+  function nominalIconHtml(item, kind) {
+    var file = nominalIconFile(item, kind);
     return file
       ? '<img src="' + NOMINAL_ICON_BASE + file + '" alt="" class="pp-nominal-btn__icon"> '
       : '';
@@ -1329,6 +1334,55 @@
        tidak ada teks/harga yang di-hardcode. */
     var lastCtaKey = null;
 
+    /* Panel ringkasan mobile (<1024px) = bagian atas bar CTA sticky. Tertutup:
+       gambar kecil + game + nominal + total + chevron. Terbuka: rincian
+       Harga / Jumlah / Biaya / Total Pembayaran (total di baris atas
+       disembunyikan CSS saat terbuka supaya tidak tampil dua kali). Semua
+       nilai dari state.selectedNominal & detail — tidak ada yang di-hardcode.
+       Desktop memakai .pp-order-summary; .pp-cta__summary disembunyikan di sana. */
+    var ctaOpen = false;
+
+    function ctaSummaryHtml(nominal) {
+      var fee = state.paymentGroup ? estimateFee(state.paymentGroup) : 0;
+      var iconFile = nominalIconFile(nominal, detail.kind);
+      var imgSrc = iconFile ? NOMINAL_ICON_BASE + iconFile : (detail.image || '');
+      var imgHtml = imgSrc
+        ? '<img class="pp-cta__img" src="' + escapeHtml(imgSrc) + '" alt="" width="36" height="36">'
+        : '';
+
+      return (
+        '<button type="button" class="pp-cta__toggle" data-role="pp-cta-toggle" aria-expanded="' + (ctaOpen ? 'true' : 'false') +
+        '" aria-controls="ppCtaDetails" aria-label="Rincian pesanan">' +
+        imgHtml +
+        '<span class="pp-cta__info">' +
+        (detail.name ? '<span class="pp-cta__game">' + escapeHtml(detail.name) + '</span>' : '') +
+        '<span class="pp-cta__name">' + (nominal.badgesHtml || '') + escapeHtml(nominal.name) + '</span>' +
+        '<span class="pp-cta__price">Rp ' + formatIDR(grandTotal()) + '</span>' +
+        '</span>' +
+        '<svg class="pp-cta__chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+        '</button>' +
+        '<dl class="pp-cta__details" id="ppCtaDetails"' + (ctaOpen ? '' : ' hidden') + '>' +
+        '<div class="pp-cta__row"><dt>Harga</dt><dd>Rp ' + formatIDR(nominal.price) + '</dd></div>' +
+        '<div class="pp-cta__row"><dt>Jumlah</dt><dd>' + formatIDR(state.quantity) + '</dd></div>' +
+        '<div class="pp-cta__row"><dt>Biaya</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' +
+        '<div class="pp-cta__row pp-cta__row--total"><dt>Total Pembayaran</dt><dd>Rp ' + formatIDR(grandTotal()) + '</dd></div>' +
+        '</dl>'
+      );
+    }
+
+    if (ctaSummaryEl) {
+      ctaSummaryEl.addEventListener('click', function (e) {
+        var toggle = e.target.closest('[data-role="pp-cta-toggle"]');
+        if (!toggle) return;
+        ctaOpen = !ctaOpen;
+        toggle.setAttribute('aria-expanded', ctaOpen ? 'true' : 'false');
+        var details = ctaSummaryEl.querySelector('#ppCtaDetails');
+        if (details) details.hidden = !ctaOpen;
+        measureCta();
+      });
+    }
+
     function renderStickyCta() {
       var nominal = state.selectedNominal;
       // Kunci render mencakup semua yang memengaruhi grandTotal() — jumlah dan
@@ -1350,12 +1404,7 @@
       if (ctaEl) ctaEl.setAttribute('data-state', nominal ? 'selected' : 'empty');
 
       if (ctaSummaryEl && key !== lastCtaKey) {
-        ctaSummaryEl.innerHTML = nominal
-          ? '<p class="pp-cta__name">' + (nominal.badgesHtml || '') + escapeHtml(nominal.name) + '</p>' +
-            '<p class="pp-cta__from">Total</p>' +
-            '<p class="pp-cta__price">Rp ' + formatIDR(grandTotal()) + '</p>' +
-            '<p class="pp-cta__tax">Pajak akan dikenakan saat checkout</p>'
-          : '';
+        ctaSummaryEl.innerHTML = nominal ? ctaSummaryHtml(nominal) : '';
       }
       lastCtaKey = key;
       measureCta();
@@ -1387,14 +1436,32 @@
       }
 
       var fee = state.paymentGroup ? estimateFee(state.paymentGroup) : 0;
+      var item = state.selectedNominal;
+
+      // Gambar produk = ikon yang sama dengan kartu nominal (nominalIconFile);
+      // bila nominal tidak punya ikon (voucher, pulsa, sosial media), jatuh ke
+      // gambar game/kategori. Tidak ada aset baru.
+      var iconFile = nominalIconFile(item, detail.kind);
+      var imgSrc = iconFile ? NOMINAL_ICON_BASE + iconFile : (detail.image || '');
+      var imgHtml = imgSrc
+        ? '<img class="pp-order-summary__img' + (iconFile ? '' : ' pp-order-summary__img--game') +
+          '" src="' + escapeHtml(imgSrc) + '" alt="" width="56" height="56">'
+        : '';
 
       orderSummaryEl.innerHTML =
         '<div class="pp-order-summary__body">' +
-        '<p class="pp-order-summary__name">' + escapeHtml(state.selectedNominal.name) + '</p>' +
-        (state.nickname ? '<p class="pp-order-summary__qty">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
-        '<p class="pp-order-summary__qty">Jumlah: ' + formatIDR(state.quantity) + '</p>' +
-        (fee > 0 ? '<p class="pp-order-summary__qty">Biaya: Rp ' + formatIDR(fee) + '</p>' : '') +
-        '<div class="pp-order-summary__total"><span>Total</span>' +
+        '<div class="pp-order-summary__head">' + imgHtml +
+        '<div class="pp-order-summary__title">' +
+        (detail.name ? '<p class="pp-order-summary__game">' + escapeHtml(detail.name) + '</p>' : '') +
+        '<p class="pp-order-summary__name">' + (item.badgesHtml || '') + escapeHtml(item.name) + '</p>' +
+        '</div></div>' +
+        (state.nickname ? '<p class="pp-order-summary__for">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
+        '<dl class="pp-order-summary__rows">' +
+        '<div class="pp-order-summary__row"><dt>Harga</dt><dd>Rp ' + formatIDR(item.price) + '</dd></div>' +
+        '<div class="pp-order-summary__row"><dt>Jumlah</dt><dd>' + formatIDR(state.quantity) + '</dd></div>' +
+        '<div class="pp-order-summary__row"><dt>Biaya</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' +
+        '</dl>' +
+        '<div class="pp-order-summary__total"><span>Total Pembayaran</span>' +
         '<span class="pp-order-summary__total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
         '</div>';
     }
