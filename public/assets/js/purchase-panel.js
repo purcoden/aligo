@@ -1337,7 +1337,13 @@
 
     function renderStickyCta() {
       var nominal = state.selectedNominal;
-      var key = nominal ? (nominal.id + '|' + nominal.price) : 'empty';
+      // Kunci render mencakup semua yang memengaruhi grandTotal() — jumlah dan
+      // metode pembayaran, bukan cuma nominal — supaya kartu ini tidak diam
+      // diam basi (lihat bug: harga tidak ikut update saat metode pembayaran
+      // berbiaya dipilih).
+      var key = nominal
+        ? [nominal.id, state.quantity, state.paymentGroup, state.paymentMethod, state.manualAccountId].join('|')
+        : 'empty';
 
       // Desktop (>=1024px): label statis "Pesan sekarang" seperti sebelumnya.
       var texts = desktopQuery.matches
@@ -1352,8 +1358,8 @@
       if (ctaSummaryEl && key !== lastCtaKey) {
         ctaSummaryEl.innerHTML = nominal
           ? '<p class="pp-cta__name">' + (nominal.badgesHtml || '') + escapeHtml(nominal.name) + '</p>' +
-            '<p class="pp-cta__from">Dari</p>' +
-            '<p class="pp-cta__price">Rp ' + formatIDR(nominal.price) + '</p>' +
+            '<p class="pp-cta__from">Total</p>' +
+            '<p class="pp-cta__price">Rp ' + formatIDR(grandTotal()) + '</p>' +
             '<p class="pp-cta__tax">Pajak akan dikenakan saat checkout</p>'
           : '';
       }
