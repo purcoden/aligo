@@ -423,6 +423,7 @@ class StorefrontController extends Controller
             'kind'       => $category->kind,
             'kindLabel'  => $category->filter_label,
             'image'      => $category->display_image,
+            'instantIconHtml' => ServiceLabel::iconHtml('bolt', 'pp-nominal-btn__instant-icon'),
 
             // Ringkasan keterangan provider yang benar-benar perlu diketahui
             // pembeli (jam layanan, proses manual, dsb) — sudah disaring jadi
@@ -659,7 +660,8 @@ class StorefrontController extends Controller
                             && ServiceLabel::mentionsDiamond($service->name),
                         $category->kind === VipService::KIND_GAME
                             ? ServiceLabel::mlbbPassIcon($category->name, $service->name)
-                            : null
+                            : null,
+                        $category->kind !== VipService::KIND_SOCIAL
                     ))
                     ->values()
                     ->all(),
@@ -673,8 +675,9 @@ class StorefrontController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null): array
+    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false): array
     {
+        $notice = $service->accountNotice();
         $min = data_get($service->meta, 'min');
         $max = data_get($service->meta, 'max');
 
@@ -694,7 +697,12 @@ class StorefrontController extends Controller
             // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku
             // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.
             // Teks mentah provider tidak pernah dikirim ke klien.
-            'notice'     => $service->accountNotice(),
+            'notice'     => $notice,
+            // Label "Pengiriman Instan" di band bawah kartu — hanya bila data
+            // yang ada tidak menyiratkan proses manual/lambat (lihat
+            // ServiceLabel::isInstantDelivery). Sosial media tidak pernah instan.
+            'instant'    => $instantAllowed
+                && ServiceLabel::isInstantDelivery($service->name, $notice, (bool) data_get($service->meta, 'joki', false)),
             'min'        => $min === null ? null : (int) $min,
             'max'        => $max === null ? null : (int) $max,
         ];

@@ -2800,11 +2800,16 @@ button.ag-menu__item {
 
 .pp-nominal-btn {
   position: relative;
+  display: flex;
+  flex-direction: column;
   text-align: left;
   border: 1px solid var(--ag-line-strong);
-  background: rgba(255, 255, 255, .02);
+  /* Kartu 2-tone: bagian atas (nama, ikon, harga) lebih gelap; band bawah
+     (.pp-nominal-btn__footer) lebih terang. Warna dasar = token tema ALIGO. */
+  background: var(--ag-bg-soft);
   border-radius: 12px;
-  padding: 12px;
+  padding: 0;
+  overflow: hidden;
   /* Kartu normal ~104px; nama/kode panjang tetap tumbuh natural. */
   min-height: 104px;
   cursor: pointer;
@@ -2814,12 +2819,26 @@ button.ag-menu__item {
 
 .pp-nominal-btn:hover {
   border-color: var(--ag-line-strong);
-  background: rgba(255, 255, 255, .05);
+  background:
+    linear-gradient(rgba(255, 255, 255, .04), rgba(255, 255, 255, .04)),
+    var(--ag-bg-soft);
 }
 
 .pp-nominal-btn.is-selected {
   border-color: #f1b715;
-  background: rgba(127, 219, 77, .1);
+  background:
+    linear-gradient(rgba(127, 219, 77, .1), rgba(127, 219, 77, .1)),
+    var(--ag-bg-soft);
+}
+
+/* Bagian atas kartu: mengisi sisa tinggi, isi tetap di tengah vertikal. */
+.pp-nominal-btn__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  padding: 12px;
 }
 
 .pp-nominal-btn__note {
@@ -2869,8 +2888,42 @@ button.ag-menu__item {
   height: 28px;
 }
 
+/* Band bawah: gradien dari warna kartu (menyatu tanpa garis tegas) ke tone
+   lebih terang. Selalu ada di setiap kartu supaya bentuk & tinggi seragam;
+   badge hanya muncul bila nominalnya memang instan. */
 .pp-nominal-btn__footer {
-  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .02) 0%, rgba(255, 255, 255, .12) 100%);
+  border-top: 1px solid rgba(255, 255, 255, .05);
+}
+
+.pp-nominal-btn__instant {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(11, 22, 34, .78);
+  border: 1px solid var(--ag-line-strong);
+  color: var(--ag-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pp-nominal-btn__instant-icon {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  color: #f1b715;
 }
 
 .pp-badge {

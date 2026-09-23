@@ -921,6 +921,13 @@
             nominalIconHtml(item, detail.kind) + 'Rp ' + formatIDR(item.price) +
             '</p>' +
             '</div>' +
+            // Band bawah kartu 2-tone: selalu ada supaya tinggi & bentuk kartu
+            // seragam; badge hanya untuk nominal yang server nyatakan instan.
+            '<div class="pp-nominal-btn__footer">' +
+            (item.instant
+              ? '<span class="pp-nominal-btn__instant">' + (detail.instantIconHtml || '') + 'Pengiriman Instan</span>'
+              : '') +
+            '</div>' +
             '</button>'
           );
         }).join('');

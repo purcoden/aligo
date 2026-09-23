@@ -123,11 +123,71 @@ class ServiceLabel
             return null;
         }
 
+        $item = (string) $itemName;
+
         return match (true) {
-            preg_match('/weekly\s*diamond\s*pass/i', (string) $itemName) === 1 => self::MLBB_WEEKLY_PASS_ICON,
-            preg_match('/twilight\s*pass/i', (string) $itemName) === 1          => self::MLBB_TWILIGHT_PASS_ICON,
+            self::isMlbbWeeklyPass($item)                          => self::MLBB_WEEKLY_PASS_ICON,
+            preg_match('/twilight\s*pass/i', $item) === 1          => self::MLBB_TWILIGHT_PASS_ICON,
             default => null,
         };
+    }
+
+    /**
+     * Weekly Diamond Pass menurut penamaan provider yang benar-benar ada di
+     * katalog MLBB: "Weekly Diamond Pass", "Weekly Diamonds Pass" (pakai "s",
+     * mis. MLVILOGWDP-S22 / MLSGWDP-S13), dan "Weekly Pass" polos, termasuk
+     * "Mobile Legends - Weekly Pass (#4690783)". ID 4690783 sama dengan yang
+     * dipakai ML4690783-S7 ("1x Weekly Diamond Pass"), jadi "Weekly Pass"
+     * memang produk yang sama. Bentuk polos itu sengaja di-anchor penuh agar
+     * "Weekly Elite Bundle", "Weekly Tested Services", dsb. tidak ikut.
+     */
+    private static function isMlbbWeeklyPass(string $itemName): bool
+    {
+        return preg_match('/weekly\s*diamonds?\s*pass/i', $itemName) === 1
+            || preg_match('/^(?:mobile legends\s*-\s*)?weekly pass(?:\s*\(#\d+\))?$/i', trim($itemName)) === 1;
+    }
+
+    /**
+     * Apakah kartu nominal ini boleh memakai label "Pengiriman Instan".
+     *
+     * Data katalog tidak punya penanda "instan", jadi ini sengaja konservatif —
+     * label palsu lebih buruk daripada label yang hilang. Bukan instan bila:
+     *  - joki (dikerjakan orang), atau
+     *  - nama menyebut SLOW / SEMI FAST / PO / pre-order / estimasi / antrian /
+     *    manual / 1x24 jam, atau
+     *  - keterangan provider yang sudah disaring (accountNotice) menyebut
+     *    proses manual, "tidak instan", estimasi, atau jam layanan terbatas.
+     * Catatan umum seperti "jika pesanan tertahan, hubungi admin" tidak
+     * menggugurkan label.
+     */
+    public static function isInstantDelivery(?string $name, ?string $notice, bool $joki = false): bool
+    {
+        if ($joki) {
+            return false;
+        }
+
+        if (preg_match('/\b(?:slow|semi[\s-]?fast|pre[\s-]?order|po|estimasi|antri(?:an)?|antrean|manual)\b|\b1\s*x\s*24\b|24\s*jam/iu', (string) $name) === 1) {
+            return false;
+        }
+
+        return preg_match('/manual|tidak instan|estimasi|jam layanan/iu', (string) $notice) !== 1;
+    }
+
+    /**
+     * Satu <svg> dari config('storefront.icons') untuk payload JSON
+     * purchase-panel.js (markup hanya dari peta ikon tetap milik ALIGO).
+     * String kosong bila token tidak dikenal.
+     */
+    public static function iconHtml(string $token, string $class = ''): string
+    {
+        $d = ((array) config('storefront.icons', []))[$token] ?? null;
+
+        if ($d === null) {
+            return '';
+        }
+
+        return '<svg class="' . e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            . 'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
     }
 
     /**

@@ -60,6 +60,40 @@ class ServiceLabelDiamondFlagsTest extends TestCase
         $this->assertSame(ServiceLabel::MLBB_WEEKLY_PASS_ICON, ServiceLabel::mlbbPassIcon('Mobile Legends', '2x Weekly Diamond Pass'));
     }
 
+    public function test_weekly_pass_naming_variants_from_catalog_get_weekly_icon(): void
+    {
+        foreach ([
+            'Weekly Diamonds Pass',
+            'Weekly Diamonds Pass 3X',
+            'Weekly Diamonds Pass (Singapore)',
+            'Weekly Diamonds Pass + 165 Diamonds',
+            'Weekly Pass',
+            'Mobile Legends - Weekly Pass (#4690783)',
+        ] as $name) {
+            $this->assertSame(ServiceLabel::MLBB_WEEKLY_PASS_ICON, ServiceLabel::mlbbPassIcon('Mobile Legends', $name), $name);
+        }
+    }
+
+    public function test_mobile_legends_products_without_an_aligo_asset_get_no_pass_icon(): void
+    {
+        foreach ([
+            'Weekly Elite Bundle', 'Monthly Elite Bundle', 'Monthly Epic Bundle',
+            'Weekly Tested Services', 'Super Value Pass', 'Coupon Pass (Event Topup + 250)',
+            'Starlight Member', 'Limited Time Value Pack', 'Mobile Legends - Super Value Pass (#16402235)',
+        ] as $name) {
+            $this->assertNull(ServiceLabel::mlbbPassIcon('Mobile Legends', $name), $name);
+        }
+    }
+
+    public function test_weekly_pass_variants_do_not_leak_to_other_games(): void
+    {
+        foreach (['Free Fire', 'Mobile Legends: Adventure', 'Honor of Kings', 'Arena Breakout'] as $category) {
+            foreach (['Weekly Pass', 'Weekly Diamonds Pass', 'Mobile Legends - Weekly Pass (#4690783)'] as $name) {
+                $this->assertNull(ServiceLabel::mlbbPassIcon($category, $name), $category.' / '.$name);
+            }
+        }
+    }
+
     public function test_other_games_with_same_item_names_get_no_mobile_legends_icon(): void
     {
         foreach (['Free Fire', 'PUBG Mobile', 'Mobile Legends: Adventure', 'Honor of Kings', '', null] as $category) {
@@ -72,5 +106,20 @@ class ServiceLabelDiamondFlagsTest extends TestCase
     {
         $this->assertNull(ServiceLabel::mlbbPassIcon('Mobile Legends', '86 Diamonds'));
         $this->assertNull(ServiceLabel::mlbbPassIcon('Mobile Legends', null));
+    }
+
+    public function test_instant_delivery_label_is_conservative(): void
+    {
+        $this->assertTrue(ServiceLabel::isInstantDelivery('86 Diamonds', null));
+        $this->assertTrue(ServiceLabel::isInstantDelivery('86 Diamonds', 'Jika pesanan tertahan, hubungi admin lewat WhatsApp.'));
+        $this->assertTrue(ServiceLabel::isInstantDelivery('Pengisian dapat tertunda', 'Pengisian dapat tertunda saat game sedang maintenance.'));
+
+        $this->assertFalse(ServiceLabel::isInstantDelivery('86 Diamonds', null, true), 'joki');
+        foreach (['Genesis Crystals [SLOW]', 'Weekly Diamond Pass 1X [SEMI FAST]', 'PO 278 diamonds', 'Pre Order Starlight', 'Estimasi Antrian 1-24 Jam', 'Paket 1x24 jam'] as $name) {
+            $this->assertFalse(ServiceLabel::isInstantDelivery($name, null), $name);
+        }
+        foreach (['Pesanan diproses manual, tidak instan.', 'Jam layanan 09:00–22:00 GMT+7.'] as $notice) {
+            $this->assertFalse(ServiceLabel::isInstantDelivery('86 Diamonds', $notice), $notice);
+        }
     }
 }
