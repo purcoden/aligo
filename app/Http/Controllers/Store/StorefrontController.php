@@ -660,10 +660,11 @@ class StorefrontController extends Controller
                     ->all(),
             ]);
 
-        // Grup reguler (key kosong) selalu tampil lebih dulu — string kosong
-        // otomatis terkecil secara leksikografis — nominal top-up murni
-        // adalah pilihan paling umum, bukan bundle/pass musiman.
-        return $groups->sortKeys(SORT_STRING)->values()->all();
+        // Grup reguler (key kosong) selalu tampil PALING BAWAH — grup musiman
+        // (Weekly Pass, Monthly Bundle, dll) lebih menarik untuk disorot lebih
+        // dulu. sortBy stabil (PHP 8+), jadi urutan antar grup musiman sendiri
+        // tetap mengikuti urutan kemunculan aslinya.
+        return $groups->sortBy(fn($group, string $key) => $key === '' ? 1 : 0)->values()->all();
     }
 
     /** @return array<string, mixed> */
@@ -674,9 +675,12 @@ class StorefrontController extends Controller
 
         // Emoji marketing dari provider dibuang dari nama; yang punya makna badge
         // (⚡ 🔥 ⛔ 💧 …) dikirim sebagai HTML <svg> siap tempel. Kolom DB utuh.
+        // formatNominalName() juga merapikan pola bonus ("28 Diamonds (25 + 3
+        // Bonus)" -> "28 (25+3) Diamonds") — HANYA untuk kartu storefront ini;
+        // admin/email/invoice/riwayat tetap pakai ServiceLabel::clean() biasa.
         return [
             'id'         => $service->id,
-            'name'       => ServiceLabel::clean($service->name),
+            'name'       => ServiceLabel::formatNominalName($service->name),
             'badgesHtml' => ServiceLabel::badgesHtml($service->name),
             'variant'    => $ambiguous ? $service->code : null,
             'price'      => $service->sell_price,

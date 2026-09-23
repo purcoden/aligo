@@ -135,4 +135,31 @@ class ServiceLabel
     {
         return Str::limit(self::clean($raw), $limit);
     }
+
+    /**
+     * Rapikan format nama nominal bonus untuk kartu storefront saja:
+     * "28 Diamonds (25 + 3 Bonus)" -> "28 (25+3) Diamonds" (gaya Bangjeff).
+     *
+     * HANYA dipakai di StorefrontController::nominalItem() — bukan pengganti
+     * clean(). Nama asli (hasil clean() biasa) tetap dipakai di admin, email,
+     * invoice, dan riwayat transaksi, karena teks itu adalah catatan/bukti
+     * transaksi, bukan tampilan marketing.
+     *
+     * Nama yang tidak cocok pola "<total> <label> (<a> + <b> Bonus)" (mis.
+     * Weekly Pass, item tanpa bonus) dikembalikan apa adanya lewat clean().
+     */
+    public static function formatNominalName(?string $raw): string
+    {
+        $clean = self::clean($raw);
+
+        $pattern = '/^([\d.,]+)\s+(.+?)\s*\(\s*([\d.,]+)\s*\+\s*([\d.,]+)\s*Bonus\s*\)$/iu';
+
+        if (!preg_match($pattern, $clean, $m)) {
+            return $clean;
+        }
+
+        [, $total, $label, $a, $b] = $m;
+
+        return "{$total} ({$a}+{$b}) " . trim($label);
+    }
 }
