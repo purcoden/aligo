@@ -706,7 +706,11 @@ class StorefrontController extends Controller
             // ServiceLabel::isInstantDelivery). Sosial media tidak pernah instan.
             'instant'    => $instantAllowed
                 && ServiceLabel::isInstantDelivery($service->name, $notice, (bool) data_get($service->meta, 'joki', false)),
-            'min'        => $min === null ? null : (int) $min,
+            // Batas bawah jumlah = yang lebih besar antara meta.min provider dan
+            // jumlah yang memenuhi minimum nilai pesanan (vipayment.social_min_order).
+            'min'        => $min === null && $service->minQuantityForMinOrder() <= 1
+                ? null
+                : max((int) $min, $service->minQuantityForMinOrder()),
             'max'        => $max === null ? null : (int) $max,
         ];
     }

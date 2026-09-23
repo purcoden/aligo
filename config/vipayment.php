@@ -20,6 +20,13 @@ return [
     'price_rounding' => (int) env('VIPAYMENT_PRICE_ROUNDING', 0),
 
     /*
+    | Nilai minimum satu pesanan Sosial Media (rupiah), dihitung dari
+    | sell_price per 1000 x jumlah / 1000. Ditegakkan di OrderService::draft().
+    | 0 = tanpa minimum.
+    */
+    'social_min_order' => (int) env('VIPAYMENT_SOCIAL_MIN_ORDER', 10000),
+
+    /*
     | Margin default untuk layanan yang baru pertama kali masuk saat sinkronisasi.
     | Layanan yang sudah ada tidak akan ditimpa.
     */

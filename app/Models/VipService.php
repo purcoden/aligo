@@ -186,6 +186,26 @@ class VipService extends Model
         return (int) ceil($this->sell_price * $quantity / $this->quantityUnit());
     }
 
+    /** Minimum nilai pesanan (rupiah); hanya berlaku untuk Sosial Media. 0 = tanpa minimum. */
+    public function minOrderValue(): int
+    {
+        return $this->kind === self::KIND_SOCIAL
+            ? max(0, (int) config('vipayment.social_min_order', 0))
+            : 0;
+    }
+
+    /** Jumlah terkecil yang memenuhi minimum nilai pesanan (1 bila tidak ada minimum). */
+    public function minQuantityForMinOrder(): int
+    {
+        $min = $this->minOrderValue();
+
+        if ($min <= 0 || $this->sell_price <= 0) {
+            return 1;
+        }
+
+        return max(1, (int) ceil($min * $this->quantityUnit() / $this->sell_price));
+    }
+
     /** Harga modal untuk $quantity unit, dibulatkan ke atas ke rupiah penuh. */
     public function costPriceFor(int $quantity): int
     {

@@ -39,6 +39,8 @@ class OrderService
 
         $quantity = $this->resolveQuantity($service, $input);
 
+        $this->assertMinimumOrder($service, $quantity);
+
         return VipTransaction::create(array_merge([
             'reference'       => VipTransaction::newReference(),
             'kind'            => $service->kind,
@@ -567,6 +569,22 @@ class OrderService
         if ($service->status !== 'available') {
             throw new RuntimeException("Layanan {$service->code} sedang kosong di sisi provider.");
         }
+    }
+
+    private function assertMinimumOrder(VipService $service, int $quantity): void
+    {
+        $minValue = $service->minOrderValue();
+
+        if ($minValue <= 0 || $service->sellPriceFor($quantity) >= $minValue) {
+            return;
+        }
+
+        $minQty = number_format($service->minQuantityForMinOrder(), 0, ',', '.');
+
+        throw new RuntimeException(
+            'Total pesanan minimal Rp' . number_format($minValue, 0, ',', '.')
+            . ". Jumlah minimal untuk layanan ini adalah {$minQty}."
+        );
     }
 
     /** @param array<string, mixed> $input */
