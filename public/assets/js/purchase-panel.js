@@ -1160,20 +1160,6 @@
       renderOrderSummary();
     }
 
-    /** Preview logo kecil berjejer di bawah judul kartu saat panelnya masih
-     *  tertutup — gaya OuraStore (mis. deretan logo bank di bawah "Virtual
-     *  Account"), sebelum user expand kartunya. */
-    function payGroupPreviewLogosHtml(group) {
-      var rule = paymentChannels[group] || {};
-      var items = group === 'manual_transfer' ? (rule.accounts || []) : (rule.methods || []);
-      if (!items.length) return '';
-
-      return '<span class="pp-pay-card__logos">' + items.map(function (item) {
-        var label = group === 'manual_transfer' ? item.bank_name : item.label;
-        return '<img src="' + escapeHtml(item.logo) + '" alt="' + escapeHtml(label) + '" class="pp-pay-card__logo-mini" loading="lazy">';
-      }).join('') + '</span>';
-    }
-
     var PAY_CHEVRON =
       '<svg class="pp-pay-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -1262,7 +1248,6 @@
           '<span class="pp-pay-card__title">' + escapeHtml(rule.label) +
           (rule.badge ? ' <span class="pp-pay-card__badge">' + escapeHtml(rule.badge) + '</span>' : '') + '</span>' +
           (note ? '<span class="pp-pay-card__note">' + escapeHtml(note) + '</span>' : '') +
-          (eligible && !open ? payGroupPreviewLogosHtml(group) : '') +
           '</span>' +
           PAY_CHEVRON +
           '</button>' +
