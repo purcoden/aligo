@@ -214,7 +214,7 @@ button.ag-menu__item {
 .ag-ticker {
   display: none;
   border-bottom: 1px solid var(--ag-line);
-  background: linear-gradient(90deg, rgba(127, 219, 77, .10), transparent 45%);
+  background: linear-gradient(90deg, rgba(42, 104, 159, .18), transparent 50%);
   font-size: 12px;
   color: var(--ag-muted);
 }
@@ -236,10 +236,14 @@ button.ag-menu__item {
 .ag-ticker__tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex: none;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 219, 77, .22);
+  background: rgba(127, 219, 77, .08);
   font-weight: 600;
-  color: #f1b715;
+  color: var(--ag-text);
   letter-spacing: .02em;
 }
 
@@ -247,7 +251,7 @@ button.ag-menu__item {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f1b715;
+  background: var(--ag-lime);
   box-shadow: 0 0 0 0 rgba(127, 219, 77, .6);
   animation: ag-pulse 2s ease-out infinite;
 }
@@ -742,7 +746,7 @@ button.ag-menu__item {
 .ag-toast svg {
   width: 16px;
   height: 16px;
-  color: #f1b715;
+  color: var(--ag-lime);
 }
 
 /* ==========================================================================
