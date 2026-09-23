@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Terlalu Banyak Permintaan')
+@section('heading', 'Terlalu Banyak Permintaan')
+@section('message', 'Mohon tunggu sebentar, lalu coba kembali.')
+@section('retry', '1')

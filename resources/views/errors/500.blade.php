@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Terjadi Kesalahan')
+@section('heading', 'Terjadi Kesalahan')
+@section('message', 'Terjadi kesalahan. Silakan coba lagi beberapa saat lagi.')
+@section('retry', '1')

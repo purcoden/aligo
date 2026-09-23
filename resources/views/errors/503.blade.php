@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Layanan Sedang Mengalami Gangguan')
+@section('heading', 'Layanan Sedang Mengalami Gangguan')
+@section('message', 'Layanan sedang mengalami gangguan. Silakan coba kembali beberapa saat lagi.')
+@section('retry', '1')
