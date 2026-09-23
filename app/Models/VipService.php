@@ -170,6 +170,28 @@ class VipService extends Model
         return $step > 1 ? (int) (ceil($price / $step) * $step) : $price;
     }
 
+    /**
+     * Harga Sosial Media dari provider adalah harga PER 1000 unit (kolom
+     * price_* dan sell_price menyimpan angka per 1000), bukan per unit. Katalog
+     * lain berharga per satuan pesanan.
+     */
+    public function quantityUnit(): int
+    {
+        return $this->kind === self::KIND_SOCIAL ? 1000 : 1;
+    }
+
+    /** Harga jual untuk $quantity unit, dibulatkan ke atas ke rupiah penuh. */
+    public function sellPriceFor(int $quantity): int
+    {
+        return (int) ceil($this->sell_price * $quantity / $this->quantityUnit());
+    }
+
+    /** Harga modal untuk $quantity unit, dibulatkan ke atas ke rupiah penuh. */
+    public function costPriceFor(int $quantity): int
+    {
+        return (int) ceil($this->base_price * $quantity / $this->quantityUnit());
+    }
+
     public function getProfitAttribute(): int
     {
         return $this->sell_price - $this->base_price;

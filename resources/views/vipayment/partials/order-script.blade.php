@@ -75,7 +75,9 @@
             if (!orderService) return;
             const qty = $('#ordQuantityWrap').hasClass('d-none') ? 1 : Math.max(1, Number($('#ordQuantity').val() ||
                 1));
-            $('#ordTotal').text(money(orderService.sell_price * qty));
+            // Harga Sosial Media per 1000 unit (lihat VipService::sellPriceFor()).
+            const unit = orderService.kind === 'social' ? 1000 : 1;
+            $('#ordTotal').text(money(Math.ceil(orderService.sell_price * qty / unit)));
         }
 
         /**

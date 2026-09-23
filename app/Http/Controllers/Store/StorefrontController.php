@@ -695,6 +695,8 @@ class StorefrontController extends Controller
             'isDiamond'  => $diamond,
             'passIcon'   => $passIcon,
             'price'      => $service->sell_price,
+            // Jumlah unit yang dicakup `price` (Sosial Media: per 1000 unit).
+            'priceUnit'  => $service->quantityUnit(),
             // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku
             // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.
             // Teks mentah provider tidak pernah dikirim ke klien.

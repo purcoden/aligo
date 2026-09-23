@@ -318,7 +318,9 @@
     }
 
     function total() {
-      return state.selectedNominal ? state.selectedNominal.price * state.quantity : 0;
+      if (!state.selectedNominal) return 0;
+      // Harga Sosial Media per 1000 unit (priceUnit) — sama dengan VipService::sellPriceFor().
+      return Math.ceil(state.selectedNominal.price * state.quantity / (state.selectedNominal.priceUnit || 1));
     }
 
     /**
