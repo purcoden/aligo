@@ -36,6 +36,8 @@ class ServiceLabelDiamondFlagsTest extends TestCase
         foreach ([
             ServiceLabel::MLBB_WEEKLY_PASS_ICON,
             ServiceLabel::MLBB_TWILIGHT_PASS_ICON,
+            ServiceLabel::MLBB_WEEKLY_ELITE_ICON,
+            ServiceLabel::MLBB_MONTHLY_EPIC_ICON,
             'aligo-diamond-icon.png',
         ] as $file) {
             $this->assertFileExists($root.'/public/assets/images/general/'.$file);
@@ -77,11 +79,28 @@ class ServiceLabelDiamondFlagsTest extends TestCase
     public function test_mobile_legends_products_without_an_aligo_asset_get_no_pass_icon(): void
     {
         foreach ([
-            'Weekly Elite Bundle', 'Monthly Elite Bundle', 'Monthly Epic Bundle',
+            'Monthly Elite Bundle', 'Weekly Elite Bundle Plus', 'Monthly Epic Bundle Plus',
             'Weekly Tested Services', 'Super Value Pass', 'Coupon Pass (Event Topup + 250)',
             'Starlight Member', 'Limited Time Value Pack', 'Mobile Legends - Super Value Pass (#16402235)',
         ] as $name) {
             $this->assertNull(ServiceLabel::mlbbPassIcon('Mobile Legends', $name), $name);
+        }
+    }
+
+    public function test_mobile_legends_elite_and_epic_bundles_get_their_own_icons(): void
+    {
+        foreach (['Mobile Legends', 'Mobile Legends A', 'Mobile Legends (Malaysia)'] as $category) {
+            foreach (['Weekly Elite Bundle', 'Weekly Elite Pack'] as $name) {
+                $this->assertSame(ServiceLabel::MLBB_WEEKLY_ELITE_ICON, ServiceLabel::mlbbPassIcon($category, $name), $name);
+            }
+            foreach (['Monthly Epic Bundle', 'Monthly Epic Pack'] as $name) {
+                $this->assertSame(ServiceLabel::MLBB_MONTHLY_EPIC_ICON, ServiceLabel::mlbbPassIcon($category, $name), $name);
+            }
+        }
+
+        foreach (['Free Fire', 'Mobile Legends: Adventure', 'Honor of Kings'] as $category) {
+            $this->assertNull(ServiceLabel::mlbbPassIcon($category, 'Weekly Elite Bundle'));
+            $this->assertNull(ServiceLabel::mlbbPassIcon($category, 'Monthly Epic Bundle'));
         }
     }
 

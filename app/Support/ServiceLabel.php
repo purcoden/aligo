@@ -27,6 +27,8 @@ class ServiceLabel
 {
     public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
     public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.png';
+    public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
+    public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
 
     /**
      * Blok emoji / pictograph yang dibuang dari teks tampilan:
@@ -105,7 +107,7 @@ class ServiceLabel
     }
 
     /**
-     * Ikon khusus Weekly Diamond Pass / Twilight Pass — HANYA untuk kategori
+     * Ikon khusus Weekly Diamond Pass / Twilight Pass / Weekly Elite / Monthly Epic — HANYA untuk kategori
      * Mobile Legends (nama kategori + nama item harus cocok dua-duanya).
      * Game lain yang kebetulan punya item bernama sama tidak dapat ikon ini.
      * "Mobile Legends: Adventure" dan game lain berawalan serupa sengaja tidak
@@ -128,6 +130,8 @@ class ServiceLabel
         return match (true) {
             self::isMlbbWeeklyPass($item)                          => self::MLBB_WEEKLY_PASS_ICON,
             preg_match('/twilight\s*pass/i', $item) === 1          => self::MLBB_TWILIGHT_PASS_ICON,
+            preg_match('/^weekly elite (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_WEEKLY_ELITE_ICON,
+            preg_match('/^monthly epic (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_MONTHLY_EPIC_ICON,
             default => null,
         };
     }
