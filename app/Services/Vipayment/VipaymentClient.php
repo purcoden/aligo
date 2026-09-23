@@ -278,17 +278,18 @@ class VipaymentClient
         } catch (Throwable $e) {
             // Sengaja tidak di-retry: order bukan operasi idempoten, mengulang
             // request yang mungkin sudah diterima berisiko dobel potong saldo.
-            throw new RuntimeException("Gagal menghubungi endpoint /{$path}: " . $e->getMessage(), 0, $e);
+            // Tipe khusus supaya OrderService bisa menandai hasilnya ambigu.
+            throw new VipaymentAmbiguousException("Gagal menghubungi endpoint /{$path}: " . $e->getMessage(), 0, $e);
         }
 
         if ($response->failed()) {
-            throw new RuntimeException("Endpoint /{$path} membalas HTTP {$response->status()}.");
+            throw new VipaymentAmbiguousException("Endpoint /{$path} membalas HTTP {$response->status()}.");
         }
 
         $json = $response->json();
 
         if (!is_array($json)) {
-            throw new RuntimeException("Endpoint /{$path} membalas dengan format yang bukan JSON.");
+            throw new VipaymentAmbiguousException("Endpoint /{$path} membalas dengan format yang bukan JSON.");
         }
 
         return $json;

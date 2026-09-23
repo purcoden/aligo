@@ -26,7 +26,7 @@
         </tr>
         <tr>
             <td class="stack k">Tujuan</td>
-            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->zone ? ' (Server: ' . $transaction->zone . ')' : '' }}</td>
+            <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->display_zone ? ' (Server: ' . $transaction->display_zone . ')' : '' }}</td>
         </tr>
         <tr class="total">
             <td class="stack k" style="color:#ffffff;">Jumlah Dibayar</td>

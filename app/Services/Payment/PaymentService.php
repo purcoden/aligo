@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\VipTransaction;
 use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
+use App\Services\Vipayment\VipaymentDispatchBlockedException;
 use App\Support\PaymentChannelCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -491,6 +492,24 @@ class PaymentService
 
                 $previous = $fresh->payment_proof_path;
 
+                // Pengganti bukti dibatasi: nomor referensi bersifat semi-publik
+                // (email, halaman pembayaran), jadi tanpa batas siapa pun yang
+                // memegangnya bisa menukar bukti yang sedang diperiksa admin.
+                // Penggantian hanya untuk salah unggah sesaat setelah kirim,
+                // dengan jumlah kiriman terbatas; sesudahnya lewat admin.
+                $submissions = (int) data_get($fresh->meta, 'proof_submissions', $previous ? 1 : 0);
+
+                if ($previous !== null && $fresh->payment_status === VipTransaction::PAY_AWAITING_VERIFICATION) {
+                    $window    = max(1, (int) config('payment.proof_replace_window_minutes', 30));
+                    $maxSubmit = max(1, (int) config('payment.proof_max_submissions', 3));
+                    $uploaded  = $fresh->payment_proof_uploaded_at;
+
+                    if ($submissions >= $maxSubmit
+                        || ($uploaded !== null && $uploaded->lt(Carbon::now()->subMinutes($window)))) {
+                        throw new RuntimeException('Bukti pembayaran untuk pesanan ini sudah dikirim dan sedang diperiksa admin, jadi tidak bisa diganti lagi. Jika ada yang perlu dikoreksi, hubungi kami lewat WhatsApp dengan menyebutkan nomor referensi pesanan.');
+                    }
+                }
+
                 $payload = [
                     'payment_status'            => VipTransaction::PAY_AWAITING_VERIFICATION,
                     'payment_proof_path'        => $path,
@@ -508,10 +527,15 @@ class PaymentService
                 // otomatis lunas. Kode unik sengaja tidak dipasang ulang (mungkin
                 // sudah dipakai pesanan lain); payment_amount lama tetap jadi
                 // pembanding, dan penandanya disimpan di meta supaya admin melihatnya.
+                $payload['meta'] = array_merge($fresh->meta ?? [], array_filter([
+                    'proof_submissions' => $submissions + 1,
+                    'proof_replaced_at' => $previous !== null ? Carbon::now()->toIso8601String() : null,
+                ]));
+
                 if ($fresh->payment_expired_at !== null && $fresh->payment_expired_at->isPast()) {
                     $payload['status'] = VipTransaction::STATUS_UNPAID;
                     $payload['note']   = 'Pembayaran terlambat: bukti diterima setelah batas waktu, menunggu pengecekan manual oleh admin.';
-                    $payload['meta']   = array_merge($fresh->meta ?? [], [
+                    $payload['meta']   = array_merge($payload['meta'], [
                         'late_payment' => [
                             'submitted_at' => Carbon::now()->toIso8601String(),
                             'expired_at'   => $fresh->payment_expired_at->toIso8601String(),
@@ -652,11 +676,7 @@ class PaymentService
             return;
         }
 
-        try {
-            $this->orders->fulfill($transaction->refresh());
-        } catch (Throwable $e) {
-            report($e);
-        }
+        $this->fulfillSafely($transaction);
     }
 
     /** Admin menolak bukti transfer — pesanan dibatalkan, pelanggan
@@ -840,6 +860,16 @@ class PaymentService
                     return $log;
                 }
 
+                // Jawaban resmi harus milik tagihan yang sama, bukan sekadar
+                // berstatus lunas.
+                $detailRef = (string) data_get($detail, 'merchant_ref');
+
+                if ($detailRef !== '' && $detailRef !== (string) $transaction->payment_reference) {
+                    $log->update(['note' => 'merchant_ref pada transaction/detail tidak cocok dengan tagihan.']);
+
+                    return $log;
+                }
+
                 $payload = $detail + $payload;
             }
 
@@ -882,7 +912,27 @@ class PaymentService
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
-            if ($fresh === null || $fresh->payment_status === $status) {
+            if ($fresh === null) {
+                return;
+            }
+
+            if ($fresh->payment_status === $status) {
+                // Callback ulang / reconcile untuk status yang sudah tercatat.
+                // Untuk PAID, jangan diam-diam membuang kesempatan fulfill:
+                // bila pengiriman ke provider sebelumnya tidak selesai (proses
+                // mati, error sesaat), callback ulang inilah pemicu pulih.
+                // fulfill() sendiri yang menjamin tidak ada order ganda.
+                if ($status === VipTransaction::PAY_PAID && $fresh->trx_id === null) {
+                    $shouldFulfill = true;
+                    $transaction->setRawAttributes($fresh->getAttributes(), true);
+                }
+
+                return;
+            }
+
+            // REFUND bersifat akhir: notifikasi lunas yang tiba belakangan tidak
+            // boleh menghidupkan lagi pesanan yang uangnya sudah dikembalikan.
+            if ($fresh->payment_status === VipTransaction::PAY_REFUND) {
                 return;
             }
 
@@ -911,6 +961,29 @@ class PaymentService
                 $fresh->note   = 'Pembayaran ' . $status . '.';
             }
 
+            if ($status === VipTransaction::PAY_REFUND) {
+                $refundedAfterSend = $fresh->trx_id !== null;
+
+                $fresh->meta = array_merge($fresh->meta ?? [], ['refund' => [
+                    'at'                   => Carbon::now()->toIso8601String(),
+                    'after_provider_order' => $refundedAfterSend,
+                ]]);
+
+                if ($refundedAfterSend) {
+                    // Order sudah ada di provider: riwayat pemenuhannya (trx_id,
+                    // status provider) dibiarkan apa adanya, hanya diberi catatan
+                    // supaya tidak terbaca "tidak pernah dipenuhi" atau
+                    // "dibatalkan". Tindak lanjut (uang sudah kembali, barang
+                    // sudah terkirim) adalah keputusan admin.
+                    Log::warning("Pembayaran {$fresh->reference} di-refund SETELAH order diteruskan ke provider (trx {$fresh->trx_id}). Perlu ditinjau admin.");
+                } elseif (!$fresh->is_final) {
+                    // Belum pernah dikirim ke provider: batalkan. fulfill() juga
+                    // menolak karena pembayaran tidak lagi berstatus lunas.
+                    $fresh->status = VipTransaction::STATUS_CANCELED;
+                    $fresh->note   = 'Pembayaran di-refund sebelum pesanan diteruskan.';
+                }
+            }
+
             $fresh->save();
 
             $transaction->setRawAttributes($fresh->getAttributes(), true);
@@ -922,11 +995,24 @@ class PaymentService
 
         // Pengiriman ke provider dijalankan di luar transaksi database supaya
         // panggilan HTTP tidak menahan kunci baris. Kegagalannya tidak boleh
-        // membatalkan status lunas — uangnya sudah masuk.
+        // membatalkan status lunas — uangnya sudah masuk. Transaksi yang gagal
+        // di sini ditemukan lagi oleh vipayment:reconcile (lunas + trx_id kosong).
+        $this->fulfillSafely($transaction);
+    }
+
+    /**
+     * Teruskan ke provider tanpa pernah melempar: pembayaran sudah sah lunas.
+     * Kegagalan dicatat keras supaya tidak diam-diam menggantung.
+     */
+    private function fulfillSafely(VipTransaction $transaction): void
+    {
         try {
             $this->orders->fulfill($transaction->refresh());
+        } catch (VipaymentDispatchBlockedException $e) {
+            Log::warning("Pembayaran lunas {$transaction->reference} belum diteruskan ke provider: {$e->getMessage()}");
         } catch (Throwable $e) {
             report($e);
+            Log::critical("Pembayaran lunas {$transaction->reference} GAGAL diteruskan ke provider: {$e->getMessage()}. Akan dicoba lagi oleh vipayment:reconcile bila aman.");
         }
     }
 }

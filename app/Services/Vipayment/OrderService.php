@@ -58,15 +58,35 @@ class OrderService
     }
 
     /**
+     * Jendela (detik) sebuah pengiriman berstatus `sending` dianggap masih
+     * berjalan. Lebih lama dari timeout HTTP + margin kunci: proses yang mati
+     * di tengah jalan meninggalkan `sending` yang kemudian dianggap AMBIGU.
+     */
+    public const SENDING_WINDOW_SECONDS = 300;
+
+    /**
      * Kirim pesanan yang sudah dibuat ke provider.
      *
-     * Tahan terhadap dua kegagalan yang nyata:
+     * Jaminan utama: SATU transaksi lokal tidak pernah menghasilkan dua order
+     * di provider. API VIP Reseller tidak menerima referensi klien
+     * (idempotency key) dan status hanya bisa ditanya lewat trxid milik
+     * provider — yang belum kita miliki sebelum balasan order diterima. Jadi
+     * pencegahannya ada di sisi kita:
      *
-     *  1. Callback bisa tiba sebelum response order selesai diproses. Karena
-     *     itu baris lokal sudah ada dan ter-commit sebelum provider dipanggil.
-     *  2. Timeout jaringan tidak berarti order gagal. Pada kasus itu baris
-     *     tetap pending — bukan error — supaya vipayment:reconcile bisa
-     *     mencocokkannya lewat callback atau polling.
+     *  1. Sebelum request keluar, penanda `sending` disimpan di bawah kunci
+     *     baris. Hanya satu proses yang bisa memegangnya.
+     *  2. Bila request berujung ambigu (timeout, koneksi putus, HTTP error,
+     *     balasan tak terbaca, atau proses mati), penanda menjadi `ambiguous`
+     *     dan pengiriman berikutnya DITOLAK — tidak ada retry otomatis, tidak
+     *     ada tombol "Kirim Ulang" — sampai operator memeriksa dashboard
+     *     provider lalu memutuskannya (resolveDispatch()).
+     *  3. Hanya penolakan eksplisit provider dan saldo kurang (keduanya pasti
+     *     tanpa order) yang boleh dicoba lagi.
+     *
+     * Callback bisa tiba sebelum response order diproses; baris lokal sudah
+     * ada dan ter-commit sebelum provider dipanggil.
+     *
+     * @throws VipaymentDispatchBlockedException bila pengiriman ditolak demi keamanan
      */
     public function fulfill(VipTransaction $transaction): VipTransaction
     {
@@ -74,12 +94,10 @@ class OrderService
             return $transaction;
         }
 
-        // Kunci per transaksi: callback Tripay, approve admin, dan tombol
-        // "Kirim Ulang" bisa tiba bersamaan, sementara pemanggilan provider
-        // baru menyimpan trx_id setelah balasannya diterima. Tanpa kunci ini
-        // keduanya lolos pengecekan trx_id dan memesan dua kali (dobel potong
-        // saldo reseller). Yang kalah kunci tidak mengirim apa pun — proses
-        // yang sedang berjalan yang bertanggung jawab atas hasilnya.
+        // Kunci per transaksi: callback Tripay, approve admin, rekonsiliasi, dan
+        // tombol "Kirim Ulang" bisa tiba bersamaan. Yang kalah kunci tidak
+        // mengirim apa pun — proses yang sedang berjalan yang bertanggung jawab.
+        // Ini lapis pertama; lapis penentunya adalah claimDispatch() di bawah.
         $lock = Cache::lock('vip-fulfill:' . $transaction->getKey(), 120);
 
         if (!$lock->get()) {
@@ -111,8 +129,14 @@ class OrderService
 
         $this->assertOrderable($service);
 
-        if ($transaction->status === VipTransaction::STATUS_UNPAID) {
-            $transaction->update(['status' => VipTransaction::STATUS_PENDING]);
+        // Kredensial kosong berarti request TIDAK pernah keluar — gagal di sini,
+        // sebelum penanda `sending` dipasang, supaya tidak ditandai ambigu.
+        if (!$this->client->isConfigured()) {
+            throw new RuntimeException('Kredensial VIP Reseller belum diisi. Lengkapi VIPAYMENT_API_ID dan VIPAYMENT_API_KEY pada file .env.');
+        }
+
+        if (!$this->claimDispatch($transaction)) {
+            return $transaction;
         }
 
         try {
@@ -121,8 +145,10 @@ class OrderService
             // Saldo reseller habis bukan kesalahan pesanan. Pelanggan sudah
             // membayar lewat Tripay, jadi pesanannya dibiarkan `pending`
             // supaya bisa diteruskan ulang begitu saldo diisi — bukan ditandai
-            // `error`, yang berarti gagal permanen dan menutup jalan retry.
+            // `error`, yang berarti gagal permanen.
             if ($this->isBalanceShortage($e->getMessage())) {
+                $this->setDispatch($transaction, VipTransaction::DISPATCH_BALANCE, ['reason' => mb_substr($e->getMessage(), 0, 200)]);
+
                 $transaction->update([
                     'status' => VipTransaction::STATUS_PENDING,
                     'note'   => $e->getMessage(),
@@ -141,32 +167,49 @@ class OrderService
                 throw $e;
             }
 
-            // Ditolak eksplisit oleh provider: dipastikan tidak memotong saldo.
+            // Ditolak eksplisit oleh provider: dipastikan tidak memotong saldo,
+            // jadi aman ditandai error dan boleh dicoba lagi oleh operator.
+            $this->setDispatch($transaction, VipTransaction::DISPATCH_REJECTED, ['reason' => mb_substr($e->getMessage(), 0, 200)]);
             $this->updater->markError($transaction, $e->getMessage());
 
             // Kasus paling penting untuk diberi tahu: uang pelanggan sudah
-            // masuk (channel web) tapi pesanannya ditolak provider. Dikirim
-            // di sini, bukan lewat notifyFulfilled(), karena jalur ini tidak
-            // pernah sampai ke applyOrderResponse().
+            // masuk (channel web) tapi pesanannya ditolak provider.
             if ($transaction->channel === VipTransaction::CHANNEL_WEB) {
                 $this->notifyRejected($transaction, $e->getMessage());
             }
 
             throw $e;
         } catch (Throwable $e) {
-            // Jaringan putus atau timeout: status order di sisi provider tidak
-            // diketahui. Biarkan pending agar direkonsiliasi, jangan tandai error.
+            // Jaringan putus, timeout, HTTP error, atau balasan tak terbaca:
+            // order MUNGKIN sudah diterima provider. Ditandai ambigu dan TIDAK
+            // boleh dikirim ulang — tidak ada trxid yang bisa ditanyakan
+            // statusnya, jadi hanya operator yang bisa memastikannya.
             report($e);
 
-            throw new RuntimeException(
-                "Pesanan {$transaction->reference} terkirim tetapi jawabannya tidak diterima. " .
-                'Status akan diperbarui otomatis lewat callback atau sinkronisasi status.',
-                0,
+            $this->setDispatch($transaction, VipTransaction::DISPATCH_AMBIGUOUS, ['reason' => mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, 200)]);
+
+            Log::critical("Pengiriman order {$transaction->reference} ke provider hasilnya tidak diketahui (ambigu). Tidak akan dikirim ulang otomatis.");
+
+            throw new VipaymentDispatchBlockedException(
+                "Pesanan {$transaction->reference} sudah dikirim ke provider tetapi jawabannya tidak diterima, "
+                . 'jadi hasilnya belum pasti. Sistem tidak akan mengirim ulang otomatis supaya tidak terjadi order ganda. '
+                . 'Cek riwayat transaksi di dashboard VIP Reseller, lalu tandai hasilnya di detail transaksi.',
+                true,
                 $e
             );
         }
 
         $fulfilled = $this->applyOrderResponse($transaction, $response);
+
+        if ($fulfilled->trx_id === null) {
+            // Provider menjawab sukses tetapi tanpa trxid: order ada di sana,
+            // tapi kita tidak bisa melacaknya. Sama berbahayanya dengan ambigu.
+            $this->setDispatch($fulfilled, VipTransaction::DISPATCH_AMBIGUOUS, ['reason' => 'Balasan sukses tanpa trxid.']);
+
+            Log::critical("Provider menerima order {$fulfilled->reference} tanpa mengembalikan trxid. Perlu dicek manual.");
+
+            return $fulfilled;
+        }
 
         // Notifikasi "lunas & diproses" hanya untuk pesanan storefront yang
         // benar-benar melewati pembayaran Tripay. Order manual admin (channel
@@ -177,6 +220,193 @@ class OrderService
         }
 
         return $fulfilled;
+    }
+
+    /**
+     * Pasang penanda `sending` di bawah kunci baris — satu-satunya pintu masuk
+     * ke request order. Mengembalikan false bila transaksi ternyata sudah punya
+     * trx_id (proses lain menang lebih dulu).
+     *
+     * @throws VipaymentDispatchBlockedException
+     */
+    private function claimDispatch(VipTransaction $transaction): bool
+    {
+        $claimed = false;
+        $blocked = null;
+
+        DB::transaction(function () use ($transaction, &$claimed, &$blocked) {
+            /** @var VipTransaction|null $fresh */
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null) {
+                throw new VipaymentDispatchBlockedException('Transaksi tidak ditemukan.');
+            }
+
+            if ($fresh->trx_id !== null) {
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+
+                return;
+            }
+
+            // Uang harus sudah masuk (atau memang input admin). Pengaman ini
+            // juga menahan pesanan yang dibatalkan/direfund agar tidak dikirim.
+            if (!$fresh->is_settled) {
+                throw new VipaymentDispatchBlockedException("Pesanan {$fresh->reference} belum lunas, tidak boleh diteruskan ke provider.");
+            }
+
+            $dispatch = (array) data_get($fresh->meta, 'provider_dispatch', []);
+            $state    = $fresh->dispatch_state;
+
+            if ($state === VipTransaction::DISPATCH_SENDING) {
+                $at      = isset($dispatch['at']) ? Carbon::parse($dispatch['at']) : null;
+                $running = $at !== null && $at->gt(Carbon::now()->subSeconds(self::SENDING_WINDOW_SECONDS));
+
+                if ($running) {
+                    throw new VipaymentDispatchBlockedException("Pesanan {$fresh->reference} sedang dikirim ke provider oleh proses lain. Tunggu sebentar.");
+                }
+
+                // Proses sebelumnya mati di tengah request: hasilnya tidak
+                // diketahui, sama dengan ambigu. Disimpan di luar rollback
+                // (lihat throw di bawah) supaya penandanya tidak hilang.
+                $this->writeDispatch($fresh, VipTransaction::DISPATCH_AMBIGUOUS, ['reason' => 'Pengiriman sebelumnya terputus di tengah jalan.']);
+                $fresh->save();
+                $state = VipTransaction::DISPATCH_AMBIGUOUS;
+            }
+
+            if ($state !== null && !in_array($state, VipTransaction::DISPATCH_ALLOWED_TO_SEND, true)) {
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+
+                // Ditulis lewat variabel, bukan dilempar dari dalam transaksi:
+                // melempar akan me-rollback penanda ambigu yang baru ditulis.
+                $blocked = new VipaymentDispatchBlockedException(
+                    "Pesanan {$fresh->reference} pernah dikirim ke provider dan hasilnya belum pasti — tidak dikirim ulang demi mencegah order ganda. "
+                    . 'Cek dashboard VIP Reseller, lalu tandai hasilnya di detail transaksi.',
+                    true
+                );
+
+                return;
+            }
+
+            // Percobaan ulang atas order yang dipastikan gagal/ditolak: buka
+            // kembali status lokalnya. Hanya sampai di sini bila lunas, tanpa
+            // trx_id, dan state pengiriman mengizinkan.
+            if (in_array($fresh->status, [VipTransaction::STATUS_UNPAID, VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED], true)) {
+                $fresh->status = VipTransaction::STATUS_PENDING;
+            }
+
+            $attempts = (int) ($dispatch['attempts'] ?? 0) + 1;
+            $this->writeDispatch($fresh, VipTransaction::DISPATCH_SENDING, ['attempts' => $attempts, 'reason' => null]);
+            $fresh->save();
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+            $claimed = true;
+        });
+
+        if ($blocked !== null) {
+            throw $blocked;
+        }
+
+        return $claimed;
+    }
+
+    /** Ubah penanda pengiriman di objek (tanpa menyimpan). */
+    private function writeDispatch(VipTransaction $transaction, string $state, array $extra = []): void
+    {
+        $meta = (array) ($transaction->meta ?? []);
+        $prev = (array) ($meta['provider_dispatch'] ?? []);
+
+        $meta['provider_dispatch'] = array_filter(
+            array_merge($prev, ['state' => $state, 'at' => Carbon::now()->toIso8601String()], $extra),
+            fn($v) => $v !== null
+        );
+
+        $transaction->meta = $meta;
+    }
+
+    /** Simpan penanda pengiriman di bawah kunci baris (aman terhadap salinan usang). */
+    private function setDispatch(VipTransaction $transaction, string $state, array $extra = []): void
+    {
+        DB::transaction(function () use ($transaction, $state, $extra) {
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null) {
+                return;
+            }
+
+            $this->writeDispatch($fresh, $state, $extra);
+            $fresh->save();
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+        });
+    }
+
+    /**
+     * Keputusan operator atas pengiriman yang hasilnya ambigu, setelah memeriksa
+     * dashboard provider:
+     *
+     *  - `received`     : provider MENERIMA order; wajib menyertakan trxid-nya.
+     *                     Transaksi terhubung, statusnya ditarik lewat polling.
+     *  - `not_received` : provider TIDAK menerima; pengiriman boleh dicoba lagi.
+     *
+     * @throws VipaymentDispatchBlockedException
+     */
+    public function resolveDispatch(VipTransaction $transaction, string $outcome, ?string $trxId = null, ?int $adminId = null): VipTransaction
+    {
+        DB::transaction(function () use ($transaction, $outcome, $trxId, $adminId) {
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null) {
+                throw new VipaymentDispatchBlockedException('Transaksi tidak ditemukan.');
+            }
+
+            if ($fresh->trx_id !== null) {
+                throw new VipaymentDispatchBlockedException('Transaksi ini sudah punya ID provider.');
+            }
+
+            if (!in_array($fresh->dispatch_state, [
+                VipTransaction::DISPATCH_AMBIGUOUS,
+                VipTransaction::DISPATCH_SENDING,
+                VipTransaction::DISPATCH_ACCEPTED,
+            ], true)) {
+                throw new VipaymentDispatchBlockedException('Transaksi ini tidak sedang menunggu keputusan pengiriman.');
+            }
+
+            if ($outcome === 'received') {
+                $trxId = trim((string) $trxId);
+
+                if ($trxId === '') {
+                    throw new VipaymentDispatchBlockedException('ID transaksi provider wajib diisi.');
+                }
+
+                if (VipTransaction::where('trx_id', $trxId)->whereKeyNot($fresh->getKey())->exists()) {
+                    throw new VipaymentDispatchBlockedException('ID transaksi provider itu sudah dipakai transaksi lain.');
+                }
+
+                $fresh->trx_id = $trxId;
+
+                if (!$fresh->is_final) {
+                    $fresh->status = VipTransaction::STATUS_WAITING;
+                }
+
+                $this->writeDispatch($fresh, VipTransaction::DISPATCH_ACCEPTED, ['resolved_by' => $adminId, 'resolved' => 'received']);
+            } elseif ($outcome === 'not_received') {
+                if ($fresh->dispatch_state === VipTransaction::DISPATCH_ACCEPTED) {
+                    // Provider menjawab sukses tanpa trxid — jangan dilepas.
+                    throw new VipaymentDispatchBlockedException('Provider sudah menjawab sukses untuk pesanan ini; isi ID transaksi provider-nya.');
+                }
+
+                $this->writeDispatch($fresh, VipTransaction::DISPATCH_NOT_RECEIVED, ['resolved_by' => $adminId, 'resolved' => 'not_received']);
+            } else {
+                throw new VipaymentDispatchBlockedException('Keputusan tidak dikenal.');
+            }
+
+            $fresh->last_status_at = Carbon::now();
+            $fresh->save();
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+        });
+
+        return $transaction;
     }
 
     /**
@@ -276,26 +506,31 @@ class OrderService
         ], fn($v) => $v !== null);
 
         DB::transaction(function () use ($transaction, $trxId, $status, $response, $meta) {
-            $transaction->refresh();
+            // Dikunci: callback/polling tidak boleh menimpa (atau tertimpa) tulisan ini.
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first() ?? $transaction;
 
-            $transaction->fill([
-                'trx_id'         => $trxId ?? $transaction->trx_id,
-                'note'           => $this->blankToNull(data_get($response, 'note')) ?? $transaction->note,
-                'meta'           => array_merge($transaction->meta ?? [], $meta),
+            $fresh->fill([
+                'trx_id'         => $trxId ?? $fresh->trx_id,
+                'note'           => $this->blankToNull(data_get($response, 'note')) ?? $fresh->note,
+                'meta'           => array_merge($fresh->meta ?? [], $meta),
                 'last_status_at' => Carbon::now(),
             ]);
 
             if ((int) data_get($response, 'price', 0) > 0) {
-                $transaction->cost_price = (int) data_get($response, 'price');
+                $fresh->cost_price = (int) data_get($response, 'price');
             }
 
             // Callback bisa sudah mendahului dan menetapkan status final.
             // Response order tidak boleh memundurkannya kembali ke waiting.
-            if (!$transaction->is_final) {
-                $transaction->status = $status;
+            if (!$fresh->is_final) {
+                $fresh->status = $status;
             }
 
-            $transaction->save();
+            if ($trxId !== null) {
+                $this->writeDispatch($fresh, VipTransaction::DISPATCH_ACCEPTED);
+            }
+
+            $fresh->save();
         });
 
         return $transaction->refresh();
@@ -342,6 +577,13 @@ class OrderService
         }
 
         $quantity = max(1, (int) ($input['quantity'] ?? 1));
+
+        // Order game reguler mengirim SATU unit ke provider (hanya joki dan
+        // sosial media yang membawa quantity). Harga dikali quantity tanpa
+        // fulfillment yang sepadan berarti pelanggan bayar N kali, terima sekali.
+        if ($service->kind === VipService::KIND_GAME && !data_get($service->meta, 'joki') && $quantity > 1) {
+            throw new RuntimeException('Layanan ini hanya bisa dipesan 1 unit per transaksi. Buat pesanan terpisah untuk jumlah lebih.');
+        }
 
         $min = data_get($service->meta, 'min');
         $max = data_get($service->meta, 'max');

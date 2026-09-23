@@ -310,6 +310,7 @@ Route::prefix('admin')->group(function () {
             Route::get('/{vipTransaction}', [VipTransactionController::class, 'show'])->name('show')->middleware('checkAccess:transactions,view');
             Route::post('/{vipTransaction}/refresh', [VipTransactionController::class, 'refresh'])->name('refresh')->middleware('checkAccess:transactions,edit');
             Route::post('/{vipTransaction}/retry', [VipTransactionController::class, 'retry'])->name('retry')->middleware('checkAccess:transactions,edit');
+            Route::post('/{vipTransaction}/resolve-dispatch', [VipTransactionController::class, 'resolveDispatch'])->name('resolve-dispatch')->middleware('checkAccess:transactions,edit');
 
             // Verifikasi bukti transfer manual — lihat PaymentService::
             // approveManualTransfer()/rejectManualTransfer().

@@ -29,6 +29,7 @@ class ServiceLabel
     public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.png';
     public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
     public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
+    public const MLBB_MONTHLY_ELITE_ICON = self::MLBB_MONTHLY_EPIC_ICON;
 
     /**
      * Blok emoji / pictograph yang dibuang dari teks tampilan:
@@ -132,6 +133,10 @@ class ServiceLabel
             preg_match('/twilight\s*pass/i', $item) === 1          => self::MLBB_TWILIGHT_PASS_ICON,
             preg_match('/^weekly elite (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_WEEKLY_ELITE_ICON,
             preg_match('/^monthly epic (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_MONTHLY_EPIC_ICON,
+            // Keputusan produk: Monthly Elite memakai ikon yang sama dengan Monthly Epic
+            // (belum ada aset resmi khusus Monthly Elite). Sengaja cabang terpisah agar
+            // mudah diganti bila aset Monthly Elite tersedia.
+            preg_match('/^monthly elite (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_MONTHLY_ELITE_ICON,
             default => null,
         };
     }

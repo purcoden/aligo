@@ -58,6 +58,25 @@ class VipTransaction extends Model
     public const CHANNEL_WEB   = 'web';
     public const CHANNEL_ADMIN = 'admin';
 
+    /**
+     * Penanda pengiriman ke provider, disimpan di meta['provider_dispatch'].
+     * Hanya state di ALLOWED_TO_SEND yang boleh mengirim order (lagi); sisanya
+     * berarti order MUNGKIN sudah ada di provider dan tidak boleh dikirim ulang
+     * sebelum operator memutuskan.
+     */
+    public const DISPATCH_SENDING      = 'sending';       // request sedang/terputus di tengah jalan
+    public const DISPATCH_AMBIGUOUS    = 'ambiguous';     // timeout/HTTP error/balasan tak terbaca
+    public const DISPATCH_ACCEPTED     = 'accepted';      // provider menerima (trx_id tercatat)
+    public const DISPATCH_REJECTED     = 'rejected';      // provider menolak eksplisit, pasti tanpa order
+    public const DISPATCH_BALANCE      = 'balance';       // saldo reseller kurang, pasti tanpa order
+    public const DISPATCH_NOT_RECEIVED = 'not_received';  // operator memastikan provider tidak menerima
+
+    public const DISPATCH_ALLOWED_TO_SEND = [
+        self::DISPATCH_REJECTED,
+        self::DISPATCH_BALANCE,
+        self::DISPATCH_NOT_RECEIVED,
+    ];
+
     /** Grup kanal pembayaran — lihat config/payment_channels.php. */
     public const GROUP_VIRTUAL_ACCOUNT = 'virtual_account';
     public const GROUP_CSTORE          = 'cstore';
@@ -291,6 +310,26 @@ class VipTransaction extends Model
     public function getBuyerNameAttribute(): string
     {
         return $this->customer_name ?: (optional($this->customer)->name ?? 'Tamu');
+    }
+
+    /** State pengiriman ke provider (null = belum pernah dicoba). */
+    public function getDispatchStateAttribute(): ?string
+    {
+        $state = data_get($this->meta, 'provider_dispatch.state');
+
+        return is_string($state) && $state !== '' ? $state : null;
+    }
+
+    /** Layanan joki: `zone` berisi PASSWORD akun, bukan server. */
+    public function getIsJokiAttribute(): bool
+    {
+        return (bool) data_get($this->service?->meta, 'joki');
+    }
+
+    /** Server untuk ditampilkan; null untuk joki agar password tidak bocor. */
+    public function getDisplayZoneAttribute(): ?string
+    {
+        return $this->is_joki ? null : ($this->zone ?: null);
     }
 
     public function getIsFinalAttribute(): bool

@@ -2888,18 +2888,29 @@ button.ag-menu__item {
   height: 28px;
 }
 
-/* Band bawah: gradien dari warna kartu (menyatu tanpa garis tegas) ke tone
-   lebih terang. Selalu ada di setiap kartu supaya bentuk & tinggi seragam;
-   badge hanya muncul bila nominalnya memang instan. */
+/* Band bawah: fade vertikal dari warna kartu (transparan di tepi atas, jadi
+   tidak ada garis pemisah) ke tone sedikit lebih gelap di dasar. Selalu ada di
+   setiap kartu supaya bentuk & tinggi seragam; badge hanya muncul bila
+   nominalnya memang instan. Fade dimulai 12px di atas band (margin negatif
+   diimbangi padding-top, tinggi total tetap) supaya transisinya lebih panjang
+   dan lembut. Tanpa border-top: border luar + overflow:hidden kartu yang
+   membentuk satu bentuk utuh. */
 .pp-nominal-btn__footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-  min-height: 34px;
-  padding: 6px 8px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .02) 0%, rgba(255, 255, 255, .12) 100%);
-  border-top: 1px solid rgba(255, 255, 255, .05);
+  min-height: 46px;
+  margin-top: -12px;
+  padding: 18px 8px 6px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, .05) 30%,
+    rgba(0, 0, 0, .13) 65%,
+    rgba(0, 0, 0, .2) 100%
+  );
 }
 
 .pp-nominal-btn__instant {

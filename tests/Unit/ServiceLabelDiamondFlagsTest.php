@@ -79,7 +79,7 @@ class ServiceLabelDiamondFlagsTest extends TestCase
     public function test_mobile_legends_products_without_an_aligo_asset_get_no_pass_icon(): void
     {
         foreach ([
-            'Monthly Elite Bundle', 'Weekly Elite Bundle Plus', 'Monthly Epic Bundle Plus',
+            'Monthly Elite Bundle Plus', 'Weekly Elite Bundle Plus', 'Monthly Epic Bundle Plus',
             'Weekly Tested Services', 'Super Value Pass', 'Coupon Pass (Event Topup + 250)',
             'Starlight Member', 'Limited Time Value Pack', 'Mobile Legends - Super Value Pass (#16402235)',
         ] as $name) {
@@ -98,7 +98,15 @@ class ServiceLabelDiamondFlagsTest extends TestCase
             }
         }
 
+        foreach (['Mobile Legends', 'Mobile Legends B'] as $category) {
+            foreach (['Monthly Elite Bundle', 'Monthly Elite Pack'] as $name) {
+                $this->assertSame(ServiceLabel::MLBB_MONTHLY_ELITE_ICON, ServiceLabel::mlbbPassIcon($category, $name), $name);
+                $this->assertSame('mlbb-monthly-epic-bundle-icon.webp', ServiceLabel::mlbbPassIcon($category, $name), $name);
+            }
+        }
+
         foreach (['Free Fire', 'Mobile Legends: Adventure', 'Honor of Kings'] as $category) {
+            $this->assertNull(ServiceLabel::mlbbPassIcon($category, 'Monthly Elite Bundle'));
             $this->assertNull(ServiceLabel::mlbbPassIcon($category, 'Weekly Elite Bundle'));
             $this->assertNull(ServiceLabel::mlbbPassIcon($category, 'Monthly Epic Bundle'));
         }

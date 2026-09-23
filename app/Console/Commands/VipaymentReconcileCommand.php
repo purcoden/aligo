@@ -24,6 +24,11 @@ class VipaymentReconcileCommand extends Command
         $poll = $reconciler->pollOpenTransactions((int) $this->option('limit'));
         $this->info("Polling status: {$poll['checked']} dicek, {$poll['updated']} berubah, {$poll['failed']} gagal.");
 
+        // Pesanan yang sudah dibayar tetapi tidak pernah sampai ke provider.
+        // Yang hasil pengirimannya ambigu TIDAK dikirim ulang — hanya diperingatkan.
+        $paid = $reconciler->reconcilePaidUnfulfilled();
+        $this->info("Lunas belum terkirim: {$paid['checked']} dicek, {$paid['fulfilled']} diteruskan, {$paid['stuck']} tertahan (butuh admin), {$paid['failed']} gagal.");
+
         return self::SUCCESS;
     }
 }

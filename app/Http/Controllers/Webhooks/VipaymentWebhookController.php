@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\VipTransaction;
 use App\Models\VipWebhookLog;
 use App\Services\Vipayment\Reconciler;
-use App\Services\Vipayment\TransactionUpdater;
 use App\Services\Vipayment\VipaymentClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,10 +14,12 @@ use Throwable;
 
 class VipaymentWebhookController extends Controller
 {
+    /** trx_id provider berupa token pendek; yang lebih panjang pasti sampah. */
+    private const MAX_TRX_ID_LENGTH = 64;
+
     public function __invoke(
         Request $request,
         VipaymentClient $client,
-        TransactionUpdater $updater,
         Reconciler $reconciler,
     ): JsonResponse {
         $payload = $request->all();
@@ -29,12 +30,18 @@ class VipaymentWebhookController extends Controller
 
         // Callback tanpa signature valid TIDAK disimpan ke database: endpoint ini
         // publik, jadi menyimpan payload sembarang orang memberi jalan untuk
-        // memenuhi tabel log. Cukup satu baris log aplikasi (payload tidak
-        // ikut dicatat) sebagai jejak.
+        // memenuhi tabel log. Cukup satu baris log aplikasi (tanpa payload dan
+        // tanpa header — signature adalah rahasia) sebagai jejak.
         if (!$signatureValid) {
             Log::warning('Callback VIPayment ditolak: signature tidak valid.', ['ip' => $request->ip()]);
 
             return response()->json(['message' => 'Invalid signature.'], 401);
+        }
+
+        if ($trxId !== null && (strlen($trxId) > self::MAX_TRX_ID_LENGTH || preg_match('/^[\w\-.:]+$/', $trxId) !== 1)) {
+            Log::warning('Callback VIPayment ditolak: format trxid tidak wajar.', ['ip' => $request->ip()]);
+
+            return response()->json(['message' => 'Invalid trxid.'], 422);
         }
 
         $log = VipWebhookLog::create([
@@ -54,31 +61,48 @@ class VipaymentWebhookController extends Controller
 
         // Callback bisa mendahului response order. Balas 200 supaya provider
         // tidak menganggapnya gagal; vipayment:reconcile yang memutar ulang.
+        // trx_id yang tidak pernah kita miliki tidak mengubah apa pun.
         if ($transaction === null) {
             return response()->json(['message' => 'Accepted, pending match.'], 200);
         }
 
+        // Signature statis bukan bukti status: payload hanya pemicu, yang
+        // diterapkan adalah hasil VipaymentClient::status() — lihat
+        // Reconciler::verifyAndApply().
         try {
-            $updater->apply($transaction, $row);
-            $log->update(['matched' => true]);
+            $result = $reconciler->verifyAndApply($transaction, $row);
         } catch (Throwable $e) {
             report($e);
 
             return response()->json(['message' => 'Failed to apply.'], 500);
         }
 
+        if (!$result['applied']) {
+            // Provider tidak terjangkau: 503 supaya callback dikirim ulang;
+            // sisanya (trx tak dikenal provider, status tak wajar) tidak
+            // diterapkan dan dibiarkan tercatat sebagai belum cocok.
+            return response()->json(
+                ['message' => 'Not applied: ' . $result['reason']],
+                $result['reason'] === 'unreachable' ? 503 : 202
+            );
+        }
+
+        $log->update(['matched' => true]);
+
         return response()->json(['message' => 'OK'], 200);
     }
 
     /**
      * Header X-Client-Signature berisi md5(API ID + API KEY). Perbandingan
-     * memakai hash_equals supaya tidak bocor lewat selisih waktu.
+     * memakai hash_equals supaya tidak bocor lewat selisih waktu. Token ini
+     * statis dan tidak terikat ke isi pesan, karena itu isi callback tidak
+     * dipercaya begitu saja (lihat verifyAndApply()).
      */
     private function signatureMatches(Request $request, VipaymentClient $client): bool
     {
         $received = (string) $request->header('X-Client-Signature', '');
 
-        if ($received === '') {
+        if ($received === '' || !$client->isConfigured()) {
             return false;
         }
 

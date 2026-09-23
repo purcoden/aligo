@@ -11,15 +11,36 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Proxy yang dipercaya. Default '*' = hanya IP pemanggil langsung (perilaku
-        // lama). Di produksi isi TRUSTED_PROXIES dengan IP/CIDR reverse proxy
-        // (mis. Cloudflare/nginx) supaya header X-Forwarded-* dari klien lain
-        // tidak dipercaya. Host URL yang dibangun untuk email sudah dikunci ke
-        // APP_URL di AppServiceProvider, jadi Host/X-Forwarded-Host palsu tidak
-        // bisa lagi meracuni link reset password.
-        $middleware->trustProxies(at: env('TRUSTED_PROXIES')
-            ? array_map('trim', explode(',', (string) env('TRUSTED_PROXIES')))
-            : '*');
+        // Proxy yang dipercaya — lihat config/trustedproxies.php. Kosong TIDAK
+        // lagi berarti '*' (percaya semua, header X-Forwarded-For bisa
+        // dipalsukan klien): default-nya hanya loopback + rentang privat.
+        // Di belakang Cloudflare isi TRUSTED_PROXIES=cloudflare,private.
+        // Host URL yang dibangun untuk email dikunci ke APP_URL di
+        // AppServiceProvider, jadi Host/X-Forwarded-Host palsu tidak bisa
+        // meracuni link reset password.
+        $middleware->trustProxies(at: (static function (): array {
+            $groups = require __DIR__ . '/../config/trustedproxies.php';
+            $raw    = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
+
+            if ($raw === []) {
+                return $groups['private'];
+            }
+
+            $out = [];
+
+            foreach ($raw as $entry) {
+                $key = strtolower($entry);
+
+                // '*' sengaja tidak didukung: itu membuka pemalsuan IP.
+                if ($entry === '*' || $entry === '**') {
+                    continue;
+                }
+
+                array_push($out, ...($groups[$key] ?? [$entry]));
+            }
+
+            return $out !== [] ? array_values(array_unique($out)) : $groups['private'];
+        })());
 
         $middleware->alias([
             'checkAccess'   => \App\Http\Middleware\CheckAccess::class,

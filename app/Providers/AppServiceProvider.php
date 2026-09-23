@@ -14,6 +14,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Produksi tidak boleh berjalan dengan APP_DEBUG=true: halaman error
+        // debug membocorkan stack trace, path, dan potongan konfigurasi.
+        // Dipaksa mati (bukan sekadar dilaporkan) supaya salah konfigurasi
+        // .env di server tidak berujung kebocoran. Local/testing tak tersentuh.
+        if ($this->app->environment('production') && config('app.debug')) {
+            config(['app.debug' => false]);
+            \Illuminate\Support\Facades\Log::warning('APP_DEBUG=true terdeteksi di production dan dimatikan otomatis. Perbaiki .env server.');
+        }
+
         // Paksa HTTPS jika APP_URL menggunakan https (Ngrok)
         if (str_contains(config('app.url'), 'https')) {
             URL::forceScheme('https');

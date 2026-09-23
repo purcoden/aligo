@@ -584,8 +584,58 @@
                         },
                         error: function(xhr) {
                             Swal.close();
+
+                            // Hasil pengiriman sebelumnya belum pasti (timeout dsb):
+                            // TIDAK dikirim ulang. Operator memeriksa dashboard
+                            // provider lalu menandai hasilnya.
+                            if (xhr.status === 409 && xhr.responseJSON && xhr.responseJSON.needs_resolution) {
+                                resolveDispatchDialog(id, xhr.responseJSON.message);
+                                return;
+                            }
+
                             swalError(xhr);
                         }
+                    });
+                });
+            }
+
+            // Tandai hasil pengiriman ke provider yang ambigu. Dua pilihan,
+            // keduanya dicatat ke log aktivitas (OrderService::resolveDispatch).
+            function resolveDispatchDialog(id, message) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Hasil pengiriman belum pasti',
+                    text: message,
+                    input: 'text',
+                    inputPlaceholder: 'ID transaksi provider (isi bila SUDAH diterima)',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: 'Sudah diterima provider',
+                    denyButtonText: 'Belum diterima',
+                    cancelButtonText: 'Tutup',
+                    preConfirm: (value) => {
+                        if (!value || !value.trim()) {
+                            Swal.showValidationMessage('Isi ID transaksi provider dari dashboard VIP Reseller.');
+                            return false;
+                        }
+                        return value.trim();
+                    }
+                }).then((result) => {
+                    if (!result.isConfirmed && !result.isDenied) return;
+
+                    $.ajax({
+                        url: `${routes.base}/${id}/resolve-dispatch`,
+                        type: 'POST',
+                        data: {
+                            _token: csrfToken,
+                            outcome: result.isConfirmed ? 'received' : 'not_received',
+                            trx_id: result.isConfirmed ? result.value : ''
+                        },
+                        success: function(res) {
+                            if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                            reloadTable(true);
+                        },
+                        error: function(xhr) { swalError(xhr); }
                     });
                 });
             }

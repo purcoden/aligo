@@ -20,6 +20,14 @@ return [
     */
     'manual_late_proof_grace_minutes' => (int) env('MANUAL_LATE_PROOF_GRACE_MINUTES', 120),
 
+    /*
+    | Penggantian bukti transfer yang sedang menunggu verifikasi: hanya dalam
+    | N menit sejak unggahan terakhir dan maksimal M kali kirim. Sesudahnya
+    | bukti terkunci (hubungi admin) supaya tidak bisa ditukar saat diperiksa.
+    */
+    'proof_replace_window_minutes' => (int) env('PROOF_REPLACE_WINDOW_MINUTES', 30),
+    'proof_max_submissions'        => (int) env('PROOF_MAX_SUBMISSIONS', 3),
+
     /* Batas atas kode unik nominal untuk Transfer Manual & QRIS Manual. */
     'manual_unique_code_max' => (int) env('MANUAL_UNIQUE_CODE_MAX', 999),
 

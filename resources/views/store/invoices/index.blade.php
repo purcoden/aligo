@@ -69,8 +69,8 @@
                                 <div>
                                     <p class="ag-invoice-result__label">Tujuan</p>
                                     <p>
-                                        {{ $transaction->target }}@if ($transaction->zone)
-                                            <span class="ag-muted"> ({{ $transaction->zone }})</span>
+                                        {{ $transaction->target }}@if ($transaction->display_zone)
+                                            <span class="ag-muted"> ({{ $transaction->display_zone }})</span>
                                         @endif
                                     </p>
                                 </div>

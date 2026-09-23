@@ -142,23 +142,38 @@ class CheckoutController extends Controller
 
         // Batas per kontak (email & nomor WA), di luar throttle per IP: mencegah
         // endpoint ini dipakai membanjiri satu alamat/nomor dengan email tagihan
-        // dari banyak IP, dan menumpuk tagihan tak berbayar di Tripay.
+        // dan menumpuk tagihan tak berbayar di Tripay.
+        //
+        // Dua lapis, supaya orang lain tidak bisa MENGUNCI pelanggan tertentu
+        // hanya dengan mengetik email/nomornya berulang kali:
+        //  - ketat (6 / 10 menit) per kombinasi kontak + IP: satu sumber tidak
+        //    bisa menghujani satu kontak, tapi pemilik kontak dari IP lain
+        //    tidak ikut terblokir;
+        //  - longgar (30 / 10 menit) per kontak dari semua IP: batas atas
+        //    pembanjiran terdistribusi, terlalu tinggi untuk dipakai menguncinya.
         // Hanya kontak yang benar-benar terisi: kunci untuk nilai kosong akan
         // dipakai bersama semua orang dan memblokir checkout yang sah.
-        $limitKeys = array_values(array_filter([
-            filled($contact['customer_email']) ? 'checkout-email:' . sha1(mb_strtolower((string) $contact['customer_email'])) : null,
-            filled($contact['customer_phone']) ? 'checkout-phone:' . sha1((string) $contact['customer_phone']) : null,
+        $contactKeys = array_values(array_filter([
+            filled($contact['customer_email']) ? 'email:' . sha1(mb_strtolower((string) $contact['customer_email'])) : null,
+            filled($contact['customer_phone']) ? 'phone:' . sha1((string) $contact['customer_phone']) : null,
         ]));
 
-        foreach ($limitKeys as $limitKey) {
-            if (RateLimiter::tooManyAttempts($limitKey, 6)) {
+        $limits = [];
+
+        foreach ($contactKeys as $contactKey) {
+            $limits[] = ["checkout-{$contactKey}|ip:" . sha1((string) $request->ip()), 6];
+            $limits[] = ["checkout-any-{$contactKey}", 30];
+        }
+
+        foreach ($limits as [$limitKey, $max]) {
+            if (RateLimiter::tooManyAttempts($limitKey, $max)) {
                 return response()->json([
                     'message' => 'Terlalu banyak pesanan dalam waktu singkat. Coba lagi dalam beberapa menit.',
                 ], 429);
             }
         }
 
-        foreach ($limitKeys as $limitKey) {
+        foreach ($limits as [$limitKey]) {
             RateLimiter::hit($limitKey, 600);
         }
 

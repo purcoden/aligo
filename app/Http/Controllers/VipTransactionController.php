@@ -10,6 +10,7 @@ use App\Services\Payment\PaymentService;
 use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\Reconciler;
 use App\Services\Vipayment\VipaymentClient;
+use App\Services\Vipayment\VipaymentDispatchBlockedException;
 use App\Services\Vipayment\VipaymentRejectedException;
 use App\Support\DataTujuanField;
 use App\Support\SafeMessage;
@@ -210,7 +211,11 @@ class VipTransactionController extends Controller
                 'service_code'    => $vipTransaction->service_code,
                 'service_name'    => ServiceLabel::clean($vipTransaction->service_name),
                 'target'          => $vipTransaction->target,
-                'zone'            => $vipTransaction->zone,
+                // Joki: `zone` berisi password akun - tidak pernah dikirim ke browser.
+                'zone'            => $vipTransaction->display_zone,
+                'is_joki'         => $vipTransaction->is_joki,
+                'dispatch_state'  => $vipTransaction->dispatch_state,
+                'dispatch_note'   => data_get($vipTransaction->meta, 'provider_dispatch.reason'),
                 'additional_data' => $vipTransaction->additional_data,
                 'quantity'        => $vipTransaction->quantity,
                 'cost_price'      => $vipTransaction->cost_price,
@@ -398,9 +403,23 @@ class VipTransactionController extends Controller
             ], 422);
         }
 
+        // Pengiriman yang hasilnya BELUM PASTI (timeout, koneksi putus, proses
+        // mati, atau diterima tanpa trxid) tidak boleh dikirim ulang: order-nya
+        // mungkin sudah ada di provider dan mengirim lagi berarti order ganda.
+        // Diputuskan operator lewat resolveDispatch() setelah cek dashboard provider.
+        if ($vipTransaction->dispatch_state !== null
+            && !in_array($vipTransaction->dispatch_state, VipTransaction::DISPATCH_ALLOWED_TO_SEND, true)) {
+            return response()->json([
+                'message' => 'Pesanan ini pernah dikirim ke provider dan hasilnya belum pasti, jadi tidak dikirim ulang demi mencegah order ganda. '
+                    . 'Cek riwayat di dashboard VIP Reseller lalu tandai hasilnya: "Sudah diterima" (isi ID transaksi provider) atau "Belum diterima".',
+                'needs_resolution' => true,
+                'dispatch_state'   => $vipTransaction->dispatch_state,
+            ], 409);
+        }
+
         // Klik ganda pada tombol retry adalah cara termudah mengirim order
         // dobel ke provider bila keduanya lolos sebelum yang pertama sempat
-        // menyimpan trx_id.
+        // menyimpan trx_id. (Penjaga utamanya ada di OrderService::claimDispatch.)
         $lock = Cache::lock('vip-retry:' . $vipTransaction->id, 15);
 
         if (!$lock->get()) {
@@ -409,6 +428,13 @@ class VipTransactionController extends Controller
 
         try {
             $orders->fulfill($vipTransaction);
+        } catch (VipaymentDispatchBlockedException $e) {
+            report($e);
+
+            return response()->json([
+                'message'          => $e->getMessage(),
+                'needs_resolution' => $e->needsResolution,
+            ], 409);
         } catch (Throwable $e) {
             report($e);
 
@@ -449,6 +475,45 @@ class VipTransactionController extends Controller
             'message' => "Berhasil dikirim ulang. Status: {$vipTransaction->status}.",
             'status'  => $vipTransaction->status,
             'trx_id'  => $vipTransaction->trx_id,
+        ]);
+    }
+
+    /**
+     * Keputusan operator atas pengiriman yang hasilnya ambigu, setelah memeriksa
+     * dashboard VIP Reseller: order DITERIMA (wajib isi ID transaksi provider)
+     * atau BELUM DITERIMA (pengiriman boleh dicoba lagi). Lihat
+     * OrderService::resolveDispatch().
+     */
+    public function resolveDispatch(Request $request, VipTransaction $vipTransaction, OrderService $orders): JsonResponse
+    {
+        $data = $request->validate([
+            'outcome' => ['required', Rule::in(['received', 'not_received'])],
+            'trx_id'  => ['nullable', 'string', 'max:64', 'regex:/^[\w\-.:]+$/'],
+        ], [
+            'outcome.required' => 'Pilih hasil pengiriman.',
+            'trx_id.regex'     => 'Format ID transaksi provider tidak valid.',
+        ]);
+
+        if ($data['outcome'] === 'received' && blank($data['trx_id'] ?? null)) {
+            return response()->json(['message' => 'ID transaksi provider wajib diisi bila pesanan sudah diterima provider.'], 422);
+        }
+
+        try {
+            $orders->resolveDispatch($vipTransaction, $data['outcome'], $data['trx_id'] ?? null, auth()->id());
+        } catch (VipaymentDispatchBlockedException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        LogHelper::storeLog(
+            'Putuskan Pengiriman Provider',
+            "Transaksi {$vipTransaction->reference}: {$data['outcome']}" . (($data['trx_id'] ?? null) ? " (trx {$data['trx_id']})" : '') . '.'
+        );
+
+        return response()->json([
+            'message' => $data['outcome'] === 'received'
+                ? 'Dicatat: pesanan diterima provider. Statusnya akan ditarik otomatis.'
+                : 'Dicatat: pesanan belum diterima provider. Sekarang boleh dikirim ulang.',
+            'status'  => $vipTransaction->fresh()->status,
         ]);
     }
 
