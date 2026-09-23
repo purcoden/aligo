@@ -17,8 +17,7 @@
         "league/flysystem-aws-s3-v3": "^3.35",
         "maatwebsite/excel": "^3.1",
         "realrashid/sweet-alert": "^7.3",
-        "simplesoftwareio/simple-qrcode": "^4.2",
-        "vipayment/vipayment-php": "1.0"
+        "simplesoftwareio/simple-qrcode": "^4.2"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.6",

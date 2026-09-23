@@ -167,9 +167,14 @@ return [
     | to the server if the browser has a HTTPS connection. This will keep
     | the cookie from being sent to you when it can't be done securely.
     |
+    | Fail-safe default: jika SESSION_SECURE_COOKIE tidak diset, gunakan
+    | true saat APP_ENV=production supaya kelupaan set env tidak membuat
+    | cookie sesi terkirim lewat HTTP polos. Environment lain (local/staging
+    | tanpa HTTPS) tetap default false agar tidak merusak setup yang ada.
+    |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

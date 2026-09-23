@@ -310,9 +310,9 @@ class VipTransaction extends Model
      * ini adalah temporaryUrl() per pemanggilan — dihitung ulang tiap kali
      * accessor ini diakses, tidak pernah disimpan ke DB/cache.
      *
-     * Fallback ke disk 'public' (URL statis lama) HANYA untuk transaksi yang
-     * bukti transfernya belum dipindahkan storage:migrate-r2 — begitu sudah
-     * dimigrasikan, cabang ini tidak pernah lagi tercapai untuk baris itu.
+     * Fail-closed: jika berkas tidak (lagi) ada di disk private, TIDAK ada
+     * fallback ke disk public. Jalankan `storage:migrate-r2` untuk
+     * memindahkan berkas legacy sebelum baris ini bisa menampilkan buktinya.
      */
     public function getPaymentProofUrlAttribute(): ?string
     {
@@ -327,9 +327,7 @@ class VipTransaction extends Model
             );
         }
 
-        return Storage::disk('public')->exists($this->payment_proof_path)
-            ? asset('storage/' . $this->payment_proof_path)
-            : null;
+        return null;
     }
 
     public function scopeOpen(Builder $query): Builder

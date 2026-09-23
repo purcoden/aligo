@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7ed5b3d5b895b2ff4a66af793ccfb6fe",
+    "content-hash": "912650a46de65a8f814b8d64f3d3344d",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -7633,52 +7633,6 @@
                 "source": "https://github.com/tijsverkoyen/CssToInlineStyles/tree/v2.4.0"
             },
             "time": "2025-12-02T11:56:42+00:00"
-        },
-        {
-            "name": "vipayment/vipayment-php",
-            "version": "1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/ahmdaka06/vipayment-php.git",
-                "reference": "e77f70c6ae9391067fdf54844f356449ab64b925"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/ahmdaka06/vipayment-php/zipball/e77f70c6ae9391067fdf54844f356449ab64b925",
-                "reference": "e77f70c6ae9391067fdf54844f356449ab64b925",
-                "shasum": ""
-            },
-            "require": {
-                "ext-curl": "*",
-                "ext-json": "*",
-                "php": "^7.4 || ^8.0"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^9.5"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Vipayment\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Ahmad Andika Khoirul Amin",
-                    "email": "ahmdaka@gmail.com"
-                }
-            ],
-            "description": "VIPayment PHP SDK Library",
-            "homepage": "https://vip-reseller.co.id",
-            "support": {
-                "issues": "https://github.com/ahmdaka06/vipayment-php/issues",
-                "source": "https://github.com/ahmdaka06/vipayment-php/tree/v1.0.0"
-            },
-            "time": "2025-11-30T15:56:22+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

@@ -5,23 +5,22 @@ namespace App\Services\Vipayment;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
-use Vipayment\Vipayment;
 
 /**
  * Klien VIP Reseller.
  *
- * SDK vipayment/vipayment-php dipakai untuk katalog dan profil. Jalur order
- * dan cek status TIDAK memakai SDK: connect() miliknya tidak menyetel
- * CURLOPT_TIMEOUT sama sekali dan mematikan verifikasi SSL, dua hal yang tidak
- * bisa ditoleransi di jalur yang memotong saldo. Selain itu SDK v1.0.0 memang
- * tidak punya endpoint social-media, joki, get-stock, maupun get-nickname.
+ * Semua permintaan — termasuk katalog & profil — memakai Http:: (klien HTTP
+ * Laravel, verifikasi TLS aktif secara default) lewat postRaw()/post(). Dulu
+ * katalog & profil memakai SDK vipayment/vipayment-php, tapi SDK itu mematikan
+ * verifikasi SSL sepenuhnya (CURLOPT_SSL_VERIFYPEER/VERIFYHOST = false) dan
+ * tidak menyetel CURLOPT_TIMEOUT — dua hal yang tidak bisa ditoleransi untuk
+ * request apa pun ke provider, bukan cuma jalur order. Dependency SDK sudah
+ * tidak dipakai lagi di kelas ini.
  */
 class VipaymentClient
 {
     protected string $apiId;
     protected string $apiKey;
-
-    private ?Vipayment $sdk = null;
 
     public function __construct()
     {
@@ -41,25 +40,33 @@ class VipaymentClient
     }
 
     // ==================================================================
-    // Katalog & profil (lewat SDK)
+    // Katalog & profil
     // ==================================================================
 
     /** @return array<string, mixed> */
     public function profile(): array
     {
-        return $this->unwrapSdk($this->sdk()->profile(), 'profil');
+        return $this->post('profile', [], 'profil');
     }
 
     /** @return array<int, array<string, mixed>> */
     public function gameServices(?string $game = null, ?string $status = null): array
     {
-        return $this->rows($this->unwrapSdk($this->sdk()->serviceGame($game, $status), 'daftar layanan game'));
+        return $this->rows($this->post('game-feature', [
+            'type'          => 'services',
+            'filter_game'   => $game,
+            'filter_status' => $status,
+        ], 'daftar layanan game'));
     }
 
     /** @return array<int, array<string, mixed>> */
     public function prepaidServices(?string $filterType = null, ?string $filterValue = null): array
     {
-        return $this->rows($this->unwrapSdk($this->sdk()->servicePrepaid($filterType, $filterValue), 'daftar layanan prepaid'));
+        return $this->rows($this->post('prepaid', [
+            'type'          => 'services',
+            'filter_type'   => $filterType,
+            'filter_value'  => $filterValue,
+        ], 'daftar layanan prepaid'));
     }
 
     /**
@@ -231,13 +238,6 @@ class VipaymentClient
         };
     }
 
-    protected function sdk(): Vipayment
-    {
-        $this->assertConfigured();
-
-        return $this->sdk ??= new Vipayment($this->apiId, $this->apiKey);
-    }
-
     /**
      * @param  array<string, mixed> $params
      * @return array<mixed>
@@ -301,23 +301,6 @@ class VipaymentClient
                 'Kredensial VIP Reseller belum diisi. Lengkapi VIPAYMENT_API_ID dan VIPAYMENT_API_KEY pada file .env.'
             );
         }
-    }
-
-    /**
-     * @param  array<string, mixed> $response
-     * @return array<mixed>
-     */
-    protected function unwrapSdk(array $response, string $context): array
-    {
-        if (($response['status'] ?? false) !== true) {
-            throw new VipaymentRejectedException(
-                "VIP Reseller menolak permintaan {$context}: " . ($response['message'] ?? 'tanpa keterangan')
-            );
-        }
-
-        $data = $response['data'] ?? [];
-
-        return is_array($data) ? $data : [];
     }
 
     /**

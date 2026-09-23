@@ -8,9 +8,11 @@ use Tests\TestCase;
 
 /**
  * VipTransaction::getPaymentProofUrlAttribute() — WAJIB presigned/expiring,
- * TIDAK PERNAH URL publik statis untuk bukti transfer. Model tidak disimpan
- * ke DB (lihat catatan RefreshDatabase di tests/Feature/Auth/SanctumGuardResolutionTest.php
- * — 'vip_transactions' tidak dibuat oleh migration manapun di repo ini).
+ * TIDAK PERNAH URL publik statis untuk bukti transfer. Fail-closed: kalau
+ * berkas tidak ada di disk private, accessor mengembalikan null, TIDAK
+ * pernah fallback ke disk public. Model tidak disimpan ke DB (lihat catatan
+ * RefreshDatabase di tests/Feature/Auth/SanctumGuardResolutionTest.php —
+ * 'vip_transactions' tidak dibuat oleh migration manapun di repo ini).
  */
 class PaymentProofUrlAccessorTest extends TestCase
 {
@@ -57,15 +59,17 @@ class PaymentProofUrlAccessorTest extends TestCase
         $this->assertStringNotContainsString('/storage/payment-proofs/', (string) $url);
     }
 
-    public function test_falls_back_to_legacy_public_disk_url_when_not_yet_migrated(): void
+    public function test_fails_closed_for_legacy_public_disk_file_not_yet_migrated(): void
     {
         // Transaksi lama yang belum tersentuh storage:migrate-r2 — berkasnya
         // masih di disk 'public' VPS, belum ada di r2_private sama sekali.
+        // Fail-closed: TIDAK ada fallback ke URL publik statis/permanen,
+        // meski berkasnya benar-benar ada di disk 'public'.
         Storage::disk('public')->put('payment-proofs/lama.jpg', 'isi-lama');
 
         $url = $this->transaction('payment-proofs/lama.jpg')->payment_proof_url;
 
-        $this->assertStringContainsString('storage/payment-proofs/lama.jpg', (string) $url);
+        $this->assertNull($url);
     }
 
     public function test_returns_null_when_path_set_but_file_missing_on_both_disks(): void
