@@ -49,7 +49,7 @@
         </tr>
     </table>
 
-    @if (filled($transaction->note))
+    @if ($isSuccess && filled($transaction->note))
         <p style="margin:18px 0 6px 0;"><strong style="color:#ffffff;">Catatan pesanan:</strong></p>
         <div class="panel" style="font-size:13px;color:#cbd5e1;white-space:pre-line;">{{ $transaction->note }}</div>
 

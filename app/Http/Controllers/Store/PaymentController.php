@@ -106,7 +106,7 @@ class PaymentController extends Controller
                 $e->getMessage()
             ));
 
-            return back()->withInput()->withErrors(['proof' => SafeMessage::forUser(
+            return back()->withInput()->withErrors(['proof' => SafeMessage::forCustomer(
                 $e,
                 'Konfirmasi gagal dikirim. Silakan coba lagi beberapa saat lagi.'
             )]);

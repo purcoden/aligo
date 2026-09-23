@@ -47,6 +47,64 @@ class SafeMessage
         return $fallback;
     }
 
+    /**
+     * Versi paling ketat, untuk pesan yang sampai ke PELANGGAN storefront
+     * (checkout, unggah bukti bayar). Beda dengan forUser():
+     *
+     *  - pesan penolakan provider TIDAK pernah diteruskan (isinya bisa
+     *    "saldo tidak mencukupi" atau istilah internal lain);
+     *  - pesan aplikasi hanya lolos jika jelas berbahasa Indonesia DAN tidak
+     *    menyebut provider/gateway/kredensial/.env/kode layanan. Pesan library
+     *    (mis. Flysystem "Unable to write file at location ...", yang juga
+     *    RuntimeException) otomatis jatuh ke $fallback;
+     *  - gangguan koneksi/HTTP ke pihak ketiga dipetakan ke kalimat "layanan
+     *    sedang mengalami gangguan", bukan fallback umum.
+     *
+     * Detail teknis tetap wajib dicatat oleh pemanggil (report($e) / Log).
+     */
+    public static function forCustomer(Throwable $e, string $fallback): string
+    {
+        if (!($e instanceof RuntimeException || $e instanceof DomainException)
+            || $e instanceof VipaymentRejectedException) {
+            return $fallback;
+        }
+
+        $message = trim($e->getMessage());
+
+        if ($message === '') {
+            return $fallback;
+        }
+
+        if (preg_match('~sedang dinonaktifkan|sedang kosong|tidak bisa dipesan~i', $message)) {
+            return self::UNAVAILABLE;
+        }
+
+        if (preg_match(
+            '~Gagal menghubungi|Koneksi ke|membalas HTTP|bukan JSON|non-JSON|timed out|cURL error|Connection (refused|reset)~i',
+            $message
+        )) {
+            return self::OUTAGE;
+        }
+
+        if (self::looksTechnical($message)
+            || preg_match(
+                '~provider|VIP ?Reseller|VIPayment|Tripay|gateway|kredensial|\.env|\bAPI\b|endpoint|saldo|trx_?id|\bkode layanan\b~i',
+                $message
+            )
+            || !preg_match(
+                '~\b(yang|dan|tidak|silakan|pesanan|pembayaran|sudah|belum|untuk|kamu|atau|dengan|metode|bukti|transaksi|jumlah|layanan|minimal|maksimal|dibatalkan|lunas)\b~i',
+                $message
+            )) {
+            return $fallback;
+        }
+
+        return $message;
+    }
+
+    /** Kalimat baku yang dipakai bersama oleh seluruh pesan gangguan. */
+    public const OUTAGE = 'Layanan sedang mengalami gangguan. Silakan coba lagi beberapa saat lagi.';
+    public const UNAVAILABLE = 'Layanan ini sedang tidak tersedia. Silakan pilih layanan lain atau coba lagi nanti.';
+
     private static function pick(string $message, string $fallback): string
     {
         $message = trim($message);

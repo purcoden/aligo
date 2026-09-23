@@ -221,9 +221,9 @@ class CheckoutController extends Controller
             report($e);
 
             return response()->json([
-                'message' => SafeMessage::forUser(
+                'message' => SafeMessage::forCustomer(
                     $e,
-                    'Pesanan gagal dibuat. Silakan coba lagi beberapa saat lagi.'
+                    'Pesanan belum dapat diproses. Silakan coba lagi beberapa saat lagi.'
                 ),
             ], 422);
         } finally {

@@ -92,7 +92,10 @@ class TransactionController extends Controller
         }
 
         return $row + [
-            'note'         => $t->note,
+            // Catatan pesanan hanya untuk pesanan sukses (isi voucher/kode). Pada
+            // pesanan gagal/tertunda isinya pesan mentah provider — untuk admin,
+            // bukan untuk pelanggan.
+            'note'         => $t->status === VipTransaction::STATUS_SUCCESS ? $t->note : null,
             'paid_at'      => $t->paid_at?->toIso8601String(),
             'expired_at'   => $t->payment_expired_at?->toIso8601String(),
             // Hanya berguna selama tagihan masih hidup; membiarkannya muncul

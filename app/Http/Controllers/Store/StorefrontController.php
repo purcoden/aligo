@@ -199,7 +199,7 @@ class StorefrontController extends Controller
 
         if ($lookup === null) {
             return response()->json([
-                'message' => "Provider tidak menyediakan cek ID untuk {$category->label}.",
+                'message' => "Cek ID belum tersedia untuk {$category->label}. Lanjutkan pesanan dan pastikan ID tujuan sudah benar.",
             ], 422);
         }
 
