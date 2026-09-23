@@ -48,7 +48,6 @@ return [
 
         'qris' => [
             'label'        => 'QRIS',
-            'badge'        => 'Otomatis',
             'settings_key' => 'qris',
             'methods'      => [
                 /*

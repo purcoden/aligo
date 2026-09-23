@@ -512,6 +512,25 @@
   border: 1px solid currentColor;
 }
 
+/* Preview logo kecil di bawah judul kartu saat masih tertutup (gaya
+   OuraStore) — lihat payGroupPreviewLogosHtml() di purchase-panel.js. */
+.pp-pay-card__logos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.pp-pay-card__logo-mini {
+  height: 18px;
+  width: auto;
+  max-width: 28px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #fff;
+  padding: 2px;
+}
+
 .pp-pay-card__chevron {
   flex: none;
   width: 18px;
