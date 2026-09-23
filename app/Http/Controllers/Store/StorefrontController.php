@@ -654,7 +654,12 @@ class StorefrontController extends Controller
                 'items' => $items
                     ->map(fn(VipService $service) => $this->nominalItem(
                         $service,
-                        $repeated->has($service->name)
+                        $repeated->has($service->name),
+                        $category->kind === VipService::KIND_GAME
+                            && ServiceLabel::mentionsDiamond($service->name),
+                        $category->kind === VipService::KIND_GAME
+                            ? ServiceLabel::mlbbPassIcon($category->name, $service->name)
+                            : null
                     ))
                     ->values()
                     ->all(),
@@ -668,7 +673,7 @@ class StorefrontController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function nominalItem(VipService $service, bool $ambiguous = false): array
+    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null): array
     {
         $min = data_get($service->meta, 'min');
         $max = data_get($service->meta, 'max');
@@ -683,6 +688,8 @@ class StorefrontController extends Controller
             'name'       => ServiceLabel::formatNominalName($service->name),
             'badgesHtml' => ServiceLabel::badgesHtml($service->name),
             'variant'    => $ambiguous ? $service->code : null,
+            'isDiamond'  => $diamond,
+            'passIcon'   => $passIcon,
             'price'      => $service->sell_price,
             // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku
             // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.

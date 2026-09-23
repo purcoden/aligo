@@ -25,6 +25,9 @@ use Illuminate\Support\Str;
  */
 class ServiceLabel
 {
+    public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
+    public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.png';
+
     /**
      * Blok emoji / pictograph yang dibuang dari teks tampilan:
      * seluruh emoji SMP (termasuk bendera 1F1E6–1F1FF), Miscellaneous Symbols
@@ -99,6 +102,46 @@ class ServiceLabel
         }
 
         return array_slice($tokens, 0, 4);
+    }
+
+    /**
+     * Ikon khusus Weekly Diamond Pass / Twilight Pass — HANYA untuk kategori
+     * Mobile Legends (nama kategori + nama item harus cocok dua-duanya).
+     * Game lain yang kebetulan punya item bernama sama tidak dapat ikon ini.
+     * "Mobile Legends: Adventure" dan game lain berawalan serupa sengaja tidak
+     * cocok. Mengembalikan nama file di /assets/images/general/, atau null.
+     */
+    public static function mlbbPassIcon(?string $categoryName, ?string $itemName): ?string
+    {
+        $category = mb_strtolower(trim((string) $categoryName));
+        $isMlbb = preg_match(
+            '/^mobile legends(?: [ab]| gift| vilog| \((?:global|malaysia|philippines|brazil|russia|singapore|turkey)\))?$/u',
+            $category
+        ) === 1;
+
+        if (! $isMlbb) {
+            return null;
+        }
+
+        return match (true) {
+            preg_match('/weekly\s*diamond\s*pass/i', (string) $itemName) === 1 => self::MLBB_WEEKLY_PASS_ICON,
+            preg_match('/twilight\s*pass/i', (string) $itemName) === 1          => self::MLBB_TWILIGHT_PASS_ICON,
+            default => null,
+        };
+    }
+
+    /**
+     * Apakah nominal ini produk diamond — diputuskan dari nama item itu
+     * sendiri ("Diamond", "Diamonds", salah ketik "Diamondss", atau emoji 💎
+     * dari provider), TIDAK pernah dari nama item lain di kategorinya. Data
+     * kita tidak punya kolom mata uang per kategori, dan menebak dari
+     * proporsi nama item memberi ikon ke produk non-diamond (Kafra Card,
+     * Twilight Pass, Starter Pack di kategori yang mayoritas diamond).
+     * Batas kata hanya di depan supaya salah ketik data provider tetap kena.
+     */
+    public static function mentionsDiamond(?string $raw): bool
+    {
+        return preg_match('/\bdiamonds?|\x{1F48E}/iu', (string) $raw) === 1;
     }
 
     /**

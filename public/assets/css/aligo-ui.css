@@ -101,6 +101,9 @@
 }
 
 body.ag-body {
+  /* Tanpa ini browser memberi margin 8px di sekeliling <body>: footer tidak
+     rata ke tepi kiri/kanan/bawah dan muncul strip warna latar di bawahnya. */
+  margin: 0;
   background: var(--ag-bg);
   color: var(--ag-text);
   font-family: var(--ag-font-body);
@@ -133,6 +136,12 @@ body.ag-body {
   body.ag-body {
     padding-bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom));
   }
+}
+
+/* Kanvas di luar <body> (halaman yang lebih pendek dari layar) berwarna footer,
+   supaya footer terlihat berakhir clean, bukan disusul strip warna latar. */
+html:has(> body.ag-body) {
+  background: var(--ag-bg-soft);
 }
 
 .ag-shell {
@@ -1805,8 +1814,40 @@ button.ag-menu__item {
    ========================================================================== */
 
 .ag-footer {
-  border-top: 1px solid var(--ag-line);
+  --ag-wave-h: clamp(70px, 14vw, 215px);
+  /* Ruang napas antara konten section di atas dan puncak wave. */
+  --ag-wave-gap: clamp(28px, 5vw, 72px);
+  position: relative;
+  /* Tepi atas berupa wave (bukan garis lurus), jadi border-top dihapus.
+     margin-top = tinggi wave - 34px (padding bawah .ag-section) + gap: puncak
+     wave tidak menyentuh atau menutupi konten section di atasnya. */
+  margin-top: calc(var(--ag-wave-h) - 34px + var(--ag-wave-gap));
   background: var(--ag-bg-soft);
+}
+
+@media (max-width: 767px) {
+  /* <body> memberi padding-bottom setinggi bottom bar; tanpa ini area itu
+     berwarna latar dan tampak sebagai strip di bawah footer. Footer
+     memperpanjang dirinya ke area tersebut. */
+  .ag-footer {
+    margin-bottom: calc(-1 * (var(--ag-bottombar) + env(safe-area-inset-bottom)));
+    padding-bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom));
+  }
+}
+
+.ag-footer__wave {
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 100%;
+  height: var(--ag-wave-h);
+  transform: translateY(-100%);
+  display: block;
+  pointer-events: none;
+}
+
+.ag-footer__wave path {
+  fill: var(--ag-bg-soft);
 }
 
 .ag-footer__top {
@@ -2254,6 +2295,10 @@ button.ag-menu__item {
   .product-hero__banner {
     height: auto;
     aspect-ratio: 21 / 5;
+    /* Referensi (XINNSTORE @1536px) ~340px; tanpa batas, layar lebar membuat
+       banner terus membesar dan mendorong form ke bawah. object-fit: cover
+       pada .product-hero__banner-img menangani crop tipis di layar lebar. */
+    max-height: 340px;
   }
 }
 
@@ -2282,7 +2327,17 @@ button.ag-menu__item {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 28px 0 20px;
+  /* Lebar & gutter sama dengan .product-panel di bawahnya (1280px, 16/24px)
+     supaya avatar sejajar dengan tepi kiri kartu step. Sebelumnya padding
+     inline 0 membuat avatar menempel ke tepi layar di 640-1200px. */
+  max-width: 1280px;
+  padding: 28px 16px 20px;
+}
+
+@media (min-width: 1024px) {
+  .product-hero__inner {
+    padding-inline: 24px;
+  }
 }
 
 @media (min-width: 640px) {
@@ -2296,23 +2351,40 @@ button.ag-menu__item {
    sebagian di atas tepi bawah banner — ring box-shadow (warna = bg section,
    bukan bg halaman, karena sekarang menumpuk di atas banner) memberi
    pemisah bersih dari foto/gradient di belakangnya. */
+/* Ukuran & tumpang-tindih avatar mengikuti hierarki referensi: logo game
+   besar yang menumpuk ~separuh ke banner (desktop ~208px, naik ~104px).
+   Kotak berukuran tetap + latar sendiri, jadi bila gambar gagal dimuat
+   layout tidak bergeser dan area tetap terbaca sebagai kotak (bukan teks alt
+   yang mengambang di atas latar hero). */
 .product-hero__avatar {
   position: relative;
   flex: none;
-  width: 96px;
-  height: 96px;
-  margin-top: -36px;
+  width: 112px;
+  height: 112px;
+  margin-top: -44px;
   border-radius: var(--ag-r-lg);
   overflow: hidden;
-  background: var(--ag-panel);
+  background: var(--ag-panel-2);
   box-shadow: 0 0 0 4px var(--ag-panel);
 }
 
 @media (min-width: 640px) {
   .product-hero__avatar {
-    width: 128px;
-    height: 128px;
-    margin-top: -52px;
+    width: 160px;
+    height: 160px;
+    margin-top: -72px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-hero__inner {
+    gap: 32px;
+  }
+
+  .product-hero__avatar {
+    width: 208px;
+    height: 208px;
+    margin-top: -104px;
   }
 }
 
@@ -2322,6 +2394,9 @@ button.ag-menu__item {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Sembunyikan teks alt bila gambar rusak (kotak tetap tampil utuh). */
+  font-size: 0;
+  color: transparent;
 }
 
 .product-hero__meta {
@@ -2373,7 +2448,8 @@ button.ag-menu__item {
 }
 
 .product-panel {
-  max-width: var(--ag-shell);
+  /* Lebar konten ~1232px (1280 - 2x24 padding), selaras referensi. */
+  max-width: 1280px;
   margin: 0 auto;
   padding: 22px 16px 40px;
 }
@@ -2418,12 +2494,14 @@ button.ag-menu__item {
 
 .pp-grid {
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 
 @media (min-width: 1024px) {
   .pp-grid {
-    grid-template-columns: 2fr 1fr;
+    /* Kolom kanan lebar tetap ~400px, kolom kiri menyerap sisanya (~2:1). */
+    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 400px;
     align-items: start;
   }
 }
@@ -2441,7 +2519,7 @@ button.ag-menu__item {
 }
 
 .pp-step {
-  border-radius: var(--ag-r);
+  border-radius: 12px;
   border: 1px solid var(--ag-line);
   overflow: hidden;
   background: var(--ag-panel);
@@ -2450,18 +2528,20 @@ button.ag-menu__item {
 .pp-step__header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 16px 0 0;
   background: rgba(255, 255, 255, .03);
   border-bottom: 1px solid var(--ag-line);
 }
 
 .pp-step__number {
+  /* Blok persegi flush ke tepi kiri header (sudut kiri atas mengikuti radius kartu). */
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
+  align-self: stretch;
+  width: 40px;
+  border-radius: 0;
   background: #f1b715;
   color: var(--ag-lime-ink);
   font-size: 12px;
@@ -2481,7 +2561,7 @@ button.ag-menu__item {
 
 .pp-field-grid {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 
 @media (min-width: 560px) {
@@ -2492,21 +2572,21 @@ button.ag-menu__item {
 
 .pp-field__label {
   display: block;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ag-muted);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .pp-input {
   width: 100%;
-  height: 42px;
+  height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--ag-line-strong);
   background: rgba(255, 255, 255, .03);
   color: var(--ag-text);
-  font-size: 14px;
+  font-size: 13px;
   font-family: var(--ag-font-body);
 }
 
@@ -2686,19 +2766,25 @@ button.ag-menu__item {
 .pp-nominal-categories {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .pp-nominal-category__label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 
 .pp-nominal-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .pp-nominal-grid {
+    gap: 16px;
+  }
 }
 
 @media (min-width: 480px) {
@@ -2719,7 +2805,9 @@ button.ag-menu__item {
   border: 1px solid var(--ag-line-strong);
   background: rgba(255, 255, 255, .02);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 12px;
+  /* Kartu normal ~104px; nama/kode panjang tetap tumbuh natural. */
+  min-height: 104px;
   cursor: pointer;
   color: var(--ag-text);
   transition: border-color .15s ease, background-color .15s ease;
@@ -2746,8 +2834,8 @@ button.ag-menu__item {
 
 .pp-nominal-btn__name {
   font-size: 12.5px;
-  font-weight: 600;
-  margin: 0 0 6px;
+  font-weight: 700;
+  margin: 0 0 8px;
   padding-right: 16px;
   line-height: 1.3;
 }
@@ -2755,17 +2843,31 @@ button.ag-menu__item {
 .pp-nominal-btn__price {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 13px;
+  gap: 10px;
+  font-size: 15px;
   font-weight: 700;
   color: #f1b715;
   margin: 0;
 }
 
 .pp-nominal-btn__icon {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+/* Ruang cadangan seukuran ikon untuk kartu tanpa ikon, supaya harganya sejajar
+   dengan kartu berikon di daftar yang sama. Hanya aktif bila ada minimal satu
+   kartu berikon (mis. halaman game); voucher/pulsa yang tanpa ikon sama sekali
+   tidak kebagian ruang kosong. Tanpa dukungan :has() aturan ini diabaikan. */
+.pp-nominal-categories:has(.pp-nominal-btn__icon)
+  .pp-nominal-btn__price:not(:has(.pp-nominal-btn__icon))::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 28px;
 }
 
 .pp-nominal-btn__footer {
@@ -3045,7 +3147,7 @@ button.ag-menu__item {
 
 .product-rating-card,
 .product-help-card {
-  border-radius: var(--ag-r);
+  border-radius: 12px;
   background: var(--ag-panel);
   border: 1px solid var(--ag-line);
   padding: 16px;
@@ -3115,15 +3217,20 @@ button.ag-menu__item {
 .pp-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .pp-order-summary {
-  border-radius: var(--ag-r);
+  border-radius: 12px;
   border: 1px dashed var(--ag-line-strong);
   background: rgba(255, 255, 255, .02);
-  padding: 18px;
+  padding: 32px 18px;
   text-align: center;
+}
+
+/* Keadaan terisi: padding normal; padding lega 32px hanya untuk pesan kosong. */
+.pp-order-summary:has(.pp-order-summary__body) {
+  padding: 18px;
 }
 
 .pp-order-summary__body {
@@ -3164,8 +3271,8 @@ button.ag-menu__item {
 
 .pp-order-btn {
   width: 100%;
-  height: 48px;
-  border-radius: 12px;
+  height: 44px;
+  border-radius: 8px;
   border: none;
   background: #f1b715;
   color: var(--ag-lime-ink);

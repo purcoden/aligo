@@ -75,11 +75,10 @@
     { re: /\bCP\b/i,                     file: 'codm-cp-icon.webp' },
     { re: /\bNC\b/i,                     file: 'pubg-new-state-nc-icon.webp' },
     { re: /\bVP\b|valorant\s*point|\bvalorant\b/i, file: 'valorant-points-icon.webp' },
-    // Batas kata di depan saja (bukan di belakang) supaya salah ketik data
-    // provider seperti "14 Diamondss" tetap tertangkap; "diamond" adalah kata
-    // yang cukup khas sehingga tidak perlu batas di belakang.
-    { re: /\bdiamonds?/i,                file: 'diamond-icon.png' },
+    // Diamond TIDAK dicocokkan di sini: server yang memutuskan lewat
+    // item.isDiamond (ServiceLabel::mentionsDiamond, per item).
   ];
+  var DIAMOND_ICON_FILE = 'ourastore-diamond-icon.png';
   var DEBOUNCE_CHECK_MS = 600;
   // Filter rentang harga baru ditampilkan kalau satu grup nominal punya lebih
   // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu
@@ -108,18 +107,30 @@
    * (prepaid) dan followers/likes (social) tidak pernah berikon — sekaligus
    * mencegah salah tangkap seperti paket TV "... Paket Diamond ...".
    */
-  function nominalIconHtml(name, kind) {
+  function nominalIconHtml(item, kind) {
     if (kind !== 'game') {
       return '';
     }
-    var text = String(name == null ? '' : name);
-    for (var i = 0; i < NOMINAL_ICON_RULES.length; i++) {
+    var text = String(item && item.name != null ? item.name : '');
+    var file = '';
+    // Ikon Pass khusus Mobile Legends: server yang memutuskan (kategori + nama
+    // item, ServiceLabel::mlbbPassIcon) — bukan dicocokkan dari nama di sini.
+    if (item && item.passIcon) {
+      file = item.passIcon;
+    }
+    // Mata uang spesifik (UC, CP, ...) menang atas flag diamond.
+    for (var i = 0; !file && i < NOMINAL_ICON_RULES.length; i++) {
       if (NOMINAL_ICON_RULES[i].re.test(text)) {
-        return '<img src="' + NOMINAL_ICON_BASE + NOMINAL_ICON_RULES[i].file +
-          '" alt="" class="pp-nominal-btn__icon"> ';
+        file = NOMINAL_ICON_RULES[i].file;
+        break;
       }
     }
-    return '';
+    if (!file && item && item.isDiamond) {
+      file = DIAMOND_ICON_FILE;
+    }
+    return file
+      ? '<img src="' + NOMINAL_ICON_BASE + file + '" alt="" class="pp-nominal-btn__icon"> '
+      : '';
   }
 
   function readJSON(id) {
@@ -907,7 +918,7 @@
             (item.variant ? '<span class="pp-nominal-btn__variant">' + escapeHtml(item.variant) + '</span>' : '') +
             '</p>' +
             '<p class="pp-nominal-btn__price">' +
-            nominalIconHtml(item.name, detail.kind) + 'Rp ' + formatIDR(item.price) +
+            nominalIconHtml(item, detail.kind) + 'Rp ' + formatIDR(item.price) +
             '</p>' +
             '</div>' +
             '</button>'

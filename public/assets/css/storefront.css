@@ -1034,7 +1034,7 @@ html {
            (0 -> 12px) supaya tidak ada lompatan. */
         padding: 0;
         border: 1px solid transparent;
-        border-radius: 14px;
+        border-radius: 12px;
         background: transparent;
         transition: padding .22s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
     }
@@ -1107,6 +1107,28 @@ html {
     }
 }
 
+/* FAB WhatsApp di halaman produk (<1024px): dijadikan tab tipis menempel di
+   tepi kanan layar. Lebarnya 28px < lebar gutter kanan (16px shell + 16px
+   padding kartu = 32px), jadi hanya menutupi bingkai/padding — tidak pernah
+   menutupi input, kartu nominal, maupun tombol CTA (tepi tombol berjarak
+   28px dari tepi layar).
+   Tetap 48px tinggi & berwarna WhatsApp: terlihat dan bisa diketuk. Halaman
+   lain memakai FAB bulat biasa (aligo-ui.css). */
+@media (max-width: 1023.98px) {
+    .ag-scope.pp-has-sticky-cta .ag-wa {
+        right: 0;
+        width: 28px;
+        height: 48px;
+        border-radius: 14px 0 0 14px;
+        box-shadow: -4px 6px 18px rgba(37, 211, 102, .28);
+    }
+
+    .ag-scope.pp-has-sticky-cta .ag-wa svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
 @keyframes pp-cta-in {
     from { opacity: 0; transform: translateY(4px); }
     to   { opacity: 1; transform: none; }
@@ -1115,12 +1137,21 @@ html {
 /* <768px: `.ag-bottombar` (fixed, ~62px + safe-area) masih tampil — bar CTA
    berhenti DI ATASNYA. */
 @media (max-width: 767.98px) {
-    .ag-scope .pp-cta {
-        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 10px);
+    /* Tombol "Top Up" tengah bar bawah menonjol ~20px di atas bar
+       (.ag-tab--main .ag-tab__fab: margin-top -20px). --pp-cta-clear = tonjolan
+       itu + jarak aman 10px, supaya CTA tidak tertindih. */
+    .ag-scope {
+        --pp-cta-clear: 30px;
     }
 
+    .ag-scope .pp-cta {
+        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + var(--pp-cta-clear));
+    }
+
+    /* Offset FAB WhatsApp ikut naik sebesar selisih yang sama (+20px) agar
+       jaraknya ke CTA tetap seperti semula. */
     .ag-scope.pp-has-sticky-cta .ag-wa {
-        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + 14px + var(--pp-cta-h, 62px));
+        bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + var(--pp-cta-clear) + 4px + var(--pp-cta-h, 62px));
     }
 }
 

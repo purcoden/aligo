@@ -15,6 +15,8 @@
 @endphp
 
 <footer class="ag-footer">
+    {{-- Wave melengkung di tepi atas footer (teknik XINNSTORE: satu <path> SVG inline, warna = warna footer). --}}
+    <svg class="ag-footer__wave" viewBox="0 130 1440 270" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M 0,400 C 0,400 0,200 0,200 C 40.35,243 80.7,286 135,268 C 189.3,250 257.56,170.97 311,159 C 364.44,147.03 403.08,202.11 452,207 C 500.92,211.89 560.14,166.59 626,169 C 691.86,171.41 764.37,221.54 826,248 C 887.63,274.46 938.37,277.24 985,246 C 1031.63,214.76 1074.13,149.51 1122,137 C 1169.87,124.49 1223.11,164.71 1277,184 C 1330.89,203.29 1385.45,201.64 1440,200 C 1440,200 1440,400 1440,400 Z"/></svg>
     <div class="ag-shell">
         <div class="ag-footer__top" style="display: flex; justify-content: center; text-align: center;">
             <div class="ag-footer__brand"
@@ -62,7 +64,7 @@
         {{-- Copyright --}}
         <div class="ag-footer__bottom text-center"
             style="display: flex; justify-content: center; align-items: center; text-align: center; margin-top: 28px; font-size: 16px; width: 100%;">
-            <span>&copy; {{ date('Y') }} {{ config('storefront.brand') }}. Allrights Reserved.</span>
+            <span>&copy; {{ date('Y') }} {{ config('storefront.brand') }}. All rights Reserved.</span>
         </div>
     </div>
 </footer>
