@@ -941,10 +941,12 @@
         if (visibleItems.length === 0) return '';
 
         var itemsHtml = visibleItems.map(function (item) {
-          var selected = state.selectedNominal && state.selectedNominal.id === item.id;
+          var soldOut = !!item.soldOut;
+          var selected = !soldOut && state.selectedNominal && state.selectedNominal.id === item.id;
           return (
             '<button type="button" class="pp-nominal-btn' + (selected ? ' is-selected' : '') +
-            '" aria-pressed="' + (selected ? 'true' : 'false') +
+            (soldOut ? ' is-soldout' : '') + '"' + (soldOut ? ' disabled aria-disabled="true"' : '') +
+            ' aria-pressed="' + (selected ? 'true' : 'false') +
             '" data-nominal-id="' + escapeHtml(item.id) + '">' +
             (item.notice ? '<span class="pp-nominal-btn__note" title="' + escapeHtml(item.notice) + '">&#9432;</span>' : '') +
             '<div class="pp-nominal-btn__body">' +
@@ -964,7 +966,9 @@
             // Band bawah kartu 2-tone: selalu ada supaya tinggi & bentuk kartu
             // seragam; badge hanya untuk nominal yang server nyatakan instan.
             '<div class="pp-nominal-btn__footer">' +
-            (item.instant
+            (soldOut
+              ? '<span class="pp-nominal-btn__soldout">Habis</span>'
+              : item.instant
               ? '<span class="pp-nominal-btn__instant">' + (detail.instantIconHtml || '') + 'Pengiriman Instan</span>'
               : '') +
             '</div>' +
@@ -1042,7 +1046,10 @@
     }
 
     function selectNominal(id) {
-      state.selectedNominal = findNominal(id);
+      var found = findNominal(id);
+      // Produk habis tidak boleh terpilih (server juga menolaknya).
+      if (found && found.soldOut) return;
+      state.selectedNominal = found;
       state.quantity = clampQuantity(state.quantity);
 
       // Nominal baru bisa mengubah kelayakan grup kanal (minimal transaksi) —

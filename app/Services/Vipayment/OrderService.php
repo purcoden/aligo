@@ -567,7 +567,7 @@ class OrderService
         }
 
         if ($service->status !== 'available') {
-            throw new RuntimeException("Layanan {$service->code} sedang kosong di sisi provider.");
+            throw new RuntimeException("Produk sedang habis. (Layanan {$service->code})");
         }
     }
 

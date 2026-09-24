@@ -196,7 +196,7 @@ class StorefrontController extends Controller
         abort_unless($category->is_active, 404);
         abort_if($category->is_blocked_from_sale, 404);
 
-        $lookup = $category->services()->sellable()->first()?->nicknameLookup();
+        $lookup = $category->services()->listable()->first()?->nicknameLookup();
 
         if ($lookup === null) {
             return response()->json([
@@ -262,7 +262,12 @@ class StorefrontController extends Controller
         // punya penanda nama (lihat ServiceCategory::getIsBlockedFromSaleAttribute()).
         abort_if($category->is_blocked_from_sale, 404);
 
-        $services = $category->services()->sellable()->orderBy('sell_price')->get();
+        // Nominal berstatus empty ikut dimuat (tampil "Habis", tidak bisa dipilih);
+        // urutan: yang tersedia dulu, baru yang habis, masing-masing termurah dulu.
+        $services = $category->services()->listable()
+            ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
+            ->orderBy('sell_price')
+            ->get();
 
         // Kategori aktif yang kehabisan stok di sisi provider tidak punya apa pun
         // untuk ditawarkan; 404 lebih jujur daripada halaman pesan tanpa nominal.
@@ -703,7 +708,10 @@ class StorefrontController extends Controller
             'notice'     => $notice,
             // Label "Pengiriman Instan" di band bawah kartu: semua nominal pada
             // kategori yang lolos config('storefront.instant_label') (game/topup-game), kecuali joki. Lihat ServiceLabel::showsInstantLabel().
+            'soldOut'    => $service->is_sold_out,
+            // Produk habis tidak pernah berlabel "Pengiriman Instan".
             'instant'    => $instantAllowed
+                && !$service->is_sold_out
                 && !(bool) data_get($service->meta, 'joki', false),
             // Batas bawah jumlah = yang lebih besar antara meta.min provider dan
             // jumlah yang memenuhi minimum nilai pesanan (vipayment.social_min_order).

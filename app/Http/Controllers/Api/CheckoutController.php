@@ -136,6 +136,10 @@ class CheckoutController extends Controller
         // POST langsung. Sama persis dengan StorefrontController::product().
         $category = $service->serviceCategory;
 
+        if ($category !== null && $category->is_active && $service->is_active && $service->status !== 'available') {
+            throw ValidationException::withMessages(['service_id' => 'Produk sedang habis.']);
+        }
+
         if ($category === null
             || !$category->is_active
             || $category->is_blocked_from_sale

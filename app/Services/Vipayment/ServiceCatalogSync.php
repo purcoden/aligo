@@ -19,8 +19,9 @@ class ServiceCatalogSync
      * Kolom margin dan is_active tidak ikut ditimpa supaya pengaturan harga
      * jual tidak hilang setiap sinkronisasi.
      *
-     * Layanan berstatus empty otomatis dinonaktifkan (is_active = 0), tetapi
-     * layanan yang kembali available TIDAK dinyalakan lagi — itu keputusan admin.
+     * Sync tidak pernah menyalakan layanan. Penonaktifan otomatis layanan empty
+     * (deactivateEmpty) hanya jalan bila config('vipayment.deactivate_empty_on_sync')
+     * menyala — default mati.
      *
      * @return array{kind: string, fetched: int, created: int, updated: int, retired: int, deactivated: int, categories: int}
      */
@@ -79,7 +80,9 @@ class ServiceCatalogSync
                 ->update(['status' => 'empty', 'updated_at' => Carbon::now()]);
         }
 
-        $deactivated = $this->deactivateEmpty($kind, $filter === null ? null : $startedAt);
+        $deactivated = config('vipayment.deactivate_empty_on_sync')
+            ? $this->deactivateEmpty($kind, $filter === null ? null : $startedAt)
+            : 0;
 
         // upsert() melewati event model, jadi hook saving() tidak jalan.
         $this->recalculateSellPrices($kind);

@@ -63,9 +63,9 @@ class VipaymentSyncServicesCommand extends Command
             $this->table(['Katalog', 'Ditarik', 'Baru', 'Diperbarui', 'Ditandai Habis', 'Dinonaktifkan Otomatis'], $summary);
         }
 
-        if ($summary !== []) {
+        if ($summary !== [] && config('vipayment.deactivate_empty_on_sync')) {
             $total = array_sum(array_column($summary, 5));
-            $this->info("{$total} produk berstatus empty dinonaktifkan otomatis (is_active = 0). Produk yang kembali available tidak dinyalakan otomatis.");
+            $this->info("{$total} produk berstatus empty dinonaktifkan otomatis (VIPAYMENT_DEACTIVATE_EMPTY_ON_SYNC aktif).");
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;

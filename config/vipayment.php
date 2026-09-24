@@ -27,6 +27,13 @@ return [
     'social_min_order' => (int) env('VIPAYMENT_SOCIAL_MIN_ORDER', 10000),
 
     /*
+    | Otomatis matikan (is_active = 0) layanan berstatus empty saat sync.
+    | Default MATI: produk empty yang diaktifkan admin tetap tampil "Habis" di
+    | storefront tetapi tidak bisa dipesan. Sync tidak pernah menyalakan produk.
+    */
+    'deactivate_empty_on_sync' => (bool) env('VIPAYMENT_DEACTIVATE_EMPTY_ON_SYNC', false),
+
+    /*
     | Margin default untuk layanan yang baru pertama kali masuk saat sinkronisasi.
     | Layanan yang sudah ada tidak akan ditimpa.
     */

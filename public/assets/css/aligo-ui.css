@@ -2941,6 +2941,41 @@ button.ag-menu__item {
   color: #f1b715;
 }
 
+/* Nominal habis: tampil redup/abu-abu, tidak bisa diklik. Tinggi kartu tetap
+   sama (footer selalu ada) jadi grid desktop & mobile tidak bergeser. */
+.pp-nominal-btn.is-soldout,
+.pp-nominal-btn.is-soldout:hover {
+  cursor: not-allowed;
+  border-color: var(--ag-line);
+  background: var(--ag-bg-soft);
+}
+
+.pp-nominal-btn.is-soldout .pp-nominal-btn__body {
+  opacity: .45;
+  filter: grayscale(1);
+}
+
+.pp-nominal-btn.is-soldout .pp-nominal-btn__price {
+  color: var(--ag-muted);
+}
+
+.pp-nominal-btn__soldout {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid var(--ag-line-strong);
+  color: var(--ag-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .pp-badge {
   display: inline-block;
   font-size: 10px;

@@ -217,6 +217,11 @@ class VipService extends Model
         return $this->sell_price - $this->base_price;
     }
 
+    public function getIsSoldOutAttribute(): bool
+    {
+        return $this->status !== 'available';
+    }
+
     public function getIsSellableAttribute(): bool
     {
         return $this->is_active && $this->status === 'available';
@@ -398,9 +403,18 @@ class VipService extends Model
      */
     public function scopeSellable(Builder $query): Builder
     {
+        return $this->scopeListable($query)->where('status', 'available');
+    }
+
+    /**
+     * Layanan yang boleh TAMPIL di storefront: aktif dan bukan joki, apa pun
+     * status stok providernya. Yang berstatus empty tampil berlabel "Habis" tetapi
+     * tidak bisa dipesan — itu tetap ditegakkan scopeSellable() / OrderService.
+     */
+    public function scopeListable(Builder $query): Builder
+    {
         return $query
             ->where('is_active', true)
-            ->where('status', 'available')
             ->where(fn(Builder $q) => $q
                 ->whereNull('meta->joki')
                 ->orWhere('meta->joki', false));
