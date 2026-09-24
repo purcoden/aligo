@@ -165,37 +165,94 @@
     schedule(pollDelay(0));
   }
 
-  // Unduh QR yang sedang tampil: ambil src dari <img> di kartu yang sama, jadikan
-  // blob supaya atribut download berlaku juga untuk URL lintas-origin (mis. CDN).
-  // Kalau fetch gagal, biarkan perilaku bawaan <a download> berjalan.
+  // Unduh QRIS sebagai berkas gambar (Blob + object URL + <a download>), TANPA
+  // berpindah halaman atau membuka tab. Sumber gambar:
+  //  - data URL  -> didecode langsung di browser;
+  //  - selain itu -> rute same-origin (href tombol) yang mengirim attachment
+  //    tervalidasi. Tidak fetch langsung ke CDN karena CSP connect-src 'self'.
+  // Hasilnya dicek benar-benar bertipe image/* sebelum disimpan; gagal -> pesan
+  // ramah, tidak pernah ada fallback yang membuka URL gambar.
+  var QR_ERROR = 'QRIS belum bisa diunduh. Coba lagi, atau tangkap layar kode QR di atas.';
+
+  function dataUrlToBlob(src) {
+    var m = /^data:([^;,]+)?(;base64)?,(.*)$/i.exec(src);
+    if (!m) return null;
+    var body = m[2] ? atob(decodeURIComponent(m[3])) : decodeURIComponent(m[3]);
+    var bytes = new Uint8Array(body.length);
+    for (var i = 0; i < body.length; i++) bytes[i] = body.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] || '' });
+  }
+
+  function saveBlob(blob, base) {
+    var ext = (blob.type.split('/')[1] || 'png').split('+')[0].replace('jpeg', 'jpg');
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = base + '.' + ext;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   function initQrDownload() {
     document.querySelectorAll('[data-role="qr-download"]').forEach(function (link) {
+      var label = link.querySelector('[data-role="qr-download-label"]');
+      var idleText = label ? label.textContent : '';
+      var error = null;
+
+      function setBusy(busy) {
+        link.setAttribute('aria-busy', busy ? 'true' : 'false');
+        link.style.pointerEvents = busy ? 'none' : '';
+        if (label) label.textContent = busy ? 'Menyiapkan...' : idleText;
+      }
+
+      function showError(msg) {
+        if (!error) {
+          error = document.createElement('p');
+          error.className = 'ag-pay-qr__error';
+          error.setAttribute('role', 'alert');
+          link.insertAdjacentElement('afterend', error);
+        }
+        error.textContent = msg || '';
+        error.hidden = !msg;
+      }
+
       link.addEventListener('click', function (e) {
-        var img = link.closest('.ag-pay-qr') && link.closest('.ag-pay-qr').querySelector('img');
-        var src = img ? (img.currentSrc || img.src) : link.href;
-        if (!window.fetch || !window.URL || !src) return;
+        if (!window.fetch || !window.URL || !window.Blob) return; // rute attachment tetap mengunduh
 
         e.preventDefault();
-        fetch(src, { credentials: 'same-origin' })
-          .then(function (res) {
-            if (!res.ok) throw new Error('http ' + res.status);
-            return res.blob();
-          })
+        if (link.getAttribute('aria-busy') === 'true') return; // cegah klik ganda
+
+        var img = link.closest('.ag-pay-qr') && link.closest('.ag-pay-qr').querySelector('img');
+        var src = img ? img.src : '';
+        var base = (link.getAttribute('download') || 'QRIS').replace(/\.[a-z0-9]+$/i, '');
+
+        setBusy(true);
+        showError('');
+
+        var blobPromise;
+        try {
+          blobPromise = /^data:/i.test(src)
+            ? Promise.resolve(dataUrlToBlob(src))
+            : fetch(link.href, { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+                if (!res.ok) throw new Error('http ' + res.status);
+                return res.blob();
+              });
+        } catch (err) {
+          blobPromise = Promise.reject(err);
+        }
+
+        blobPromise
           .then(function (blob) {
-            var ext = (blob.type.split('/')[1] || 'png').split('+')[0].replace('jpeg', 'jpg');
-            var base = (link.getAttribute('download') || 'QRIS').replace(/\.[a-z0-9]+$/i, '');
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = base + '.' + ext;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            if (!blob || !blob.size || !/^image\/(png|jpe?g|webp|gif)$/i.test(blob.type)) {
+              throw new Error('bukan gambar');
+            }
+            saveBlob(blob, base);
           })
-          .catch(function () {
-            window.open(src, '_blank', 'noopener');
-          });
+          .catch(function () { showError(QR_ERROR); })
+          .then(function () { setTimeout(function () { setBusy(false); }, 600); });
       });
     });
   }

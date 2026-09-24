@@ -264,6 +264,12 @@
                             @if (!empty($meta['qr_code_url']))
                                 <div class="ag-pay-qr">
                                     <img src="{{ $meta['qr_code_url'] }}" alt="QRIS">
+                                    {{-- Diunduh lewat rute same-origin (attachment) — lihat PaymentController::qrisDownload. --}}
+                                    <a class="ag-btn ag-btn--ghost ag-pay-qr__download" href="{{ route('storefront.payment.qris-download', $transaction->reference) }}"
+                                        download="QRIS-{{ $transaction->reference }}" data-role="qr-download" rel="noopener">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                                        <span data-role="qr-download-label">Unduh QRIS</span>
+                                    </a>
                                 </div>
                             @elseif (!empty($meta['checkout_url']))
                                 <a href="{{ $meta['checkout_url'] }}" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg" style="margin-bottom:16px" rel="noopener">
@@ -309,10 +315,10 @@
 								<span class="ag-pay-qr__zoom">Ketuk QR untuk memperbesar</span>
 								{{-- Mengunduh gambar QR yang SAMA dengan yang tampil di atas (src dibaca
 									 dari <img> saat diklik). Tanpa JS, atribut download/href tetap jalan. --}}
-								<a class="ag-btn ag-btn--ghost ag-pay-qr__download" href="{{ $meta['qris_manual_image_url'] }}"
+								<a class="ag-btn ag-btn--ghost ag-pay-qr__download" href="{{ route('storefront.payment.qris-download', $transaction->reference) }}"
 									download="QRIS-{{ $transaction->reference }}" data-role="qr-download" rel="noopener">
 									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-									Unduh QR
+									<span data-role="qr-download-label">Unduh QRIS</span>
 								</a>
 							</div>
 						@endif

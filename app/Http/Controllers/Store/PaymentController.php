@@ -11,6 +11,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 use App\Support\CustomerValidation;
@@ -37,6 +39,83 @@ class PaymentController extends Controller
                 && $transaction->payment_expired_at !== null
                 && $transaction->payment_expired_at->isPast(),
         ]);
+    }
+
+    /**
+     * Unduh gambar QRIS (gateway maupun QRIS statis manual) sebagai berkas.
+     *
+     * Kenapa lewat server: gambar QR ada di origin lain (CDN R2 / Tripay), dan
+     * CSP `connect-src 'self'` melarang fetch() lintas-origin dari browser, jadi
+     * tombol unduh tidak bisa mengambil blob langsung. Di sini gambar diambil
+     * server-side, DIVALIDASI benar-benar gambar (bukan HTML/halaman error/kosong),
+     * lalu dikirim same-origin dengan Content-Disposition: attachment — browser
+     * menyimpan berkas, tidak berpindah halaman. Read-only: tidak menyentuh
+     * status/harga/pembayaran.
+     */
+    public function qrisDownload(VipTransaction $transaction): Response|JsonResponse
+    {
+        $fail = fn (int $status = 404) => response()->json(
+            ['message' => 'QRIS belum bisa diunduh saat ini. Silakan coba lagi atau tangkap layar kode QR.'],
+            $status,
+            ['Cache-Control' => 'no-store']
+        );
+
+        $meta = $transaction->meta ?? [];
+        $url = match ($transaction->payment_group) {
+            VipTransaction::GROUP_QRIS        => $meta['qr_code_url'] ?? null,
+            VipTransaction::GROUP_QRIS_MANUAL => $meta['qris_manual_image_url'] ?? null,
+            default                           => null,
+        };
+
+        if (!is_string($url) || !$this->isSafeRemoteUrl($url)) {
+            return $fail();
+        }
+
+        try {
+            $res = Http::timeout(8)->withOptions(['allow_redirects' => false])->get($url);
+        } catch (Throwable $e) {
+            Log::warning('QRIS download: gagal mengambil gambar', ['reference' => $transaction->reference, 'error' => $e->getMessage()]);
+
+            return $fail(502);
+        }
+
+        $body = $res->successful() ? $res->body() : '';
+        $mime = $body !== '' && strlen($body) <= 5 * 1024 * 1024
+            ? (new \finfo(FILEINFO_MIME_TYPE))->buffer($body)
+            : null;
+        $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif'][$mime] ?? null;
+
+        // Bukan gambar raster yang valid (mis. HTML error, kosong, SVG) -> tolak.
+        if ($ext === null || @getimagesizefromstring($body) === false) {
+            Log::warning('QRIS download: respons bukan gambar', ['reference' => $transaction->reference, 'status' => $res->status(), 'mime' => $mime]);
+
+            return $fail(502);
+        }
+
+        return response($body, 200, [
+            'Content-Type'           => $mime,
+            'Content-Length'         => (string) strlen($body),
+            'Content-Disposition'    => 'attachment; filename="QRIS-' . preg_replace('/[^A-Za-z0-9_-]/', '', $transaction->reference) . '.' . $ext . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control'          => 'private, no-store',
+        ]);
+    }
+
+    /** http(s) saja, dan bukan host lokal/IP privat (URL berasal dari data transaksi, tetap dijaga). */
+    private function isSafeRemoteUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+
+        if (!in_array($parts['scheme'] ?? '', ['http', 'https'], true) || $host === '' || $host === 'localhost') {
+            return false;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return (bool) filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        }
+
+        return true;
     }
 
     /** Dipoll dari halaman pembayaran tiap beberapa detik supaya pelanggan

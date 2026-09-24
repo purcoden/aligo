@@ -140,6 +140,9 @@ Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
     Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])
         ->middleware('throttle:120,1')
         ->name('status');
+    Route::get('/{transaction:reference}/qris', [PaymentController::class, 'qrisDownload'])
+        ->middleware('throttle:20,1')
+        ->name('qris-download');
 
     // Konfirmasi transfer manual: data pengirim + bukti. Publik (tamu ikut
     // pakai rute ini), dibatasi rate-nya karena menerima unggahan berkas.

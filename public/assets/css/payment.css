@@ -219,12 +219,34 @@
   color: var(--ag-pay-soft);
 }
 
+.ag-pay-qr > img {
+  /* Blok, bukan inline: tombol unduh harus jatuh di BAWAH QR (bukan sebaris di
+     desktop) dan tanpa celah baseline inline supaya jaraknya tepat 14px. */
+  display: block;
+  margin-inline: auto;
+}
+
 .ag-pay-qr__download {
-  margin-top: 14px;
+  display: flex;
+  width: fit-content;
+  margin: 14px auto 0;
   min-height: 42px;
   padding: 0 20px;
   text-decoration: none;
 }
+
+.ag-pay-qr__download[aria-busy="true"] {
+  opacity: .7;
+}
+
+.ag-pay-qr__error {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ag-pink, #ff4d8d);
+}
+
+.ag-pay-qr__error[hidden] { display: none; }
 
 @media (max-width: 480px) {
   .ag-pay-qr__download {
