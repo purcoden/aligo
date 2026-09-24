@@ -85,27 +85,84 @@
     });
   }
 
+  // Jeda polling status menurut lamanya halaman terbuka: rapat di awal (pelanggan
+  // baru saja membayar), lalu merenggang supaya banyak pembeli yang menunggu tidak
+  // membanjiri server. Webhook tetap jalur utama; polling hanya menyusulkan tampilan.
+  //   0 – 2 menit : 5 dtk   |   2 – 4 menit : 10 dtk   |   lebih dari itu : 15 dtk
+  function pollDelay(elapsedMs) {
+    if (elapsedMs < 120000) return 5000;
+    if (elapsedMs < 240000) return 10000;
+    return 15000;
+  }
+
   function initPolling(statusUrl, currentStatus) {
     if (!statusUrl) return;
 
     var pollable = ['unpaid', 'awaiting_verification'];
     if (pollable.indexOf(currentStatus) === -1) return;
 
-    var interval = setInterval(function () {
+    var startedAt = Date.now();
+    var timer = null;
+    var inFlight = false;
+    var stopped = false;
+
+    function clearTimer() {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    // Tab tersembunyi tidak dipoll sama sekali; begitu terlihat lagi langsung cek.
+    function schedule(delay) {
+      clearTimer();
+      if (stopped || document.hidden) return;
+      timer = setTimeout(tick, delay);
+    }
+
+    function tick() {
+      timer = null;
+      if (stopped || document.hidden || inFlight) return;
+      inFlight = true;
+
+      function done(failed) {
+        inFlight = false;
+        var delay = pollDelay(Date.now() - startedAt);
+        // Gagal (jaringan putus / 429): jangan mempercepat, beri jeda minimal 10 dtk.
+        schedule(failed ? Math.max(delay, 10000) : delay);
+      }
+
       fetch(statusUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+          if (!res.ok) throw new Error('http ' + res.status);
+          return res.json();
+        })
         .then(function (body) {
           var data = body.data || {};
           if (data.payment_status !== currentStatus || data.expired) {
-            clearInterval(interval);
+            stopped = true;
+            inFlight = false;
+            clearTimer();
             if (window.AligoLoading) {
               window.AligoLoading.start({ title: 'Memperbarui status pembayaran...', delay: 0 });
             }
             window.location.reload();
+            return;
           }
+          done(false);
         })
-        .catch(function () { /* jaringan sempat putus — coba lagi di tick berikutnya */ });
-    }, 5000);
+        .catch(function () { done(true); });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        clearTimer();
+      } else if (!stopped && !inFlight && timer === null) {
+        tick();
+      }
+    });
+
+    schedule(pollDelay(0));
   }
 
   // Unduh QR yang sedang tampil: ambil src dari <img> di kartu yang sama, jadikan

@@ -8,6 +8,15 @@ return [
     'api_key'  => env('VIPAYMENT_API_KEY'),
 
     /*
+    | Timeout (detik) untuk setiap request ke VIP Reseller, termasuk order.
+    | Nilai 60 sama dengan fallback lama di VipaymentClient. Request order yang
+    | timeout ditandai AMBIGU dan tidak dikirim ulang otomatis (lihat
+    | OrderService::fulfill), jadi menurunkannya memperbesar peluang state
+    | ambigu, sedangkan menaikkannya menahan worker PHP lebih lama.
+    */
+    'timeout' => (int) env('VIPAYMENT_TIMEOUT', 60),
+
+    /*
     | Tier harga akun reseller yang dipakai sebagai harga modal.
     | Nilai: basic | premium | special
     */

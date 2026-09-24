@@ -21,6 +21,7 @@ Artisan::command('inspire', function () {
 | TransactionUpdater/PaymentService yang mengunci baris dan menolak status
 | mundur. withoutOverlapping() tetap dipasang supaya jalan yang lambat
 | (katalog ribuan layanan, polling ratusan transaksi) tidak menumpuk proses.
+| Yang bisa MEMBUAT ORDER ke provider hanya `vipayment:reconcile --only=paid`.
 |
 */
 
@@ -34,17 +35,33 @@ Schedule::command('vipayment:sync-services')
 // hilang atau mendahului response order tidak boleh membuat pesanan
 // menggantung selamanya. Ini juga titik yang memicu email hasil akhir berikut
 // catatan provider — lihat TransactionUpdater::notifyFinalStatus().
-Schedule::command('vipayment:reconcile')
+//
+// DIPISAH dari penerusan pesanan lunas karena profil risikonya beda: `orphans`
+// dan `status` HANYA membaca dari provider (tidak pernah membuat order) jadi
+// aman tiap 2 menit; webhook tetap jalur utamanya. Beban ke provider dijaga
+// tingkat umur transaksi + budget waktu di Reconciler::pollOpenTransactions().
+// Mutex 10 menit: satu jalan dibatasi budget ~90 dtk (+ satu panggilan yang
+// sedang berjalan), jadi mutex tidak kedaluwarsa di tengah jalan yang wajar.
+Schedule::command('vipayment:reconcile --only=orphans,status')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
+// Satu-satunya jadwal yang BISA membuat order baru ke provider (fulfill pesanan
+// lunas yang belum terkirim). Sengaja tetap 5 menit dan konservatif: state
+// ambigu tidak pernah dikirim ulang, `sending` dalam jendela 300 dtk dilewati.
+Schedule::command('vipayment:reconcile --only=paid')
     ->everyFiveMinutes()
-    ->withoutOverlapping(5)
+    ->withoutOverlapping(10)
     ->runInBackground();
 
 // Jaring pengaman STATUS PEMBAYARAN di sisi gateway: callback Tripay yang
 // gagal sampai (server mati, URL berubah) dipulihkan dari transaction/detail.
-// Ringan — hanya menyentuh transaksi Tripay yang belum final.
+// Callback tetap jalur utama; ini cadangan tiap 2 menit dengan jeda per umur
+// tagihan dan budget waktu (lihat TripayReconcileCommand).
 Schedule::command('tripay:reconcile')
-    ->everyFiveMinutes()
-    ->withoutOverlapping(5)
+    ->everyTwoMinutes()
+    ->withoutOverlapping(10)
     ->runInBackground();
 
 // Transfer manual tidak punya expiry dari gateway mana pun; tanpa ini pesanan

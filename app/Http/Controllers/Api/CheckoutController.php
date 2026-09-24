@@ -25,8 +25,17 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 use App\Support\CustomerValidation;
 
+use function Illuminate\Support\defer;
+
 class CheckoutController extends Controller
 {
+    /**
+     * TTL kunci klik-ganda. Harus LEBIH BESAR dari timeout Tripay
+     * (config tripay.timeout, default 30 dtk) plus waktu DB: kunci yang habis
+     * di tengah createTransaction() membuka jalan untuk tagihan kembar.
+     */
+    private const DUPLICATE_LOCK_SECONDS = 45;
+
     public function __construct(
         private readonly OrderService $orders,
         private readonly PaymentService $payments,
@@ -187,7 +196,7 @@ class CheckoutController extends Controller
         // Klik ganda pada tombol bayar adalah cara termudah membuat tagihan kembar.
         $lock = Cache::lock(
             'checkout:' . sha1(($contact['customer_phone'] ?? $request->ip()) . '|' . $service->id . '|' . ($data['target'] ?? '')),
-            15
+            self::DUPLICATE_LOCK_SECONDS
         );
 
         if (!$lock->get()) {
@@ -217,7 +226,18 @@ class CheckoutController extends Controller
             // kirim email dicatat ke log tapi tidak membatalkan response sukses,
             // karena pelanggan tetap bisa membuka halaman pembayaran langsung
             // dari respons API meski emailnya tidak terkirim.
-            $this->notify($transaction->fresh());
+            //
+            // Dikirim SESUDAH respons: dua kali SMTP sinkron tidak boleh
+            // memperlambat halaman bayar (dan menahan worker FPM) — jumlah
+            // worker terbatas. `always` supaya tetap terkirim apa pun kode respons.
+            $transactionId = $transaction->getKey();
+            defer(function () use ($transactionId) {
+                $fresh = VipTransaction::find($transactionId);
+
+                if ($fresh !== null) {
+                    $this->notify($fresh);
+                }
+            }, always: true);
         } catch (Throwable $e) {
             // Draft yang gagal diterbitkan tagihannya tidak boleh menggantung
             // sebagai pesanan tak berbayar di riwayat pelanggan.

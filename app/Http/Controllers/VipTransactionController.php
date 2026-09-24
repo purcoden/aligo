@@ -336,7 +336,16 @@ class VipTransactionController extends Controller
         }
 
         if ($log === null) {
-            return response()->json(['message' => 'Transaksi ini belum punya reference Tripay.'], 422);
+            // null = tidak ada reference Tripay, ATAU Tripay belum melaporkan
+            // perubahan apa pun (reconcile tidak menulis log untuk itu).
+            if ((string) data_get($vipTransaction->meta, 'tripay_reference') === '') {
+                return response()->json(['message' => 'Transaksi ini belum punya reference Tripay.'], 422);
+            }
+
+            return response()->json([
+                'message'        => 'Status Tripay: belum ada perubahan, pembayaran masih menunggu.',
+                'payment_status' => $vipTransaction->fresh()->payment_status,
+            ]);
         }
 
         LogHelper::storeLog('Sinkron Pembayaran Tripay', "Cek status {$vipTransaction->reference}: " . ($log->status ?? '-'));

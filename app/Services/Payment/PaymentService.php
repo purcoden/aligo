@@ -25,6 +25,8 @@ use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 /**
  * Pembayaran multi-kanal lewat Tripay closed payment (VA, gerai retail,
  * QRIS, e-wallet) + pembayaran manual (transfer bank & QRIS statis) tanpa
@@ -764,7 +766,12 @@ class PaymentService
             return $log;
         }
 
-        return $this->process($log, $payload, false);
+        // Balasan ke Tripay tidak boleh menunggu order ke VIP Reseller (timeout
+        // sampai 70 dtk) dan email — fulfillment dijalankan SESUDAH respons
+        // terkirim. Kodenya sama persis (fulfillSafely -> OrderService::fulfill,
+        // dijaga Cache::lock + claimDispatch); bila proses mati sebelum selesai,
+        // vipayment:reconcile --only=paid yang memulihkan.
+        return $this->process($log, $payload, false, true);
     }
 
     /**
@@ -780,6 +787,18 @@ class PaymentService
         }
 
         $detail = $this->tripay->transactionDetail($tripayReference);
+
+        // Reconcile berjalan berkala untuk SETIAP tagihan yang menunggu bayar;
+        // jawaban yang tidak mengubah apa pun tidak layak jadi baris log baru
+        // (tabelnya tumbuh per transaksi per putaran). Log hanya ditulis bila
+        // ada status baru yang akan diterapkan.
+        $status = $this->resolve($detail);
+
+        if ($status === null
+            || ($status === $transaction->payment_status
+                && !($status === VipTransaction::PAY_PAID && $transaction->trx_id === null))) {
+            return null;
+        }
 
         $log = $this->logCallback($detail, [
             'event'           => 'reconcile',
@@ -807,7 +826,7 @@ class PaymentService
     }
 
     /** @param array<string, mixed> $payload */
-    private function process(TripayCallback $log, array $payload, bool $verified): TripayCallback
+    private function process(TripayCallback $log, array $payload, bool $verified, bool $deferFulfill = false): TripayCallback
     {
         $merchantRef = (string) data_get($payload, 'merchant_ref');
 
@@ -880,7 +899,7 @@ class PaymentService
             }
         }
 
-        $this->apply($transaction, $status, $payload);
+        $this->apply($transaction, $status, $payload, $deferFulfill);
 
         $log->update(['applied' => true, 'note' => 'Diterapkan sebagai ' . $status . '.']);
 
@@ -904,7 +923,7 @@ class PaymentService
     }
 
     /** @param array<string, mixed> $payload */
-    private function apply(VipTransaction $transaction, string $status, array $payload): void
+    private function apply(VipTransaction $transaction, string $status, array $payload, bool $deferFulfill = false): void
     {
         $shouldFulfill = false;
 
@@ -997,6 +1016,16 @@ class PaymentService
         // panggilan HTTP tidak menahan kunci baris. Kegagalannya tidak boleh
         // membatalkan status lunas — uangnya sudah masuk. Transaksi yang gagal
         // di sini ditemukan lagi oleh vipayment:reconcile (lunas + trx_id kosong).
+        //
+        // Jalur callback (webhook) menunda ini sampai respons terkirim
+        // ($deferFulfill); jalur reconcile/CLI tetap sinkron. `always` karena
+        // pembayaran sudah sah lunas apa pun kode respons callback-nya.
+        if ($deferFulfill) {
+            defer(fn() => $this->fulfillSafely($transaction), always: true);
+
+            return;
+        }
+
         $this->fulfillSafely($transaction);
     }
 

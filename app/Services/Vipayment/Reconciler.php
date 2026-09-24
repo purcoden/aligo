@@ -5,6 +5,7 @@ namespace App\Services\Vipayment;
 use App\Models\VipTransaction;
 use App\Models\VipWebhookLog;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +26,21 @@ class Reconciler
 
     /** Saldo kurang dicoba lagi paling cepat sekali per interval ini (menit). */
     private const BALANCE_RETRY_MINUTES = 30;
+
+    /**
+     * Jeda minimal antar-poll status per umur transaksi: [umur di bawah (detik), jeda (detik)].
+     * Transaksi baru dicek tiap run; yang sudah lama (mis. sosial media yang
+     * berjam-jam `processing`) tidak perlu dipukul ke provider tiap 2 menit —
+     * webhook tetap jalur utamanya.
+     */
+    public const POLL_TIERS = [
+        [1800, 0],           // < 30 menit : setiap run
+        [21600, 600],        // 30 menit – 6 jam : paling cepat tiap 10 menit
+        [PHP_INT_MAX, 1800], // > 6 jam : paling cepat tiap 30 menit
+    ];
+
+    /** Transaksi yang tidak dikenali provider ditanya ulang paling cepat sekali per interval ini (detik). */
+    private const UNKNOWN_RECHECK_SECONDS = 1800;
 
     public function __construct(
         private readonly VipaymentClient $client,
@@ -140,45 +156,95 @@ class Reconciler
     }
 
     /**
-     * Tanya ulang status transaksi yang belum final.
+     * Tanya ulang status transaksi yang belum final. HANYA membaca status dari
+     * provider — tidak pernah membuat order, jadi aman dijalankan sering.
      *
-     * @return array{checked: int, updated: int, failed: int}
+     * Beban ke provider dibatasi dua cara: jeda antar-poll makin panjang seiring
+     * umur transaksi (POLL_TIERS; pesanan sosial media bisa berjam-jam di
+     * `processing`), dan satu run berhenti setelah $budgetSeconds supaya tidak
+     * melewati jadwal berikutnya bila provider lambat. Sisanya diambil run
+     * berikutnya (urutan last_status_at menaruh yang paling lama tidak dicek di depan).
+     *
+     * @return array{checked: int, updated: int, failed: int, timed_out: bool}
      */
-    public function pollOpenTransactions(int $limit = 200, int $minAgeSeconds = 60): array
+    public function pollOpenTransactions(int $limit = 200, int $minAgeSeconds = 60, int $budgetSeconds = 90): array
     {
         $checked = $updated = $failed = 0;
+        $timedOut = false;
+        $now      = Carbon::now();
+        $deadline = $budgetSeconds > 0 ? microtime(true) + $budgetSeconds : null;
 
-        VipTransaction::open()
+        $transactions = VipTransaction::open()
             ->whereNotNull('trx_id')
-            ->where('created_at', '<=', Carbon::now()->subSeconds($minAgeSeconds))
+            ->where('created_at', '<=', $now->copy()->subSeconds($minAgeSeconds))
+            ->where(function ($q) use ($now) {
+                $lower = 0;
+
+                foreach (self::POLL_TIERS as [$maxAge, $gap]) {
+                    $q->orWhere(function ($tier) use ($now, $lower, $maxAge, $gap) {
+                        // Umur transaksi berada di [$lower, $maxAge) detik.
+                        $tier->where('created_at', '<=', $now->copy()->subSeconds($lower));
+
+                        if ($maxAge < PHP_INT_MAX) {
+                            $tier->where('created_at', '>', $now->copy()->subSeconds($maxAge));
+                        }
+
+                        if ($gap > 0) {
+                            $tier->where(fn($w) => $w
+                                ->whereNull('last_status_at')
+                                ->orWhere('last_status_at', '<=', $now->copy()->subSeconds($gap)));
+                        }
+                    });
+
+                    $lower = $maxAge;
+                }
+            })
             ->orderBy('last_status_at')
             ->limit($limit)
-            ->get()
-            ->each(function (VipTransaction $transaction) use (&$checked, &$updated, &$failed) {
-                $checked++;
+            ->get();
 
-                try {
-                    $row = $this->client->status($transaction->kind, $transaction->trx_id);
-                } catch (Throwable $e) {
-                    $failed++;
-                    report($e);
+        foreach ($transactions as $transaction) {
+            if ($deadline !== null && microtime(true) >= $deadline) {
+                $timedOut = true;
 
-                    return;
-                }
+                break;
+            }
 
-                if ($row === null) {
-                    return;
-                }
+            // Provider sebelumnya tidak mengenali trx_id ini: jangan ditanya tiap
+            // putaran. last_status_at sengaja TIDAK disentuh (tampil ke admin dan
+            // di email sebagai waktu status terakhir), jadi penandanya di cache.
+            $unknownKey = 'vipayment-poll:unknown:' . $transaction->getKey();
 
-                $before = $transaction->status;
-                $this->updater->apply($transaction, $row);
+            if (Cache::has($unknownKey)) {
+                continue;
+            }
 
-                if ($transaction->status !== $before) {
-                    $updated++;
-                }
-            });
+            $checked++;
 
-        return ['checked' => $checked, 'updated' => $updated, 'failed' => $failed];
+            try {
+                $row = $this->client->status($transaction->kind, $transaction->trx_id);
+            } catch (Throwable $e) {
+                $failed++;
+                report($e);
+
+                continue;
+            }
+
+            if ($row === null) {
+                Cache::put($unknownKey, true, self::UNKNOWN_RECHECK_SECONDS);
+
+                continue;
+            }
+
+            $before = $transaction->status;
+            $this->updater->apply($transaction, $row);
+
+            if ($transaction->status !== $before) {
+                $updated++;
+            }
+        }
+
+        return ['checked' => $checked, 'updated' => $updated, 'failed' => $failed, 'timed_out' => $timedOut];
     }
 
     /**
@@ -194,11 +260,16 @@ class Reconciler
      *  - Ambigu / sedang berjalan / diterima tanpa trxid → TIDAK disentuh; hanya
      *    diperingatkan ke admin, karena mengirim ulang berisiko order ganda.
      *
-     * @return array{checked: int, fulfilled: int, stuck: int, failed: int}
+     * Pengiriman berstatus `sending` yang masih di dalam jendela
+     * OrderService::SENDING_WINDOW_SECONDS berarti proses lain (callback/admin)
+     * SEDANG mengirim — bukan macet. Dilewati diam-diam, tanpa alarm; kalau
+     * sampai jendela habis dan tak kunjung selesai, barulah dianggap ambigu.
+     *
+     * @return array{checked: int, fulfilled: int, stuck: int, failed: int, in_flight: int}
      */
     public function reconcilePaidUnfulfilled(int $limit = 50, int $minAgeSeconds = 120): array
     {
-        $checked = $fulfilled = $stuck = $failed = 0;
+        $checked = $fulfilled = $stuck = $failed = $inFlight = 0;
         $cutoff  = Carbon::now()->subSeconds($minAgeSeconds);
 
         VipTransaction::query()
@@ -209,8 +280,16 @@ class Reconciler
             ->orderBy('id')
             ->limit($limit)
             ->get()
-            ->each(function (VipTransaction $transaction) use (&$checked, &$fulfilled, &$stuck, &$failed) {
+            ->each(function (VipTransaction $transaction) use (&$checked, &$fulfilled, &$stuck, &$failed, &$inFlight) {
                 $checked++;
+
+                // Sedang dikirim proses lain dan masih dalam jendela: bukan macet,
+                // dan JANGAN dikirim ulang. Dicek ulang di run berikutnya.
+                if ($this->sendingInFlight($transaction)) {
+                    $inFlight++;
+
+                    return;
+                }
 
                 $state = $transaction->dispatch_state;
 
@@ -239,14 +318,26 @@ class Reconciler
 
                     if ($result->trx_id !== null) {
                         $fulfilled++;
+                    } elseif ($this->sendingInFlight($result)) {
+                        // fulfill() kalah kunci dari proses yang sedang mengirim.
+                        $inFlight++;
                     } elseif ($result->dispatch_state !== null
                         && !in_array($result->dispatch_state, VipTransaction::DISPATCH_ALLOWED_TO_SEND, true)) {
                         $stuck++;
                         $this->alertStuck($result, $result->dispatch_state);
                     }
                 } catch (VipaymentDispatchBlockedException $e) {
+                    $transaction->refresh();
+
+                    // Ditolak karena proses lain masih mengirim (jendela belum habis).
+                    if ($this->sendingInFlight($transaction)) {
+                        $inFlight++;
+
+                        return;
+                    }
+
                     $stuck++;
-                    $this->alertStuck($transaction->refresh(), $transaction->dispatch_state);
+                    $this->alertStuck($transaction, $transaction->dispatch_state);
                 } catch (Throwable $e) {
                     $failed++;
                     report($e);
@@ -254,7 +345,20 @@ class Reconciler
                 }
             });
 
-        return ['checked' => $checked, 'fulfilled' => $fulfilled, 'stuck' => $stuck, 'failed' => $failed];
+        return ['checked' => $checked, 'fulfilled' => $fulfilled, 'stuck' => $stuck, 'failed' => $failed, 'in_flight' => $inFlight];
+    }
+
+    /** True bila penanda `sending` masih di dalam jendela OrderService::SENDING_WINDOW_SECONDS. */
+    private function sendingInFlight(VipTransaction $transaction): bool
+    {
+        if ($transaction->dispatch_state !== VipTransaction::DISPATCH_SENDING) {
+            return false;
+        }
+
+        $at = data_get($transaction->meta, 'provider_dispatch.at');
+
+        return $at !== null
+            && Carbon::parse($at)->gt(Carbon::now()->subSeconds(OrderService::SENDING_WINDOW_SECONDS));
     }
 
     private function balanceRetryDue(VipTransaction $transaction): bool
