@@ -51,7 +51,7 @@ class VipaymentSyncServicesCommand extends Command
 
             try {
                 $result    = $sync->sync($kind, $this->option('filter'));
-                $summary[] = [$label, $result['fetched'], $result['created'], $result['updated'], $result['retired']];
+                $summary[] = [$label, $result['fetched'], $result['created'], $result['updated'], $result['retired'], $result['deactivated']];
             } catch (Throwable $e) {
                 // Satu katalog gagal tidak boleh membatalkan katalog lainnya.
                 $failed = true;
@@ -60,7 +60,12 @@ class VipaymentSyncServicesCommand extends Command
         }
 
         if ($summary !== []) {
-            $this->table(['Katalog', 'Ditarik', 'Baru', 'Diperbarui', 'Ditandai Habis'], $summary);
+            $this->table(['Katalog', 'Ditarik', 'Baru', 'Diperbarui', 'Ditandai Habis', 'Dinonaktifkan Otomatis'], $summary);
+        }
+
+        if ($summary !== []) {
+            $total = array_sum(array_column($summary, 5));
+            $this->info("{$total} produk berstatus empty dinonaktifkan otomatis (is_active = 0). Produk yang kembali available tidak dinyalakan otomatis.");
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;

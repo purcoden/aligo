@@ -19,7 +19,10 @@ class ServiceCatalogSync
      * Kolom margin dan is_active tidak ikut ditimpa supaya pengaturan harga
      * jual tidak hilang setiap sinkronisasi.
      *
-     * @return array{kind: string, fetched: int, created: int, updated: int, retired: int, categories: int}
+     * Layanan berstatus empty otomatis dinonaktifkan (is_active = 0), tetapi
+     * layanan yang kembali available TIDAK dinyalakan lagi — itu keputusan admin.
+     *
+     * @return array{kind: string, fetched: int, created: int, updated: int, retired: int, deactivated: int, categories: int}
      */
     public function sync(string $kind, ?string $filter = null): array
     {
@@ -76,6 +79,8 @@ class ServiceCatalogSync
                 ->update(['status' => 'empty', 'updated_at' => Carbon::now()]);
         }
 
+        $deactivated = $this->deactivateEmpty($kind, $filter === null ? null : $startedAt);
+
         // upsert() melewati event model, jadi hook saving() tidak jalan.
         $this->recalculateSellPrices($kind);
 
@@ -89,8 +94,23 @@ class ServiceCatalogSync
             'created'    => $created,
             'updated'    => count($payload) - $created,
             'retired'    => $retired,
+            'deactivated' => $deactivated,
             'categories' => $categories['created'],
         ];
+    }
+
+    /**
+     * Matikan layanan berstatus empty yang masih aktif. Hanya menyentuh
+     * is_active (tidak pernah menyalakan). Bila $syncedSince diisi (sinkronisasi
+     * terfilter), hanya baris yang ikut tersinkron pada run itu yang dipertimbangkan.
+     */
+    public function deactivateEmpty(string $kind, ?Carbon $syncedSince = null): int
+    {
+        return VipService::kind($kind)
+            ->where('status', 'empty')
+            ->where('is_active', true)
+            ->when($syncedSince, fn($q, $t) => $q->where('last_synced_at', '>=', $t))
+            ->update(['is_active' => false, 'updated_at' => Carbon::now()]);
     }
 
     /**
