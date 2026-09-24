@@ -60,10 +60,13 @@
   --ag-line: rgba(255, 255, 255, .09);
   --ag-line-strong: rgba(255, 255, 255, .16);
 
-  /* Card nominal 2 zona: atas #15273C, footer navy sedikit lebih terang (solid),
-     pemisah putih 10%. Ubah di sini untuk mengganti/mengembalikan warna. */
-  --ag-nominal-top: #15273c;
-  --ag-nominal-foot: #1d3652;
+  /* Card nominal 2 zona: atas navy gelap (serasi --ag-bg-soft, tetap beda dari
+     latar halaman), footer abu-abu kebiruan tipis sedikit lebih terang (solid),
+     pemisah putih 10%. Footer "Habis" lebih gelap & kurang biru supaya beda
+     dari footer biasa. Ubah di sini untuk mengganti/mengembalikan warna. */
+  --ag-nominal-top: #112132;
+  --ag-nominal-foot: #1c2631;
+  --ag-nominal-foot-soldout: #12181f;
   --ag-nominal-divider: rgba(255, 255, 255, .1);
 
   --ag-text: #eaf2fb;
@@ -2951,7 +2954,7 @@ button.ag-menu__item {
 }
 
 .pp-nominal-btn.is-soldout .pp-nominal-btn__footer {
-  filter: grayscale(1);
+  background: var(--ag-nominal-foot-soldout);
 }
 
 .pp-nominal-btn.is-soldout .pp-nominal-btn__price {
