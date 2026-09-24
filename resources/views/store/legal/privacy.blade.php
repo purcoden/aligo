@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'legal'])
+@extends('store.layouts.bare')
 
 @section('title', 'Kebijakan Privasi — ALIGO')
 @section('description', 'Bagaimana ALIGO mengumpulkan, menggunakan, dan melindungi data pribadimu.')

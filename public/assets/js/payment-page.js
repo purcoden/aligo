@@ -220,10 +220,15 @@
       }
 
       link.addEventListener('click', function (e) {
-        if (!window.fetch || !window.URL || !window.Blob) return; // rute attachment tetap mengunduh
-
+        // Selalu dicegat: tidak ada navigasi bawaan <a> (yang bisa membuka halaman/
+        // tab bila balasan bukan attachment). Klik ganda ditelan selama proses.
         e.preventDefault();
-        if (link.getAttribute('aria-busy') === 'true') return; // cegah klik ganda
+        if (link.getAttribute('aria-busy') === 'true') return;
+
+        if (!window.fetch || !window.URL || !window.Blob) {
+          showError(QR_ERROR);
+          return;
+        }
 
         var img = link.closest('.ag-pay-qr') && link.closest('.ag-pay-qr').querySelector('img');
         var src = img ? img.src : '';

@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'legal'])
+@extends('store.layouts.bare')
 
 @section('title', 'Syarat & Ketentuan — ALIGO')
 @section('description', 'Syarat dan ketentuan penggunaan layanan ALIGO.')

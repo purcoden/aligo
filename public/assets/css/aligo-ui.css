@@ -4184,3 +4184,54 @@ button.ag-menu__item {
 [data-role="guest-only"].hidden {
   display: none !important;
 }
+
+/* ==========================================================================
+   LAYOUT POLOS (store/layouts/bare.blade.php) — masuk/daftar/reset kata sandi
+   dan halaman legal. Semua aturan dibatasi ke body.ag-body--bare; halaman
+   storefront (beranda, produk, pembayaran, dashboard) tidak tersentuh.
+   Tanpa header/footer/bottom nav, jadi perhitungan tinggi yang mengurangi
+   --ag-header, dan padding-bottom untuk bottom bar, tidak berlaku.
+   ========================================================================== */
+
+html:has(> body.ag-body--bare) {
+  background: var(--ag-bg);
+}
+
+body.ag-body.ag-body--bare {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.ag-bare-brand {
+  display: flex;
+  justify-content: center;
+  padding: 20px 16px 0;
+}
+
+.ag-bare-brand__link {
+  display: inline-flex;
+}
+
+.ag-bare-brand__link img {
+  display: block;
+  height: 64px;
+  width: auto;
+}
+
+body.ag-body--bare > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+body.ag-body--bare .ag-page {
+  min-height: 0;
+  padding: 24px 0 56px;
+}
+
+body.ag-body--bare .ag-auth {
+  min-height: 0;
+  padding: 24px 16px 48px;
+}

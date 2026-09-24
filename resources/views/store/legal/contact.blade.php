@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'legal'])
+@extends('store.layouts.bare')
 
 @section('title', 'Kontak — ALIGO')
 @section('description', 'Hubungi tim ALIGO lewat WhatsApp atau Instagram untuk bantuan pesanan, pembayaran, dan pertanyaan lainnya.')

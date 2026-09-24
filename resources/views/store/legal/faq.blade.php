@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'legal'])
+@extends('store.layouts.bare')
 
 @section('title', 'FAQ — Pertanyaan yang Sering Diajukan — ALIGO')
 @section('description', 'Jawaban atas pertanyaan seputar akun, pemesanan, pembayaran, dan status transaksi di ALIGO.')

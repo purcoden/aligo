@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'akun'])
+@extends('store.layouts.bare')
 
 @section('title', 'Masuk — ALIGO')
 @section('description', 'Masuk ke akun ALIGO untuk mulai top up game favoritmu.')

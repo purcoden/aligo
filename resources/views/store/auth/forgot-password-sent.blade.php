@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'akun'])
+@extends('store.layouts.bare')
 
 @section('title', 'Cek Email Kamu — ALIGO')
 @section('description', 'Tautan reset kata sandi sudah dikirim bila email kamu terdaftar.')

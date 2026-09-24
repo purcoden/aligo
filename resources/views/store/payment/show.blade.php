@@ -4,7 +4,7 @@
 @section('description', 'Selesaikan pembayaran pesanan ' . $transaction->reference . ' di ALIGO.')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}?v={{ @filemtime(public_path('assets/css/payment.css')) }}">
     @include('store.partials.payment-confirm-styles')
 @endpush
 
@@ -312,7 +312,6 @@
 								<a href="{{ $meta['qris_manual_image_url'] }}" target="_blank" rel="noopener">
 									<img src="{{ $meta['qris_manual_image_url'] }}" alt="QRIS {{ $meta['qris_manual_merchant_name'] ?? 'ALIGO' }}">
 								</a>
-								<span class="ag-pay-qr__zoom">Ketuk QR untuk memperbesar</span>
 								{{-- Mengunduh gambar QR yang SAMA dengan yang tampil di atas (src dibaca
 									 dari <img> saat diklik). Tanpa JS, atribut download/href tetap jalan. --}}
 								<a class="ag-btn ag-btn--ghost ag-pay-qr__download" href="{{ route('storefront.payment.qris-download', $transaction->reference) }}"
@@ -320,6 +319,7 @@
 									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
 									<span data-role="qr-download-label">Unduh QRIS</span>
 								</a>
+								<span class="ag-pay-qr__zoom">Ketuk QR untuk memperbesar</span>
 							</div>
 						@endif
 
@@ -460,5 +460,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('assets/js/payment-page.js') }}"></script>
+    <script src="{{ asset('assets/js/payment-page.js') }}?v={{ @filemtime(public_path('assets/js/payment-page.js')) }}"></script>
 @endpush

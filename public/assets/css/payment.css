@@ -192,6 +192,11 @@
 }
 
 .ag-pay-qr {
+  /* Kolom tengah: gambar, keterangan, tombol unduh selalu bertumpuk vertikal
+     (tombol TEPAT di bawah gambar) di desktop maupun HP, apa pun pembungkus <img>-nya. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   margin-bottom: 18px;
 }
@@ -214,12 +219,12 @@
 
 .ag-pay-qr__zoom {
   display: block;
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 12.5px;
   color: var(--ag-pay-soft);
 }
 
-.ag-pay-qr > img {
+.ag-pay-qr img {
   /* Blok, bukan inline: tombol unduh harus jatuh di BAWAH QR (bukan sebaris di
      desktop) dan tanpa celah baseline inline supaya jaraknya tepat 14px. */
   display: block;
@@ -227,9 +232,13 @@
 }
 
 .ag-pay-qr__download {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
   width: fit-content;
-  margin: 14px auto 0;
+  max-width: 100%;
+  margin: 14px 0 0;
   min-height: 42px;
   padding: 0 20px;
   text-decoration: none;
@@ -247,13 +256,6 @@
 }
 
 .ag-pay-qr__error[hidden] { display: none; }
-
-@media (max-width: 480px) {
-  .ag-pay-qr__download {
-    display: flex;
-    width: 100%;
-  }
-}
 
 .ag-pay-accounts {
   display: grid;

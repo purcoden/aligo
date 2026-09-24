@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'legal'])
+@extends('store.layouts.bare')
 
 @section('title', 'Refund Policy — ALIGO')
 @section('description', 'Kebijakan pengembalian dana dan pembatalan pesanan di ALIGO.')
