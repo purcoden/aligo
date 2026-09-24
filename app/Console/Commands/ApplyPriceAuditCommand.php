@@ -37,11 +37,14 @@ class ApplyPriceAuditCommand extends Command
         {--samples=5 : Jumlah contoh sebelum -> sesudah per katalog}
         {--report= : Berkas laporan markdown (default: <dir>/laporan-<mode>-<kind>.md)}
         {--backup-dir= : Folder backup (default: storage/app/backups)}
-        {--activate-available : Aktifkan juga produk berstatus Tersedia yang sedang nonaktif}';
+        {--activate-available : Aktifkan juga produk berstatus Tersedia yang sedang nonaktif}
+        {--include-unlisted : Untuk game & prepaid, beri juga harga produk yang tidak ada di CSV (rumus skenario Normal dari modal saat ini; aktif maupun nonaktif, status tidak diubah)}';
 
     protected $description = 'Terapkan rekomendasi harga & status dari CSV audit ke vip_services (dry-run default)';
 
     private const KINDS = ['game', 'prepaid', 'social'];
+    private const STREAMING_RE = '/netflix|spotify|prime video|bstation|canva|capcut|gemini|iqiyi|vidio|vision plus|viu|wetv|youtube|alight motion|streaming/i';
+    private const PPOB_KNOWN_RE = '/pulsa|paket|telepon|sms|token|pln|e-?money|saldo|internasional|data|listrik/i';
     private const MAX_MARGIN = 10000000; // sama dengan validasi VipServiceController::update()
 
     public function handle(): int
@@ -126,6 +129,7 @@ class ApplyPriceAuditCommand extends Command
             'csv' => count($rows), 'matched' => 0, 'not_found' => [], 'below_hpp' => [], 'skipped' => [],
             'changes' => [], 'deactivate' => 0, 'activate' => 0, 'price_changed' => 0, 'unchanged' => 0,
             'available_but_inactive' => 0, 'not_in_csv' => [], 'db_total' => $db->count(), 'min_le_10' => [],
+            'unlisted' => ['total' => 0, 'applied' => 0, 'skipped' => [], 'ambiguous' => [], 'by_group' => [], 'samples' => []],
         ];
 
         foreach ($rows as $r) {
@@ -203,10 +207,87 @@ class ApplyPriceAuditCommand extends Command
         foreach ($db as $code => $row) {
             if (!isset($seen[$code])) {
                 $p['not_in_csv'][] = [$code, $row->status, (bool) $row->is_active];
+
+                if ($this->option('include-unlisted') && $kind !== 'social') {
+                    $this->planUnlisted($p, $kind, $row, $baseCol);
+                }
             }
         }
 
         return $p;
+    }
+
+    /**
+     * Harga rekomendasi untuk produk di luar CSV: rumus skenario Normal audit
+     * dari modal saat ini. Status aktif & modal tidak diubah.
+     *
+     * @param array<string, mixed> $p
+     */
+    private function planUnlisted(array &$p, string $kind, object $row, string $baseCol): void
+    {
+        $u = &$p['unlisted'];
+        $u['total']++;
+        $base = (int) $row->{$baseCol};
+        $category = (string) $row->category;
+
+        if ($base <= 0) {
+            $u['skipped'][] = [$row->code, 'modal 0 / belum tersinkron'];
+
+            return;
+        }
+
+        if (preg_match(self::STREAMING_RE, $category) === 1) {
+            $group = 'streaming';
+            $target = $base + max(1500, (int) ceil($base * 0.06));
+        } elseif ($kind === 'game') {
+            $group = 'game/voucher';
+            $target = $this->ceil100($base + max(500, (int) ceil($base * 0.03)));
+        } else {
+            $group = 'pulsa/ppob';
+            $target = $this->ceil100($base + max(500, (int) ceil($base * 0.01)));
+
+            if (preg_match(self::PPOB_KNOWN_RE, $category . ' ' . $row->name) !== 1) {
+                $u['ambiguous'][] = [$row->code, $category, $row->name];
+            }
+        }
+
+        $margin = $target - $base;
+
+        if ($margin > self::MAX_MARGIN) {
+            $u['skipped'][] = [$row->code, 'margin melebihi batas ' . self::MAX_MARGIN];
+
+            return;
+        }
+
+        $u['by_group'][$group] = ($u['by_group'][$group] ?? 0) + 1;
+        $u['applied']++;
+
+        $change = ['id' => $row->id, 'code' => $row->code, 'category' => $category, 'name' => $row->name,
+            'old_price' => (int) $row->sell_price, 'new_price' => $target, 'base' => $base,
+            'old_active' => (bool) $row->is_active, 'new_active' => (bool) $row->is_active,
+            'margin_type' => $row->margin_type, 'margin_value' => (float) $row->margin_value,
+            'new_margin_type' => 'flat', 'new_margin_value' => (float) $margin, 'price_applied' => true];
+
+        $dirty = $change['new_price'] !== $change['old_price']
+            || $change['margin_type'] !== 'flat'
+            || abs($change['new_margin_value'] - $change['margin_value']) > 0.001;
+
+        if (!$dirty) {
+            $p['unchanged']++;
+
+            return;
+        }
+
+        $p['changes'][] = $change;
+
+        if (count($u['samples']) < 10) {
+            $u['samples'][] = $change + ['group' => $group];
+        }
+    }
+
+    private function ceil100(int $v): int
+    {
+        return (int) (ceil($v / 100) * 100);
     }
 
     /** @param array<string, mixed> $p */
@@ -229,6 +310,20 @@ class ApplyPriceAuditCommand extends Command
             ['Tanpa perubahan', $p['unchanged']],
             ...($kind === 'social' ? [['Layanan minimum order <= 10 unit', count($p['min_le_10'])]] : []),
         ]);
+
+        if ($this->option('include-unlisted') && $kind !== 'social') {
+            $u = $p['unlisted'];
+            $this->line("Produk di luar CSV (--include-unlisted): {$u['total']} | diterapkan: {$u['applied']} | dilewati: " . count($u['skipped'])
+                . ' | ambigu (pakai rumus PPOB): ' . count($u['ambiguous']));
+            $this->line('Per kelompok: ' . (collect($u['by_group'])->map(fn($n, $g) => "{$g}={$n}")->implode(', ') ?: '-'));
+
+            if ($u['samples']) {
+                $this->table(['Kode', 'Kelompok', 'Nama', 'Modal', 'Harga'], collect($u['samples'])->map(fn($c) => [
+                    $c['code'], $c['group'], mb_substr((string) $c['name'], 0, 28), number_format($c['base'], 0, ',', '.'),
+                    number_format($c['old_price'], 0, ',', '.') . ' -> ' . number_format($c['new_price'], 0, ',', '.'),
+                ])->all());
+            }
+        }
 
         $samples = collect($p['changes'])->filter(fn($c) => $c['price_applied'] || $c['new_active'] !== $c['old_active'])
             ->take((int) $this->option('samples'));
@@ -361,6 +456,20 @@ class ApplyPriceAuditCommand extends Command
                 $o[] = '### Layanan dengan minimum order <= 10 unit (perlu minimum order) (' . count($p['min_le_10']) . ')';
                 foreach ($p['min_le_10'] as [$code, $name, $min]) {
                     $o[] = "- {$code} - {$name} (min {$min})";
+                }
+                $o[] = '';
+            }
+
+            if ($this->option('include-unlisted') && $kind !== 'social') {
+                $u = $p['unlisted'];
+                $o[] = "### Produk di luar CSV yang diberi harga rumus Normal (--include-unlisted): {$u['applied']} dari {$u['total']}";
+                $o[] = 'Per kelompok: ' . (collect($u['by_group'])->map(fn($n, $g) => "{$g}={$n}")->implode(', ') ?: '-');
+                $o[] = '';
+                $o[] = 'Dilewati: ' . ($u['skipped'] ? collect($u['skipped'])->map(fn($x) => "{$x[0]} ({$x[1]})")->implode(', ') : '_tidak ada_');
+                $o[] = '';
+                $o[] = 'Ambigu (kelompok tidak jelas, dipakai rumus PPOB) (' . count($u['ambiguous']) . '):';
+                foreach ($u['ambiguous'] as [$code, $cat, $name]) {
+                    $o[] = "- {$code} | {$cat} | {$name}";
                 }
                 $o[] = '';
             }
