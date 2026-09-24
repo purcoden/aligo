@@ -60,6 +60,12 @@
   --ag-line: rgba(255, 255, 255, .09);
   --ag-line-strong: rgba(255, 255, 255, .16);
 
+  /* Card nominal 2 zona: atas #15273C, footer navy sedikit lebih terang (solid),
+     pemisah putih 10%. Ubah di sini untuk mengganti/mengembalikan warna. */
+  --ag-nominal-top: #15273c;
+  --ag-nominal-foot: #1d3652;
+  --ag-nominal-divider: rgba(255, 255, 255, .1);
+
   --ag-text: #eaf2fb;
   --ag-muted: #8ea4bc;
 
@@ -2810,7 +2816,7 @@ button.ag-menu__item {
   border: 1px solid var(--ag-line-strong);
   /* Kartu 2-tone: bagian atas (nama, ikon, harga) lebih gelap; band bawah
      (.pp-nominal-btn__footer) lebih terang. Warna dasar = token tema ALIGO. */
-  background: var(--ag-bg-soft);
+  background: var(--ag-nominal-top);
   border-radius: 12px;
   padding: 0;
   overflow: hidden;
@@ -2825,14 +2831,14 @@ button.ag-menu__item {
   border-color: var(--ag-line-strong);
   background:
     linear-gradient(rgba(255, 255, 255, .04), rgba(255, 255, 255, .04)),
-    var(--ag-bg-soft);
+    var(--ag-nominal-top);
 }
 
 .pp-nominal-btn.is-selected {
   border-color: #f1b715;
   background:
     linear-gradient(rgba(127, 219, 77, .1), rgba(127, 219, 77, .1)),
-    var(--ag-bg-soft);
+    var(--ag-nominal-top);
 }
 
 /* Bagian atas kartu: mengisi sisa tinggi, isi tetap di tengah vertikal. */
@@ -2884,7 +2890,7 @@ button.ag-menu__item {
    ada slot cadangan bekas ikon). Kartu berikon tidak berubah. */
 
 /* Zona bawah kartu (2 zona): band satu keluarga warna dengan zona atas tetapi
-   sedikit lebih terang (--ag-panel vs --ag-bg-soft), dipisah garis halus.
+   sedikit lebih terang (--ag-nominal-foot vs --ag-nominal-top), dipisah garis halus.
    Selalu ada di setiap kartu (juga tanpa badge / voucher / "Habis") supaya
    bentuk & tinggi seragam; badge hanya muncul bila relevan. Tinggi bersih
    34px = padding 6+6 + badge 22 (tidak mengubah tinggi kartu). */
@@ -2896,8 +2902,8 @@ button.ag-menu__item {
   min-height: 34px;
   padding: 6px 8px;
   pointer-events: none;
-  background: var(--ag-panel);
-  border-top: 1px solid var(--ag-line);
+  background: var(--ag-nominal-foot);
+  border-top: .8px solid var(--ag-nominal-divider);
 }
 
 /* Terpilih: garis pemisah ikut emas kartu, band bawah tetap lebih terang
@@ -2936,7 +2942,7 @@ button.ag-menu__item {
 .pp-nominal-btn.is-soldout:hover {
   cursor: not-allowed;
   border-color: var(--ag-line);
-  background: var(--ag-bg-soft);
+  background: var(--ag-nominal-top);
 }
 
 .pp-nominal-btn.is-soldout .pp-nominal-btn__body {
