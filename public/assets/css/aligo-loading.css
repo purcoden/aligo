@@ -12,7 +12,9 @@
 .ag-load {
     position: fixed;
     inset: 0;
-    z-index: 110;
+    /* Di atas semua UI fixed/sticky: header 60, bottombar 80, WhatsApp/ticker
+       90-95, modal pembayaran 200-300, popup combo 1000. */
+    z-index: 2147483000;
     pointer-events: none;
     opacity: 0;
     transition: opacity .2s ease;
@@ -115,29 +117,42 @@
 
 .ag-load.is-soft.is-error .ag-load__text { display: block; }
 
-/* --- blocking: kartu di tengah -------------------------------------------- */
+/* --- blocking: overlay penuh, kartu di tengah viewport ------------------- */
+/* Overlay = flex container penuh viewport; kartu dipusatkan oleh flex (bukan
+   top/left 50% + translate), jadi tetap center walau ukuran viewport berubah
+   (bar alamat mobile, keyboard) dan tidak bergantung pada container halaman. */
 .ag-load.is-blocking {
-    background: rgba(6, 12, 20, .66);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(6, 12, 20, .5);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    touch-action: none;
+    overscroll-behavior: contain;
 }
+
+.ag-load.is-blocking[hidden] { display: none !important; }
 
 .ag-load.is-blocking .ag-load__card {
-    top: 50%;
-    left: 50%;
-    width: 360px;
+    position: relative;
+    width: auto;
+    min-width: 200px;
+    max-width: min(320px, 100%);
     flex-direction: column;
     justify-content: center;
-    gap: 14px;
-    padding: 26px 22px 22px;
+    gap: 12px;
+    padding: 22px 26px 20px;
     border-radius: var(--ag-r-lg, 20px);
     text-align: center;
-    transform: translate(-50%, calc(-50% + 8px));
+    transform: translateY(8px) scale(.98);
 }
 
-.ag-load.is-blocking.is-visible .ag-load__card { transform: translate(-50%, -50%); }
-.ag-load.is-blocking .ag-load__icon { width: 34px; height: 34px; border-width: 3px; }
-.ag-load.is-blocking .ag-load__title { font-family: var(--ag-font-display); font-size: 16px; }
+.ag-load.is-blocking.is-visible .ag-load__card { transform: none; }
+.ag-load.is-blocking .ag-load__icon { width: 30px; height: 30px; border-width: 3px; }
+.ag-load.is-blocking .ag-load__title { font-family: var(--ag-font-display); font-size: 15px; }
+.ag-load.is-blocking.is-error .ag-load__card { min-width: min(280px, 100%); }
 
 /* --- error ---------------------------------------------------------------- */
 .ag-load.is-error .ag-load__icon {
@@ -188,7 +203,6 @@
 }
 
 @media (max-width: 480px) {
-    .ag-load.is-blocking .ag-load__card { width: calc(100vw - 32px); }
     .ag-load.is-soft .ag-load__card { max-width: calc(100vw - 24px); }
 }
 

@@ -144,7 +144,7 @@
             inFlight = false;
             clearTimer();
             if (window.AligoLoading) {
-              window.AligoLoading.start({ title: 'Memperbarui status pembayaran...', delay: 0 });
+              window.AligoLoading.start({ title: 'Memperbarui status pembayaran...', delay: 0, blocking: true });
             }
             window.location.reload();
             return;

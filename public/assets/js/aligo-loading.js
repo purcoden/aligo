@@ -2,14 +2,14 @@
  * aligo-loading.js — sistem loading global storefront ALIGO.
  *
  * Satu lapisan UI untuk semua proses yang terasa lama: checkout, submit form,
- * unggah bukti, dan perpindahan halaman. Tidak ada spinner buatan sendiri di
+ * unggah bukti, dan perpindahan halaman (blocking). Tidak ada spinner buatan sendiri di
  * tiap halaman — semuanya lewat window.AligoLoading.
  *
  * Aturan UX:
  *  - Proses cepat (< SHOW_DELAY) tidak menampilkan apa pun, jadi tidak berkedip.
  *  - Begitu tampil, minimal MIN_VISIBLE ms supaya tidak muncul-hilang sekejap.
  *  - Ada dua mode: `blocking` (kartu di tengah + menahan klik; untuk order,
- *    pembayaran, unggah) dan soft (pil kecil di bawah header; tidak menutup
+ *    pembayaran, unggah) dan soft (pil kecil di bawah header, hanya untuk proses latar; tidak menutup
  *    CTA, WhatsApp, atau bottom navigation).
  *  - Gagal -> lapisan yang sama berubah jadi pesan error dengan tombol Tutup.
  *  - Hanya satu lapisan aktif; start() baru menggantikan yang lama, jadi tidak
@@ -64,6 +64,14 @@
         '</div>' +
       '</div>';
     document.body.appendChild(root);
+
+    // Overlay blocking tidak boleh meneruskan scroll ke halaman di belakangnya.
+    // preventDefault (bukan overflow:hidden di body) supaya tidak ada layout shift.
+    ['wheel', 'touchmove'].forEach(function (type) {
+      root.addEventListener(type, function (e) {
+        if (root.classList.contains('is-blocking') && e.cancelable) e.preventDefault();
+      }, { passive: false });
+    });
 
     els.title = root.querySelector('.ag-load__title');
     els.text = root.querySelector('.ag-load__text');
@@ -329,7 +337,7 @@
     start({
       title: copy.title,
       text: copy.text,
-      blocking: (form.getAttribute('method') || 'get').toLowerCase() !== 'get',
+      blocking: true, // POST = order/bayar/unggah; GET = pindah halaman. Keduanya membuat user menunggu.
       slowText: 'Masih diproses. Mohon tunggu dan jangan kirim ulang.',
       maxMs: FORM_MAX_MS,
       onRelease: unlock,
@@ -353,7 +361,7 @@
       if (a.origin !== window.location.origin) return;
       if (a.pathname === window.location.pathname && a.search === window.location.search) return;
 
-      start({ title: 'Memuat halaman...', delay: 700, autoEndMs: NAV_MAX_MS });
+      start({ title: 'Memuat halaman...', delay: 700, blocking: true, autoEndMs: NAV_MAX_MS });
     }, 0);
   });
 
