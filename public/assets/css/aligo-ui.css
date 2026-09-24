@@ -2880,17 +2880,8 @@ button.ag-menu__item {
   border-radius: 4px;
 }
 
-/* Ruang cadangan seukuran ikon untuk kartu tanpa ikon, supaya harganya sejajar
-   dengan kartu berikon di daftar yang sama. Hanya aktif bila ada minimal satu
-   kartu berikon (mis. halaman game); voucher/pulsa yang tanpa ikon sama sekali
-   tidak kebagian ruang kosong. Tanpa dukungan :has() aturan ini diabaikan. */
-.pp-nominal-categories:has(.pp-nominal-btn__icon)
-  .pp-nominal-btn__price:not(:has(.pp-nominal-btn__icon))::before {
-  content: "";
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
+/* Kartu tanpa ikon: harga rata kiri, sejajar dengan nama & kode produk (tidak
+   ada slot cadangan bekas ikon). Kartu berikon tidak berubah. */
 
 /* Band bawah: fade vertikal dari warna kartu (transparan di tepi atas, jadi
    tidak ada garis pemisah) ke tone sedikit lebih gelap di dasar. Selalu ada di
