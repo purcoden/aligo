@@ -64,7 +64,7 @@
      latar halaman), footer abu-abu kebiruan tipis sedikit lebih terang (solid),
      pemisah putih 10%. Footer "Habis" lebih gelap & kurang biru supaya beda
      dari footer biasa. Ubah di sini untuk mengganti/mengembalikan warna. */
-  --ag-nominal-top: #112132;
+  --ag-nominal-top: #0c1929;
   --ag-nominal-foot: #1c2631;
   --ag-nominal-foot-soldout: #12181f;
   --ag-nominal-divider: rgba(255, 255, 255, .1);
@@ -2905,8 +2905,9 @@ button.ag-menu__item {
   min-height: 34px;
   padding: 6px 8px;
   pointer-events: none;
-  background: var(--ag-nominal-foot);
-  border-top: .8px solid var(--ag-nominal-divider);
+  /* Tanpa warna dasar: gradient abu netral memudar ke bawah, card di baliknya tembus. */
+  background: linear-gradient(rgb(115, 115, 115), rgba(115, 115, 115, .4));
+  border-top: .8px solid rgba(245, 245, 245, .1);
 }
 
 /* Terpilih: garis pemisah ikut emas kartu, band bawah tetap lebih terang
