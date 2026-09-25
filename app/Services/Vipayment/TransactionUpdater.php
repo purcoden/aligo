@@ -4,6 +4,7 @@ namespace App\Services\Vipayment;
 
 use App\Mail\OrderStatusUpdatedMail;
 use App\Models\VipTransaction;
+use App\Services\Payment\OrderAttention;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -30,8 +31,9 @@ class TransactionUpdater
         // dikirim sementara kunci baris masih dipegang, dan tidak boleh
         // dikirim sama sekali bila commit-nya gagal.
         $justFinalized = false;
+        $errorAfterPaid = false;
 
-        DB::transaction(function () use ($transaction, $payload, $status, &$justFinalized) {
+        DB::transaction(function () use ($transaction, $payload, $status, &$justFinalized, &$errorAfterPaid) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -78,15 +80,29 @@ class TransactionUpdater
             // pernah dikirim" di meta.
             $justFinalized = in_array($fresh->status, VipTransaction::FINAL_STATUSES, true);
 
+            // Provider menerima order (trx_id ada) lalu melaporkan error padahal
+            // pelanggan sudah membayar lewat gateway. Tidak ada retry (trx_id
+            // sudah ada) dan tidak ada refund otomatis — admin harus tahu.
+            $errorAfterPaid = $fresh->status === VipTransaction::STATUS_ERROR
+                && $fresh->trx_id !== null
+                && $fresh->payment_status === VipTransaction::PAY_PAID;
+
             $fresh->save();
 
             $transaction->setRawAttributes($fresh->getAttributes(), true);
         });
 
+        if ($errorAfterPaid) {
+            app(OrderAttention::class)->flag(
+                $transaction,
+                OrderAttention::PROVIDER_ERROR_AFTER_PAID,
+                'Provider melaporkan error' . (filled($transaction->note) ? ': ' . $transaction->note : '.')
+            );
+        }
+
         if ($justFinalized) {
             $this->notifyFinalStatus($transaction);
         }
-
         return $transaction;
     }
 

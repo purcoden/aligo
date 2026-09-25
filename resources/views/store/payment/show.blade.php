@@ -42,7 +42,9 @@
         $localExpired, $transaction->payment_status === VipTransaction::PAY_EXPIRED => ['Kedaluwarsa', 'danger'],
         $isRejected => ['Bukti Ditolak', 'danger'],
         $transaction->payment_status === VipTransaction::PAY_FAILED => ['Gagal', 'danger'],
-        $transaction->payment_status === VipTransaction::PAY_REFUND => ['Refund', 'info'],
+        $transaction->payment_status === VipTransaction::PAY_REFUND => $transaction->needs_attention
+            ? ['Pesanan memerlukan penanganan', 'warning']
+            : ['Refund', 'info'],
         $isAwaitingVerification => ['Menunggu Verifikasi', 'info'],
         $isPaid => ['Lunas', 'success'],
         default => ['Menunggu Pembayaran', 'warning'],

@@ -4,6 +4,7 @@ namespace App\Services\Vipayment;
 
 use App\Models\VipTransaction;
 use App\Models\VipWebhookLog;
+use App\Services\Payment\OrderAttention;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -275,7 +276,9 @@ class Reconciler
         VipTransaction::query()
             ->where('payment_status', VipTransaction::PAY_PAID)
             ->whereNull('trx_id')
-            ->whereIn('status', [VipTransaction::STATUS_PENDING, VipTransaction::STATUS_UNPAID])
+            // canceled ikut: lunas yang sempat berstatus batal (mis. EXPIRED lalu PAID)
+            // tetap harus dipulihkan — claimDispatch() membuka kembali statusnya.
+            ->whereIn('status', [VipTransaction::STATUS_PENDING, VipTransaction::STATUS_UNPAID, VipTransaction::STATUS_CANCELED])
             ->where(fn($q) => $q->where('paid_at', '<=', $cutoff)->orWhere(fn($q) => $q->whereNull('paid_at')->where('updated_at', '<=', $cutoff)))
             ->orderBy('id')
             ->limit($limit)
@@ -290,6 +293,8 @@ class Reconciler
 
                     return;
                 }
+
+                $this->escalateIfOverdue($transaction);
 
                 $state = $transaction->dispatch_state;
 
@@ -346,6 +351,35 @@ class Reconciler
             });
 
         return ['checked' => $checked, 'fulfilled' => $fulfilled, 'stuck' => $stuck, 'failed' => $failed, 'in_flight' => $inFlight];
+    }
+
+    /**
+     * Lunas tetapi terlalu lama belum punya hasil pengiriman: tandai butuh
+     * penanganan (apa pun penyebabnya — saldo, macet, proses mati, ambigu)
+     * supaya tidak menggantung tanpa batas. Hanya menandai dan memberi tahu;
+     * tidak mengubah status dan tidak mengirim ulang. Penanda dengan penyebab
+     * lain (mis. layanan tidak tersedia) dibiarkan — sudah lebih spesifik.
+     */
+    private function escalateIfOverdue(VipTransaction $transaction): void
+    {
+        $limit = max(1, (int) config('vipayment.paid_unfulfilled_alert_minutes', 30));
+        $since = $transaction->paid_at ?? $transaction->updated_at;
+
+        if ($since === null || $since->gt(Carbon::now()->subMinutes($limit))) {
+            return;
+        }
+
+        $current = $transaction->attention_reason;
+
+        if ($current !== null && $current !== OrderAttention::PAID_UNFULFILLED) {
+            return;
+        }
+
+        app(OrderAttention::class)->flag(
+            $transaction,
+            OrderAttention::PAID_UNFULFILLED,
+            'Lunas sejak ' . $since->format('d/m/Y H:i') . ', status pengiriman: ' . ($transaction->dispatch_state ?? 'belum dicoba') . '.'
+        );
     }
 
     /** True bila penanda `sending` masih di dalam jendela OrderService::SENDING_WINDOW_SECONDS. */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\VipTransaction;
+use App\Support\CustomerOrderStatus;
 use App\Support\ServiceLabel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -82,6 +83,7 @@ class TransactionController extends Controller
             'quantity'       => $t->quantity,
             'amount'         => $t->sell_price,
             'status'         => $t->status,
+            'status_label'   => CustomerOrderStatus::resolve($t)['label'],
             'payment_status' => $t->payment_status,
             'payment_method' => $t->payment_method,
             'created_at'     => $t->created_at?->toIso8601String(),

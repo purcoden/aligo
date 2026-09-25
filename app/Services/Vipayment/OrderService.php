@@ -7,6 +7,7 @@ use App\Mail\PaymentRejectedByProviderMail;
 use App\Mail\PaymentSettledAdminMail;
 use App\Mail\ProviderBalanceShortageMail;
 use App\Models\VipService;
+use App\Services\Payment\OrderAttention;
 use App\Models\VipTransaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -136,10 +137,17 @@ class OrderService
         $service = $transaction->service;
 
         if ($service === null) {
-            throw new RuntimeException("Layanan untuk transaksi {$transaction->reference} sudah tidak ada.");
+            return $this->holdUnavailable(
+                $transaction,
+                new RuntimeException("Layanan untuk transaksi {$transaction->reference} sudah tidak ada.")
+            );
         }
 
-        $this->assertOrderable($service);
+        try {
+            $this->assertOrderable($service);
+        } catch (RuntimeException $e) {
+            return $this->holdUnavailable($transaction, $e);
+        }
 
         // Kredensial kosong berarti request TIDAK pernah keluar — gagal di sini,
         // sebelum penanda `sending` dipasang, supaya tidak ditandai ambigu.
@@ -188,6 +196,10 @@ class OrderService
             // masuk (channel web) tapi pesanannya ditolak provider.
             if ($transaction->channel === VipTransaction::CHANNEL_WEB) {
                 $this->notifyRejected($transaction, $e->getMessage());
+
+                // Email di atas sudah memberi tahu admin; penanda ini hanya
+                // membuatnya terlihat di panel dan pada status pelanggan.
+                app(OrderAttention::class)->flag($transaction, OrderAttention::PROVIDER_REJECTED, $e->getMessage(), alert: false);
             }
 
             throw $e;
@@ -232,6 +244,75 @@ class OrderService
         }
 
         return $fulfilled;
+    }
+
+    /**
+     * Pesanan LUNAS yang layanannya tidak bisa dikirim (nonaktif, kosong,
+     * atau sudah dihapus).
+     *
+     * Order manual admin tetap melempar supaya operator melihat kegagalannya
+     * langsung. Pesanan storefront tidak dilempar dan tidak dianggap gagal:
+     * uangnya sudah masuk dan layanan bisa saja hanya kosong sesaat (sync
+     * katalog per jam), jadi dibiarkan menunggu — tetapi tidak tanpa batas.
+     * Kapan pertama kali terhambat dicatat di meta.fulfillment_block; setelah
+     * config vipayment.unavailable_grace_minutes pesanan ditandai butuh
+     * penanganan dan admin diberi tahu (dibatasi per OrderAttention).
+     * Reconcile tetap mencoba lagi (pengecekan ini lokal, tanpa request ke
+     * provider), dan begitu layanan tersedia pesanan berjalan seperti biasa.
+     * Tidak ada refund maupun status gagal otomatis.
+     */
+    private function holdUnavailable(VipTransaction $transaction, RuntimeException $e): VipTransaction
+    {
+        // Hanya pesanan yang uangnya sudah masuk yang boleh ditahan. Yang belum
+        // lunas (atau sudah dibatalkan/direfund) gagal seperti sebelumnya, tanpa
+        // penanda maupun eskalasi.
+        if ($transaction->channel !== VipTransaction::CHANNEL_WEB || !$transaction->is_settled) {
+            throw $e;
+        }
+
+        $since = null;
+
+        DB::transaction(function () use ($transaction, $e, &$since) {
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null || $fresh->trx_id !== null) {
+                return;
+            }
+
+            $meta  = (array) ($fresh->meta ?? []);
+            $block = (array) ($meta['fulfillment_block'] ?? []);
+            $now   = Carbon::now();
+
+            $block = [
+                'reason'   => 'service_unavailable',
+                'detail'   => mb_substr($e->getMessage(), 0, 200),
+                'since'    => $block['since'] ?? $now->toIso8601String(),
+                'last_at'  => $now->toIso8601String(),
+                'attempts' => (int) ($block['attempts'] ?? 0) + 1,
+            ];
+
+            $meta['fulfillment_block'] = $block;
+            $fresh->meta = $meta;
+            $fresh->save();
+
+            $since = Carbon::parse($block['since']);
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+        });
+
+        Log::warning("Pesanan lunas {$transaction->reference} tertahan: layanan tidak tersedia ({$e->getMessage()}).");
+
+        $grace = max(1, (int) config('vipayment.unavailable_grace_minutes', 30));
+
+        if ($since !== null && $since->lte(Carbon::now()->subMinutes($grace))) {
+            app(OrderAttention::class)->flag(
+                $transaction,
+                OrderAttention::SERVICE_UNAVAILABLE,
+                "Layanan tidak tersedia sejak {$since->format('d/m/Y H:i')}: {$e->getMessage()}"
+            );
+        }
+
+        return $transaction;
     }
 
     /**
@@ -540,6 +621,10 @@ class OrderService
 
             if ($trxId !== null) {
                 $this->writeDispatch($fresh, VipTransaction::DISPATCH_ACCEPTED);
+
+                // Order sudah di tangan provider: hambatan sebelumnya (layanan
+                // kosong, ditolak, tertahan) sudah tidak berlaku.
+                $fresh->meta = OrderAttention::resolveInMeta((array) $fresh->meta);
             }
 
             $fresh->save();

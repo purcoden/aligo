@@ -89,4 +89,12 @@ Schedule::command('seo:generate')
 Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=240')
     ->everyFiveMinutes()
     ->withoutOverlapping(10)
+    ->runInBackground()
+    ->after(fn() => \App\Support\Heartbeat::beat(\App\Support\Heartbeat::QUEUE_WORKER));
+
+// Pemantau jaring pengaman: denyut reconcile/antrean dan pesanan lunas yang
+// tertahan. Hanya membaca dan memberi tahu admin (lihat OpsWatchdogCommand).
+Schedule::command('ops:watchdog')
+    ->everyTenMinutes()
+    ->withoutOverlapping(10)
     ->runInBackground();

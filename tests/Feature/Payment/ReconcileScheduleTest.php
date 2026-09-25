@@ -86,6 +86,30 @@ class ReconcileScheduleTest extends TestCase
         $this->assertSame('*/15 * * * *', $expire[0]->expression);
     }
 
+    public function test_watchdog_runs_every_ten_minutes_without_overlap(): void
+    {
+        $events = $this->eventsFor('ops:watchdog');
+        $this->assertCount(1, $events);
+        $this->assertSame('*/10 * * * *', $events[0]->expression);
+        $this->assertTrue($events[0]->withoutOverlapping);
+    }
+
+    public function test_queue_worker_schedule_records_a_heartbeat_when_it_finishes(): void
+    {
+        $queue = $this->eventsFor('queue:work');
+
+        \App\Support\Heartbeat::beat('probe');
+        $this->assertNull(\App\Support\Heartbeat::last(\App\Support\Heartbeat::QUEUE_WORKER));
+
+        $this->assertNotEmpty((fn() => $this->afterCallbacks)->call($queue[0]));
+
+        foreach ((fn() => $this->afterCallbacks)->call($queue[0]) as $callback) {
+            $callback();
+        }
+
+        $this->assertNotNull(\App\Support\Heartbeat::last(\App\Support\Heartbeat::QUEUE_WORKER));
+    }
+
     public function test_sending_window_is_still_300_seconds(): void
     {
         $this->assertSame(300, \App\Services\Vipayment\OrderService::SENDING_WINDOW_SECONDS);

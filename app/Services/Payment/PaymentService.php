@@ -870,7 +870,10 @@ class PaymentService
                     report($e);
                     $log->update(['note' => 'Verifikasi ulang ke Tripay gagal: ' . $e->getMessage()]);
 
-                    return $log;
+                    // Callback lunas yang belum bisa diverifikasi BELUM diproses:
+                    // dilempar supaya webhook membalas gagal dan Tripay
+                    // mengirim ulang (tripay:reconcile tetap jaring cadangan).
+                    throw new TripayCallbackRetryException('Verifikasi ulang ke Tripay gagal.', 0, $e);
                 }
 
                 if ($this->resolve($detail) !== VipTransaction::PAY_PAID) {
@@ -926,8 +929,9 @@ class PaymentService
     private function apply(VipTransaction $transaction, string $status, array $payload, bool $deferFulfill = false): void
     {
         $shouldFulfill = false;
+        $refundReason  = null;
 
-        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill) {
+        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$refundReason) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -982,6 +986,7 @@ class PaymentService
 
             if ($status === VipTransaction::PAY_REFUND) {
                 $refundedAfterSend = $fresh->trx_id !== null;
+                $refundReason     = $refundedAfterSend ? OrderAttention::REFUND_AFTER_DISPATCH : OrderAttention::REFUND_BEFORE_DISPATCH;
 
                 $fresh->meta = array_merge($fresh->meta ?? [], ['refund' => [
                     'at'                   => Carbon::now()->toIso8601String(),
@@ -1007,6 +1012,21 @@ class PaymentService
 
             $transaction->setRawAttributes($fresh->getAttributes(), true);
         });
+
+        // REFUND selalu masuk penanganan admin. Tidak ada refund/pembatalan
+        // tambahan di sini — hanya penanda + email (dibatasi per transaksi).
+        // Callback REFUND ulang berhenti di cek "status sama" di atas, jadi
+        // tidak memicu email berulang.
+        if ($refundReason !== null) {
+            app(OrderAttention::class)->flag(
+                $transaction,
+                $refundReason,
+                $refundReason === OrderAttention::REFUND_AFTER_DISPATCH
+                    ? 'Refund diterima setelah order diteruskan (ID provider ' . $transaction->trx_id . ').'
+                    : null,
+                override: true
+            );
+        }
 
         if (!$shouldFulfill) {
             return;

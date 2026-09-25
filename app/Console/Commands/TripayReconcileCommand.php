@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\VipTransaction;
 use App\Services\Payment\PaymentService;
 use App\Services\Tripay\TripayClient;
+use App\Support\Heartbeat;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -50,6 +51,8 @@ class TripayReconcileCommand extends Command
 
             return self::FAILURE;
         }
+
+        Heartbeat::beat(Heartbeat::TRIPAY_RECONCILE);
 
         $query = VipTransaction::query()
             ->where('payment_gateway', VipTransaction::GATEWAY_TRIPAY)

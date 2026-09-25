@@ -223,7 +223,7 @@
                         { data: 'service_name', className: 'col-name', render: (d) => esc(d) },
                         { data: 'target', render: (d) => esc(d) },
                         { data: 'sell_price', className: 'text-end fw-bold', render: (d) => rupiah(d) },
-                        { data: 'status', className: 'text-center', render: (d) => statusPill(d) },
+                        { data: 'status', className: 'text-center', render: (d, t, row) => statusPill(d) + (row.needs_attention ? ' <span class="badge bg-danger" title="Butuh penanganan admin: ' + (row.attention_reason || '') + '">Perlu Tindakan</span>' : '') },
                         { data: null, className: 'text-center', orderable: false, render: (d, t, row) => actionsHtml(row) },
                     ],
                     language: {

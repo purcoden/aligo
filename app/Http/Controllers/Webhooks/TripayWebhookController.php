@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
 use App\Services\Payment\PaymentService;
+use App\Services\Payment\TripayCallbackRetryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\IpUtils;
@@ -13,9 +14,10 @@ class TripayWebhookController extends Controller
 {
     /**
      * Tripay menganggap callback gagal bila balasan bukan {"success": true}
-     * dan mengirim ulang (jeda 2 menit, maks. 3 kali). Callback yang sah
-     * selalu dibalas success=true — kegagalan internal tercatat di
-     * tripay_callbacks dan dipulihkan tripay:reconcile.
+     * dan mengirim ulang (jeda 2 menit, maks. 3 kali). Callback yang sudah
+     * diproses (atau sengaja diabaikan) dibalas success=true. Kegagalan
+     * internal dibalas 5xx supaya dikirim ulang; tripay:reconcile tetap
+     * jaring cadangan bila semua kiriman ulang gagal.
      */
     public function __invoke(Request $request, PaymentService $payments): JsonResponse
     {
@@ -41,9 +43,19 @@ class TripayWebhookController extends Controller
                 $request->ip()
             );
         } catch (Throwable $e) {
+            // Signature sudah lolos di titik ini (yang tidak sah tidak pernah
+            // melempar, lihat handleCallback), jadi ini kegagalan internal atau
+            // gangguan sementara: callback BELUM diproses. Membalas success
+            // hanya akan membuat Tripay berhenti mengirim ulang dan pembayaran
+            // lunas bergantung sepenuhnya pada tripay:reconcile. Penerapannya
+            // idempoten (kunci baris di PaymentService::apply), jadi kiriman
+            // ulang aman.
             report($e);
 
-            return response()->json(['success' => true]);
+            return response()->json(
+                ['success' => false, 'message' => 'Callback belum dapat diproses.'],
+                $e instanceof TripayCallbackRetryException ? 503 : 500
+            );
         }
 
         if (!$log->signature_valid) {

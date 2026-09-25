@@ -17,6 +17,19 @@ return [
     'timeout' => (int) env('VIPAYMENT_TIMEOUT', 60),
 
     /*
+    | Pesanan LUNAS yang layanannya tidak bisa dikirim (nonaktif/kosong/hilang):
+    | dicoba lagi tiap reconcile selama batas ini, lalu ditandai "butuh
+    | penanganan" dan admin diberi tahu. Tidak pernah refund/gagal otomatis.
+    */
+    'unavailable_grace_minutes' => (int) env('VIPAYMENT_UNAVAILABLE_GRACE_MINUTES', 30),
+
+    /*
+    | Lunas tetapi belum punya hasil pengiriman ke provider selama ini: ditandai
+    | "butuh penanganan" apa pun penyebabnya (saldo, macet, proses mati).
+    */
+    'paid_unfulfilled_alert_minutes' => (int) env('VIPAYMENT_PAID_UNFULFILLED_ALERT_MINUTES', 30),
+
+    /*
     | Tier harga akun reseller yang dipakai sebagai harga modal.
     | Nilai: basic | premium | special
     */

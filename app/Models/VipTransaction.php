@@ -320,6 +320,19 @@ class VipTransaction extends Model
         return is_string($state) && $state !== '' ? $state : null;
     }
 
+    /** Penyebab pesanan butuh penanganan admin (meta.attention), null bila tidak ada. */
+    public function getAttentionReasonAttribute(): ?string
+    {
+        $reason = data_get($this->meta, 'attention.reason');
+
+        return is_string($reason) && $reason !== '' ? $reason : null;
+    }
+
+    public function getNeedsAttentionAttribute(): bool
+    {
+        return $this->attention_reason !== null;
+    }
+
     /** Layanan joki: `zone` berisi PASSWORD akun, bukan server. */
     public function getIsJokiAttribute(): bool
     {

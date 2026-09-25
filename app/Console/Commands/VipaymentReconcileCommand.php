@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Vipayment\Reconciler;
+use App\Support\Heartbeat;
 use Illuminate\Console\Command;
 
 /**
@@ -49,6 +50,7 @@ class VipaymentReconcileCommand extends Command
 
         if (in_array('status', $tasks, true)) {
             $poll = $reconciler->pollOpenTransactions((int) $this->option('limit'), 60, (int) $this->option('budget'));
+            Heartbeat::beat(Heartbeat::VIP_STATUS);
             $this->info("Polling status: {$poll['checked']} dicek, {$poll['updated']} berubah, {$poll['failed']} gagal."
                 . ($poll['timed_out'] ? ' Batas waktu tercapai, sisanya di jalan berikutnya.' : ''));
         }
@@ -57,6 +59,7 @@ class VipaymentReconcileCommand extends Command
         // Yang hasil pengirimannya ambigu TIDAK dikirim ulang — hanya diperingatkan.
         if (in_array('paid', $tasks, true)) {
             $paid = $reconciler->reconcilePaidUnfulfilled();
+            Heartbeat::beat(Heartbeat::VIP_PAID);
             $this->info("Lunas belum terkirim: {$paid['checked']} dicek, {$paid['fulfilled']} diteruskan, {$paid['in_flight']} sedang dikirim, {$paid['stuck']} tertahan (butuh admin), {$paid['failed']} gagal.");
         }
 

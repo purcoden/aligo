@@ -51,6 +51,19 @@ class CustomerOrderStatus
             ];
         }
 
+        // Pembayaran sudah masuk tetapi pemenuhannya butuh campur tangan tim
+        // kami (lihat App\Services\Payment\OrderAttention). Pelanggan hanya
+        // diberi tahu bahwa pesanannya sedang ditangani — tanpa penyebab,
+        // nama provider, atau rincian refund. Pesanan yang sudah selesai atau
+        // sudah dibatalkan tetap tampil apa adanya.
+        if ($transaction->needs_attention
+            && !in_array($transaction->status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_CANCELED], true)) {
+            return [
+                'label' => 'Pesanan memerlukan penanganan',
+                'tone'  => self::TONE_WARNING,
+            ];
+        }
+
         return match ($transaction->status) {
             // warning (kuning), bukan info (biru) — ini satu-satunya status
             // yang benar-benar butuh tindakan dari pelanggan (bayar), jadi
@@ -63,9 +76,15 @@ class CustomerOrderStatus
             // pending & waiting: pembayaran sudah diterima. Bedanya cuma
             // tahap internal (baru lunas vs sudah di tangan provider) — dari
             // sisi pelanggan keduanya sama: sedang diproses.
-            VipTransaction::STATUS_PENDING,
+            VipTransaction::STATUS_PENDING => [
+                'label' => $transaction->payment_status === VipTransaction::PAY_PAID
+                    ? 'Pembayaran berhasil diterima'
+                    : 'Pesanan sedang diproses',
+                'tone'  => self::TONE_INFO,
+            ],
+
             VipTransaction::STATUS_WAITING => [
-                'label' => 'Diproses',
+                'label' => 'Pesanan sedang diproses',
                 'tone'  => self::TONE_INFO,
             ],
 
@@ -75,17 +94,17 @@ class CustomerOrderStatus
             // pesanannya benar-benar bergerak maju, bukan diam di kata yang
             // sama sejak awal.
             VipTransaction::STATUS_PROCESSING => [
-                'label' => 'Sedang Dikerjakan',
+                'label' => 'Pesanan sedang dikerjakan',
                 'tone'  => self::TONE_INFO,
             ],
 
             VipTransaction::STATUS_SUCCESS => [
-                'label' => 'Selesai',
+                'label' => 'Pesanan berhasil diproses',
                 'tone'  => self::TONE_SUCCESS,
             ],
 
             VipTransaction::STATUS_ERROR => [
-                'label' => 'Gagal',
+                'label' => 'Pesanan belum berhasil diproses',
                 'tone'  => self::TONE_DANGER,
             ],
 
@@ -95,7 +114,7 @@ class CustomerOrderStatus
             ],
 
             default => [
-                'label' => 'Diproses',
+                'label' => 'Pesanan sedang diproses',
                 'tone'  => self::TONE_INFO,
             ],
         };
