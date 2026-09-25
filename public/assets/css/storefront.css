@@ -153,13 +153,22 @@
 /* --- Filter rentang harga di step "Pilih nominal" --------------------------
    Hanya dirender JS untuk kategori dengan banyak nominal sekaligus (Mobile
    Legends dkk); kategori kecil (Free Fire, PLN, dst) tidak pernah menampilkan
-   baris ini sama sekali. Rentangnya dihitung dari sebaran harga kategori itu
-   sendiri, bukan angka tetap. */
+   baris ini sama sekali. Rentang harga tetap (lihat PRICE_BRACKETS di
+   purchase-panel.js). Mobile: satu baris yang bisa digeser horizontal. */
 .pp-price-filter {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
     margin-bottom: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.pp-price-filter::-webkit-scrollbar { display: none; }
+
+@media (min-width: 768px) {
+    .pp-price-filter { flex-wrap: wrap; overflow-x: visible; }
 }
 
 .pp-price-filter__chip {
@@ -173,6 +182,7 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
+    flex: 0 0 auto;
 }
 
 .pp-price-filter__chip.is-active {

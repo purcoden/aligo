@@ -33,9 +33,8 @@
  * Filter nominal berdasarkan RENTANG HARGA — beberapa katalog (Mobile
  * Legends dkk) punya ratusan nominal sekaligus (lihat NOMINAL_FILTER_
  * THRESHOLD). Di atas ambang itu, sebuah baris chip rentang harga muncul di
- * atas grid nominal, dihitung dari sebaran harga milik kategori itu sendiri
- * — bukan angka tetap yang sama untuk semua kategori, dan bukan dikelompokkan
- * dari kode provider (kode seperti "MLBR"/"MLPH"/"FFMAX" adalah nama pool
+ * atas grid nominal dengan rentang TETAP yang sama untuk semua kategori
+ * (lihat PRICE_BRACKETS) — bukan dikelompokkan dari kode provider (kode seperti "MLBR"/"MLPH"/"FFMAX" adalah nama pool
  * internal provider, bukan sesuatu yang berarti bagi pelanggan).
  *
  * Semua angka yang menentukan uang (harga, batas jumlah, layanan yang boleh
@@ -84,6 +83,15 @@
   // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu
   // difilter sama sekali.
   var NOMINAL_FILTER_THRESHOLD = 24;
+  // Rentang harga filter nominal: tetap untuk semua kategori.
+  // min/max keduanya inklusif; item tepat di batas masuk rentang bawahnya
+  // (250.000 -> "100.000–250.000"), kecuali batas rentang pertama (< 100.000).
+  var PRICE_BRACKETS = [
+    { key: 'lt100',   label: '< Rp100.000',       min: null,   max: 99999 },
+    { key: '100-250', label: 'Rp100.000–250.000', min: 100000, max: 250000 },
+    { key: '250-500', label: 'Rp250.000–500.000', min: 250001, max: 500000 },
+    { key: 'gt500',   label: '> Rp500.000',       min: 500001, max: null }
+  ];
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -832,66 +840,21 @@
     /* ---------------------------------------------------- step: nominal */
 
     /**
-     * Chip filter rentang harga. Dibangun dari sebaran harga item di GRUP itu
-     * sendiri (bukan angka tetap yang sama untuk tiap kategori): sebuah
-     * kategori dengan nominal Rp1.000 - Rp50.000 dan kategori lain dengan
-     * Rp100.000 - Rp8.000.000 butuh potongan rentang yang berbeda supaya
-     * masing-masing benar-benar menyaring, bukan cuma dekorasi.
+     * Chip filter rentang harga. Rentang TETAP dan sama untuk semua kategori
+     * (konsisten antar produk).
      *
      * @return {Array<{key: string, label: string, min: number, max: number|null}>}
      */
     function buildPriceBrackets(items) {
       if (items.length <= NOMINAL_FILTER_THRESHOLD) return [];
-
-      var prices = items.map(function (item) { return item.price; }).sort(function (a, b) { return a - b; });
-      var min = prices[0];
-      var max = prices[prices.length - 1];
-      if (min === max) return [];
-
-      // Titik potong di kuartil sebaran harga yang sesungguhnya, bukan dibagi
-      // rata dari min-max: harga top-up hampir selalu miring ke nominal
-      // kecil, jadi pembagian rata membuat satu bracket berisi 90% item dan
-      // tiga sisanya nyaris kosong.
-      function quantile(q) {
-        var pos = (prices.length - 1) * q;
-        var base = Math.floor(pos);
-        var rest = pos - base;
-        return prices[base + 1] !== undefined
-          ? prices[base] + rest * (prices[base + 1] - prices[base])
-          : prices[base];
-      }
-
-      var q1 = Math.round(quantile(0.25));
-      var q2 = Math.round(quantile(0.5));
-      var q3 = Math.round(quantile(0.75));
-
-      // Kuartil yang berhimpit (banyak item di harga yang sama) akan membuat
-      // bracket kosong atau duplikat — dedup sambil menjaga urutan.
-      var cuts = [];
-      [q1, q2, q3].forEach(function (c) {
-        if (c > min && c < max && cuts.indexOf(c) === -1) cuts.push(c);
-      });
-
-      var brackets = [];
-      var lower = min;
-      cuts.forEach(function (cut) {
-        brackets.push({ min: lower, max: cut });
-        lower = cut;
-      });
-      brackets.push({ min: lower, max: null });
-
-      return brackets.map(function (b, i) {
-        var label = b.max == null
-          ? '> Rp ' + formatIDR(b.min)
-          : (i === 0 ? '< Rp ' + formatIDR(b.max) : 'Rp ' + formatIDR(b.min) + '–' + formatIDR(b.max));
-        return { key: String(i), label: label, min: b.min, max: b.max };
-      });
+      return PRICE_BRACKETS;
     }
 
     function itemInBracket(item, bracket) {
       if (!bracket) return true;
-      if (bracket.max == null) return item.price >= bracket.min;
-      return item.price >= bracket.min && item.price < bracket.max;
+      if (bracket.min != null && item.price < bracket.min) return false;
+      if (bracket.max != null && item.price > bracket.max) return false;
+      return true;
     }
 
     function renderNominalStep() {
