@@ -18,6 +18,15 @@ use Throwable;
 
 class OrderService
 {
+    /**
+     * Batas waktu (detik) cek stok langsung di draft(). Jauh di bawah
+     * VIPAYMENT_TIMEOUT: draft() berjalan di dalam lock anti-klik-ganda
+     * CheckoutController (45 dtk) bersama panggilan Tripay (30 dtk), jadi
+     * cek sampingan ini tidak boleh memakan jatah lock. Kalau lewat, gagal
+     * terbuka (lihat assertStock()).
+     */
+    public const STOCK_CHECK_TIMEOUT = 8;
+
     public function __construct(
         private readonly VipaymentClient $client,
         private readonly TransactionUpdater $updater,
@@ -40,6 +49,7 @@ class OrderService
         $quantity = $this->resolveQuantity($service, $input);
 
         $this->assertMinimumOrder($service, $quantity);
+        $this->assertStock($service, $quantity);
 
         return VipTransaction::create(array_merge([
             'reference'       => VipTransaction::newReference(),
@@ -567,7 +577,81 @@ class OrderService
         }
 
         if ($service->status !== 'available') {
-            throw new RuntimeException("Produk sedang habis. (Layanan {$service->code})");
+            // Pesan ini sampai ke PELANGGAN: kode layanan cukup di log.
+            Log::info("Pesanan ditolak, layanan tidak berstatus available (layanan {$service->code}).");
+
+            throw new RuntimeException('Produk ini sedang kosong. Silakan pilih nominal lain atau coba lagi nanti.');
+        }
+    }
+
+    /**
+     * Cek stok LANGSUNG ke provider sebelum transaksi dibuat.
+     *
+     * Kolom `stock` hanya sebaik putaran rotasi terakhir (StockSync, hitungan
+     * menit) — cukup untuk label di storefront, tidak cukup untuk menahan uang.
+     * Layanan berstok itu jumlahnya sedikit (akun premium, voucher), jadi satu
+     * request tambahan di sini murah dan hanya mengenai layanan yang memang
+     * melacak stok; `stock_supported` null/false tidak menambah request sama
+     * sekali.
+     *
+     * Dipanggil dari draft(), yaitu SEBELUM pembayaran — bukan di fulfill().
+     * Menolak pesanan yang sudah dibayar karena stok habis meninggalkan
+     * kewajiban refund; menolaknya sebelum bayar tidak.
+     *
+     * GAGAL TERBUKA: kalau providernya sendiri yang tidak bisa dihubungi,
+     * pesanan tetap dilanjutkan. Penjualan tidak boleh berhenti gara-gara
+     * pemeriksaan sampingan yang timeout, dan jalur fulfill() masih memeriksa
+     * status layanan sekali lagi sebelum order benar-benar dikirim.
+     */
+    private function assertStock(VipService $service, int $quantity): void
+    {
+        if ($service->kind !== VipService::KIND_GAME || $service->stock_supported !== true) {
+            return;
+        }
+
+        try {
+            $row = $this->client->gameStock($service->code, self::STOCK_CHECK_TIMEOUT);
+        } catch (VipaymentRejectedException $e) {
+            // Provider menjawab bahwa layanan ini tidak punya stok terlacak —
+            // kebalikan dari kondisi habis. Catat supaya rotasi tidak terus
+            // menanyakannya, lalu lanjutkan.
+            $service->forceFill(['stock' => null, 'stock_supported' => false, 'stock_checked_at' => now()])->saveQuietly();
+
+            return;
+        } catch (Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        $value     = data_get($row, 'stock');
+        $remaining = is_numeric($value) ? (int) $value : null;
+
+        if ($remaining === null) {
+            return;
+        }
+
+        // Angka segar ini langsung disimpan: pelanggan berikutnya melihat sisa
+        // yang benar tanpa menunggu giliran rotasi.
+        $service->forceFill([
+            'stock'            => $remaining,
+            'stock_supported'  => true,
+            'stock_checked_at' => now(),
+            'status'           => $remaining > 0 ? $service->status : 'empty',
+        ])->saveQuietly();
+
+        // Pesan ini sampai ke PELANGGAN: tanpa kode layanan dan tanpa angka
+        // stok. Detail internalnya cukup di log.
+        if ($remaining <= 0) {
+            Log::info("Pesanan ditolak, stok habis (layanan {$service->code}).");
+
+            throw new RuntimeException('Produk ini sedang kosong. Silakan pilih nominal lain atau coba lagi nanti.');
+        }
+
+        if ($remaining < $quantity) {
+            Log::info("Pesanan ditolak, stok tidak cukup (layanan {$service->code}): sisa {$remaining}, diminta {$quantity}.");
+
+            throw new RuntimeException('Jumlah pesanan melebihi stok yang tersedia. Silakan kurangi jumlah pesanan.');
         }
     }
 

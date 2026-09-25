@@ -62,6 +62,15 @@
             show('#btnCheckNickname', canNickname);
             show('#btnCheckStock', canStock);
 
+            // Angka hasil rotasi terakhir (vipayment:sync-stock) supaya operator
+            // tidak perlu menembak provider hanya untuk melihat sisa stok. Tombol
+            // tetap ada: yang ditampilkan di sini bisa berumur beberapa menit.
+            $('#btnCheckStockLabel').text(
+                canStock && s.stock !== null && s.stock !== undefined ?
+                `Stok: ${Number(s.stock).toLocaleString('id-ID')}` :
+                'Cek Stok'
+            );
+
             $('#ordQuantityHint').text(
                 s.min || s.max ?
                 `Rentang ${Number(s.min || 1).toLocaleString('id-ID')} - ${Number(s.max || 0).toLocaleString('id-ID')}` :

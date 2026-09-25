@@ -141,7 +141,15 @@ class VipServiceController extends Controller
                 'margin_value'   => (float) $vipService->margin_value,
                 'joki'           => (bool) data_get($vipService->meta, 'joki', false),
                 'nickname'       => $nickname === null ? null : ['zone_required' => $nickname['zone']],
-                'stock_check'    => $vipService->kind === VipService::KIND_GAME,
+                // Tombol "Cek Stok" disembunyikan untuk layanan yang provider
+                // sudah nyatakan tidak melacak stok (stock_supported = false) —
+                // sebelumnya tombol itu muncul di SEMUA layanan game dan hampir
+                // selalu berujung pesan "tidak ada stok". null = belum pernah
+                // dicek rotasi, tombolnya tetap ditampilkan.
+                'stock_check'    => $vipService->kind === VipService::KIND_GAME
+                    && $vipService->stock_supported !== false,
+                'stock'          => $vipService->stock_supported ? $vipService->stock : null,
+                'stock_checked_at' => optional($vipService->stock_checked_at)->diffForHumans(),
                 'min'            => data_get($vipService->meta, 'min'),
                 'max'            => data_get($vipService->meta, 'max'),
                 'meta_rows'      => $vipService->meta_rows,

@@ -709,6 +709,12 @@ class StorefrontController extends Controller
             // Label "Pengiriman Instan" di band bawah kartu: semua nominal pada
             // kategori yang lolos config('storefront.instant_label') (game/topup-game), kecuali joki. Lihat ServiceLabel::showsInstantLabel().
             'soldOut'    => $service->is_sold_out,
+            // Sisa unit dari putaran rotasi terakhir (App\Services\Vipayment\StockSync).
+            // null untuk layanan yang provider tidak melacak stoknya — mayoritas
+            // topup — dan itu BEDA dari nol. Kartu hanya memunculkan label bila
+            // angkanya ada; jumlah yang mengikat tetap diperiksa ulang ke provider
+            // saat checkout (OrderService::assertStock()).
+            'stock'      => $service->stock_supported ? $service->stock : null,
             // Produk habis tidak pernah berlabel "Pengiriman Instan".
             'instant'    => $instantAllowed
                 && !$service->is_sold_out

@@ -139,7 +139,10 @@ class SoldOutProductDisplayTest extends TestCase
                 $call();
                 $this->fail('Pesanan produk habis seharusnya ditolak.');
             } catch (RuntimeException $e) {
-                $this->assertStringContainsString('Produk sedang habis.', $e->getMessage());
+                $this->assertStringContainsString('Produk ini sedang kosong.', $e->getMessage());
+                // Pesan sampai ke pelanggan: kode layanan hanya boleh ada di log.
+                $this->assertStringNotContainsString($service->code, $e->getMessage());
+                $this->assertSame(\App\Support\SafeMessage::UNAVAILABLE, \App\Support\SafeMessage::forCustomer($e, 'fallback'));
             }
         }
     }

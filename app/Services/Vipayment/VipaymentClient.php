@@ -188,12 +188,12 @@ class VipaymentClient
     // ==================================================================
 
     /** @return array<string, mixed> */
-    public function gameStock(string $serviceCode): array
+    public function gameStock(string $serviceCode, ?int $timeout = null): array
     {
         return $this->object($this->post('game-feature', [
             'type'    => 'service-stock',
             'service' => $serviceCode,
-        ], 'cek stok'));
+        ], 'cek stok', $timeout));
     }
 
     /**
@@ -242,9 +242,9 @@ class VipaymentClient
      * @param  array<string, mixed> $params
      * @return array<mixed>
      */
-    protected function post(string $path, array $params, string $context): array
+    protected function post(string $path, array $params, string $context, ?int $timeout = null): array
     {
-        $json = $this->postRaw($path, $params);
+        $json = $this->postRaw($path, $params, $timeout);
 
         if (($json['result'] ?? false) !== true) {
             throw new VipaymentRejectedException(
@@ -261,7 +261,7 @@ class VipaymentClient
      * @param  array<string, mixed> $params
      * @return array<string, mixed>
      */
-    protected function postRaw(string $path, array $params): array
+    protected function postRaw(string $path, array $params, ?int $timeout = null): array
     {
         $this->assertConfigured();
 
@@ -273,7 +273,7 @@ class VipaymentClient
         try {
             $response = Http::asForm()
                 ->connectTimeout(10)
-                ->timeout(config('vipayment.timeout', 60))
+                ->timeout($timeout ?? config('vipayment.timeout', 60))
                 ->post(rtrim(config('vipayment.base_url'), '/') . '/' . $path, $payload);
         } catch (Throwable $e) {
             // Sengaja tidak di-retry: order bukan operasi idempoten, mengulang

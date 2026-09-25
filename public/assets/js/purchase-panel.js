@@ -968,6 +968,11 @@
             '<div class="pp-nominal-btn__footer">' +
             (soldOut
               ? '<span class="pp-nominal-btn__soldout">Habis</span>'
+              : lowStock(item)
+              // Sisa stok hanya ditampilkan saat tinggal sedikit. Menulis
+              // "Sisa 812" pada produk yang praktis tak terbatas tidak
+              // memberi informasi apa pun dan menggeser badge instan.
+              ? '<span class="pp-nominal-btn__stock">Sisa ' + formatIDR(item.stock) + '</span>'
               : item.instant
               ? '<span class="pp-nominal-btn__instant">' + (detail.instantIconHtml || '') + 'Pengiriman Instan</span>'
               : '') +
@@ -1043,6 +1048,15 @@
         void selectedBtn.offsetWidth;
         selectedBtn.classList.add('pp-nominal-btn--pop');
       }
+    }
+
+    // Ambang "tinggal sedikit". Angka dari server sudah berumur paling lama
+    // satu putaran rotasi, jadi ini indikasi, bukan janji — jumlah yang mengikat
+    // diperiksa ulang ke provider saat checkout.
+    var LOW_STOCK_THRESHOLD = 10;
+
+    function lowStock(item) {
+      return typeof item.stock === 'number' && item.stock > 0 && item.stock <= LOW_STOCK_THRESHOLD;
     }
 
     function selectNominal(id) {

@@ -75,7 +75,7 @@
                     </button>
                     <button type="button" class="btn btn-ios-cancel flex-fill" id="btnCheckStock"
                         style="border-radius:10px; padding:9px;">
-                        <i class="fa-solid fa-boxes-stacked me-1"></i> Cek Stok
+                        <i class="fa-solid fa-boxes-stacked me-1"></i> <span id="btnCheckStockLabel">Cek Stok</span>
                     </button>
                 </div>
 

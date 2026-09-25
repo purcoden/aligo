@@ -2979,6 +2979,26 @@ button.ag-menu__item {
   white-space: nowrap;
 }
 
+/* "Sisa N" pada nominal berstok terbatas. Sengaja memakai warna aksen, bukan
+   merah: ini informasi urgensi, bukan error — dan kartu yang benar-benar habis
+   sudah punya tampilannya sendiri di atas. */
+.pp-nominal-btn__stock {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: rgba(241, 183, 21, .14);
+  border: 1px solid rgba(241, 183, 21, .35);
+  color: #f1b715;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .pp-badge {
   display: inline-block;
   font-size: 10px;

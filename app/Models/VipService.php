@@ -30,6 +30,9 @@ class VipService extends Model
         'price_special',
         'sell_price',
         'status',
+        'stock',
+        'stock_supported',
+        'stock_checked_at',
         'is_active',
         'margin_type',
         'margin_value',
@@ -37,14 +40,17 @@ class VipService extends Model
     ];
 
     protected $casts = [
-        'meta'           => 'array',
-        'price_basic'    => 'integer',
-        'price_premium'  => 'integer',
-        'price_special'  => 'integer',
-        'sell_price'     => 'integer',
-        'is_active'      => 'boolean',
-        'margin_value'   => 'float',
-        'last_synced_at' => 'datetime',
+        'meta'             => 'array',
+        'price_basic'      => 'integer',
+        'price_premium'    => 'integer',
+        'price_special'    => 'integer',
+        'sell_price'       => 'integer',
+        'stock'            => 'integer',
+        'stock_supported'  => 'boolean',
+        'stock_checked_at' => 'datetime',
+        'is_active'        => 'boolean',
+        'margin_value'     => 'float',
+        'last_synced_at'   => 'datetime',
     ];
 
     /** Kolom yang boleh ditimpa oleh sinkronisasi API. */
