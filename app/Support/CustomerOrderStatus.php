@@ -78,7 +78,7 @@ class CustomerOrderStatus
             // sisi pelanggan keduanya sama: sedang diproses.
             VipTransaction::STATUS_PENDING => [
                 'label' => $transaction->payment_status === VipTransaction::PAY_PAID
-                    ? 'Pembayaran berhasil diterima'
+                    ? 'Pembayaran berhasil'
                     : 'Pesanan sedang diproses',
                 'tone'  => self::TONE_INFO,
             ],
@@ -99,7 +99,7 @@ class CustomerOrderStatus
             ],
 
             VipTransaction::STATUS_SUCCESS => [
-                'label' => 'Pesanan berhasil diproses',
+                'label' => 'Pesanan berhasil',
                 'tone'  => self::TONE_SUCCESS,
             ],
 

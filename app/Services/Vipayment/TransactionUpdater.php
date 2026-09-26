@@ -4,6 +4,7 @@ namespace App\Services\Vipayment;
 
 use App\Mail\OrderStatusUpdatedMail;
 use App\Models\VipTransaction;
+use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +90,13 @@ class TransactionUpdater
 
             $fresh->save();
 
+            // Hasil untuk pelanggan ditulis di transaksi terkunci yang sama dengan
+            // status final, dari note PAYLOAD ini (bukan $fresh->note yang bisa
+            // membawa sisa pesan internal). Lihat FulfillmentOutcome.
+            if ($justFinalized && $fresh->status === VipTransaction::STATUS_SUCCESS) {
+                app(FulfillmentOutcome::class)->recordSuccess($fresh, $this->blankToNull(data_get($payload, 'note')));
+            }
+
             $transaction->setRawAttributes($fresh->getAttributes(), true);
         });
 
@@ -117,7 +125,7 @@ class TransactionUpdater
      * Kegagalan kirim tidak boleh menggagalkan pembaruan status: statusnya
      * sudah tersimpan dan benar, email cuma pemberitahuan.
      */
-    private function notifyFinalStatus(VipTransaction $transaction): void
+    public function notifyFinalStatus(VipTransaction $transaction): void
     {
         if (blank($transaction->customer_email)) {
             return;
@@ -127,6 +135,13 @@ class TransactionUpdater
         // kita (bayar gagal/kedaluwarsa) yang sudah punya emailnya sendiri —
         // bukan jawaban provider, jadi tidak dikabari dari sini.
         if (!in_array($transaction->status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_ERROR], true)) {
+            return;
+        }
+
+        // Sekali per transaksi (jalur respons order dan jalur callback/polling
+        // sama-sama boleh memanggil ini).
+        if ($transaction->status === VipTransaction::STATUS_SUCCESS
+            && !app(FulfillmentOutcome::class)->claimNotification($transaction)) {
             return;
         }
 

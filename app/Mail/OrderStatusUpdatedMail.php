@@ -3,6 +3,8 @@
 namespace App\Mail;
 
 use App\Models\VipTransaction;
+use App\Services\Fulfillment\CustomerFulfillmentPresenter;
+use App\Services\Fulfillment\OrderAccess;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -20,10 +22,10 @@ use Illuminate\Queue\SerializesModels;
  * baik lewat webhook VIP Reseller maupun polling vipayment:reconcile — jadi
  * berlaku sama untuk transaksi web maupun input admin.
  *
- * Catatan provider ($transaction->note) disertakan apa adanya karena itulah
- * keterangan resmi VIP Reseller: untuk produk voucher/kode isinya sering
- * berupa kode yang HARUS sampai ke pembeli, untuk kegagalan isinya alasan.
- * Karena itu tidak diringkas, tidak dipotong, dan tidak diterjemahkan.
+ * Hasil pesanan (token/kode/link/akses) diambil dari CustomerFulfillmentPresenter
+ * — sumber yang sama dengan halaman pembayaran — BUKAN dari catatan mentah
+ * provider (kolom note transaksi), yang bisa memuat pesan internal atau sisa
+ * catatan lama. Yang tidak dikenali parser tidak ikut terkirim.
  */
 class OrderStatusUpdatedMail extends Mailable
 {
@@ -40,6 +42,13 @@ class OrderStatusUpdatedMail extends Mailable
         return new Envelope(subject: $subject);
     }
 
+    /** @return array<string, mixed> */
+    private function result(): array
+    {
+        // Penerima email adalah pemilik (dikirim ke customer_email transaksi).
+        return app(CustomerFulfillmentPresenter::class)->present($this->transaction, true);
+    }
+
     public function content(): Content
     {
         return new Content(
@@ -47,6 +56,9 @@ class OrderStatusUpdatedMail extends Mailable
             with: [
                 'transaction' => $this->transaction,
                 'invoiceUrl'  => route('storefront.invoices.search', ['reference' => $this->transaction->reference]),
+                'result'      => $this->result(),
+                'resultUrl'   => app(OrderAccess::class)->signedUrl($this->transaction),
+                'includeSecrets' => (bool) config('fulfillment_results.email_include_secrets', true),
             ],
         );
     }

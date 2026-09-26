@@ -1,7 +1,7 @@
 @extends('store.layouts.app', ['page' => 'invoices'])
 
 @section('title', 'Cek Transaksi — ALIGO')
-@section('description', 'Lacak status pesananmu di ALIGO menggunakan nomor invoice.')
+@section('description', 'Lacak status pesanan Anda di ALIGO menggunakan nomor invoice.')
 
 @push('head')
     @include('store.partials.invoice-result-styles')
@@ -11,11 +11,11 @@
     <main class="ag-main">
         <section class="ag-invoice-hero">
             <div class="ag-shell ag-invoice-hero__inner">
-                <h1>Cek Transaksi Kamu dengan Mudah dan Cepat</h1>
-                <p>Lihat status pesananmu menggunakan nomor invoice.</p>
+                <h1>Cek Transaksi Anda dengan Mudah dan Cepat</h1>
+                <p>Lihat status pesanan Anda menggunakan nomor invoice.</p>
 
                 <form method="GET" action="{{ route('storefront.invoices.search') }}" class="ag-invoice-form" data-loading-title="Mencari invoice...">
-                    <label for="invoiceRef" class="ag-invoice-form__label">Cari status pesananmu di sini</label>
+                    <label for="invoiceRef" class="ag-invoice-form__label">Cari status pesanan Anda di sini</label>
                     <div class="ag-invoice-form__row">
                         <input id="invoiceRef" type="text" name="reference" class="ag-input" required
                                value="{{ old('reference', $searched ?? '') }}"
@@ -92,9 +92,18 @@
 
                             @if ($transaction->status === \App\Models\VipTransaction::STATUS_UNPAID)
                                 <p class="ag-note">
-                                    Pesanan ini belum dibayar. Bila kamu masih ingin melanjutkan, silakan buka kembali
+                                    Pesanan ini belum dibayar. Bila Anda masih ingin melanjutkan, silakan buka kembali
                                     halaman produk dan lakukan pemesanan baru.
                                 </p>
+                            @endif
+
+                            {{-- Hasil pesanan (token/kode/link/akses) hanya tampil di halaman
+                                 pesanan dan hanya untuk pemilik; nomor invoice saja tidak cukup. --}}
+                            @if ($transaction->is_settled)
+                                <a href="{{ route('storefront.payment.show', $transaction->reference) }}"
+                                   class="ag-btn ag-btn--ghost ag-btn--block" style="margin-top:14px">
+                                    Lihat Hasil Pesanan
+                                </a>
                             @endif
                         </div>
                     @endif

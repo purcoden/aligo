@@ -51,6 +51,7 @@ trait BuildsPaymentFixtures
             $table->id();
             $table->string('reference', 32)->unique();
             $table->string('trx_id', 64)->nullable();
+            $table->string('checkout_key', 64)->nullable()->unique();
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('vip_service_id')->nullable();
             $table->string('service_code', 64)->nullable();
@@ -119,6 +120,17 @@ trait BuildsPaymentFixtures
             $table->string('margin_type', 10)->nullable();
             $table->decimal('margin_value', 8, 2)->nullable();
             $table->timestamp('last_synced_at')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('customer_fulfillment_results', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('vip_transaction_id')->unique();
+            $table->string('result_type', 16);
+            $table->string('state', 16);
+            $table->longText('result_payload')->nullable();
+            $table->string('rule', 32)->nullable();
+            $table->timestamp('notified_at')->nullable();
             $table->timestamps();
         });
 

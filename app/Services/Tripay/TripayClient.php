@@ -88,6 +88,33 @@ class TripayClient
     }
 
     /**
+     * Cari tagihan milik kita lewat merchant_ref (merchant/transactions).
+     * Dipakai memulihkan transaction/create yang jawabannya tidak sampai.
+     *
+     * Mengembalikan baris tagihan yang merchant_ref-nya SAMA PERSIS, atau null
+     * bila Tripay menjawab dengan pasti bahwa tidak ada. Gagal menghubungi
+     * Tripay melempar exception (= belum bisa dipastikan), bukan null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findByMerchantRef(string $merchantRef): ?array
+    {
+        $json = $this->send('get', 'merchant/transactions', ['merchant_ref' => $merchantRef, 'per_page' => 5]);
+
+        if (!data_get($json, 'success')) {
+            throw new RuntimeException('Tripay merchant/transactions: ' . (string) data_get($json, 'message', 'gagal'));
+        }
+
+        foreach ((array) data_get($json, 'data', []) as $row) {
+            if ((string) data_get($row, 'merchant_ref') === $merchantRef) {
+                return (array) $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Daftar channel merchant (merchant/payment-channel), di-cache. Null bila
      * Tripay tidak bisa dihubungi — pemanggil memutuskan sendiri.
      *
@@ -203,7 +230,12 @@ class TripayClient
                 ? $this->http()->get($url, $data)
                 : $this->http()->asJson()->post($url, $data);
         } catch (Throwable $e) {
-            throw new RuntimeException('Gagal menghubungi Tripay: ' . $e->getMessage(), 0, $e);
+            throw new TripayAmbiguousException('Gagal menghubungi Tripay: ' . $e->getMessage(), 0, $e);
+        }
+
+        // 5xx: Tripay bisa saja sudah memproses permintaannya sebelum gagal.
+        if ($response->status() >= 500) {
+            throw new TripayAmbiguousException("Tripay membalas HTTP {$response->status()}.");
         }
 
         $json = $response->json();
@@ -211,7 +243,7 @@ class TripayClient
         // Tripay menyertakan {success:false, message} juga pada 4xx — tetap
         // dikembalikan supaya pesannya bisa dicatat pemanggil.
         if (!is_array($json)) {
-            throw new RuntimeException("Tripay membalas HTTP {$response->status()} dengan format bukan JSON.");
+            throw new TripayAmbiguousException("Tripay membalas HTTP {$response->status()} dengan format bukan JSON.");
         }
 
         return $json;

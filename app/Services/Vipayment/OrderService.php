@@ -7,6 +7,7 @@ use App\Mail\PaymentRejectedByProviderMail;
 use App\Mail\PaymentSettledAdminMail;
 use App\Mail\ProviderBalanceShortageMail;
 use App\Models\VipService;
+use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
 use App\Models\VipTransaction;
 use Illuminate\Support\Carbon;
@@ -134,7 +135,8 @@ class OrderService
             return $transaction;
         }
 
-        $service = $transaction->service;
+        $wasFinal = $transaction->is_final;
+        $service  = $transaction->service;
 
         if ($service === null) {
             return $this->holdUnavailable(
@@ -225,6 +227,12 @@ class OrderService
 
         $fulfilled = $this->applyOrderResponse($transaction, $response);
 
+        // Provider bisa langsung menjawab `success` pada response order (produk
+        // instan). Hasil sudah ditulis di applyOrderResponse; email hasil tidak
+        // boleh menunggu callback/polling yang tidak akan datang (status final
+        // tidak dipoll lagi) — lihat notifyFulfilled().
+        $justSucceeded = !$wasFinal && $fulfilled->status === VipTransaction::STATUS_SUCCESS;
+
         if ($fulfilled->trx_id === null) {
             // Provider menjawab sukses tetapi tanpa trxid: order ada di sana,
             // tapi kita tidak bisa melacaknya. Sama berbahayanya dengan ambigu.
@@ -235,12 +243,16 @@ class OrderService
             return $fulfilled;
         }
 
+        if ($justSucceeded) {
+            $this->updater->notifyFinalStatus($fulfilled);
+        }
+
         // Notifikasi "lunas & diproses" hanya untuk pesanan storefront yang
         // benar-benar melewati pembayaran Tripay. Order manual admin (channel
         // admin, payment_status manual) tidak lewat gateway sama sekali, jadi
         // frasa "pembayaran lunas" tidak relevan untuknya — lihat notifyFulfilled().
         if ($fulfilled->channel === VipTransaction::CHANNEL_WEB) {
-            $this->notifyFulfilled($fulfilled);
+            $this->notifyFulfilled($fulfilled, $justSucceeded);
         }
 
         return $fulfilled;
@@ -509,10 +521,12 @@ class OrderService
      * provider di titik ini, gagal notifikasi bukan alasan untuk menganggap
      * fulfill() gagal.
      */
-    private function notifyFulfilled(VipTransaction $transaction): void
+    private function notifyFulfilled(VipTransaction $transaction, bool $alreadySucceeded = false): void
     {
         try {
-            if ($transaction->customer_email) {
+            // Pesanan yang sudah `success` mendapat email hasil (OrderStatusUpdatedMail);
+            // "sedang diproses" di atasnya hanya menambah noise.
+            if ($transaction->customer_email && !$alreadySucceeded) {
                 Mail::to($transaction->customer_email)->send(new OrderFulfilledMail($transaction));
             }
         } catch (Throwable $e) {
@@ -600,7 +614,8 @@ class OrderService
 
         DB::transaction(function () use ($transaction, $trxId, $status, $response, $meta) {
             // Dikunci: callback/polling tidak boleh menimpa (atau tertimpa) tulisan ini.
-            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first() ?? $transaction;
+            $fresh    = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first() ?? $transaction;
+            $wasFinal = $fresh->is_final;
 
             $fresh->fill([
                 'trx_id'         => $trxId ?? $fresh->trx_id,
@@ -628,6 +643,12 @@ class OrderService
             }
 
             $fresh->save();
+
+            // Sukses langsung dari response order: tulis hasil untuk pelanggan
+            // dari note response ini (bukan note lama). Lihat FulfillmentOutcome.
+            if (!$wasFinal && $fresh->status === VipTransaction::STATUS_SUCCESS) {
+                app(FulfillmentOutcome::class)->recordSuccess($fresh, $this->blankToNull(data_get($response, 'note')));
+            }
         });
 
         return $transaction->refresh();

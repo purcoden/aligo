@@ -11,6 +11,12 @@
  *   [data-role="pay-countdown"]            teks hitung mundur
  *   [data-copy="<nilai>"]                  tombol salin ke clipboard
  *   [data-role="qr-download"]              tombol unduh QRIS manual (mengunduh <img> di .ag-pay-qr)
+ *   [data-role="secret-toggle"]            tampil/sembunyi kata sandi/PIN hasil pesanan
+ *   [data-role="fulfillment-poll-stopped"] pesan saat polling hasil dihentikan (batas waktu)
+ *
+ * Hasil pesanan (token/kode/link/akses) TIDAK dirender oleh JS: polling hanya
+ * mendeteksi perubahan status fulfillment lalu memuat ulang halaman, sehingga
+ * Blade (dengan kontrol kepemilikan sisi server) tetap satu-satunya perender.
  */
 (function () {
   'use strict';
@@ -57,13 +63,21 @@
 
   function initCopyButtons() {
     document.querySelectorAll('[data-copy]').forEach(function (btn) {
+      // Label asli diambil SEKALI (bukan saat klik): klik kedua ketika tombol
+      // masih berlabel "Tersalin!" tidak boleh menjadikannya label permanen.
+      var original = btn.textContent;
+      var resetTimer = null;
+
       btn.addEventListener('click', function () {
         var value = btn.getAttribute('data-copy') || '';
-        var original = btn.textContent;
 
         function done(ok) {
           btn.textContent = ok ? 'Tersalin!' : 'Gagal menyalin';
-          setTimeout(function () { btn.textContent = original; }, 1800);
+          if (resetTimer !== null) clearTimeout(resetTimer);
+          resetTimer = setTimeout(function () {
+            btn.textContent = original;
+            resetTimer = null;
+          }, 1800);
         }
 
         if (navigator.clipboard && window.isSecureContext) {
@@ -85,6 +99,25 @@
     });
   }
 
+  // Kata sandi/PIN hasil pesanan disembunyikan sampai diketuk. Nilai sudah ada
+  // di DOM (dirender server untuk pemilik); ini hanya tampilan.
+  function initSecretToggles() {
+    document.querySelectorAll('[data-role="secret-toggle"]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cell = btn.parentElement;
+        var mask = cell && cell.querySelector('[data-role="secret-mask"]');
+        var value = cell && cell.querySelector('[data-role="secret-value"]');
+        if (!mask || !value) return;
+
+        var show = value.hidden;
+        value.hidden = !show;
+        mask.hidden = show;
+        btn.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      });
+    });
+  }
+
   // Jeda polling status menurut lamanya halaman terbuka: rapat di awal (pelanggan
   // baru saja membayar), lalu merenggang supaya banyak pembeli yang menunggu tidak
   // membanjiri server. Webhook tetap jalur utama; polling hanya menyusulkan tampilan.
@@ -95,11 +128,22 @@
     return 15000;
   }
 
-  function initPolling(statusUrl, currentStatus) {
+  // Status fulfillment yang masih berjalan (belum final).
+  var FULFILLMENT_OPEN = ['pending', 'processing'];
+  var SETTLED = ['paid', 'manual'];
+
+  function initPolling(statusUrl, currentStatus, fulfillmentStatus, pollMaxMinutes) {
     if (!statusUrl) return;
 
-    var pollable = ['unpaid', 'awaiting_verification'];
-    if (pollable.indexOf(currentStatus) === -1) return;
+    // Dua alasan untuk terus memeriksa: pembayaran belum selesai, ATAU sudah
+    // lunas tetapi fulfillment masih berjalan (berhenti begitu sukses/gagal).
+    var paymentPollable = ['unpaid', 'awaiting_verification'].indexOf(currentStatus) !== -1;
+    var fulfillmentPollable = SETTLED.indexOf(currentStatus) !== -1
+      && FULFILLMENT_OPEN.indexOf(fulfillmentStatus) !== -1;
+    if (!paymentPollable && !fulfillmentPollable) return;
+
+    // Pesanan berdurasi panjang tidak dipoll tanpa batas.
+    var maxMs = fulfillmentPollable ? Math.max(1, Number(pollMaxMinutes) || 30) * 60000 : null;
 
     var startedAt = Date.now();
     var timer = null;
@@ -120,9 +164,22 @@
       timer = setTimeout(tick, delay);
     }
 
+    function stopWithNotice() {
+      stopped = true;
+      clearTimer();
+      var note = document.querySelector('[data-role="fulfillment-poll-stopped"]');
+      if (note) note.hidden = false;
+    }
+
     function tick() {
       timer = null;
       if (stopped || document.hidden || inFlight) return;
+
+      if (maxMs !== null && Date.now() - startedAt >= maxMs) {
+        stopWithNotice();
+        return;
+      }
+
       inFlight = true;
 
       function done(failed) {
@@ -139,7 +196,10 @@
         })
         .then(function (body) {
           var data = body.data || {};
-          if (data.payment_status !== currentStatus || data.expired) {
+          var nextFulfillment = data.fulfillment && data.fulfillment.status;
+          var fulfillmentChanged = fulfillmentPollable && nextFulfillment && nextFulfillment !== fulfillmentStatus;
+
+          if (data.payment_status !== currentStatus || data.expired || fulfillmentChanged) {
             stopped = true;
             inFlight = false;
             clearTimer();
@@ -269,6 +329,7 @@
 
     initCountdown(data.expiresAt);
     initCopyButtons();
-    initPolling(data.statusUrl, data.currentStatus);
+    initSecretToggles();
+    initPolling(data.statusUrl, data.currentStatus, data.fulfillmentStatus, data.pollMaxMinutes);
   });
 })();

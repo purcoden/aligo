@@ -73,5 +73,47 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Respons JSON (polling, checkout, API) tidak boleh memuat teks bawaan
+        // framework: berbahasa Inggris dan pada 404 model memuat nama class
+        // ("No query results for model [App\Models\...]"). Kalimatnya sama
+        // dengan halaman error HTML di resources/views/errors. Validasi (422)
+        // dan respons yang sudah dibentuk sendiri tidak disentuh; saat debug
+        // detail asli tetap tampil untuk developer.
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            if (!$request->expectsJson() || config('app.debug')) {
+                return null;
+            }
+
+            if ($e instanceof \Illuminate\Validation\ValidationException
+                || $e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+                return null;
+            }
+
+            $outage  = 'Layanan sedang mengalami gangguan. Silakan coba lagi beberapa saat lagi.';
+            $headers = [];
+
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+                || $e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                [$status, $message] = [404, 'Data tidak ditemukan.'];
+            } elseif ($e instanceof \Illuminate\Session\TokenMismatchException) {
+                [$status, $message] = [419, 'Sesi Anda telah berakhir. Muat ulang halaman lalu coba lagi.'];
+            } elseif ($e instanceof \Illuminate\Auth\AuthenticationException) {
+                [$status, $message] = [401, 'Silakan masuk terlebih dahulu.'];
+            } elseif ($e instanceof \Illuminate\Auth\Access\AuthorizationException) {
+                [$status, $message] = [403, 'Anda tidak memiliki akses.'];
+            } elseif ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                $status  = $e->getStatusCode();
+                $headers = $e->getHeaders();
+                $message = match (true) {
+                    $status === 429 => 'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
+                    $status === 403 => 'Anda tidak memiliki akses.',
+                    $status >= 500  => $outage,
+                    default         => 'Permintaan tidak dapat diproses.',
+                };
+            } else {
+                [$status, $message] = [500, $outage];
+            }
+
+            return response()->json(['message' => $message], $status, $headers);
+        });
     })->create();

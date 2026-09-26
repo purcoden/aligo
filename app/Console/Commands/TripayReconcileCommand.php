@@ -93,6 +93,31 @@ class TripayReconcileCommand extends Command
 
             $tripayReference = (string) data_get($transaction->meta, 'tripay_reference');
 
+            // Create Tripay yang jawabannya tidak sampai: cari tagihannya lewat
+            // merchant_ref (dipasang bila ada, ditutup bila pasti tidak ada).
+            if ($tripayReference === '' && data_get($transaction->meta, PaymentService::CREATE_PENDING_KEY)) {
+                if ($dryRun) {
+                    $this->line("  {$transaction->reference}: tagihan tertahan (dry run)");
+
+                    continue;
+                }
+
+                $outcome = $payments->recoverPendingCreate($transaction);
+                $this->line("  {$transaction->reference}: tagihan tertahan -> {$outcome}");
+
+                if ($outcome === 'adopted') {
+                    $applied++;
+
+                    try {
+                        $payments->syncFromGateway($transaction->refresh());
+                    } catch (Throwable $e) {
+                        $this->line("  {$transaction->reference}: sinkronisasi gagal");
+                    }
+                }
+
+                continue;
+            }
+
             if ($tripayReference === '') {
                 $this->line("  {$transaction->reference}: tanpa reference Tripay, dilewati");
 

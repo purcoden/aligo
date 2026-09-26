@@ -9,11 +9,14 @@ use App\Models\Customer;
 use App\Models\ManualTransferAccount;
 use App\Models\VipService;
 use App\Models\VipTransaction;
+use App\Services\Fulfillment\OrderAccess;
+use App\Services\Payment\PaymentPendingVerificationException;
 use App\Services\Payment\PaymentService;
 use App\Services\Vipayment\OrderService;
 use App\Support\DataTujuanField;
 use App\Support\PaymentChannelCatalog;
 use App\Support\SafeMessage;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -35,6 +38,16 @@ class CheckoutController extends Controller
      * di tengah createTransaction() membuka jalan untuk tagihan kembar.
      */
     private const DUPLICATE_LOCK_SECONDS = 45;
+
+    /**
+     * Berapa lama sebuah kunci idempotency masih dianggap "permintaan yang sama"
+     * (ulang/retry/refresh). Lewat dari ini, kunci yang sama dilepas dan
+     * pelanggan bebas memesan lagi — tidak ada yang terkunci lama.
+     */
+    private const IDEMPOTENCY_WINDOW_MINUTES = 15;
+
+    private const KEY_MISMATCH = 'Data pesanan tidak cocok. Muat ulang halaman lalu coba lagi.';
+    private const IN_PROGRESS = 'Pesanan yang sama sedang diproses. Tunggu sebentar.';
 
     public function __construct(
         private readonly OrderService $orders,
@@ -92,6 +105,10 @@ class CheckoutController extends Controller
                 },
             ],
             'payment_channel' => 'required|string|max:20',
+
+            // Kunci acak per aksi "Bayar" dari browser. Opsional: klien lama
+            // tanpa kunci tetap dilindungi kunci klik-ganda di bawah.
+            'idempotency_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{16,64}$/'],
             'manual_transfer_account_id' => [
                 'nullable',
                 Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
@@ -108,6 +125,7 @@ class CheckoutController extends Controller
             'manual_transfer_account_id.required' => 'Pilih rekening tujuan transfer.',
             'quantity.min'   => 'Jumlah pesanan tidak valid.',
             'quantity.max'   => 'Jumlah pesanan terlalu banyak.',
+            'idempotency_key.regex' => self::KEY_MISMATCH,
         ]), CustomerValidation::attributes());
 
         $groupConfig = config("payment_channels.groups.{$data['payment_group']}");
@@ -133,6 +151,17 @@ class CheckoutController extends Controller
         // sama untuk jalur non-web.
         if ($noTarget && trim((string) ($data['target'] ?? '')) === '') {
             $data['target'] = $contact['customer_phone'];
+        }
+
+        // Permintaan yang SAMA (retry, refresh, klik kedua sesudah yang pertama
+        // selesai) mengembalikan pesanan pertama, bukan membuat yang baru. Diperiksa
+        // sebelum aturan "boleh dijual" dan batas kontak: mengulang tidak boleh
+        // gagal karena stok/produk berubah, dan tidak memakai jatah percobaan.
+        $keyHash     = filled($data['idempotency_key'] ?? null) ? hash('sha256', 'checkout|' . $data['idempotency_key']) : null;
+        $fingerprint = $this->fingerprint($data, $contact);
+
+        if ($keyHash !== null && ($replay = $this->replayFor($request, $keyHash, $fingerprint, false)) !== null) {
+            return $replay;
         }
 
         /** @var VipService $service */
@@ -200,7 +229,37 @@ class CheckoutController extends Controller
         );
 
         if (!$lock->get()) {
-            return response()->json(['message' => 'Pesanan yang sama sedang diproses. Tunggu sebentar.'], 429);
+            return response()->json(['message' => self::IN_PROGRESS], 429);
+        }
+
+        // Satu kunci idempotency = satu pembuat pada satu waktu. Di bawah kunci ini
+        // dicek ulang: permintaan yang menang lomba sudah selesai membuat pesanan.
+        $keyLock = null;
+
+        if ($keyHash !== null) {
+            $keyLock = Cache::lock('checkout-key:' . $keyHash, self::DUPLICATE_LOCK_SECONDS);
+
+            if (!$keyLock->get()) {
+                $lock->release();
+
+                return response()->json(['message' => self::IN_PROGRESS], 429);
+            }
+
+            try {
+                $replay = $this->replayFor($request, $keyHash, $fingerprint, true);
+            } catch (Throwable $e) {
+                $keyLock->release();
+                $lock->release();
+
+                throw $e;
+            }
+
+            if ($replay !== null) {
+                $keyLock->release();
+                $lock->release();
+
+                return $replay;
+            }
         }
 
         try {
@@ -208,6 +267,8 @@ class CheckoutController extends Controller
                 'channel'        => VipTransaction::CHANNEL_WEB,
                 'status'         => VipTransaction::STATUS_UNPAID,
                 'payment_status' => VipTransaction::PAY_UNPAID,
+                'checkout_key'   => $keyHash,
+                'meta'           => ['checkout_fp' => $fingerprint],
             ]);
 
             $manualAccount = $data['payment_group'] === VipTransaction::GROUP_MANUAL_TRANSFER
@@ -238,10 +299,19 @@ class CheckoutController extends Controller
                     $this->notify($fresh);
                 }
             }, always: true);
+        } catch (UniqueConstraintViolationException $e) {
+            // Dua permintaan dengan kunci yang sama lolos bersamaan: pemenangnya
+            // sudah menyimpan pesanan. Yang kalah tidak membuat apa pun.
+            report($e);
+
+            return response()->json(['message' => self::IN_PROGRESS], 429);
         } catch (Throwable $e) {
             // Draft yang gagal diterbitkan tagihannya tidak boleh menggantung
-            // sebagai pesanan tak berbayar di riwayat pelanggan.
-            if (isset($transaction) && $transaction->trx_id === null) {
+            // sebagai pesanan tak berbayar di riwayat pelanggan. PENGECUALIAN:
+            // tagihan Tripay yang belum bisa dipastikan (mungkin sudah terbentuk)
+            // ditahan supaya callback/tripay:reconcile bisa menemukannya.
+            if (isset($transaction) && $transaction->trx_id === null
+                && !($e instanceof PaymentPendingVerificationException)) {
                 $transaction->delete();
             }
 
@@ -254,9 +324,25 @@ class CheckoutController extends Controller
                 ),
             ], 422);
         } finally {
+            $keyLock?->release();
             $lock->release();
         }
 
+        // Browser yang membuat pesanan otomatis boleh melihat hasilnya kelak
+        // (token/kode/akun) tanpa verifikasi ulang; lihat OrderAccess.
+        // Pesanan sudah sah terbit: kegagalan mencatat kepemilikan (sesi) tidak boleh
+        // mengubah respons sukses; pelanggan tetap bisa verifikasi lewat kontak/email.
+        try {
+            app(OrderAccess::class)->grant($request, $transaction);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return $this->created($transaction, 201);
+    }
+
+    private function created(VipTransaction $transaction, int $status): JsonResponse
+    {
         return response()->json([
             'message' => 'Pesanan dibuat. Selesaikan pembayaran untuk memproses pesanan.',
             'data'    => [
@@ -266,7 +352,94 @@ class CheckoutController extends Controller
                 'total'        => $transaction->payment_amount,
                 'redirect_url' => route('storefront.payment.show', $transaction->reference),
             ],
-        ], 201);
+        ], $status);
+    }
+
+    /**
+     * Sidik jari isi pesanan: kunci yang sama dengan isi berbeda BUKAN permintaan
+     * yang sama (mencegah kunci lama dipakai untuk membaca/menimpa pesanan lain).
+     *
+     * @param array<string, mixed> $data
+     * @param array<string, mixed> $contact
+     */
+    private function fingerprint(array $data, array $contact): string
+    {
+        return hash('sha256', json_encode([
+            (int) $data['service_id'],
+            trim((string) ($data['target'] ?? '')),
+            trim((string) ($data['zone'] ?? '')),
+            trim((string) ($data['additional_data'] ?? '')),
+            (int) ($data['quantity'] ?? 1),
+            $contact['customer_id'],
+            mb_strtolower((string) $contact['customer_email']),
+            (string) $contact['customer_phone'],
+            (string) $data['payment_group'],
+            (string) $data['payment_channel'],
+            (int) ($data['manual_transfer_account_id'] ?? 0),
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Pesanan yang sudah dibuat untuk kunci ini, atau null bila boleh membuat baru.
+     *
+     * Null (kunci dilepas) bila pesanannya sudah mati (kedaluwarsa/gagal/refund/
+     * batal) atau kuncinya sudah lewat jendela — pelanggan yang memang ingin
+     * memesan lagi tidak pernah tertahan.
+     */
+    private function replayFor(Request $request, string $keyHash, string $fingerprint, bool $underLock): ?JsonResponse
+    {
+        $existing = VipTransaction::where('checkout_key', $keyHash)->first();
+
+        if ($existing === null) {
+            return null;
+        }
+
+        $dead = $existing->status === VipTransaction::STATUS_CANCELED
+            || in_array($existing->payment_status, [VipTransaction::PAY_EXPIRED, VipTransaction::PAY_FAILED, VipTransaction::PAY_REFUND], true);
+        $stale = $existing->created_at === null
+            || $existing->created_at->lt(now()->subMinutes(self::IDEMPOTENCY_WINDOW_MINUTES));
+
+        if ($dead || $stale) {
+            $existing->update(['checkout_key' => null]);
+
+            return null;
+        }
+
+        if (!hash_equals((string) data_get($existing->meta, 'checkout_fp'), $fingerprint)) {
+            return response()->json(['message' => self::KEY_MISMATCH], 422);
+        }
+
+        if (data_get($existing->meta, PaymentService::CREATE_PENDING_KEY)) {
+            $outcome = $this->payments->recoverPendingCreate($existing);
+
+            if ($outcome === 'absent') {
+                return null; // pesanan ditutup dan kunci dilepas oleh recoverPendingCreate()
+            }
+
+            if ($outcome === 'unknown') {
+                return response()->json(['message' => PaymentPendingVerificationException::CUSTOMER_MESSAGE], 422);
+            }
+
+            $existing->refresh();
+        } elseif (blank($existing->payment_group)) {
+            // Belum ada tagihan: masih dibuat permintaan lain. Di bawah kunci
+            // berarti prosesnya mati di tengah jalan; sisa draft itu dibuang.
+            if ($underLock && $existing->trx_id === null) {
+                $existing->delete();
+
+                return null;
+            }
+
+            return response()->json(['message' => self::IN_PROGRESS], 429);
+        }
+
+        try {
+            app(OrderAccess::class)->grant($request, $existing);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return $this->created($existing, 200);
     }
 
     /**

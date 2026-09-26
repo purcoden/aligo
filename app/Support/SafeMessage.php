@@ -92,7 +92,7 @@ class SafeMessage
                 $message
             )
             || !preg_match(
-                '~\b(yang|dan|tidak|silakan|pesanan|pembayaran|sudah|belum|untuk|kamu|atau|dengan|metode|bukti|transaksi|jumlah|layanan|minimal|maksimal|dibatalkan|lunas)\b~i',
+                '~\b(yang|dan|tidak|silakan|pesanan|pembayaran|sudah|belum|untuk|kamu|anda|atau|dengan|metode|bukti|transaksi|jumlah|layanan|minimal|maksimal|dibatalkan|lunas)\b~i',
                 $message
             )) {
             return $fallback;

@@ -258,6 +258,11 @@
       paymentGroup: null,
       paymentMethod: null,
       manualAccountId: null,
+      // Kunci idempotency untuk SATU aksi "Bayar": dipakai ulang pada retry
+      // (timeout/jaringan) supaya server tidak membuat pesanan kedua, dan
+      // diganti bila isi pesanan berubah.
+      checkoutKey: null,
+      checkoutFingerprint: null,
     };
 
     var hasZoneField = Boolean(detail.zoneLabel);
@@ -810,7 +815,7 @@
           if (body.found === false) {
             state.idVerified = false;
             state.nickname = null;
-            renderCheckStatus({ type: 'error', message: body.message || 'ID tujuan tidak ditemukan. Periksa lagi ID yang kamu masukkan.' });
+            renderCheckStatus({ type: 'error', message: body.message || 'ID tujuan tidak ditemukan. Periksa lagi ID yang Anda masukkan.' });
           } else {
             state.idVerified = true;
             state.nickname = body.nickname || null;
@@ -1334,7 +1339,7 @@
         stepHeaderHtml(STEP_CONTACT, 'Detail kontak') +
         '<div class="pp-step__body"><div class="pp-contact">' +
         '<div><label for="ppName" class="pp-field__label">Nama</label>' +
-        '<input id="ppName" type="text" data-role="pp-name" class="pp-input" placeholder="Nama kamu" autocomplete="name"></div>' +
+        '<input id="ppName" type="text" data-role="pp-name" class="pp-input" placeholder="Nama Anda" autocomplete="name"></div>' +
         '<div><label for="ppEmail" class="pp-field__label">Email</label>' +
         '<input id="ppEmail" type="email" data-role="pp-email" class="pp-input" placeholder="nama@email.com" autocomplete="email"></div>' +
         '<div><label for="ppPhone" class="pp-field__label">No. WhatsApp</label>' +
@@ -1597,6 +1602,17 @@
       }
     }
 
+    function newCheckoutKey() {
+      var bytes = new Uint8Array(16);
+      var c = window.crypto || window.msCrypto;
+      if (c && c.getRandomValues) {
+        c.getRandomValues(bytes);
+      } else {
+        for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+
     function handleOrder() {
       if (state.submitting) return;
 
@@ -1636,6 +1652,13 @@
             payload.phone = state.phone.trim();
           }
 
+          var fingerprint = JSON.stringify(payload);
+          if (!state.checkoutKey || state.checkoutFingerprint !== fingerprint) {
+            state.checkoutKey = newCheckoutKey();
+            state.checkoutFingerprint = fingerprint;
+          }
+          payload.idempotency_key = state.checkoutKey;
+
           return postJSON(detail.checkoutUrl, payload, {
             serverMessage: 'Terjadi kendala saat memproses pesanan. Silakan coba lagi.',
           });
@@ -1661,7 +1684,12 @@
 
     // Kembali dari halaman pembayaran (bfcache) — pulihkan tombol.
     window.addEventListener('pageshow', function (e) {
-      if (e.persisted) setSubmitting(false);
+      if (e.persisted) {
+        // Kembali ke halaman ini = aksi baru; jangan memakai ulang kunci lama.
+        state.checkoutKey = null;
+        state.checkoutFingerprint = null;
+        setSubmitting(false);
+      }
     });
 
     /**

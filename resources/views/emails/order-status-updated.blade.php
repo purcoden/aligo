@@ -49,16 +49,9 @@
         </tr>
     </table>
 
-    @if ($isSuccess && filled($transaction->note))
-        <p style="margin:18px 0 6px 0;"><strong style="color:#ffffff;">Catatan pesanan:</strong></p>
-        <div class="panel" style="font-size:13px;color:#cbd5e1;white-space:pre-line;">{{ $transaction->note }}</div>
-
-        @if ($isSuccess)
-            <p style="margin:14px 0 0 0;color:#b6c3d4;">
-                Simpan catatan di atas. Untuk produk berupa voucher, kode akun, atau data login, isi catatan tersebut
-                adalah barang yang Anda beli — kami tidak menyimpan salinan yang bisa dikirim ulang di kemudian hari.
-            </p>
-        @endif
+    {{-- Hasil pesanan: sumber sama dengan halaman pembayaran (presenter), BUKAN catatan mentah provider. --}}
+    @if ($isSuccess)
+        @include('emails.partials.fulfillment-result', ['result' => $result, 'includeSecrets' => $includeSecrets])
     @endif
 
     @if (!$isSuccess)
@@ -68,7 +61,18 @@
         </p>
     @endif
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+    @if ($isSuccess && $result['type'] !== 'STATUS_ONLY')
+        {{-- Tautan bertanda tangan: membuka halaman pesanan sebagai pemilik, di perangkat mana pun. --}}
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
+            <tr>
+                <td align="center" style="border-radius:8px;background:#6366f1;">
+                    <a href="{{ $resultUrl }}" target="_blank">Lihat Hasil Pesanan</a>
+                </td>
+            </tr>
+        </table>
+    @endif
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:14px 0 0 0;">
         <tr>
             <td align="center" style="border-radius:8px;background:#6366f1;">
                 <a href="{{ $invoiceUrl }}" target="_blank">Lihat Detail Pesanan</a>

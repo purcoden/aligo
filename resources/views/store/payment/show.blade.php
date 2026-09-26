@@ -118,20 +118,14 @@
 
                     {{-- ================= LUNAS ================= --}}
                     @if ($isPaid)
-                        <div class="ag-pay-center">
-                            <x-ag-icon name="shield" class="ag-pay-status-icon" style="color:#16a34a" />
-                            <p>Pembayaran diterima. Pesanan kamu sedang diproses.</p>
-                            {{-- Member sudah login -> riwayat pesanan di dashboard-nya sendiri
-                                 (semua pesanan langsung terlihat). Tamu tidak punya dashboard,
-                                 jadi diarahkan ke Cek Transaksi dengan nomor referensi ini
-                                 sudah terisi otomatis (storefront.invoices.search, bukan
-                                 storefront.invoices — itu cuma form kosong, tidak mencari apa pun
-                                 dari query string). --}}
-                            <a href="{{ auth('customer')->check() ? route('storefront.dashboard.history') : route('storefront.invoices.search', ['reference' => $transaction->reference]) }}"
-                               class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:14px">
-                                Lihat Status Pesanan
-                            </a>
-                        </div>
+                        {{-- Hasil pesanan (status/token/kode/link/akses) dari presenter.
+                             Member login -> tautan riwayat di dashboard; tamu -> Cek
+                             Transaksi dengan nomor referensi terisi (lihat partial). --}}
+                        @include('store.payment.partials.fulfillment', [
+                            'transaction'  => $transaction,
+                            'fulfillment'  => $fulfillment,
+                            'verifyStatus' => $verifyStatus ?? null,
+                        ])
 
                     {{-- ============ MENUNGGU VERIFIKASI ADMIN ============ --}}
                     @elseif ($isAwaitingVerification)
@@ -162,7 +156,7 @@
                                     <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
                                 </div>
                                 <div class="ag-verify__amount">
-                                    <span>Kamu kirim</span>
+                                    <span>Anda kirim</span>
                                     <strong>Rp {{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</strong>
                                 </div>
                             </div>
@@ -171,11 +165,11 @@
                                 <div class="ag-verify__warning">
                                     <x-ag-icon name="info" />
                                     <span>
-                                        Nominal yang kamu tulis
+                                        Nominal yang Anda tulis
                                         {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
                                         Rp {{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}
                                         dari tagihan. Tidak masalah — admin akan mengecek mutasi rekening sebelum
-                                        memutuskan, kamu tidak perlu mengirim ulang kecuali memang ada yang keliru.
+                                        memutuskan, Anda tidak perlu mengirim ulang kecuali memang ada yang keliru.
                                     </span>
                                 </div>
                             @endif
@@ -257,7 +251,7 @@
                             @else
                                 <ol class="ag-pay-steps">
                                     <li>Datangi gerai {{ ucfirst($meta['store'] ?? '') }} terdekat.</li>
-                                    <li>Beri tahu kasir kamu ingin membayar dengan kode pembayaran di atas.</li>
+                                    <li>Beri tahu kasir bahwa Anda ingin membayar dengan kode pembayaran di atas.</li>
                                     <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk.</li>
                                 </ol>
                             @endif
@@ -387,9 +381,9 @@
                             <p class="ag-muted" style="font-size:13px">
                                 Sudah terlanjur {{ $isQrisManual ? 'membayar' : 'transfer' }}
                                 <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>?
-                                Kirim bukti pembayaranmu sebelum
+                                Kirim bukti pembayaran Anda sebelum
                                 <strong>{{ $transaction->late_proof_deadline->translatedFormat('d F Y, H:i') }} WIB</strong>.
-                                Karena sudah melewati batas waktu, pembayaranmu akan dicek manual oleh admin
+                                Karena sudah melewati batas waktu, pembayaran Anda akan dicek manual oleh admin
                                 dan pesanan belum diproses otomatis.
                             </p>
                         </div>
@@ -430,7 +424,7 @@
                                     Hubungi kami dengan menyebutkan nomor referensi
                                     <span class="ag-mono">{{ $transaction->reference }}</span>
                                     dan nominal <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>,
-                                    supaya pembayaranmu bisa segera kami cek.
+                                    supaya pembayaran Anda bisa segera kami cek.
                                 </p>
                                 <a class="ag-btn ag-btn--ghost ag-btn--block" style="margin-top:8px"
                                    href="{{ config('storefront.whatsapp.link') }}?text={{ rawurlencode($lateHelpText) }}"
@@ -456,6 +450,10 @@
                 'expiresAt'     => ($isGatewayUnpaid || $isManualUnpaid) ? optional($transaction->payment_expired_at)->toIso8601String() : null,
                 'statusUrl'     => route('storefront.payment.status', $transaction->reference),
                 'currentStatus' => $transaction->payment_status,
+                // Status fulfillment saat ini (hanya bila sudah lunas): polling terus
+                // berjalan selama pending/processing dan memuat ulang begitu berubah.
+                'fulfillmentStatus' => $fulfillment['status'] ?? null,
+                'pollMaxMinutes'    => (int) config('fulfillment_results.poll_max_minutes', 30),
             ], JSON_UNESCAPED_SLASHES) !!}
         </script>
     </main>

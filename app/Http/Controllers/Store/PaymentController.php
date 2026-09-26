@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\VipTransaction;
+use App\Services\Fulfillment\CustomerFulfillmentPresenter;
+use App\Services\Fulfillment\OrderAccess;
 use App\Services\Payment\PaymentService;
 use App\Support\CustomerOrderStatus;
 use App\Support\SafeMessage;
@@ -14,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 use App\Support\CustomerValidation;
 
@@ -28,17 +31,82 @@ use App\Support\CustomerValidation;
  */
 class PaymentController extends Controller
 {
-    public function show(VipTransaction $transaction): View
-    {
-        $transaction->load('manualTransferAccount');
+    public function show(
+        Request $request,
+        VipTransaction $transaction,
+        CustomerFulfillmentPresenter $presenter,
+        OrderAccess $access,
+    ): View|Response {
+        $transaction->load('manualTransferAccount', 'fulfillmentResult', 'service');
 
-        return view('store.payment.show', [
+        // Hasil pesanan (token/kode/akun/link) hanya dirender untuk pemilik
+        // (OrderAccess); selain itu layar gerbang. Nomor referensi saja tidak cukup.
+        $fulfillment = $transaction->is_settled
+            ? $presenter->present($transaction, $access->allows($request, $transaction))
+            : null;
+
+        $view = view('store.payment.show', [
             'transaction' => $transaction,
             'orderStatus' => CustomerOrderStatus::resolve($transaction),
             'localExpired' => $transaction->payment_status === VipTransaction::PAY_UNPAID
                 && $transaction->payment_expired_at !== null
                 && $transaction->payment_expired_at->isPast(),
+            'fulfillment' => $fulfillment,
+            'verifyStatus' => session('fulfillment_verify'),
         ]);
+
+        if ($fulfillment === null) {
+            return $view;
+        }
+
+        // Halaman yang bisa memuat hasil tidak boleh masuk cache/riwayat bersama.
+        return response($view)->withHeaders([
+            'Cache-Control' => 'no-store, private',
+            'Pragma'        => 'no-cache',
+            'X-Robots-Tag'  => 'noindex, nofollow',
+        ]);
+    }
+
+    /**
+     * Verifikasi kepemilikan untuk melihat hasil pesanan (pelanggan yang
+     * membuka dari perangkat/sesi lain). Balasan gagal seragam supaya tidak
+     * bisa dipakai menebak email/nomor; dibatasi per IP + referensi.
+     */
+    public function verify(Request $request, VipTransaction $transaction, OrderAccess $access): RedirectResponse
+    {
+        $data = $request->validate([
+            'contact' => 'required|string|max:190',
+        ], [
+            'contact.required' => 'Isi email atau nomor WhatsApp yang Anda pakai saat memesan.',
+        ]);
+
+        $key = 'fulfillment-verify:' . $transaction->reference . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return redirect()->route('storefront.payment.show', $transaction->reference)
+                ->with('fulfillment_verify', 'throttled');
+        }
+
+        RateLimiter::hit($key, 600);
+
+        if ($access->verifyContact($transaction, $data['contact'])) {
+            RateLimiter::clear($key);
+            $access->grant($request, $transaction);
+
+            return redirect()->route('storefront.payment.show', $transaction->reference)
+                ->with('fulfillment_verify', 'ok');
+        }
+
+        return redirect()->route('storefront.payment.show', $transaction->reference)
+            ->with('fulfillment_verify', 'failed');
+    }
+
+    /** Tujuan tautan bertanda tangan di email: catat kepemilikan lalu buka halaman pesanan. */
+    public function access(Request $request, VipTransaction $transaction, OrderAccess $access): RedirectResponse
+    {
+        $access->grant($request, $transaction);
+
+        return redirect()->route('storefront.payment.show', $transaction->reference);
     }
 
     /**
@@ -120,8 +188,14 @@ class PaymentController extends Controller
 
     /** Dipoll dari halaman pembayaran tiap beberapa detik supaya pelanggan
      *  tidak perlu me-refresh manual saat menunggu webhook/verifikasi admin. */
-    public function status(VipTransaction $transaction): JsonResponse
-    {
+    public function status(
+        Request $request,
+        VipTransaction $transaction,
+        CustomerFulfillmentPresenter $presenter,
+        OrderAccess $access,
+    ): JsonResponse {
+        $transaction->loadMissing('fulfillmentResult', 'service');
+
         return response()->json([
             'data' => [
                 'payment_status' => $transaction->payment_status,
@@ -129,7 +203,12 @@ class PaymentController extends Controller
                 'expired'        => $transaction->payment_status === VipTransaction::PAY_UNPAID
                     && $transaction->payment_expired_at !== null
                     && $transaction->payment_expired_at->isPast(),
+                // Nilai hasil hanya ikut untuk pemilik; selain itu result = null.
+                'fulfillment'    => $presenter->forApi($transaction, $access->allows($request, $transaction)),
             ],
+        ])->withHeaders([
+            'Cache-Control' => 'no-store, private',
+            'Pragma'        => 'no-cache',
         ]);
     }
 
@@ -154,7 +233,7 @@ class PaymentController extends Controller
         ], CustomerValidation::messages([
             'sender_name.required'    => 'Nama pemilik rekening pengirim wajib diisi.',
             'sender_bank.required'    => 'Bank / e-wallet pengirim wajib diisi.',
-            'amount.required'         => 'Nominal yang kamu transfer wajib diisi.',
+            'amount.required'         => 'Nominal yang Anda transfer wajib diisi.',
             'amount.integer'          => 'Nominal hanya boleh berisi angka, tanpa titik atau koma.',
             'transferred_at.required' => 'Tanggal transfer wajib diisi.',
             'transferred_at.before_or_equal'=> 'Tanggal transfer tidak boleh di masa depan.',

@@ -33,9 +33,9 @@
     @unless ($compact)
         <p class="ag-cfm__title">Konfirmasi Pembayaran</p>
         <p class="ag-cfm__hint">
-            Isi sesuai bukti {{ $isQris ? 'pembayaran' : 'transfer' }} yang kamu miliki. Data ini yang dicocokkan
+            Isi sesuai bukti {{ $isQris ? 'pembayaran' : 'transfer' }} yang Anda miliki. Data ini yang dicocokkan
             admin dengan mutasi rekening, jadi tulis nominal yang <strong>benar-benar</strong>
-            kamu {{ $isQris ? 'bayar' : 'transfer' }} meski berbeda dengan tagihan.
+            Anda {{ $isQris ? 'bayar' : 'transfer' }} meski berbeda dengan tagihan.
         </p>
     @endunless
 

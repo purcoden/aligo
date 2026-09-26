@@ -128,6 +128,12 @@ Route::post('/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:20,1')
     ->name('storefront.checkout');
 
+// Tautan "Lihat hasil" di email: bertanda tangan + kedaluwarsa. Mencatat
+// kepemilikan di sesi lalu membuka halaman pesanan (OrderAccess).
+Route::get('/pesanan/{transaction:reference}/akses', [PaymentController::class, 'access'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('storefront.order.access');
+
 // Halaman pembayaran per transaksi — instruksi VA/QRIS/e-wallet/cstore atau
 // transfer manual, plus polling status. Publik lewat nomor reference (lihat
 // catatan keamanan panjang di App\Http\Controllers\Store\PaymentController).
@@ -137,6 +143,9 @@ Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
     Route::get('/{transaction:reference}', [PaymentController::class, 'show'])
         ->middleware('throttle:60,1')
         ->name('show');
+    Route::post('/{transaction:reference}/verifikasi', [PaymentController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('verify');
     Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])
         ->middleware('throttle:120,1')
         ->name('status');

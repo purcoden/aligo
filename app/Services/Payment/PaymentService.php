@@ -10,6 +10,7 @@ use App\Models\PaymentSetting;
 use App\Models\TripayCallback;
 use App\Models\User;
 use App\Models\VipTransaction;
+use App\Services\Tripay\TripayAmbiguousException;
 use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\VipaymentDispatchBlockedException;
@@ -39,10 +40,14 @@ use function Illuminate\Support\defer;
  */
 class PaymentService
 {
+    /** `meta` pesanan yang tagihannya belum bisa dipastikan (create Tripay tak pasti). */
+    public const CREATE_PENDING_KEY = 'gateway_create_pending';
+
     /** Kunci `meta` milik tagihan gateway — diganti tiap percobaan bayar. */
     private const GATEWAY_META_KEYS = [
         'tripay_reference', 'va_number', 'va_bank', 'payment_code', 'store',
         'qr_string', 'qr_code_url', 'checkout_url', 'pay_url', 'instructions',
+        self::CREATE_PENDING_KEY,
     ];
 
     public function __construct(
@@ -137,18 +142,24 @@ class PaymentService
         $merchantRef = $transaction->reference . '-' . $attempt;
         $expiresAt   = Carbon::now()->addMinutes(max(5, (int) config('tripay.expiry_minutes', 60)));
 
-        $data = $this->tripay->createTransaction([
-            'method'         => $channelCode,
-            'merchant_ref'   => $merchantRef,
-            'amount'         => $quote['total'],
-            'customer_name'  => $transaction->customer_name ?: 'Pelanggan ALIGO',
-            'customer_email' => $transaction->customer_email ?: config('mail-notifications.admin_email'),
-            'customer_phone' => $transaction->customer_phone,
-            'order_items'    => $this->orderItems($transaction, $quote['total']),
-            'callback_url'   => route('webhooks.tripay'),
-            'return_url'     => route('storefront.payment.show', $transaction->reference),
-            'expired_time'   => $expiresAt->timestamp,
-        ]);
+        try {
+            $data = $this->tripay->createTransaction([
+                'method'         => $channelCode,
+                'merchant_ref'   => $merchantRef,
+                'amount'         => $quote['total'],
+                'customer_name'  => $transaction->customer_name ?: 'Pelanggan ALIGO',
+                'customer_email' => $transaction->customer_email ?: config('mail-notifications.admin_email'),
+                'customer_phone' => $transaction->customer_phone,
+                'order_items'    => $this->orderItems($transaction, $quote['total']),
+                'callback_url'   => route('webhooks.tripay'),
+                'return_url'     => route('storefront.payment.show', $transaction->reference),
+                'expired_time'   => $expiresAt->timestamp,
+            ]);
+        } catch (TripayAmbiguousException $e) {
+            // Timeout/koneksi putus/5xx: tagihan MUNGKIN sudah terbentuk. Jangan
+            // dianggap gagal dan jangan buat tagihan kedua; periksa dulu.
+            $data = $this->recoverAmbiguousCreate($transaction, $e, $merchantRef, $attempt, $group, $methodCode, $channelCode, $quote, $expiresAt);
+        }
 
         $meta = $this->extractChannelMeta($data, $group, $methodCode);
 
@@ -179,6 +190,155 @@ class PaymentService
         ]);
 
         return $meta;
+    }
+
+    /**
+     * transaction/create tidak pasti hasilnya. Tanya Tripay lewat merchant_ref:
+     *
+     *  - tagihan ada & cocok  -> dipakai (pesanan tetap bisa dibayar);
+     *  - Tripay memastikan tidak ada -> gagal biasa (pemanggil menghapus draft);
+     *  - tidak bisa dipastikan -> pesanan DITAHAN (bukan dihapus, bukan dianggap
+     *    lunas) supaya callback/tripay:reconcile dapat menemukannya nanti.
+     *
+     * @param  array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string} $quote
+     * @return array<string, mixed> data tagihan Tripay (seperti respons create)
+     */
+    private function recoverAmbiguousCreate(
+        VipTransaction $transaction,
+        TripayAmbiguousException $cause,
+        string $merchantRef,
+        int $attempt,
+        string $group,
+        string $methodCode,
+        string $channelCode,
+        array $quote,
+        Carbon $expiresAt,
+    ): array {
+        Log::warning("Pembuatan tagihan Tripay {$merchantRef} tidak pasti ({$cause->getMessage()}); memeriksa lewat merchant_ref.");
+
+        try {
+            $data = $this->lookupInvoice($merchantRef);
+        } catch (Throwable $lookupFailure) {
+            report($lookupFailure);
+
+            $transaction->update([
+                'payment_status'       => VipTransaction::PAY_UNPAID,
+                'payment_gateway'      => VipTransaction::GATEWAY_TRIPAY,
+                'payment_group'        => $group,
+                'payment_channel_code' => $methodCode,
+                'payment_method'       => $channelCode,
+                'payment_reference'    => $merchantRef,
+                'payment_attempt'      => $attempt,
+                'payment_fee'          => $quote['fee'],
+                'payment_amount'       => $quote['total'],
+                'payment_expired_at'   => $expiresAt,
+                'status'               => VipTransaction::STATUS_UNPAID,
+                'meta'                 => array_merge($transaction->meta ?? [], [self::CREATE_PENDING_KEY => Carbon::now()->toIso8601String()]),
+            ]);
+
+            Log::critical("Tagihan Tripay {$merchantRef} belum bisa dipastikan; pesanan {$transaction->reference} ditahan menunggu tripay:reconcile.");
+
+            throw new PaymentPendingVerificationException($cause);
+        }
+
+        if ($data === null) {
+            throw new RuntimeException(PaymentPendingVerificationException::CUSTOMER_MESSAGE, 0, $cause);
+        }
+
+        // Ada tetapi tidak cocok dengan tagihan kita: jangan dipakai, jangan diabaikan.
+        if ((int) data_get($data, 'amount') !== (int) $quote['total']) {
+            Log::critical("Tagihan Tripay {$merchantRef} ditemukan dengan nominal berbeda; tidak dipakai.");
+
+            throw new PaymentPendingVerificationException($cause);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Tagihan Tripay untuk merchant_ref ini yang masih bisa dipakai (UNPAID/PAID),
+     * lengkap dengan detail bayar. Null = pasti tidak ada / sudah mati.
+     * Exception = belum bisa dipastikan.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function lookupInvoice(string $merchantRef): ?array
+    {
+        $row = $this->tripay->findByMerchantRef($merchantRef);
+
+        if ($row === null) {
+            return null;
+        }
+
+        $detail = $this->tripay->transactionDetail((string) data_get($row, 'reference'));
+
+        if ((string) data_get($detail, 'merchant_ref') !== $merchantRef) {
+            throw new RuntimeException('merchant_ref detail tidak cocok.');
+        }
+
+        return in_array(strtoupper((string) data_get($detail, 'status')), ['UNPAID', 'PAID'], true) ? $detail : null;
+    }
+
+    /**
+     * Selesaikan pesanan yang ditahan karena create Tripay tak pasti
+     * (`meta.gateway_create_pending`). Dipanggil oleh tripay:reconcile dan oleh
+     * checkout yang diulang dengan kunci idempotency yang sama.
+     *
+     * Hasil: 'adopted' = tagihan ternyata ada dan kini terpasang di pesanan;
+     * 'absent' = Tripay memastikan tidak ada, pesanan ditutup dan kunci dilepas;
+     * 'unknown' = masih belum bisa dipastikan, tidak diubah.
+     */
+    public function recoverPendingCreate(VipTransaction $transaction): string
+    {
+        $merchantRef = (string) $transaction->payment_reference;
+
+        if ($merchantRef === '' || !data_get($transaction->meta, self::CREATE_PENDING_KEY)) {
+            return 'unknown';
+        }
+
+        try {
+            $data = $this->lookupInvoice($merchantRef);
+        } catch (Throwable $e) {
+            report($e);
+
+            return 'unknown';
+        }
+
+        return DB::transaction(function () use ($transaction, $data) {
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null || !data_get($fresh->meta, self::CREATE_PENDING_KEY) || $fresh->trx_id !== null) {
+                return 'unknown';
+            }
+
+            $meta = array_diff_key($fresh->meta ?? [], [self::CREATE_PENDING_KEY => true]);
+
+            if ($data === null) {
+                // Pasti tidak ada tagihan: tutup, dan lepaskan kunci supaya pelanggan bisa memesan lagi.
+                $fresh->update([
+                    'payment_status' => VipTransaction::PAY_EXPIRED,
+                    'status'         => VipTransaction::STATUS_CANCELED,
+                    'note'           => 'Tagihan pembayaran tidak terbentuk.',
+                    'checkout_key'   => null,
+                    'meta'           => $meta,
+                ]);
+
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+
+                return 'absent';
+            }
+
+            $expiredTime = (int) data_get($data, 'expired_time');
+
+            $fresh->update([
+                'payment_expired_at' => $expiredTime > 0 ? Carbon::createFromTimestamp($expiredTime, config('app.timezone')) : $fresh->payment_expired_at,
+                'meta'               => array_merge($meta, $this->extractChannelMeta($data, (string) $fresh->payment_group, (string) $fresh->payment_channel_code)),
+            ]);
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+
+            return 'adopted';
+        });
     }
 
     /**
@@ -585,7 +745,7 @@ class PaymentService
 
         if (($pastDeadline || $transaction->payment_status === VipTransaction::PAY_EXPIRED)
             && !$transaction->is_late_proof_window_open) {
-            throw new RuntimeException('Batas waktu pengiriman bukti pembayaran untuk pesanan ini sudah berakhir. Jika kamu sudah terlanjur membayar, hubungi kami lewat WhatsApp dengan menyebutkan nomor referensi pesanan.');
+            throw new RuntimeException('Batas waktu pengiriman bukti pembayaran untuk pesanan ini sudah berakhir. Jika Anda sudah terlanjur membayar, hubungi kami lewat WhatsApp dengan menyebutkan nomor referensi pesanan.');
         }
     }
 

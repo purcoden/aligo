@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\VipTransaction;
+use App\Services\Fulfillment\CustomerFulfillmentPresenter;
 use App\Support\CustomerOrderStatus;
 use App\Support\ServiceLabel;
 use Illuminate\Http\JsonResponse;
@@ -51,7 +52,9 @@ class TransactionController extends Controller
             ], 403);
         }
 
-        return response()->json(['data' => $this->row($transaction, true)]);
+        // Detail memuat hasil pesanan (token/kode/akun): jangan pernah di-cache.
+        return response()->json(['data' => $this->row($transaction, true)])
+            ->withHeaders(['Cache-Control' => 'no-store, private', 'Pragma' => 'no-cache']);
     }
 
     private function authorizedFor(Request $request, VipTransaction $transaction): bool
@@ -93,11 +96,14 @@ class TransactionController extends Controller
             return $row;
         }
 
+        // Pemanggil sudah lolos authorizedFor() (pemilik login atau kontak cocok),
+        // jadi hasil boleh ikut. `note` mentah provider TIDAK PERNAH dikirim.
+        $t->loadMissing('fulfillmentResult', 'service');
+
         return $row + [
-            // Catatan pesanan hanya untuk pesanan sukses (isi voucher/kode). Pada
-            // pesanan gagal/tertunda isinya pesan mentah provider — untuk admin,
-            // bukan untuk pelanggan.
-            'note'         => $t->status === VipTransaction::STATUS_SUCCESS ? $t->note : null,
+            // Dipertahankan demi kompatibilitas klien lama; selalu null.
+            'note'         => null,
+            'fulfillment'  => app(CustomerFulfillmentPresenter::class)->forApi($t, true),
             'paid_at'      => $t->paid_at?->toIso8601String(),
             'expired_at'   => $t->payment_expired_at?->toIso8601String(),
             // Hanya berguna selama tagihan masih hidup; membiarkannya muncul

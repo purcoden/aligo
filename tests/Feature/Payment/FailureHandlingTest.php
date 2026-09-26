@@ -399,13 +399,13 @@ class FailureHandlingTest extends TestCase
     public function test_customer_status_is_professional_and_free_of_internal_terms(): void
     {
         $paid = $this->paidTransaction();
-        $this->assertSame('Pembayaran berhasil diterima', CustomerOrderStatus::resolve($paid)['label']);
+        $this->assertSame('Pembayaran berhasil', CustomerOrderStatus::resolve($paid)['label']);
 
         $waiting = $this->paidTransaction(['status' => VipTransaction::STATUS_WAITING, 'trx_id' => 'X1']);
         $this->assertSame('Pesanan sedang diproses', CustomerOrderStatus::resolve($waiting)['label']);
 
         $ok = $this->paidTransaction(['status' => VipTransaction::STATUS_SUCCESS, 'trx_id' => 'X2']);
-        $this->assertSame('Pesanan berhasil diproses', CustomerOrderStatus::resolve($ok)['label']);
+        $this->assertSame('Pesanan berhasil', CustomerOrderStatus::resolve($ok)['label']);
 
         $err = $this->paidTransaction(['status' => VipTransaction::STATUS_ERROR, 'trx_id' => 'X3', 'payment_status' => VipTransaction::PAY_MANUAL]);
         $this->assertSame('Pesanan belum berhasil diproses', CustomerOrderStatus::resolve($err)['label']);
@@ -428,7 +428,7 @@ class FailureHandlingTest extends TestCase
             'status' => VipTransaction::STATUS_SUCCESS, 'trx_id' => 'Z',
             'meta'   => ['attention' => ['reason' => OrderAttention::REFUND_AFTER_DISPATCH]],
         ]);
-        $this->assertSame('Pesanan berhasil diproses', CustomerOrderStatus::resolve($delivered)['label']);
+        $this->assertSame('Pesanan berhasil', CustomerOrderStatus::resolve($delivered)['label']);
     }
 
     public function test_public_api_exposes_only_the_customer_label_never_the_attention_details(): void

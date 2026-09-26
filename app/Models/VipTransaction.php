@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -113,6 +114,7 @@ class VipTransaction extends Model
         'status',
         'note',
         'meta',
+        'checkout_key',
         'last_status_at',
         'created_by',
         'customer_id',
@@ -203,6 +205,12 @@ class VipTransaction extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(VipService::class, 'vip_service_id');
+    }
+
+    /** Hasil pesanan untuk pelanggan (App\Services\Fulfillment); BUKAN note mentah provider. */
+    public function fulfillmentResult(): HasOne
+    {
+        return $this->hasOne(CustomerFulfillmentResult::class, 'vip_transaction_id');
     }
 
     public function creator(): BelongsTo

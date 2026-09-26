@@ -141,6 +141,6 @@ class PasswordResetController extends Controller
         }
 
         return redirect()->route('storefront.home')
-            ->with('status', 'Kata sandi berhasil diubah. Kamu sudah masuk.');
+            ->with('status', 'Kata sandi berhasil diubah. Anda sudah masuk.');
     }
 }
