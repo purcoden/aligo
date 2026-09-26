@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\Payment;
 
+use App\Models\CustomerFulfillmentResult;
 use App\Models\VipTransaction;
 use App\Models\VipWebhookLog;
+use App\Services\Vipayment\OrderService;
+use App\Services\Vipayment\Reconciler;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\BuildsPaymentFixtures;
 use Tests\TestCase;
 
@@ -130,6 +135,90 @@ class VipaymentWebhookTest extends TestCase
 
         $this->assertSame(VipTransaction::STATUS_SUCCESS, $t->refresh()->status);
         $this->assertSame(1, $this->statusCalls, 'Transaksi final tidak perlu diverifikasi ulang.');
+    }
+
+    // Race: callback mendahului penyimpanan trx_id ------------------------------
+
+    public function test_orphan_callback_is_applied_right_after_the_order_response_without_waiting_for_cron(): void
+    {
+        Mail::fake();
+        $this->fakeProvider('accept', 'success');
+
+        // Provider mengirim callback sementara request order masih berjalan:
+        // trx_id (TRX00001, balasan order pertama) belum ada di DB -> yatim.
+        $this->sendCallback(['trxid' => 'TRX00001', 'status' => 'success'], $this->signature())->assertOk();
+        $this->assertFalse(VipWebhookLog::first()->matched);
+
+        $t = $this->paidTransaction();
+
+        app(OrderService::class)->fulfill($t);
+
+        $t->refresh();
+        $this->assertSame('TRX00001', $t->trx_id);
+        $this->assertSame(VipTransaction::STATUS_SUCCESS, $t->status, 'Final dari status provider, tanpa menunggu cron orphans.');
+        $this->assertNotNull(CustomerFulfillmentResult::where('vip_transaction_id', $t->id)->first(), 'Hasil pelanggan ikut tersimpan.');
+        $this->assertTrue(VipWebhookLog::first()->matched);
+        $this->assertSame(1, $this->orderCalls, 'Replay tidak boleh mengirim order VIP.');
+        $this->assertSame(1, $this->statusCalls, 'Diverifikasi ke provider satu kali.');
+    }
+
+    public function test_early_replay_uses_the_provider_status_not_the_callback_payload(): void
+    {
+        Mail::fake();
+        $this->fakeProvider('accept', 'waiting');
+
+        $this->sendCallback(['trxid' => 'TRX00001', 'status' => 'success'], $this->signature())->assertOk();
+        $t = $this->paidTransaction();
+
+        app(OrderService::class)->fulfill($t);
+
+        $this->assertSame(VipTransaction::STATUS_WAITING, $t->refresh()->status, 'Klaim success di callback tidak dipercaya.');
+        $this->assertNull(CustomerFulfillmentResult::where('vip_transaction_id', $t->id)->first());
+    }
+
+    public function test_replay_is_idempotent_and_never_dispatches_a_second_order(): void
+    {
+        Mail::fake();
+        $this->fakeProvider('accept', 'success');
+
+        $this->sendCallback(['trxid' => 'TRX00001', 'status' => 'success'], $this->signature())->assertOk();
+        $t = $this->paidTransaction();
+
+        $orders = app(OrderService::class);
+        $orders->fulfill($t);
+        $orders->fulfill($t->refresh());                                            // fulfill ulang: trx_id sudah ada
+        app(Reconciler::class)->replayOrphanWebhooks();                             // cron orphans: log sudah matched
+        $this->assertFalse(app(Reconciler::class)->replayOrphansFor($t->refresh())); // transaksi final
+
+        $this->assertSame(1, $this->orderCalls);
+        $this->assertSame(1, $this->statusCalls, 'Tidak ada verifikasi/replay berulang.');
+        $this->assertSame(1, CustomerFulfillmentResult::where('vip_transaction_id', $t->id)->count());
+    }
+
+    public function test_early_replay_failure_does_not_break_fulfill_and_leaves_the_log_for_cron(): void
+    {
+        Mail::fake();
+        $this->fakeProvider('accept', 'success');
+
+        $this->sendCallback(['trxid' => 'TRX00001', 'status' => 'success'], $this->signature())->assertOk();
+        $t = $this->paidTransaction();
+
+        // Order sukses, tetapi endpoint status tidak terjangkau saat replay.
+        $this->fakeProvider('status_down', 'success');
+        Http::fake(function ($request) {
+            if (($request['type'] ?? null) === 'order') {
+                return Http::response(['result' => true, 'data' => ['trxid' => 'TRX00001', 'status' => 'waiting', 'price' => 10000]], 200);
+            }
+
+            throw new \Illuminate\Http\Client\ConnectionException('down');
+        });
+
+        app(OrderService::class)->fulfill($t);
+
+        $t->refresh();
+        $this->assertSame('TRX00001', $t->trx_id);
+        $this->assertSame(VipTransaction::STATUS_WAITING, $t->status);
+        $this->assertFalse(VipWebhookLog::first()->matched, 'Tetap yatim untuk diputar cron.');
     }
 
     public function test_orphan_replay_also_verifies_against_the_provider(): void

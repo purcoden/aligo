@@ -40,6 +40,9 @@ class Reconciler
         [PHP_INT_MAX, 1800], // > 6 jam : paling cepat tiap 30 menit
     ];
 
+    /** Acuan umur untuk tier polling: waktu bayar bila ada, kalau tidak waktu dibuat. */
+    private const AGE_BASIS = 'COALESCE(paid_at, created_at)';
+
     /** Transaksi yang tidak dikenali provider ditanya ulang paling cepat sekali per interval ini (detik). */
     private const UNKNOWN_RECHECK_SECONDS = 1800;
 
@@ -91,6 +94,54 @@ class Reconciler
             ->count();
 
         return ['replayed' => $replayed, 'expired' => $expired];
+    }
+
+    /**
+     * Putar ulang callback yatim milik SATU transaksi yang baru saja mendapat
+     * trx_id (dipanggil OrderService segera setelah response order disimpan).
+     *
+     * Callback VIP bisa tiba sementara request order masih berjalan, sebelum
+     * trx_id tersimpan: tercatat yatim dan baru diputar oleh cron orphans.
+     * Di sini jendela itu ditutup tanpa menunggu cron. Sama seperti jalur
+     * lain, payload callback TIDAK dipercaya: verifyAndApply() menanyakan
+     * status ke provider dan menerapkannya lewat TransactionUpdater::apply().
+     * Tidak pernah membuat order; tidak memanggil fulfill().
+     *
+     * Aman terhadap callback yang tiba bersamaan: log dibuat SEBELUM pencarian
+     * transaksi di webhook, sedangkan pemanggil ini berjalan SESUDAH trx_id
+     * ter-commit, jadi salah satunya pasti melihat yang lain. Sekali
+     * diterapkan, log ditandai matched sehingga tidak diputar lagi.
+     *
+     * @return bool true bila ada callback yatim dan penerapannya berhasil
+     */
+    public function replayOrphansFor(VipTransaction $transaction): bool
+    {
+        if ($transaction->trx_id === null || $transaction->is_final) {
+            return false;
+        }
+
+        $logs = VipWebhookLog::where('matched', false)
+            ->where('signature_valid', true)
+            ->where('trx_id', $transaction->trx_id)
+            ->where('created_at', '>=', Carbon::now()->subHours(self::ORPHAN_TTL_HOURS))
+            ->orderBy('id')
+            ->get();
+
+        if ($logs->isEmpty()) {
+            return false;
+        }
+
+        VipWebhookLog::whereKey($logs->modelKeys())->increment('attempts');
+
+        // Hasilnya ditentukan status dari provider, bukan isi callback, jadi
+        // satu verifikasi cukup untuk seluruh callback yatim transaksi ini.
+        $result = $this->verifyAndApply($transaction, $this->rowFrom((array) $logs->last()->payload));
+
+        if ($result['applied']) {
+            VipWebhookLog::whereKey($logs->modelKeys())->update(['matched' => true]);
+        }
+
+        return $result['applied'];
     }
 
     /**
@@ -183,11 +234,13 @@ class Reconciler
 
                 foreach (self::POLL_TIERS as [$maxAge, $gap]) {
                     $q->orWhere(function ($tier) use ($now, $lower, $maxAge, $gap) {
-                        // Umur transaksi berada di [$lower, $maxAge) detik.
-                        $tier->where('created_at', '<=', $now->copy()->subSeconds($lower));
+                        // Umur transaksi berada di [$lower, $maxAge) detik, dihitung
+                        // dari saat dibayar (fallback created_at): checkout lama
+                        // yang baru dibayar tetap diperlakukan sebagai transaksi baru.
+                        $tier->whereRaw(self::AGE_BASIS . ' <= ?', [$now->copy()->subSeconds($lower)->toDateTimeString()]);
 
                         if ($maxAge < PHP_INT_MAX) {
-                            $tier->where('created_at', '>', $now->copy()->subSeconds($maxAge));
+                            $tier->whereRaw(self::AGE_BASIS . ' > ?', [$now->copy()->subSeconds($maxAge)->toDateTimeString()]);
                         }
 
                         if ($gap > 0) {

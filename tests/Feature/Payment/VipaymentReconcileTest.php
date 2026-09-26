@@ -26,7 +26,7 @@ class VipaymentReconcileTest extends TestCase
     }
 
     /** Transaksi yang sudah ada di provider dan belum final. */
-    private function open(string $trxId, int $ageSeconds, ?int $lastCheckedSecondsAgo, string $status = 'waiting'): VipTransaction
+    private function open(string $trxId, int $ageSeconds, ?int $lastCheckedSecondsAgo, string $status = 'waiting', ?int $paidSecondsAgo = null, bool $withPaidAt = true): VipTransaction
     {
         $t = $this->paidTransaction([
             'trx_id' => $trxId,
@@ -34,8 +34,12 @@ class VipaymentReconcileTest extends TestCase
             'meta'   => ['provider_dispatch' => ['state' => 'accepted', 'at' => now()->subSeconds($ageSeconds)->toIso8601String()]],
         ]);
 
+        // Umur tier polling dihitung dari paid_at (fallback created_at). Secara
+        // default keduanya sama; $paidSecondsAgo memisahkan checkout lama dari
+        // waktu bayar, $withPaidAt=false menguji fallback ke created_at.
         DB::table('vip_transactions')->where('id', $t->id)->update([
             'created_at'     => now()->subSeconds($ageSeconds),
+            'paid_at'        => $withPaidAt ? now()->subSeconds($paidSecondsAgo ?? $ageSeconds) : null,
             'last_status_at' => $lastCheckedSecondsAgo === null ? null : now()->subSeconds($lastCheckedSecondsAgo),
         ]);
 
@@ -152,6 +156,47 @@ class VipaymentReconcileTest extends TestCase
         $this->assertSame(4, $result['checked']);
         $this->assertFalse($result['timed_out']);
         $this->assertSame(0, $this->orderCalls, 'Polling tidak pernah membuat order.');
+    }
+
+    public function test_polling_tier_uses_paid_at_so_a_late_paid_checkout_is_treated_as_new(): void
+    {
+        $this->fakeProvider('accept', 'waiting');
+
+        // Checkout 1 jam lalu, baru dibayar 5 menit lalu, dicek 3 menit lalu.
+        // Berdasar created_at ia kena jeda 10 menit (ditunda); berdasar paid_at
+        // ia transaksi baru dan dipoll tiap putaran.
+        $this->open('LATE-PAID', 3600, 180, 'waiting', 300);
+        // Pembanding: dibayar 1 jam lalu, dicek 3 menit lalu -> tetap ditunda.
+        $this->open('OLD-PAID', 3600, 180, 'waiting', 3600);
+
+        app(Reconciler::class)->pollOpenTransactions();
+
+        $this->assertSame(['LATE-PAID'], $this->polledTrxIds());
+    }
+
+    public function test_polling_tier_falls_back_to_created_at_when_paid_at_is_null(): void
+    {
+        $this->fakeProvider('accept', 'waiting');
+
+        $this->open('NO-PAID-YOUNG', 300, 180, 'waiting', null, false);   // 5 mnt -> tiap putaran
+        $this->open('NO-PAID-OLD', 3600, 180, 'waiting', null, false);    // 1 jam, dicek 3 mnt lalu -> ditunda
+
+        app(Reconciler::class)->pollOpenTransactions();
+
+        $this->assertSame(['NO-PAID-YOUNG'], $this->polledTrxIds());
+    }
+
+    public function test_final_transactions_are_never_polled_again(): void
+    {
+        $this->fakeProvider('accept', 'waiting');
+
+        $this->open('DONE-SUCCESS', 300, null, 'success', 100);
+        $this->open('DONE-ERROR', 300, null, 'error', 100);
+        $this->open('STILL-OPEN', 300, null, 'processing', 100);
+
+        app(Reconciler::class)->pollOpenTransactions();
+
+        $this->assertSame(['STILL-OPEN'], $this->polledTrxIds());
     }
 
     public function test_polling_stops_at_the_time_budget_and_leaves_the_rest_for_the_next_run(): void

@@ -243,6 +243,12 @@ class OrderService
             return $fulfilled;
         }
 
+        // Callback provider yang mendahului response ini tercatat yatim karena
+        // trx_id belum ada saat itu. Putar sekarang (terverifikasi ke provider,
+        // lewat TransactionUpdater) alih-alih menunggu cron orphans. Bila ini
+        // membuat pesanan final, apply() sudah mengirim email hasilnya.
+        $settledByReplay = !$fulfilled->is_final && $this->replayEarlyCallbacks($fulfilled);
+
         if ($justSucceeded) {
             $this->updater->notifyFinalStatus($fulfilled);
         }
@@ -252,10 +258,39 @@ class OrderService
         // admin, payment_status manual) tidak lewat gateway sama sekali, jadi
         // frasa "pembayaran lunas" tidak relevan untuknya — lihat notifyFulfilled().
         if ($fulfilled->channel === VipTransaction::CHANNEL_WEB) {
-            $this->notifyFulfilled($fulfilled, $justSucceeded);
+            // Sudah final (dari response atau callback yatim): email hasil
+            // sudah/akan terkirim, "sedang diproses" tidak boleh menyusul.
+            $this->notifyFulfilled($fulfilled, $justSucceeded || $settledByReplay);
         }
 
         return $fulfilled;
+    }
+
+    /**
+     * Terapkan callback yatim milik transaksi yang baru mendapat trx_id.
+     * Best effort: trx_id dan status response sudah tersimpan, jadi kegagalan
+     * di sini (provider tidak terjangkau, dsb.) tidak boleh menggagalkan
+     * fulfill(); cron orphans/status tetap jaring pengamannya. Tidak pernah
+     * mengirim order.
+     *
+     * @return bool true bila replay membuat transaksi menjadi final
+     */
+    private function replayEarlyCallbacks(VipTransaction $transaction): bool
+    {
+        try {
+            // Reconciler bergantung pada OrderService, jadi diambil di sini
+            // (bukan lewat konstruktor) supaya tidak melingkar.
+            app(Reconciler::class)->replayOrphansFor($transaction);
+        } catch (Throwable $e) {
+            report($e);
+            Log::warning("Replay callback awal untuk {$transaction->reference} gagal: {$e->getMessage()}");
+
+            // Gagal setelah status final tersimpan (mis. pasca-commit) tetap
+            // dihitung final supaya email "sedang diproses" tidak menyusul.
+            return $transaction->is_final;
+        }
+
+        return $transaction->is_final;
     }
 
     /**
