@@ -795,14 +795,32 @@ html {
    viewport, paling terasa sempit di mobile. Turunkan tinggi logo agar
    benar-benar muat di dalam bar. Ini satu-satunya perubahan yang juga
    menyentuh tampilan desktop, dan sifatnya perbaikan bug (logo jadi tidak
-   "bocor" dari header). Rasio logo dijaga oleh width:auto bawaan. */
+   "bocor" dari header). Rasio logo dijaga oleh width:auto bawaan.
+
+   2026-09-28 — logo baru (maskot, ~1.11:1) diperbesar dari nilai di atas
+   ke batas aman maksimal terukur (diukur via getBoundingClientRect di
+   Chrome, bukan tebakan):
+     - mobile (<900px, .ag-ticker selalu display:none di breakpoint ini):
+       batas keras = bocor ke KONTEN DI BAWAH header (border-bottom),
+       diukur di viewport tersempit yang realistis (375-414px, tier
+       @media(max-width:560px) yang padding headernya lebih tipis, 0+8px):
+       header-bottom persis tersentuh di height=78px -> pakai 72px
+       (sisa 2-3px, tidak mepet 0). Di ≥560px sisa jauh lebih lega (~10px).
+     - desktop (≥900px, .ag-ticker TAMPIL @media(min-width:900px) dan
+       duduk LANGSUNG di atas .ag-bar tanpa gap): batas keras BUKAN tepi
+       header seperti kelihatannya, tapi baris ticker "Order berjalan" itu
+       sendiri -> logo tepat menyentuh ticker di height=60px -> pakai 56px
+       (sisa 2px). Ini konstrain yang jauh lebih ketat dari yang kelihatan
+       kalau cuma diukur tanpa ticker; MENJADI limit sebenarnya kenapa
+       kenaikan desktop tidak bisa lebih agresif tanpa juga menyentuh
+       tinggi baris ticker (di luar scope perubahan ini). */
 .ag-scope .ag-brand img {
-    height: 65px;
+    height: 72px;
 }
 
 @media (min-width: 900px) {
     .ag-scope .ag-brand img {
-        height: 52px;
+        height: 56px;
     }
 }
 
