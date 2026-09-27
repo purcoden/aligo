@@ -62,8 +62,13 @@ Route::get('/produk/{category:slug}', [StorefrontController::class, 'product'])
 // Cek ID / nickname ke provider. Dibatasi rate-nya karena setiap panggilan
 // diteruskan ke VIP Reseller — tanpa batas, form ini jadi alat orang lain
 // untuk memakai kuota API kita.
+//
+// Parameter ketiga `prefix:` pada throttle mengisolasi bucket per endpoint.
+// Tanpa prefix, key limiter Laravel hanya `domain|ip`, jadi seluruh route
+// berthrottle di file ini berbagi satu bucket per IP dan polling status
+// pembayaran bisa memicu 429 di login/reset password. Jangan dihapus.
 Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'checkId'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,storefront-check-id:')
     ->name('storefront.check-id');
 
 // Halaman publik storefront selain katalog. StorefrontController::comingSoon()
@@ -101,11 +106,11 @@ Route::view('/kontak', 'store.legal.contact')->name('storefront.contact');
 Route::middleware('guest:customer')->group(function () {
     Route::get('/masuk', [StoreAuthController::class, 'showLogin'])->name('storefront.login');
     Route::post('/masuk', [StoreAuthController::class, 'login'])
-        ->middleware('throttle:15,1') // per IP; pembatas per akun ada di controller
+        ->middleware('throttle:15,1,storefront-login:') // per IP; pembatas per akun ada di controller
         ->name('storefront.login.submit');
     Route::get('/daftar', [StoreAuthController::class, 'showRegister'])->name('storefront.register');
     Route::post('/daftar', [StoreAuthController::class, 'register'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,storefront-register:')
         ->name('storefront.register.submit');
 
     // Lupa kata sandi. Rate limit permintaan link (per IP) ditangani di
@@ -117,7 +122,7 @@ Route::middleware('guest:customer')->group(function () {
     Route::get('/lupa-password/terkirim', [PasswordResetController::class, 'showSent'])->name('storefront.password.sent');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('storefront.password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,storefront-password-update:')
         ->name('storefront.password.update');
 });
 
@@ -125,13 +130,13 @@ Route::middleware('guest:customer')->group(function () {
 // /api/v1/checkout; yang berbeda hanya grup middleware — di sini sesi aktif,
 // sehingga pesanan pelanggan yang sudah login tertaut ke akunnya.
 Route::post('/checkout', [CheckoutController::class, 'store'])
-    ->middleware('throttle:20,1')
+    ->middleware('throttle:20,1,storefront-checkout:')
     ->name('storefront.checkout');
 
 // Tautan "Lihat hasil" di email: bertanda tangan + kedaluwarsa. Mencatat
 // kepemilikan di sesi lalu membuka halaman pesanan (OrderAccess).
 Route::get('/pesanan/{transaction:reference}/akses', [PaymentController::class, 'access'])
-    ->middleware(['signed', 'throttle:30,1'])
+    ->middleware(['signed', 'throttle:30,1,order-access:'])
     ->name('storefront.order.access');
 
 // Halaman pembayaran per transaksi — instruksi VA/QRIS/e-wallet/cstore atau
@@ -141,22 +146,22 @@ Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
     Route::get('/selesai', [PaymentController::class, 'finish'])->name('finish');
     Route::get('/gagal', [PaymentController::class, 'failed'])->name('failed');
     Route::get('/{transaction:reference}', [PaymentController::class, 'show'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,payment-show:')
         ->name('show');
     Route::post('/{transaction:reference}/verifikasi', [PaymentController::class, 'verify'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,payment-verify:')
         ->name('verify');
     Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])
-        ->middleware('throttle:120,1')
+        ->middleware('throttle:120,1,payment-status:')
         ->name('status');
     Route::get('/{transaction:reference}/qris', [PaymentController::class, 'qrisDownload'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:20,1,payment-qris:')
         ->name('qris-download');
 
     // Konfirmasi transfer manual: data pengirim + bukti. Publik (tamu ikut
     // pakai rute ini), dibatasi rate-nya karena menerima unggahan berkas.
     Route::post('/{transaction:reference}/konfirmasi', [PaymentController::class, 'confirm'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,payment-confirm-upload:')
         ->name('confirm');
 });
 
@@ -166,7 +171,7 @@ Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
 Route::get('/konfirmasi-pembayaran', [PaymentConfirmationController::class, 'show'])
     ->name('storefront.payment-confirmation');
 Route::post('/konfirmasi-pembayaran', [PaymentConfirmationController::class, 'search'])
-    ->middleware('throttle:20,1')
+    ->middleware('throttle:20,1,payment-confirmation-search:')
     ->name('storefront.payment-confirmation.search');
 
 Route::post('/keluar', [StoreAuthController::class, 'logout'])
@@ -383,12 +388,12 @@ Route::prefix('admin')->group(function () {
 // Callback VIP Reseller: diverifikasi lewat X-Client-Signature.
 // Wajib dikecualikan dari CSRF di bootstrap/app.php.
 Route::post('/webhooks/vipayment', VipaymentWebhookController::class)
-    ->middleware('throttle:300,1')
+    ->middleware('throttle:300,1,webhook-vipayment:')
     ->name('webhooks.vipayment');
 
 // Callback Tripay: diverifikasi lewat X-Callback-Signature (HMAC-SHA256).
 // Wajib dikecualikan dari CSRF di bootstrap/app.php. URL ini dikirim sebagai
 // callback_url per transaksi, jadi tidak wajib diisi di dashboard Tripay.
 Route::post('/webhooks/tripay', TripayWebhookController::class)
-    ->middleware('throttle:300,1')
+    ->middleware('throttle:300,1,webhook-tripay:')
     ->name('webhooks.tripay');

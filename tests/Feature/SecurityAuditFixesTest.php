@@ -222,7 +222,8 @@ class SecurityAuditFixesTest extends TestCase
     {
         $middleware = Route::getRoutes()->getByName('password.store')->gatherMiddleware();
 
-        $this->assertContains('throttle:10,1', $middleware);
+        // Parameter ketiga adalah prefix bucket; limitnya tetap 10/menit.
+        $this->assertContains('throttle:10,1,admin-password-store:', $middleware);
     }
 
     public function test_customer_password_reset_is_limited_per_email_without_changing_the_response(): void
