@@ -73,7 +73,6 @@ class SecurityHeaders
 
         $imgOrigins = array_filter(array_merge(
             [$this->origin((string) config('filesystems.disks.r2_public.url'))],
-            ['https://tripay.co.id'],
             (array) config('security.csp_extra_img_origins', [])
         ));
 
