@@ -1,0 +1,50 @@
+# ALIGO
+
+> Top up diamond, UC, dan voucher game dengan harga bersaing. Proses otomatis, buka 24 jam, dan metode pembayaran terlengkap di Indonesia.
+
+ALIGO adalah platform top up game dan voucher digital otomatis yang melayani ratusan kategori produk, mulai dari top up game, voucher aplikasi, hingga tagihan digital, dengan fulfillment otomatis 24 jam tanpa antre admin.
+
+## Kategori Produk
+
+- Topup Game: Mobile Legends, Growtopia, Zenless Zone Zero, dan game lain (86 kategori)
+- Game via Login: Roblox, eFootball 2023, Genshin Impact
+- Voucher & Gift Card: Steam Wallet, PSN, Apple Gift Card, Razer Gold, Garena Shell, Google Play, iTunes, Spotify, Roblox, Valorant, Fortnite V-Bucks
+- Sosial Media: followers, likes, views, live streaming (44 kategori)
+- Pulsa & Paket Data, termasuk pulsa internasional
+- E-Wallet & Saldo: DOKU, Maxim, BRI Brizzi, Mandiri e-Toll, Tapcash BNI
+- Token Listrik PLN
+- TV & Decoder: K-Vision, Nex Parabola, Orange TV
+- Langganan & Streaming: Netflix, YouTube Premium, Disney+ Hotstar, Spotify Premium, Vidio
+- Aplikasi & Tools: ChatGPT, Gemini, Canva Pro, CapCut Pro, Perplexity AI, Telegram Premium
+- Voucher Belanja: Alfamart, Indomaret, Ancol, Jungleland, Bakmi GM, Yoshinoya
+
+Total sekitar 227 kategori produk aktif.
+
+## Metode Pembayaran
+
+Diproses melalui payment gateway Tripay, mendukung:
+- Virtual Account: BCA, BNI, BRI, Mandiri, Permata, CIMB Niaga, Maybank, Sinarmas, Muamalat
+- Gerai Retail: Alfamart, Indomaret
+- QRIS (semua e-wallet dan m-banking)
+- E-Wallet redirect: OVO, DANA, ShopeePay
+- QRIS Manual dan Transfer Manual (verifikasi admin)
+
+## Fitur Utama
+
+- Cek ID/nickname game sebelum checkout
+- Fulfillment otomatis via webhook terverifikasi
+- Polling status pembayaran otomatis
+- Cek transaksi/invoice publik tanpa login
+- Dashboard pelanggan: riwayat transaksi, laporan, profil
+- Artikel informasi, leaderboard, kalkulator (winrate, magic wheel, zodiac)
+
+## Halaman Penting
+
+- [Beranda & Katalog](https://aligo.id/)
+- [Cek Transaksi](https://aligo.id/invoices)
+- [Informasi & Berita](https://aligo.id/informasi)
+- [FAQ](https://aligo.id/faq)
+- [Syarat & Ketentuan](https://aligo.id/syarat-ketentuan)
+- [Kebijakan Privasi](https://aligo.id/kebijakan-privasi)
+- [Refund Policy](https://aligo.id/refund-policy)
+- [Kontak](https://aligo.id/kontak)
