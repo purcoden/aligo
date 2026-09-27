@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\VipTransaction;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 /**
  * Isi ticker "order berjalan" di header.
@@ -13,9 +12,15 @@ use Illuminate\Support\Str;
  * datanya transaksi sukses yang sebenarnya — bukti sosial palsu tidak ada
  * gunanya begitu pelanggan sadar namanya tidak pernah berganti.
  *
- * Nama pemesan dipotong jadi nama depan + inisial ("Rizky A."): ticker ini
- * tampil di halaman publik, dan nama lengkap pelanggan bukan milik kita untuk
- * dipajang.
+ * Nama pemesan ditampilkan LENGKAP persis seperti tersimpan di kolom
+ * customer_name (diminta eksplisit, 2026-09-28) — sebelumnya dipotong jadi
+ * nama depan + inisial ("Rizky A."). fullName() cuma merapikan spasi
+ * berlebih, tidak mengubah huruf besar/kecil aslinya.
+ *
+ * Ini fungsi privat khusus kelas ini, TIDAK dipakai leaderboard
+ * (App\Support\LeaderboardBoard punya maskName() sendiri, terpisah, dan
+ * sumber datanya dummy — lihat komentar kelas itu). Mengubah kelas ini
+ * tidak menyentuh leaderboard sama sekali.
  *
  * Query-nya di-cache karena header ikut dirender di setiap halaman storefront.
  */
@@ -35,7 +40,7 @@ class StorefrontTicker
                 ->limit($limit)
                 ->get()
                 ->map(fn(VipTransaction $trx) => [
-                    'user' => $this->maskName($trx->customer_name),
+                    'user' => $this->fullName($trx->customer_name),
                     'text' => 'membeli ' . ServiceLabel::short($trx->service?->name, 48),
                 ])
                 ->filter(fn(array $row) => $row['user'] !== '' && $row['text'] !== 'membeli ')
@@ -44,19 +49,10 @@ class StorefrontTicker
         });
     }
 
-    private function maskName(?string $name): string
+    private function fullName(?string $name): string
     {
-        $parts = preg_split('/\s+/', trim((string) $name)) ?: [];
-        $parts = array_values(array_filter($parts));
+        $trimmed = trim(preg_replace('/\s+/', ' ', (string) $name) ?? '');
 
-        if ($parts === []) {
-            return 'Pelanggan';
-        }
-
-        $first = Str::ucfirst(Str::lower($parts[0]));
-
-        return count($parts) > 1
-            ? $first . ' ' . Str::upper(Str::substr($parts[1], 0, 1)) . '.'
-            : $first;
+        return $trimmed !== '' ? $trimmed : 'Pelanggan';
     }
 }
