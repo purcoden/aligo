@@ -99,10 +99,14 @@ return [
 
     /*
     | Dipetakan dari bank_code milik ManualTransferAccount ke aset logo.
+    | 'bca'/'bni' pakai varian *-manual.webp (tanpa tulisan "Virtual
+    | Account", 2026-09-28) khusus konteks Transfer Manual — beda dari
+    | bca-va.webp/bni-va.webp yang tetap dipakai VA otomatis Tripay
+    | (lihat groups.virtual_account.methods di atas, array terpisah).
     */
     'bank_logos' => [
-        'bca'      => 'bca-va.webp',
-        'bni'      => 'bni-va.webp',
+        'bca'      => 'bca-manual.webp',
+        'bni'      => 'bni-manual.webp',
         'bri'      => 'bri-va.webp',
         'mandiri'  => 'mandiri-va.webp',
         'permata'  => 'permata-va.webp',
