@@ -1080,24 +1080,38 @@ html {
    boleh menempel ke viewport selama kolom kiri (daftar nominal) di-scroll.
    Kontainer sticky-nya `.pp-grid` sendiri — sidebar berhenti natural di
    batas bawah grid, tidak menutup footer, tanpa `position: fixed`.
+
    `top` diberi jarak dari `.ag-header` yang juga sticky: var(--ag-header)
-   (60px tinggi bar) + 20px padding header + 8px napas + 31px tinggi
-   `.ag-ticker` ("Order berjalan", baris di ATAS `.ag-bar`, ikut di dalam
-   `.ag-header` yang sticky — lihat resources/views/store/partials/
-   header.blade.php). `.ag-ticker` tampil >=900px BILA ada transaksi sukses
-   terbaru (server-rendered per kunjungan, bukan JS toggle) — irisannya
-   dengan >=1024px di sini berarti tinggi header sticky yang sebenarnya BISA
-   lebih dari 88px yang lama, dan 23px kekurangannya membuat bagian atas
-   kartu pertama sidebar ("Butuh bantuan?") tertutup/terpotong header saat
-   keduanya sama-sama stuck. Tinggi ticker (30px baris + 1px border-bottom)
-   ditambahkan sebagai jarak aman TETAP: saat ticker kosong (tidak
-   dirender), sidebar hanya turun ~31px lebih jauh dari header — bukan bug,
-   cuma sedikit lebih lega — jauh lebih aman daripada terpotong saat ticker
-   ada. <1024px tidak tersentuh: tetap 1 kolom, mengalir normal (mobile). */
+   (60px tinggi `.ag-bar`, TIDAK berubah oleh perbesaran logo — lihat bagian
+   C, logo sengaja overflow ke luar kotak bar ini, bukan menaikkan angkanya)
+   + extra px yang menutupi SISA tinggi header (padding + `.ag-ticker`).
+
+   2026-09-28 (rev.2) — regresi: setelah logo navbar diperbesar signifikan
+   (bagian C: .ag-header padding-bottom 15->24px desktop, .ag-ticker diberi
+   margin-bottom 22px baru), tinggi header sticky sesungguhnya naik dari
+   111px jadi 142-143px (diukur getBoundingClientRect saat stuck & scroll,
+   bukan cuma dihitung), tapi angka extra di sini (28px+31px=59 -> total
+   119px) TIDAK ikut diupdate -> kartu "Butuh bantuan?" ketutup ~24px oleh
+   header saat sidebar & header sama-sama stuck. Extra dihitung ulang:
+   padding-top header (5px) + tinggi `.ag-ticker` (30px baris + 1px
+   border-bottom) + margin-bottom ticker BARU (22px) + padding-bottom
+   header BARU (24px) = 82px, dibulatkan ke 88px (+6px napas, tidak mepet
+   0). Kalau `.ag-header` (bagian C) atau tinggi/jarak ticker berubah lagi,
+   angka 88 ini WAJIB dihitung ulang juga — dua-duanya sengaja didaftar di
+   comment yang sama supaya ketauan saling terikat, bukan var CSS terpisah,
+   karena var(--ag-header) sendiri dipakai luas untuk tinggi .ag-bar SAJA
+   (mis. calc(100vh - var(--ag-header) - Npx) di tempat lain) — mengubah
+   definisinya jadi "tinggi header total" akan salah di semua pemakaian itu.
+
+   Ticker tampil >=900px BILA ada transaksi sukses terbaru (server-rendered
+   per kunjungan, bukan JS toggle); saat kosong (tidak dirender), sidebar
+   cuma turun sedikit lebih jauh dari perlu — bukan bug, tetap lebih aman
+   daripada terpotong saat ticker ada. <1024px tidak tersentuh: tetap 1
+   kolom, mengalir normal (mobile), .pp-sidebar tidak sticky di sana. */
 @media (min-width: 1024px) {
     .ag-scope .pp-sidebar {
         position: sticky;
-        top: calc(var(--ag-header) + 28px + 31px);
+        top: calc(var(--ag-header) + 88px);
         align-self: start;
     }
 }
