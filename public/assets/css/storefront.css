@@ -633,6 +633,120 @@ html {
     }
 }
 
+/* --- B2. Petunjuk geser baris tab (.ag-hscroll) -----------------------
+   Masalah: di mobile .catalog-tabs sudah bisa digeser, tapi scrollbar-nya
+   disembunyikan (bagian B) sehingga tidak ada petunjuk bahwa masih ada filter
+   di luar layar. Solusinya dua lapis, keduanya murni presentasi:
+
+     1. fade tepi via `mask-image` PADA elemen scroll. Mask mengikuti kotak
+        elemen, bukan isinya, jadi fade tetap menempel di tepi saat digeser —
+        beda dengan ::after yang ikut bergeser bersama chip.
+     2. chevron kecil di wrapper (bukan di dalam scroller) — `pointer-events:
+        none` supaya tap/klik chip terakhir tetap tembus ke tombolnya.
+
+   Lebar fade ditulis lewat --ag-hscroll-fade-{start,end}; hscroll-hint.js
+   hanya menulis data-hscroll di wrapper (none|start|end|both). Tanpa JS
+   (atau JS gagal) state tetap "none": tampilannya sama seperti sebelum
+   perubahan ini, tidak ada yang tertutup. Desktop >=768px chip wrap, tidak
+   ada overflow, jadi state-nya selalu "none" dengan sendirinya. */
+.ag-scope .ag-hscroll {
+    position: relative;
+}
+
+/* Margin bawah pindah ke wrapper supaya chevron benar-benar center terhadap
+   baris chip, bukan terhadap chip + margin. */
+.ag-scope .ag-hscroll--tabs {
+    margin-bottom: 16px;
+}
+
+.ag-scope .ag-hscroll--tabs > .catalog-tabs {
+    margin-bottom: 0;
+}
+
+.ag-scope .ag-hscroll__viewport {
+    --ag-hscroll-fade-start: 0px;
+    --ag-hscroll-fade-end: 0px;
+    -webkit-mask-image: linear-gradient(to right,
+        transparent 0,
+        #000 var(--ag-hscroll-fade-start),
+        #000 calc(100% - var(--ag-hscroll-fade-end)),
+        transparent 100%);
+    mask-image: linear-gradient(to right,
+        transparent 0,
+        #000 var(--ag-hscroll-fade-start),
+        #000 calc(100% - var(--ag-hscroll-fade-end)),
+        transparent 100%);
+}
+
+.ag-scope .ag-hscroll[data-hscroll="start"] > .ag-hscroll__viewport,
+.ag-scope .ag-hscroll[data-hscroll="both"] > .ag-hscroll__viewport {
+    --ag-hscroll-fade-start: 28px;
+}
+
+.ag-scope .ag-hscroll[data-hscroll="end"] > .ag-hscroll__viewport,
+.ag-scope .ag-hscroll[data-hscroll="both"] > .ag-hscroll__viewport {
+    --ag-hscroll-fade-end: 28px;
+}
+
+/* Ruang aman supaya chip terakhir bisa digeser melewati area fade/chevron dan
+   terlihat utuh saat sudah mentok kanan (di situ fade kanan juga hilang). */
+.ag-scope .ag-hscroll--tabs > .ag-hscroll__viewport {
+    padding-inline-end: 24px;
+    scroll-padding-inline: 4px;
+}
+
+.ag-scope .ag-hscroll__cue {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: var(--ag-muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+}
+
+.ag-scope .ag-hscroll__cue--start {
+    inset-inline-start: -2px;
+}
+
+.ag-scope .ag-hscroll__cue--end {
+    inset-inline-end: -2px;
+}
+
+.ag-scope .ag-hscroll[data-hscroll="start"] > .ag-hscroll__cue--start,
+.ag-scope .ag-hscroll[data-hscroll="both"] > .ag-hscroll__cue--start,
+.ag-scope .ag-hscroll[data-hscroll="end"] > .ag-hscroll__cue--end,
+.ag-scope .ag-hscroll[data-hscroll="both"] > .ag-hscroll__cue--end {
+    opacity: .9;
+}
+
+/* Desktop: chip sudah wrap (bagian B), tidak perlu fade/chevron sama sekali. */
+@media (min-width: 768px) {
+    .ag-scope .ag-hscroll__viewport {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .ag-scope .ag-hscroll--tabs > .ag-hscroll__viewport {
+        padding-inline-end: 0;
+    }
+
+    .ag-scope .ag-hscroll__cue {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ag-scope .ag-hscroll__cue {
+        transition: none;
+    }
+}
+
 /* --- C. Header / logo -------------------------------------------------
    `.ag-bar` tingginya 60px (var(--ag-header)) tetapi `.ag-brand img`
    di-set height:75px -> logo menembus/melewati batas bawah header di semua

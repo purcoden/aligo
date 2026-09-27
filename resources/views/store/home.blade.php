@@ -182,14 +182,34 @@
                     </div>
 
                     @if (count($tabs) > 1)
-                        <div class="catalog-tabs" role="tablist" aria-label="Kategori produk">
-                            @foreach ($tabs as $groupKey => $tab)
-                                <button type="button" role="tab" id="catalog-tab-{{ $groupKey }}"
-                                        aria-controls="catalog-panel-{{ $groupKey }}"
-                                        aria-selected="{{ $loop->first ? 'true' : 'false' }}"
-                                        class="catalog-tab{{ $loop->first ? ' is-active' : '' }}"
-                                        data-role="catalog-tab" data-tab="{{ $groupKey }}">{{ $tab['label'] }}</button>
-                            @endforeach
+                        {{-- Wrapper hanya pembawa petunjuk geser (fade + chevron) untuk
+                             baris tab yang di mobile bisa di-swipe; state-nya ditulis
+                             hscroll-hint.js ke data-hscroll. Daftar tab, urutannya, dan
+                             logika filternya tidak berubah. --}}
+                        <div class="ag-hscroll ag-hscroll--tabs" data-role="hscroll" data-hscroll="none">
+                            <div class="catalog-tabs ag-hscroll__viewport" role="tablist"
+                                 aria-label="Kategori produk" data-role="hscroll-viewport">
+                                @foreach ($tabs as $groupKey => $tab)
+                                    <button type="button" role="tab" id="catalog-tab-{{ $groupKey }}"
+                                            aria-controls="catalog-panel-{{ $groupKey }}"
+                                            aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+                                            class="catalog-tab{{ $loop->first ? ' is-active' : '' }}"
+                                            data-role="catalog-tab" data-tab="{{ $groupKey }}">{{ $tab['label'] }}</button>
+                                @endforeach
+                            </div>
+
+                            <span class="ag-hscroll__cue ag-hscroll__cue--start" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                                     stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                            </span>
+                            <span class="ag-hscroll__cue ag-hscroll__cue--end" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                                     stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </span>
                         </div>
                     @endif
 
@@ -338,6 +358,7 @@
 @push('scripts')
     <script src="{{ asset('assets/js/hero-carousel.js') }}"></script>
     <script src="{{ asset('assets/js/storefront-home.js') }}"></script>
+    <script src="{{ asset('assets/js/hscroll-hint.js') }}" defer></script>
     @if (!empty(config('storefront.social_proof.enabled')) && filled($socialProof))
         <script src="{{ asset('assets/js/social-proof.js') }}"></script>
     @endif
