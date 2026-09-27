@@ -209,17 +209,18 @@ return [
     ],
 
     /*
-    | Label "Pengiriman Instan" pada kartu nominal (kanan bawah kartu).
+    | Label "⚡ Pengiriman Instan" pada kartu nominal (kanan bawah kartu).
     |
-    | Berlaku untuk kategori kind=game yang grup katalognya (config/catalog_groups.php,
-    | ServiceCategory::resolveGroupKey()) terdaftar di `groups` — default hanya
-    | "topup-game". Voucher, streaming, aplikasi, game via login, prepaid, dan
-    | sosmed tidak berlabel. Matikan total: STOREFRONT_INSTANT_LABEL=false.
+    | Berlaku untuk game/topup/prepaid/voucher/streaming. TIDAK berlabel:
+    | sosial media (kind=social — lihat ServiceLabel::showsInstantLabel()),
+    | via-login, joki, dan nominal yang sedang habis (pengecualian per-SKU,
+    | lihat StorefrontController::nominalItem()). Murni presentation label —
+    | tidak mencerminkan/mengubah timing fulfillment sebenarnya (dispatch
+    | provider, webhook, polling, reconcile tetap apa adanya).
+    | Matikan total: STOREFRONT_INSTANT_LABEL=false.
     */
     'instant_label' => [
         'enabled' => (bool) env('STOREFRONT_INSTANT_LABEL', true),
-        'kind'    => 'game',
-        'groups'  => ['topup-game'],
     ],
 
     /*

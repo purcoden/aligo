@@ -157,18 +157,18 @@ class ServiceLabel
     }
 
     /**
-     * Apakah katalog (kind) ini menampilkan label "Pengiriman Instan" pada
-     * kartu nominalnya. Diputuskan lewat config('storefront.instant_label'): kind game DAN
-     * yang terdaftar (default topup-game). Prepaid, sosmed, voucher, dan
-     * streaming/aplikasi premium tidak berlabel.
+     * Apakah kategori ini menampilkan badge "⚡ Pengiriman Instan" pada kartu
+     * nominalnya. Berlaku untuk game/topup/prepaid/voucher/streaming, selama
+     * diaktifkan lewat config('storefront.instant_label.enabled'). Sosial
+     * media (kind=social) tidak berlabel — proses dropnya manual/bertahap,
+     * bukan pengiriman langsung. Pengecualian per-nominal lain (sold out,
+     * joki, via-login) ditentukan di StorefrontController::nominalItem()
+     * karena sifatnya per-SKU, bukan per-kategori. Murni presentation label.
      */
     public static function showsInstantLabel(\App\Models\ServiceCategory $category): bool
     {
-        $cfg = (array) config('storefront.instant_label', []);
-
-        return (bool) ($cfg['enabled'] ?? false)
-            && $category->kind === ($cfg['kind'] ?? 'game')
-            && in_array(\App\Models\ServiceCategory::resolveGroupKey($category), (array) ($cfg['groups'] ?? []), true);
+        return (bool) (config('storefront.instant_label.enabled') ?? false)
+            && $category->kind !== \App\Models\VipService::KIND_SOCIAL;
     }
 
     /**

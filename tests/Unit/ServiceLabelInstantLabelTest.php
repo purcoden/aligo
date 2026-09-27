@@ -6,42 +6,43 @@ use App\Models\ServiceCategory;
 use App\Support\ServiceLabel;
 use Tests\TestCase;
 
-/** Label "Pengiriman Instan": semua game topup, bukan prepaid/sosmed/streaming/voucher. */
+/**
+ * Label "Pengiriman Instan": berlaku untuk game/topup/prepaid/voucher/
+ * streaming, selama config('storefront.instant_label.enabled') aktif.
+ * Sosial media (kind=social) TIDAK berlabel — lihat ServiceLabel::showsInstantLabel().
+ * Pengecualian sold-out/joki/via-login diuji di PurchasePayloadInstantLabelTest
+ * karena diputuskan per-SKU di StorefrontController::nominalItem().
+ */
 class ServiceLabelInstantLabelTest extends TestCase
 {
-    private function category(string $kind, string $name, ?int $id = null, ?string $inputType = null): ServiceCategory
+    private function category(string $kind, string $name, ?int $id = null): ServiceCategory
     {
-        $c = new ServiceCategory(['kind' => $kind, 'name' => $name, 'input_type' => $inputType]);
+        $c = new ServiceCategory(['kind' => $kind, 'name' => $name]);
         $c->id = $id;
 
         return $c;
     }
 
-    public function test_every_topup_game_is_labelled_regardless_of_game(): void
+    public function test_game_prepaid_and_voucher_streaming_kinds_are_labelled_instant(): void
     {
-        foreach (['Mobile Legends A', 'Mobile Legends (Brazil)'] as $name) {
-            $this->assertTrue(ServiceLabel::showsInstantLabel($this->category('game', $name)), $name);
+        foreach ([
+            $this->category('game', 'Mobile Legends A', 1),
+            $this->category('game', 'Free Fire', 53),
+            $this->category('prepaid', 'Telkomsel', 200),
+        ] as $category) {
+            $this->assertTrue(ServiceLabel::showsInstantLabel($category), $category->name);
         }
-
-        $this->assertTrue(ServiceLabel::showsInstantLabel($this->category('game', 'Nama Apa Saja', 1)), 'by_id topup-game');
     }
 
-    public function test_non_game_kinds_are_not_labelled(): void
+    public function test_social_media_kind_is_never_labelled_instant(): void
     {
-        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('prepaid', 'Telkomsel')));
-        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('social', 'Instagram Followers')));
-    }
-
-    public function test_voucher_and_unmapped_game_categories_are_not_labelled(): void
-    {
-        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('game', 'Kategori Baru', null, 'voucher_no_target')));
-        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('game', 'Kategori Baru Belum Dipetakan')));
+        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('social', 'Instagram Followers', 300)));
     }
 
     public function test_can_be_disabled_via_config(): void
     {
         config(['storefront.instant_label.enabled' => false]);
 
-        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('game', 'Mobile Legends A')));
+        $this->assertFalse(ServiceLabel::showsInstantLabel($this->category('game', 'Mobile Legends A', 1)));
     }
 }

@@ -706,8 +706,9 @@ class StorefrontController extends Controller
             // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.
             // Teks mentah provider tidak pernah dikirim ke klien.
             'notice'     => $notice,
-            // Label "Pengiriman Instan" di band bawah kartu: semua nominal pada
-            // kategori yang lolos config('storefront.instant_label') (game/topup-game), kecuali joki. Lihat ServiceLabel::showsInstantLabel().
+            // Label "Pengiriman Instan" di band bawah kartu: game/topup/prepaid/
+            // voucher/streaming, kecuali sosmed/habis/joki/via-login (lihat
+            // 'instant' di bawah). Lihat ServiceLabel::showsInstantLabel().
             'soldOut'    => $service->is_sold_out,
             // Sisa unit dari putaran rotasi terakhir (App\Services\Vipayment\StockSync).
             // null untuk layanan yang provider tidak melacak stoknya — mayoritas
@@ -715,10 +716,15 @@ class StorefrontController extends Controller
             // angkanya ada; jumlah yang mengikat tetap diperiksa ulang ke provider
             // saat checkout (OrderService::assertStock()).
             'stock'      => $service->stock_supported ? $service->stock : null,
-            // Produk habis tidak pernah berlabel "Pengiriman Instan".
+            // Produk habis/joki/via-login tidak pernah berlabel "Pengiriman
+            // Instan". Deteksi joki/via-login sama dengan guard yang sudah
+            // dipakai App\Services\Fulfillment\FulfillmentMapping::resolve()
+            // ("Joki dan via-login tidak pernah menjadi hasil untuk pelanggan.") —
+            // bukan sistem klasifikasi baru.
             'instant'    => $instantAllowed
                 && !$service->is_sold_out
-                && !(bool) data_get($service->meta, 'joki', false),
+                && !(bool) data_get($service->meta, 'joki', false)
+                && preg_match('/VILOG/i', (string) $service->code) !== 1,
             // Batas bawah jumlah = yang lebih besar antara meta.min provider dan
             // jumlah yang memenuhi minimum nilai pesanan (vipayment.social_min_order).
             'min'        => $min === null && $service->minQuantityForMinOrder() <= 1
