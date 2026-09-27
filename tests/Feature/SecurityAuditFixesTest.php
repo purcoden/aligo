@@ -173,7 +173,8 @@ class SecurityAuditFixesTest extends TestCase
         $this->assertStringContainsString("script-src 'self' 'nonce-{$nonce}'", $policy);
         $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $policy);
         $this->assertStringContainsString("object-src 'none'", $policy);
-        $this->assertStringContainsString('upgrade-insecure-requests', $policy);
+        // Report-Only mengabaikan upgrade-insecure-requests (tidak valid di mode ini).
+        $this->assertStringNotContainsString('upgrade-insecure-requests', $policy);
     }
 
     public function test_admin_report_only_policy_still_allows_inline_scripts(): void
