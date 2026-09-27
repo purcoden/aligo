@@ -790,47 +790,68 @@ html {
 }
 
 /* --- C. Header / logo -------------------------------------------------
-   `.ag-bar` tingginya 60px (var(--ag-header)) tetapi `.ag-brand img`
-   di-set height:75px -> logo menembus/melewati batas bawah header di semua
-   viewport, paling terasa sempit di mobile. Turunkan tinggi logo agar
-   benar-benar muat di dalam bar. Ini satu-satunya perubahan yang juga
-   menyentuh tampilan desktop, dan sifatnya perbaikan bug (logo jadi tidak
-   "bocor" dari header). Rasio logo dijaga oleh width:auto bawaan.
+   `.ag-bar` (nav/search/tombol) TETAP height:60px, TIDAK disentuh sama
+   sekali — supaya menu/search/tombol Masuk-Daftar tetap persis seukuran
+   & posisi vertikal seperti sebelumnya, tidak "kekecilan" di sebelah logo
+   yang membesar. Logo besar dibiarkan overflow ke ATAS/BAWAH kotak
+   .ag-bar (flexbox tidak clip anak yang lebih tinggi dari box-nya) —
+   sama seperti sebelumnya (56px/72px sudah overflow tipis dari 60px),
+   cuma sekarang jauh lebih banyak, sehingga area di SEKITAR bar (padding
+   header, jarak ke ticker) perlu diperbesar supaya logo tidak nabrak
+   elemen tetangga. Rasio logo dijaga oleh width:auto bawaan.
 
-   2026-09-28 — logo baru (maskot, ~1.11:1) diperbesar dari nilai di atas
-   ke batas aman maksimal terukur (diukur via getBoundingClientRect di
-   Chrome, bukan tebakan):
-     - mobile (<900px, .ag-ticker selalu display:none di breakpoint ini):
-       batas keras = bocor ke KONTEN DI BAWAH header (border-bottom),
-       diukur di viewport tersempit yang realistis (375-414px, tier
-       @media(max-width:560px) yang padding headernya lebih tipis, 0+8px):
-       header-bottom persis tersentuh di height=78px -> pakai 72px
-       (sisa 2-3px, tidak mepet 0). Di ≥560px sisa jauh lebih lega (~10px).
-     - desktop (≥900px, .ag-ticker TAMPIL @media(min-width:900px) dan
-       duduk LANGSUNG di atas .ag-bar tanpa gap): batas keras BUKAN tepi
-       header seperti kelihatannya, tapi baris ticker "Order berjalan" itu
-       sendiri -> logo tepat menyentuh ticker di height=60px -> pakai 56px
-       (sisa 2px). Ini konstrain yang jauh lebih ketat dari yang kelihatan
-       kalau cuma diukur tanpa ticker; MENJADI limit sebenarnya kenapa
-       kenaikan desktop tidak bisa lebih agresif tanpa juga menyentuh
-       tinggi baris ticker (di luar scope perubahan ini). */
+   2026-09-28 — dinaikkan signifikan (rev.2) atas permintaan eksplisit
+   user untuk boleh menggeser spacing sekitar (ticker/header), bukan lagi
+   dibatasi mentah oleh jarak yang sudah ada:
+     - desktop (≥900px): `.ag-ticker` (baris "Order berjalan") diberi
+       margin-bottom 22px (baru, section D) supaya ada jarak sebelum
+       .ag-bar; `.ag-header` padding-bottom naik 15→24px. height logo
+       52→56→**92px**, diukur sisa ke ticker (6px) & ke tepi bawah
+       header (9px) di 1024/1280/1536px — tidak mepet 0, dan tidak
+       nabrak nav/search/tombol (navSearchGap tetap positif, minimal
+       12px di 1024px, lebar desktop tersempit).
+     - mobile (<900px, ticker selalu display:none): `.ag-header`
+       padding-bottom dasar naik 15→28px (berlaku 561-899px). height
+       logo 65→72→**100px**, sisa ke tepi bawah header 7-9px di
+       390/414/768px — tidak mepet 0.
+     - breakpoint ≤560px (HP sempit, iPhone SE dst) diatur di section D:
+       padding dinaikkan dari (0,8) ke (4,26) supaya logo 100px tetap
+       muat (sisa 7px), bukan makin overflow seperti kalau padding lama
+       dipertahankan. */
 .ag-scope .ag-brand img {
-    height: 72px;
+    height: 100px;
 }
 
 @media (min-width: 900px) {
+    .ag-scope .ag-header {
+        padding-bottom: 24px;
+    }
+
+    .ag-scope .ag-ticker {
+        margin-bottom: 22px;
+    }
+
     .ag-scope .ag-brand img {
-        height: 56px;
+        height: 92px;
     }
 }
 
-/* --- D. Header berpotensi terlalu tinggi di layar kecil ---------------
-   Setelah logo dikecilkan, samakan tinggi visual bar dengan logo supaya
-   tidak ada ruang kosong berlebih di atas konten pada mobile. */
+@media (max-width: 899.98px) {
+    .ag-scope .ag-header {
+        padding-bottom: 28px;
+    }
+}
+
+/* --- D. Header di layar sempit (≤560px, mis. iPhone SE) ---------------
+   Sebelumnya ditekan ke (0,8) supaya tidak ada ruang kosong berlebih
+   saat logo masih kecil (65px). Logo sekarang 100px butuh lebih banyak
+   ruang, jadi padding dinaikkan lagi secukupnya (bukan dikembalikan ke
+   base 5/15 — cukup untuk logo 100px muat dengan sisa ~7px, tanpa balik
+   jadi ruang kosong berlebih seperti sebelum fix ini ada). */
 @media (max-width: 560px) {
     .ag-scope .ag-header {
-        padding-top: 0px;
-        padding-bottom: 8px;
+        padding-top: 4px;
+        padding-bottom: 26px;
     }
 }
 
