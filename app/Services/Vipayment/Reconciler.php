@@ -155,9 +155,19 @@ class Reconciler
      * mengubah status apa pun.
      *
      * @param  array<string, mixed> $callbackRow
+     * @param  int|null             $statusTimeout Detik untuk panggilan status() di bawah.
+     *                              Null (default) = 'timeout' biasa (60 dtk) — dipakai
+     *                              replayOrphansFor() dan replayOrphanWebhooks() (cron
+     *                              orphans), supaya proses batch/latar belakang tidak
+     *                              berubah. HANYA webhook HTTP real-time
+     *                              (VipaymentWebhookController) yang meneruskan
+     *                              config('vipayment.webhook_status_timeout'); provider
+     *                              yang lambat di jendela pendek ini dibalas 503 (retry)
+     *                              dan tetap dijaring reconcile 2 menit — tidak pernah
+     *                              membuat status final dari payload callback.
      * @return array{applied: bool, reason: string}
      */
-    public function verifyAndApply(VipTransaction $transaction, array $callbackRow): array
+    public function verifyAndApply(VipTransaction $transaction, array $callbackRow, ?int $statusTimeout = null): array
     {
         // Sudah final: apply() hanya menyentuh last_status_at. Tanpa panggilan
         // API, supaya callback berulang murah dan idempoten.
@@ -168,7 +178,7 @@ class Reconciler
         }
 
         try {
-            $row = $this->client->status($transaction->kind, $transaction->trx_id);
+            $row = $this->client->status($transaction->kind, $transaction->trx_id, $statusTimeout);
         } catch (Throwable $e) {
             report($e);
             Log::warning("Callback VIPayment untuk {$transaction->reference} belum bisa diverifikasi: status provider tidak terjangkau.");

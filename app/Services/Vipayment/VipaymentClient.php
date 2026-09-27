@@ -167,15 +167,21 @@ class VipaymentClient
     // Status
     // ==================================================================
 
-    /** @return array<string, mixed>|null */
-    public function status(string $kind, string $trxId): ?array
+    /**
+     * @param  int|null $timeout Detik. Null = default 'timeout' (order/reconcile).
+     *                           Pemanggil webhook real-time meneruskan
+     *                           config('vipayment.webhook_status_timeout') secara eksplisit
+     *                           — lihat Reconciler::verifyAndApply().
+     * @return array<string, mixed>|null
+     */
+    public function status(string $kind, string $trxId, ?int $timeout = null): ?array
     {
         $endpoint = $this->endpointFor($kind);
 
         $data = $this->post($endpoint, [
             'type'  => 'status',
             'trxid' => $trxId,
-        ], 'cek status');
+        ], 'cek status', $timeout);
 
         // Endpoint status selalu membalas array walau hanya satu transaksi.
         $rows = $this->rows(is_array($data) ? $data : []);

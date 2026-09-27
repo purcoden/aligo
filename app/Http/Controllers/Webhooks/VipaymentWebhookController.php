@@ -69,8 +69,17 @@ class VipaymentWebhookController extends Controller
         // Signature statis bukan bukti status: payload hanya pemicu, yang
         // diterapkan adalah hasil VipaymentClient::status() — lihat
         // Reconciler::verifyAndApply().
+        //
+        // Timeout verifikasi dipersingkat KHUSUS di sini (webhook HTTP
+        // real-time, bukan cron/replay): provider yang lambat menahan worker
+        // PHP-FPM hingga puluhan detik untuk request yang sudah pasti dibalas
+        // 503 dan di-retry provider bila gagal. Batas pendek ini tidak
+        // melonggarkan verifikasi — payload callback tetap tidak dipercaya,
+        // hanya waktu tunggu jawaban provider yang dibatasi; gagal dalam
+        // jendela ini tetap dijaring vipayment:reconcile --only=orphans,status
+        // (2 menit) seperti biasa.
         try {
-            $result = $reconciler->verifyAndApply($transaction, $row);
+            $result = $reconciler->verifyAndApply($transaction, $row, (int) config('vipayment.webhook_status_timeout', 20));
         } catch (Throwable $e) {
             report($e);
 

@@ -17,6 +17,19 @@ return [
     'timeout' => (int) env('VIPAYMENT_TIMEOUT', 60),
 
     /*
+    | Timeout (detik) KHUSUS verifikasi status dari webhook VIP Reseller yang
+    | tiba real-time (Reconciler::verifyAndApply dipanggil VipaymentWebhookController).
+    | Beda dari 'timeout' di atas: verifikasi status read-only dan idempoten
+    | (bukan order), jadi aman diberi batas lebih pendek supaya worker PHP-FPM
+    | tidak tertahan lama saat provider lambat merespons — webhook yang gagal
+    | dalam batas ini dibalas 503 (provider retry) dan tetap dijaring
+    | vipayment:reconcile --only=orphans,status (2 menit) sebagai fallback.
+    | TIDAK dipakai untuk order/dispatch, polling cron, replay orphan, maupun
+    | tombol "Tarik Status" admin — semuanya tetap memakai 'timeout' di atas.
+    */
+    'webhook_status_timeout' => (int) env('VIPAYMENT_WEBHOOK_STATUS_TIMEOUT', 20),
+
+    /*
     | Pesanan LUNAS yang layanannya tidak bisa dikirim (nonaktif/kosong/hilang):
     | dicoba lagi tiap reconcile selama batas ini, lalu ditandai "butuh
     | penanganan" dan admin diberi tahu. Tidak pernah refund/gagal otomatis.
