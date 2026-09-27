@@ -636,19 +636,28 @@ html {
 /* --- B2. Petunjuk geser baris tab (.ag-hscroll) -----------------------
    Masalah: di mobile .catalog-tabs sudah bisa digeser, tapi scrollbar-nya
    disembunyikan (bagian B) sehingga tidak ada petunjuk bahwa masih ada filter
-   di luar layar. Solusinya dua lapis, keduanya murni presentasi:
+   di luar layar. Audit ourastore.com/id-id (2026-09-28) menunjukkan mereka
+   TIDAK pakai fade sama sekali — indikatornya murni tombol chevron solid
+   36x36 yang bisa diklik. ALIGO gabung dua lapis (fade dipertahankan karena
+   sudah lebih baik dari ourastore, tombol klik ditambahkan supaya sama
+   kelihatan/berfungsinya):
 
      1. fade tepi via `mask-image` PADA elemen scroll. Mask mengikuti kotak
         elemen, bukan isinya, jadi fade tetap menempel di tepi saat digeser —
         beda dengan ::after yang ikut bergeser bersama chip.
-     2. chevron kecil di wrapper (bukan di dalam scroller) — `pointer-events:
-        none` supaya tap/klik chip terakhir tetap tembus ke tombolnya.
+     2. tombol chevron solid di wrapper (bukan di dalam scroller), sekarang
+        BENAR-BENAR BISA DIKLIK (ala ourastore) — klik menggeser viewport
+        sejauh ~80% lebarnya lewat hscroll-hint.js. `pointer-events` mengikuti
+        `data-hscroll`: hanya aktif saat sisi itu memang masih bisa digeser,
+        supaya tap di area chip yang tumpang-tindah tetap tembus ke tombol
+        chip, bukan ke tombol chevron yang sedang tersembunyi.
 
    Lebar fade ditulis lewat --ag-hscroll-fade-{start,end}; hscroll-hint.js
-   hanya menulis data-hscroll di wrapper (none|start|end|both). Tanpa JS
-   (atau JS gagal) state tetap "none": tampilannya sama seperti sebelum
-   perubahan ini, tidak ada yang tertutup. Desktop >=768px chip wrap, tidak
-   ada overflow, jadi state-nya selalu "none" dengan sendirinya. */
+   hanya menulis data-hscroll di wrapper (none|start|end|both) + memasang
+   click handler pada .ag-hscroll__cue. Tanpa JS (atau JS gagal) state tetap
+   "none": tombol tidak pernah pointer-events:auto, tampilannya sama seperti
+   sebelum perubahan ini. Desktop >=768px chip wrap, tidak ada overflow, jadi
+   state-nya selalu "none" dengan sendirinya. */
 .ag-scope .ag-hscroll {
     position: relative;
 }
@@ -661,6 +670,28 @@ html {
 
 .ag-scope .ag-hscroll--tabs > .catalog-tabs {
     margin-bottom: 0;
+}
+
+/* Modifier kedua: filter harga di panel pembelian (.pp-price-filter) reuse
+   kontrak yang sama persis dengan tab katalog, cuma margin-bottom-nya beda
+   angka (14px, mengikuti nilai asli .pp-price-filter sebelum dibungkus). */
+.ag-scope .ag-hscroll--pricefilter {
+    margin-bottom: 14px;
+}
+
+.ag-scope .ag-hscroll--pricefilter > .pp-price-filter {
+    margin-bottom: 0;
+}
+
+.ag-scope .ag-hscroll--pricefilter > .ag-hscroll__viewport {
+    padding-inline-end: 24px;
+    scroll-padding-inline: 4px;
+}
+
+@media (min-width: 768px) {
+    .ag-scope .ag-hscroll--pricefilter > .ag-hscroll__viewport {
+        padding-inline-end: 0;
+    }
 }
 
 .ag-scope .ag-hscroll__viewport {
@@ -695,34 +726,45 @@ html {
     scroll-padding-inline: 4px;
 }
 
+/* Tombol chevron: 32px (target sentuh layak, mendekati 36px ourastore),
+   bg solid warna aktif ALIGO sendiri (var yang sama dipakai .catalog-tab.
+   is-active) + ikon nyaris putih, radius --ag-r-sm, shadow tipis — meniru
+   kontras solid ourastore tanpa memperkenalkan warna baru. */
 .ag-scope .ag-hscroll__cue {
     position: absolute;
     top: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ag-r-sm);
+    background: #f1b715;
+    color: #fffaf0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
     transform: translateY(-50%);
-    color: var(--ag-muted);
     opacity: 0;
     pointer-events: none;
+    cursor: pointer;
     transition: opacity .18s ease;
 }
 
 .ag-scope .ag-hscroll__cue--start {
-    inset-inline-start: -2px;
+    inset-inline-start: 2px;
 }
 
 .ag-scope .ag-hscroll__cue--end {
-    inset-inline-end: -2px;
+    inset-inline-end: 2px;
 }
 
 .ag-scope .ag-hscroll[data-hscroll="start"] > .ag-hscroll__cue--start,
 .ag-scope .ag-hscroll[data-hscroll="both"] > .ag-hscroll__cue--start,
 .ag-scope .ag-hscroll[data-hscroll="end"] > .ag-hscroll__cue--end,
 .ag-scope .ag-hscroll[data-hscroll="both"] > .ag-hscroll__cue--end {
-    opacity: .9;
+    opacity: 1;
+    pointer-events: auto;
 }
 
 /* Desktop: chip sudah wrap (bagian B), tidak perlu fade/chevron sama sekali. */

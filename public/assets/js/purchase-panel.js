@@ -888,6 +888,13 @@
       // (mis. tidak lagi punya cukup item untuk difilter).
       if (brackets.length === 0) state.priceFilterKey = null;
 
+      // Filter harga scroll horizontal di mobile sama seperti tab katalog
+      // beranda (config/catalog_groups.php punya masalah yang sama), jadi
+      // dibungkus kontrak DOM .ag-hscroll yang sama supaya fade + tombol
+      // chevron reuse CSS/JS yang sudah ada — tidak ada gaya baru. Karena
+      // filter ini dirender ulang tiap kali kategori/filter berubah (lewat
+      // innerHTML, bukan sekali saat load halaman), hscroll-hint.js perlu
+      // dipanggil ulang manual lewat window.AgHscroll.attach (lihat bawah).
       var filterHtml = '';
       if (brackets.length > 0) {
         var chips = '<button type="button" class="pp-price-filter__chip' +
@@ -897,7 +904,16 @@
             (state.priceFilterKey === b.key ? ' is-active' : '') + '" data-price-filter="' + b.key + '">' +
             escapeHtml(b.label) + '</button>';
         });
-        filterHtml = '<div class="pp-price-filter" data-role="pp-price-filter">' + chips + '</div>';
+        filterHtml =
+          '<div class="ag-hscroll ag-hscroll--pricefilter" data-role="hscroll" data-hscroll="none">' +
+            '<div class="pp-price-filter ag-hscroll__viewport" data-role="hscroll-viewport">' + chips + '</div>' +
+            '<button type="button" class="ag-hscroll__cue ag-hscroll__cue--start" aria-label="Geser filter harga ke kiri" tabindex="-1">' +
+              '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>' +
+            '</button>' +
+            '<button type="button" class="ag-hscroll__cue ag-hscroll__cue--end" aria-label="Geser filter harga ke kanan" tabindex="-1">' +
+              '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
+            '</button>' +
+          '</div>';
       }
 
       var activeBracket = brackets.filter(function (b) { return b.key === state.priceFilterKey; })[0] || null;
@@ -980,6 +996,12 @@
           renderNominalStep();
         });
       });
+
+      // hscroll-hint.js hanya auto-init sekali saat DOMContentLoaded; markup
+      // filter harga baru dibuat setiap renderNominalStep() lewat innerHTML
+      // di atas, jadi perlu dipasang ulang manual di sini.
+      var hscrollWrap = nominalStepEl.querySelector('[data-role="hscroll"]');
+      if (hscrollWrap && window.AgHscroll) window.AgHscroll.attach(hscrollWrap);
     }
 
     function findNominal(id) {

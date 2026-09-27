@@ -182,10 +182,11 @@
                     </div>
 
                     @if (count($tabs) > 1)
-                        {{-- Wrapper hanya pembawa petunjuk geser (fade + chevron) untuk
+                        {{-- Wrapper pembawa petunjuk geser (fade + tombol chevron klik) untuk
                              baris tab yang di mobile bisa di-swipe; state-nya ditulis
-                             hscroll-hint.js ke data-hscroll. Daftar tab, urutannya, dan
-                             logika filternya tidak berubah. --}}
+                             hscroll-hint.js ke data-hscroll, dan tombol chevron di-wire klik
+                             oleh berkas yang sama (window.AgHscroll.attach). Daftar tab,
+                             urutannya, dan logika filternya tidak berubah. --}}
                         <div class="ag-hscroll ag-hscroll--tabs" data-role="hscroll" data-hscroll="none">
                             <div class="catalog-tabs ag-hscroll__viewport" role="tablist"
                                  aria-label="Kategori produk" data-role="hscroll-viewport">
@@ -198,18 +199,20 @@
                                 @endforeach
                             </div>
 
-                            <span class="ag-hscroll__cue ag-hscroll__cue--start" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                                     stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <button type="button" class="ag-hscroll__cue ag-hscroll__cue--start"
+                                    aria-label="Geser kategori ke kiri" tabindex="-1">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="15 18 9 12 15 6"></polyline>
                                 </svg>
-                            </span>
-                            <span class="ag-hscroll__cue ag-hscroll__cue--end" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                                     stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            </button>
+                            <button type="button" class="ag-hscroll__cue ag-hscroll__cue--end"
+                                    aria-label="Geser kategori ke kanan" tabindex="-1">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="9 18 15 12 9 6"></polyline>
                                 </svg>
-                            </span>
+                            </button>
                         </div>
                     @endif
 
