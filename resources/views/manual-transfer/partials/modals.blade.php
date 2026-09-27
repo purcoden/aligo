@@ -33,6 +33,8 @@
                             <option value="danamon">Danamon</option>
                             <option value="btn">BTN</option>
                             <option value="ocbc">OCBC</option>
+                            <option value="seabank">SeaBank</option>
+                            <option value="jago">Bank Jago</option>
                             <option value="other">Lainnya</option>
                         </select>
                         <span class="ios-hint">Menentukan ikon yang tampil ke pelanggan, bukan nama bank.</span>

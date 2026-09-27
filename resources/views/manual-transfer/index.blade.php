@@ -14,7 +14,8 @@
         $bankLabels = [
             'bca' => 'BCA', 'bni' => 'BNI', 'bri' => 'BRI', 'mandiri' => 'Mandiri',
             'permata' => 'Permata', 'cimb' => 'CIMB Niaga', 'bsi' => 'BSI',
-            'danamon' => 'Danamon', 'btn' => 'BTN', 'ocbc' => 'OCBC', 'other' => 'Lainnya',
+            'danamon' => 'Danamon', 'btn' => 'BTN', 'ocbc' => 'OCBC',
+            'seabank' => 'SeaBank', 'jago' => 'Bank Jago', 'other' => 'Lainnya',
         ];
     @endphp
 

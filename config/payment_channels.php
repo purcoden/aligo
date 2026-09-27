@@ -111,6 +111,8 @@ return [
         'danamon'  => 'danamon-va.webp',
         'btn'      => 'btn-va.png',
         'ocbc'     => 'ocbc-va.png',
+        'seabank'  => 'seabank-va.webp',
+        'jago'     => 'jago-va.webp',
         'other'    => 'bca-va.webp',
     ],
 
