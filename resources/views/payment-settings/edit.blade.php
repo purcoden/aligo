@@ -342,29 +342,6 @@
                                     value="{{ old('ewallet_min_amount', $setting->ewallet_min_amount) }}">
                                 @error('ewallet_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
-                            <div class="col-md-8 ios-item">
-                                <label for="ewallet_fee_type">
-                                    Biaya Dasar (fallback)
-                                    <i class="fa-solid fa-circle-question text-muted" data-bs-toggle="tooltip"
-                                       title="Dipakai hanya bila suatu saat ada channel e-wallet baru yang belum diberi biaya sendiri di bawah."></i>
-                                </label>
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <select name="ewallet_fee_type" id="ewallet_fee_type" data-fee-type-for="ewallet_fee_value"
-                                                class="form-select @error('ewallet_fee_type') is-invalid @enderror">
-                                            <option value="percent" {{ old('ewallet_fee_type', $setting->ewallet_fee_type) === 'percent' ? 'selected' : '' }}>Persentase (%)</option>
-                                            <option value="flat" {{ old('ewallet_fee_type', $setting->ewallet_fee_type) === 'flat' ? 'selected' : '' }}>Flat (Rp)</option>
-                                        </select>
-                                        @error('ewallet_fee_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    </div>
-                                    <div class="col-6">
-                                        <input type="text" inputmode="decimal" data-money data-fee-type="ewallet_fee_type" name="ewallet_fee_value" id="ewallet_fee_value"
-                                            class="form-control @error('ewallet_fee_value') is-invalid @enderror"
-                                            value="{{ old('ewallet_fee_value', $setting->ewallet_fee_value) }}">
-                                        @error('ewallet_fee_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
 

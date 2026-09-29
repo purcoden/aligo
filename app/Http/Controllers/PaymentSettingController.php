@@ -148,8 +148,11 @@ class PaymentSettingController extends Controller
             'qris_min_amount' => 'required|integer|min:0|max:100000000',
             'qris_active'     => 'sometimes|boolean',
 
-            'ewallet_fee_type'   => ['required', Rule::in(['flat', 'percent'])],
-            'ewallet_fee_value'  => 'required|numeric|min:0|max:100000',
+            // Fallback tidak lagi punya input di form (hanya dipakai bila ada
+            // channel e-wallet baru yang belum dipetakan). 'sometimes' supaya
+            // submit tanpa field ini valid dan nilai lama di DB tidak tertimpa.
+            'ewallet_fee_type'   => ['sometimes', Rule::in(['flat', 'percent'])],
+            'ewallet_fee_value'  => 'sometimes|numeric|min:0|max:100000',
             'ewallet_min_amount' => 'required|integer|min:0|max:100000000',
             'ewallet_active'     => 'sometimes|boolean',
 
@@ -186,7 +189,7 @@ class PaymentSettingController extends Controller
         // nominal rupiah) — ditolak di sini alih-alih diam-diam disimpan dan
         // membebani pelanggan secara keliru.
         foreach (['ewallet', 'ovo', 'dana', 'shopeepay', 'qris_manual'] as $group) {
-            if ($data["{$group}_fee_type"] === 'percent' && $data["{$group}_fee_value"] > 50) {
+            if (($data["{$group}_fee_type"] ?? null) === 'percent' && ($data["{$group}_fee_value"] ?? 0) > 50) {
                 return back()->withInput()->withErrors([
                     "{$group}_fee_value" => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
                 ]);

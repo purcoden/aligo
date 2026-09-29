@@ -131,8 +131,9 @@ class PaymentSettingAdminFormEndToEndTest extends TestCase
             'qris_fee_percent' => '0,7',
             'qris_min_amount'  => 0,
             'qris_active'      => '1',
-            'ewallet_fee_type'   => 'percent',
-            'ewallet_fee_value'  => '2',
+            // ewallet_fee_type/value (fallback) SENGAJA tidak ada: field-nya
+            // sudah dihapus dari form admin -- lihat test_removing_ewallet_
+            // fallback_field_keeps_old_value_and_per_channel_fees_intact().
             'ewallet_min_amount' => 0,
             'ewallet_active'     => '1',
             'ovo_fee_type'         => 'percent',
@@ -452,5 +453,39 @@ class PaymentSettingAdminFormEndToEndTest extends TestCase
         $this->assertSame($TEST_BCA, $vaMethods['bca']['fee']['flat'] ?? null);
         $this->assertSame($TEST_BNI, $vaMethods['bni']['fee']['flat'] ?? null);
         $this->assertSame($TEST_BSI, $vaMethods['bsi']['fee']['flat'] ?? null);
+    }
+
+    /**
+     * Cleanup: field "Biaya Dasar (fallback)" E-Wallet dihapus dari form
+     * admin. Submit tanpa field itu harus tetap valid ('sometimes'), nilai
+     * fallback lama di DB tetap utuh, dan OVO/DANA/ShopeePay tetap memakai
+     * fee per-channel (bukan fallback), sedangkan channel e-wallet yang belum
+     * dikenal tetap jatuh ke fallback lama.
+     */
+    public function test_removing_ewallet_fallback_field_keeps_old_value_and_per_channel_fees_intact(): void
+    {
+        PaymentSetting::create(array_merge(
+            array_fill_keys(self::ALL_CHANNEL_TOGGLES, true),
+            ['ewallet_fee_type' => 'flat', 'ewallet_fee_value' => 1234]
+        ));
+
+        $payload = $this->fullValidPayload();
+        $this->assertArrayNotHasKey('ewallet_fee_type', $payload);
+        $this->assertArrayNotHasKey('ewallet_fee_value', $payload);
+
+        $this->submit($payload);
+        $this->submit($payload);
+
+        $setting = PaymentSetting::query()->first();
+        $this->assertSame('flat', $setting->ewallet_fee_type, 'ewallet_fee_type lama berubah padahal form tidak mengirimnya');
+        $this->assertSame(1234.0, $setting->ewallet_fee_value, 'ewallet_fee_value lama berubah padahal form tidak mengirimnya');
+
+        // Per-channel tetap dipakai, bukan fallback 1234 flat.
+        $this->assertSame(['flat' => 0, 'percent' => 3.0], $setting->feeRuleFor('ewallet', 'ovo'));
+        $this->assertSame(['flat' => 0, 'percent' => 2.5], $setting->feeRuleFor('ewallet', 'dana'));
+        $this->assertSame(['flat' => 0, 'percent' => 2.2], $setting->feeRuleFor('ewallet', 'shopeepay'));
+
+        // Fallback backend tetap berfungsi untuk channel tak dikenal.
+        $this->assertSame(['flat' => 1234, 'percent' => 0.0], $setting->feeRuleFor('ewallet', 'channel_baru'));
     }
 }
