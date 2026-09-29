@@ -27,11 +27,16 @@ class PaymentSettingController extends Controller
     private function normalizeNumericInput(Request $request): void
     {
         $amounts = [
-            'va_cstore_min_amount', 'va_cstore_fee', 'alfamart_fee', 'indomaret_fee',
+            'va_cstore_min_amount', 'va_cstore_fee', 'alfamart_fee', 'indomaret_fee', 'alfamidi_fee',
+            'bca_fee', 'bni_fee', 'bri_fee', 'mandiri_fee', 'permata_fee', 'cimb_fee',
+            'muamalat_fee', 'bsi_fee', 'ocbc_fee', 'danamon_fee', 'otherbank_fee',
             'qris_fee_flat', 'qris_min_amount', 'ewallet_min_amount', 'qris_manual_min_amount',
         ];
 
-        $decimals = ['qris_fee_percent', 'ewallet_fee_value', 'qris_manual_fee_value'];
+        $decimals = [
+            'qris_fee_percent', 'ewallet_fee_value', 'ovo_fee_value', 'dana_fee_value',
+            'shopeepay_fee_value', 'qris_manual_fee_value',
+        ];
 
         $clean = [];
 
@@ -97,6 +102,39 @@ class PaymentSettingController extends Controller
             'va_cstore_active'     => 'sometimes|boolean',
             'alfamart_fee'         => 'required|integer|min:0|max:1000000',
             'indomaret_fee'        => 'required|integer|min:0|max:1000000',
+            'alfamidi_fee'         => 'required|integer|min:0|max:1000000',
+
+            // Fee per bank VA (audit 2026-09-30: Tripay membebankan fee
+            // merchant berbeda per bank, va_cstore_fee tunggal tidak lagi
+            // representatif — lihat App\Models\PaymentSetting::feeRuleFor).
+            'bca_fee'      => 'required|integer|min:0|max:1000000',
+            'bni_fee'      => 'required|integer|min:0|max:1000000',
+            'bri_fee'      => 'required|integer|min:0|max:1000000',
+            'mandiri_fee'  => 'required|integer|min:0|max:1000000',
+            'permata_fee'  => 'required|integer|min:0|max:1000000',
+            'cimb_fee'     => 'required|integer|min:0|max:1000000',
+            'muamalat_fee' => 'required|integer|min:0|max:1000000',
+            'bsi_fee'      => 'required|integer|min:0|max:1000000',
+            'ocbc_fee'     => 'required|integer|min:0|max:1000000',
+            'danamon_fee'  => 'required|integer|min:0|max:1000000',
+            'otherbank_fee' => 'required|integer|min:0|max:1000000',
+
+            // Tampil/sembunyi PER CHANNEL (beda dari va_cstore_active yang
+            // levelnya grup) — lihat PaymentSetting::channelEnabled().
+            'alfamart_enabled'  => 'sometimes|boolean',
+            'indomaret_enabled' => 'sometimes|boolean',
+            'alfamidi_enabled'  => 'sometimes|boolean',
+            'bca_enabled'       => 'sometimes|boolean',
+            'bni_enabled'       => 'sometimes|boolean',
+            'bri_enabled'       => 'sometimes|boolean',
+            'mandiri_enabled'   => 'sometimes|boolean',
+            'permata_enabled'   => 'sometimes|boolean',
+            'cimb_enabled'      => 'sometimes|boolean',
+            'muamalat_enabled'  => 'sometimes|boolean',
+            'bsi_enabled'       => 'sometimes|boolean',
+            'ocbc_enabled'      => 'sometimes|boolean',
+            'danamon_enabled'   => 'sometimes|boolean',
+            'otherbank_enabled' => 'sometimes|boolean',
 
             'qris_fee_flat'    => 'required|integer|min:0|max:1000000',
             'qris_fee_percent' => 'required|numeric|min:0|max:50',
@@ -107,6 +145,18 @@ class PaymentSettingController extends Controller
             'ewallet_fee_value'  => 'required|numeric|min:0|max:100000',
             'ewallet_min_amount' => 'required|integer|min:0|max:100000000',
             'ewallet_active'     => 'sometimes|boolean',
+
+            // Fee per channel e-wallet (audit 2026-09-30, sama alasannya
+            // dengan VA di atas — OVO/DANA/ShopeePay tidak lagi satu tarif).
+            'ovo_fee_type'         => ['required', Rule::in(['flat', 'percent'])],
+            'ovo_fee_value'        => 'required|numeric|min:0|max:100000',
+            'ovo_enabled'          => 'sometimes|boolean',
+            'dana_fee_type'        => ['required', Rule::in(['flat', 'percent'])],
+            'dana_fee_value'       => 'required|numeric|min:0|max:100000',
+            'dana_enabled'         => 'sometimes|boolean',
+            'shopeepay_fee_type'   => ['required', Rule::in(['flat', 'percent'])],
+            'shopeepay_fee_value'  => 'required|numeric|min:0|max:100000',
+            'shopeepay_enabled'    => 'sometimes|boolean',
 
             'qris_manual_fee_type'      => ['required', Rule::in(['flat', 'percent'])],
             'qris_manual_fee_value'     => 'required|numeric|min:0|max:100000',
@@ -128,7 +178,7 @@ class PaymentSettingController extends Controller
         // Persentase di atas 50% hampir pasti salah input (tertukar dengan
         // nominal rupiah) — ditolak di sini alih-alih diam-diam disimpan dan
         // membebani pelanggan secara keliru.
-        foreach (['ewallet', 'qris_manual'] as $group) {
+        foreach (['ewallet', 'ovo', 'dana', 'shopeepay', 'qris_manual'] as $group) {
             if ($data["{$group}_fee_type"] === 'percent' && $data["{$group}_fee_value"] > 50) {
                 return back()->withInput()->withErrors([
                     "{$group}_fee_value" => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
@@ -139,7 +189,14 @@ class PaymentSettingController extends Controller
         // Checkbox yang di-uncheck tidak dikirim browser sama sekali —
         // tanpa ini, matikan satu toggle lalu simpan akan diam-diam
         // menyalakannya lagi karena kolomnya tidak ikut ter-fill dari $data.
-        foreach (['va_cstore_active', 'qris_active', 'ewallet_active', 'qris_manual_active'] as $flag) {
+        $channelToggles = [
+            'alfamart_enabled', 'indomaret_enabled', 'alfamidi_enabled',
+            'bca_enabled', 'bni_enabled', 'bri_enabled', 'mandiri_enabled', 'permata_enabled',
+            'cimb_enabled', 'muamalat_enabled', 'bsi_enabled', 'ocbc_enabled', 'danamon_enabled',
+            'otherbank_enabled', 'ovo_enabled', 'dana_enabled', 'shopeepay_enabled',
+        ];
+
+        foreach ([...['va_cstore_active', 'qris_active', 'ewallet_active', 'qris_manual_active'], ...$channelToggles] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

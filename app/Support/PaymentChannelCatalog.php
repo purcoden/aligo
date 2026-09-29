@@ -61,7 +61,11 @@ class PaymentChannelCatalog
             $groupFee = $settingsKey ? $settings->feeRuleFor($settingsKey) : ['flat' => 0, 'percent' => 0.0];
 
             $methods = collect($group['methods'])
-                ->filter(fn(array $method) => self::gatewayChannelActive($method))
+                // Dua gerbang independen (AND): AKTIF di Tripay (provider)
+                // DAN diizinkan tampil dari admin (channelEnabled — toggle
+                // per channel, beda dari isActive() yang levelnya grup).
+                ->filter(fn(array $method, string $code) => self::gatewayChannelActive($method)
+                    && (!$settingsKey || $settings->channelEnabled($settingsKey, $code)))
                 ->map(function (array $method, string $code) use ($settings, $settingsKey, $groupFee) {
                     $fee = $settingsKey ? $settings->feeRuleFor($settingsKey, $code) : $groupFee;
 
@@ -100,13 +104,29 @@ class PaymentChannelCatalog
         return $groups;
     }
 
-    /** Dipakai CheckoutController: metode harus lolos aturan yang sama
-     *  dengan yang ditampilkan storefront, bukan cuma ada di config. */
+    /**
+     * Dipakai CheckoutController: metode harus lolos aturan yang SAMA PERSIS
+     * dengan yang menentukan tampil/tidaknya di storefront (gatewayChannelActive
+     * + channelEnabled per-channel) — bukan cuma ada di config. Tanpa
+     * channelEnabled di sini, mematikan satu channel dari admin cuma
+     * menyembunyikannya dari UI tapi POST checkout manual ke channel itu
+     * tetap lolos — toggle admin jadi tidak benar-benar berarti apa-apa.
+     */
     public static function isMethodAvailable(string $group, string $methodCode): bool
     {
         $method = config("payment_channels.groups.{$group}.methods.{$methodCode}");
 
-        return $method === null || self::gatewayChannelActive($method);
+        if ($method === null) {
+            return true;
+        }
+
+        $settingsKey = config("payment_channels.groups.{$group}.settings_key");
+
+        if ($settingsKey && !PaymentSetting::current()->channelEnabled($settingsKey, $methodCode)) {
+            return false;
+        }
+
+        return self::gatewayChannelActive($method);
     }
 
     /**

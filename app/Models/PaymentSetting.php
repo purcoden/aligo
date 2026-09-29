@@ -25,6 +25,34 @@ class PaymentSetting extends Model
         'va_cstore_active',
         'alfamart_fee',
         'indomaret_fee',
+        'alfamidi_fee',
+        'bca_fee',
+        'bni_fee',
+        'bri_fee',
+        'mandiri_fee',
+        'permata_fee',
+        'cimb_fee',
+        'muamalat_fee',
+        'bsi_fee',
+        'ocbc_fee',
+        'danamon_fee',
+        'otherbank_fee',
+        // Toggle tampil/sembunyi PER CHANNEL (beda dari *_active yang
+        // levelnya grup) — lihat channelEnabled().
+        'alfamart_enabled',
+        'indomaret_enabled',
+        'alfamidi_enabled',
+        'bca_enabled',
+        'bni_enabled',
+        'bri_enabled',
+        'mandiri_enabled',
+        'permata_enabled',
+        'cimb_enabled',
+        'muamalat_enabled',
+        'bsi_enabled',
+        'ocbc_enabled',
+        'danamon_enabled',
+        'otherbank_enabled',
         'qris_fee_flat',
         'qris_fee_percent',
         'qris_min_amount',
@@ -33,6 +61,15 @@ class PaymentSetting extends Model
         'ewallet_fee_value',
         'ewallet_min_amount',
         'ewallet_active',
+        'ovo_fee_type',
+        'ovo_fee_value',
+        'ovo_enabled',
+        'dana_fee_type',
+        'dana_fee_value',
+        'dana_enabled',
+        'shopeepay_fee_type',
+        'shopeepay_fee_value',
+        'shopeepay_enabled',
         'qris_manual_fee_type',
         'qris_manual_fee_value',
         'qris_manual_min_amount',
@@ -50,6 +87,32 @@ class PaymentSetting extends Model
         'va_cstore_active'     => 'boolean',
         'alfamart_fee'         => 'integer',
         'indomaret_fee'        => 'integer',
+        'alfamidi_fee'         => 'integer',
+        'bca_fee'              => 'integer',
+        'bni_fee'              => 'integer',
+        'bri_fee'              => 'integer',
+        'mandiri_fee'          => 'integer',
+        'permata_fee'          => 'integer',
+        'cimb_fee'             => 'integer',
+        'muamalat_fee'         => 'integer',
+        'bsi_fee'              => 'integer',
+        'ocbc_fee'             => 'integer',
+        'danamon_fee'          => 'integer',
+        'otherbank_fee'        => 'integer',
+        'alfamart_enabled'  => 'boolean',
+        'indomaret_enabled' => 'boolean',
+        'alfamidi_enabled'  => 'boolean',
+        'bca_enabled'       => 'boolean',
+        'bni_enabled'       => 'boolean',
+        'bri_enabled'       => 'boolean',
+        'mandiri_enabled'   => 'boolean',
+        'permata_enabled'   => 'boolean',
+        'cimb_enabled'      => 'boolean',
+        'muamalat_enabled'  => 'boolean',
+        'bsi_enabled'       => 'boolean',
+        'ocbc_enabled'      => 'boolean',
+        'danamon_enabled'   => 'boolean',
+        'otherbank_enabled' => 'boolean',
         'qris_fee_flat'        => 'integer',
         'qris_fee_percent'     => 'float',
         'qris_min_amount'      => 'integer',
@@ -57,6 +120,12 @@ class PaymentSetting extends Model
         'ewallet_fee_value'    => 'float',
         'ewallet_min_amount'   => 'integer',
         'ewallet_active'       => 'boolean',
+        'ovo_fee_value'        => 'float',
+        'ovo_enabled'          => 'boolean',
+        'dana_fee_value'       => 'float',
+        'dana_enabled'         => 'boolean',
+        'shopeepay_fee_value'  => 'float',
+        'shopeepay_enabled'    => 'boolean',
         'qris_manual_fee_value'  => 'float',
         'qris_manual_min_amount' => 'integer',
         'qris_manual_active'     => 'boolean',
@@ -68,6 +137,37 @@ class PaymentSetting extends Model
         'va_cstore_active'     => true,
         'alfamart_fee'         => 6000,
         'indomaret_fee'        => 3500,
+        'alfamidi_fee'         => 3500,
+        // Belum pernah disimpan admin -> semua bank VA mulai dari angka yang
+        // sama (va_cstore_fee lama), persis seperti nilai yang di-backfill
+        // migration untuk instalasi yang SUDAH pernah menyimpan baris ini.
+        'bca_fee'              => 2000,
+        'bni_fee'              => 2000,
+        'bri_fee'              => 2000,
+        'mandiri_fee'          => 2000,
+        'permata_fee'          => 2000,
+        'cimb_fee'             => 2000,
+        'muamalat_fee'         => 2000,
+        'bsi_fee'              => 2000,
+        'ocbc_fee'             => 2000,
+        'danamon_fee'          => 2000,
+        'otherbank_fee'        => 2000,
+        // Belum pernah disimpan -> semua channel default TAMPIL (sama dengan
+        // perilaku sebelum fitur toggle per-channel ini ada).
+        'alfamart_enabled'  => true,
+        'indomaret_enabled' => true,
+        'alfamidi_enabled'  => true,
+        'bca_enabled'       => true,
+        'bni_enabled'       => true,
+        'bri_enabled'       => true,
+        'mandiri_enabled'   => true,
+        'permata_enabled'   => true,
+        'cimb_enabled'      => true,
+        'muamalat_enabled'  => true,
+        'bsi_enabled'       => true,
+        'ocbc_enabled'      => true,
+        'danamon_enabled'   => true,
+        'otherbank_enabled' => true,
         'qris_fee_flat'        => 750,
         'qris_fee_percent'     => 0.7,
         'qris_min_amount'      => 0,
@@ -76,6 +176,15 @@ class PaymentSetting extends Model
         'ewallet_fee_value'    => 2,
         'ewallet_min_amount'   => 0,
         'ewallet_active'       => true,
+        'ovo_fee_type'         => 'percent',
+        'ovo_fee_value'        => 2,
+        'ovo_enabled'          => true,
+        'dana_fee_type'        => 'percent',
+        'dana_fee_value'       => 2,
+        'dana_enabled'         => true,
+        'shopeepay_fee_type'   => 'percent',
+        'shopeepay_fee_value'  => 2,
+        'shopeepay_enabled'    => true,
         'qris_manual_fee_type'   => 'flat',
         'qris_manual_fee_value'  => 0,
         'qris_manual_min_amount' => 0,
@@ -91,8 +200,13 @@ class PaymentSetting extends Model
 
     /**
      * Aturan biaya (flat Rp + persen) untuk grup kanal, opsional per metode.
-     * Alfamart & Indomaret punya biaya flat sendiri walau minimal
-     * transaksi & toggle-nya ikut grup VA & Gerai Retail.
+     * Setiap bank VA, Alfamart/Indomaret/Alfamidi, dan setiap channel
+     * e-wallet (OVO/DANA/ShopeePay) punya kolom biaya sendiri — minimal
+     * transaksi & toggle tetap ikut level grup (va_cstore / ewallet), cuma
+     * ANGKA biaya yang dipecah per channel (audit 2026-09-30: Tripay sendiri
+     * membebankan fee merchant berbeda per bank VA, mis. BCA vs bank lain).
+     * va_cstore_fee / ewallet_fee_type+value tetap ada sebagai fallback
+     * default untuk method code yang belum dikenal di sini.
      *
      * @return array{flat: int, percent: float}
      */
@@ -106,12 +220,75 @@ class PaymentSetting extends Model
             'va_cstore' => ['flat' => (int) match ($methodCode) {
                 'alfamart'  => $this->alfamart_fee,
                 'indomaret' => $this->indomaret_fee,
+                'alfamidi'  => $this->alfamidi_fee,
+                'bca'       => $this->bca_fee,
+                'bni'       => $this->bni_fee,
+                'bri'       => $this->bri_fee,
+                'mandiri'   => $this->mandiri_fee,
+                'permata'   => $this->permata_fee,
+                'cimb'      => $this->cimb_fee,
+                'muamalat'  => $this->muamalat_fee,
+                'bsi'       => $this->bsi_fee,
+                'ocbc'      => $this->ocbc_fee,
+                'danamon'   => $this->danamon_fee,
+                'otherbank' => $this->otherbank_fee,
                 default     => $this->va_cstore_fee,
             }, 'percent' => 0.0],
-            'qris'        => ['flat' => (int) $this->qris_fee_flat, 'percent' => (float) $this->qris_fee_percent],
-            'ewallet'     => $typed($this->ewallet_fee_type, $this->ewallet_fee_value),
+            'qris' => ['flat' => (int) $this->qris_fee_flat, 'percent' => (float) $this->qris_fee_percent],
+            'ewallet' => match ($methodCode) {
+                'ovo'       => $typed($this->ovo_fee_type, $this->ovo_fee_value),
+                'dana'      => $typed($this->dana_fee_type, $this->dana_fee_value),
+                'shopeepay' => $typed($this->shopeepay_fee_type, $this->shopeepay_fee_value),
+                default     => $typed($this->ewallet_fee_type, $this->ewallet_fee_value),
+            },
             'qris_manual' => $typed($this->qris_manual_fee_type, $this->qris_manual_fee_value),
             default       => ['flat' => 0, 'percent' => 0.0],
+        };
+    }
+
+    /**
+     * Toggle tampil/sembunyi PER CHANNEL — terpisah dari isActive() yang
+     * levelnya grup (va_cstore_active, ewallet_active, dst). Dipakai
+     * App\Support\PaymentChannelCatalog sebagai gerbang TAMBAHAN (AND, bukan
+     * pengganti isActive()): storefront & checkout menolak channel yang
+     * salah SATU gerbangnya mati, grup ATAU channel.
+     *
+     * true untuk $methodCode yang belum dikenal di sini (channel baru yang
+     * belum sempat diberi kolom sendiri) — default AMAN adalah tampil, sama
+     * seperti perilaku sebelum toggle per-channel ini ada, bukan diam-diam
+     * disembunyikan.
+     */
+    public function channelEnabled(string $settingsKey, ?string $methodCode = null): bool
+    {
+        if ($methodCode === null) {
+            return true;
+        }
+
+        return (bool) match ($settingsKey) {
+            'va_cstore' => match ($methodCode) {
+                'alfamart'  => $this->alfamart_enabled,
+                'indomaret' => $this->indomaret_enabled,
+                'alfamidi'  => $this->alfamidi_enabled,
+                'bca'       => $this->bca_enabled,
+                'bni'       => $this->bni_enabled,
+                'bri'       => $this->bri_enabled,
+                'mandiri'   => $this->mandiri_enabled,
+                'permata'   => $this->permata_enabled,
+                'cimb'      => $this->cimb_enabled,
+                'muamalat'  => $this->muamalat_enabled,
+                'bsi'       => $this->bsi_enabled,
+                'ocbc'      => $this->ocbc_enabled,
+                'danamon'   => $this->danamon_enabled,
+                'otherbank' => $this->otherbank_enabled,
+                default     => true,
+            },
+            'ewallet' => match ($methodCode) {
+                'ovo'       => $this->ovo_enabled,
+                'dana'      => $this->dana_enabled,
+                'shopeepay' => $this->shopeepay_enabled,
+                default     => true,
+            },
+            default => true,
         };
     }
 

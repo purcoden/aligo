@@ -164,7 +164,9 @@
                     </div>
                     <div class="ios-note">
                         <i class="fa-solid fa-circle-info me-1"></i>
-                        Minimal transaksi &amp; toggle berlaku untuk VA dan gerai retail. Biaya layanan diatur terpisah: satu biaya untuk semua VA, dan biaya sendiri untuk Alfamart &amp; Indomaret.
+                        Minimal transaksi &amp; toggle berlaku untuk seluruh VA dan gerai retail. Biaya layanan diatur
+                        sendiri-sendiri per bank/gerai (audit 2026-09-30: Tripay membebankan fee merchant yang berbeda
+                        per bank, mis. BCA VA lebih mahal dari bank lain).
                     </div>
                     <div class="ios-group">
                         <div class="row g-3">
@@ -176,26 +178,85 @@
                                 @error('va_cstore_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-md-6 ios-item">
-                                <label for="va_cstore_fee">Biaya Layanan Virtual Account (Rp)</label>
+                                <label for="va_cstore_fee">
+                                    Biaya Dasar VA (Rp)
+                                    <i class="fa-solid fa-circle-question text-muted" data-bs-toggle="tooltip"
+                                       title="Fallback: dipakai hanya bila suatu saat ada bank VA baru yang belum diberi biaya sendiri di bawah. Bank yang sudah tercantum di bawah TIDAK memakai angka ini."></i>
+                                </label>
                                 <input type="text" inputmode="numeric" data-money name="va_cstore_fee" id="va_cstore_fee"
                                     class="form-control @error('va_cstore_fee') is-invalid @enderror"
                                     value="{{ old('va_cstore_fee', $setting->va_cstore_fee) }}">
                                 @error('va_cstore_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
-                            <div class="col-md-6 ios-item">
-                                <label for="alfamart_fee">Biaya Layanan Alfamart (Rp)</label>
-                                <input type="text" inputmode="numeric" data-money name="alfamart_fee" id="alfamart_fee"
-                                    class="form-control @error('alfamart_fee') is-invalid @enderror"
-                                    value="{{ old('alfamart_fee', $setting->alfamart_fee) }}">
-                                @error('alfamart_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                            <div class="col-md-6 ios-item">
-                                <label for="indomaret_fee">Biaya Layanan Indomaret (Rp)</label>
-                                <input type="text" inputmode="numeric" data-money name="indomaret_fee" id="indomaret_fee"
-                                    class="form-control @error('indomaret_fee') is-invalid @enderror"
-                                    value="{{ old('indomaret_fee', $setting->indomaret_fee) }}">
-                                @error('indomaret_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
+                        </div>
+                    </div>
+
+                    @php
+                        // field fee => [label, field toggle enabled] — urutan sama dengan
+                        // config('payment_channels.groups.virtual_account.methods') supaya admin
+                        // mudah mencocokkan dengan tabel channel Tripay di atas. Toggle di sini
+                        // MENYALA/MEMATIKAN CHANNEL ITU SENDIRI di frontend (beda dari toggle
+                        // "Tampilkan di frontend" di atas yang levelnya seluruh grup VA).
+                        $vaBankFees = [
+                            'bca_fee'      => ['BCA Virtual Account', 'bca_enabled'],
+                            'bni_fee'      => ['BNI Virtual Account', 'bni_enabled'],
+                            'bri_fee'      => ['BRI Virtual Account', 'bri_enabled'],
+                            'mandiri_fee'  => ['Mandiri Virtual Account', 'mandiri_enabled'],
+                            'permata_fee'  => ['Permata Virtual Account', 'permata_enabled'],
+                            'cimb_fee'     => ['CIMB Niaga Virtual Account', 'cimb_enabled'],
+                            'muamalat_fee' => ['Muamalat Virtual Account', 'muamalat_enabled'],
+                            'bsi_fee'      => ['BSI Virtual Account', 'bsi_enabled'],
+                            'ocbc_fee'     => ['OCBC NISP Virtual Account', 'ocbc_enabled'],
+                            'danamon_fee'  => ['Danamon Virtual Account', 'danamon_enabled'],
+                            'otherbank_fee' => ['Other Bank Virtual Account', 'otherbank_enabled'],
+                        ];
+                        $cstoreFees = [
+                            'alfamart_fee'  => ['Alfamart', 'alfamart_enabled'],
+                            'indomaret_fee' => ['Indomaret', 'indomaret_enabled'],
+                            'alfamidi_fee'  => ['Alfamidi', 'alfamidi_enabled'],
+                        ];
+                    @endphp
+                    <div class="ios-group">
+                        <div class="ios-group-title mb-2" style="font-size:13px">Bank VA — Biaya &amp; Tampil di Frontend</div>
+                        <div class="row g-3">
+                            @foreach ($vaBankFees as $field => [$label, $enabledField])
+                                <div class="col-md-4 ios-item">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="{{ $field }}" class="mb-0">{{ $label }}</label>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                name="{{ $enabledField }}" id="{{ $enabledField }}" value="1"
+                                                {{ old($enabledField, $setting->{$enabledField}) ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                    <input type="text" inputmode="numeric" data-money name="{{ $field }}" id="{{ $field }}"
+                                        class="form-control @error($field) is-invalid @enderror"
+                                        value="{{ old($field, $setting->{$field}) }}">
+                                    @error($field) <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="ios-group">
+                        <div class="ios-group-title mb-2" style="font-size:13px">Gerai Retail — Biaya &amp; Tampil di Frontend</div>
+                        <div class="row g-3">
+                            @foreach ($cstoreFees as $field => [$label, $enabledField])
+                                <div class="col-md-4 ios-item">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="{{ $field }}" class="mb-0">{{ $label }}</label>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                name="{{ $enabledField }}" id="{{ $enabledField }}" value="1"
+                                                {{ old($enabledField, $setting->{$enabledField}) ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                    <input type="text" inputmode="numeric" data-money name="{{ $field }}" id="{{ $field }}"
+                                        class="form-control @error($field) is-invalid @enderror"
+                                        value="{{ old($field, $setting->{$field}) }}">
+                                    @error($field) <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                            @endforeach
                         </div>
                     </div>
 
@@ -244,24 +305,13 @@
                             <label class="form-check-label small text-muted" for="ewallet_active">Tampilkan di frontend</label>
                         </div>
                     </div>
+                    <div class="ios-note">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        Minimal transaksi &amp; toggle berlaku untuk seluruh e-wallet. Biaya layanan diatur sendiri-sendiri
+                        per channel (audit 2026-09-30, mengikuti pola yang sama dengan VA).
+                    </div>
                     <div class="ios-group">
                         <div class="row g-3">
-                            <div class="col-md-4 ios-item">
-                                <label for="ewallet_fee_type">Tipe Biaya</label>
-                                <select name="ewallet_fee_type" id="ewallet_fee_type" data-fee-type-for="ewallet_fee_value"
-                                        class="form-select @error('ewallet_fee_type') is-invalid @enderror">
-                                    <option value="percent" {{ old('ewallet_fee_type', $setting->ewallet_fee_type) === 'percent' ? 'selected' : '' }}>Persentase (%)</option>
-                                    <option value="flat" {{ old('ewallet_fee_type', $setting->ewallet_fee_type) === 'flat' ? 'selected' : '' }}>Flat (Rp)</option>
-                                </select>
-                                @error('ewallet_fee_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                            <div class="col-md-4 ios-item">
-                                <label for="ewallet_fee_value">Nilai Biaya</label>
-                                <input type="text" inputmode="decimal" data-money data-fee-type="ewallet_fee_type" name="ewallet_fee_value" id="ewallet_fee_value"
-                                    class="form-control @error('ewallet_fee_value') is-invalid @enderror"
-                                    value="{{ old('ewallet_fee_value', $setting->ewallet_fee_value) }}">
-                                @error('ewallet_fee_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
                             <div class="col-md-4 ios-item">
                                 <label for="ewallet_min_amount">Minimal Transaksi (Rp)</label>
                                 <input type="text" inputmode="numeric" data-money name="ewallet_min_amount" id="ewallet_min_amount"
@@ -269,6 +319,71 @@
                                     value="{{ old('ewallet_min_amount', $setting->ewallet_min_amount) }}">
                                 @error('ewallet_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
+                            <div class="col-md-8 ios-item">
+                                <label for="ewallet_fee_type">
+                                    Biaya Dasar (fallback)
+                                    <i class="fa-solid fa-circle-question text-muted" data-bs-toggle="tooltip"
+                                       title="Dipakai hanya bila suatu saat ada channel e-wallet baru yang belum diberi biaya sendiri di bawah."></i>
+                                </label>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <select name="ewallet_fee_type" id="ewallet_fee_type" data-fee-type-for="ewallet_fee_value"
+                                                class="form-select @error('ewallet_fee_type') is-invalid @enderror">
+                                            <option value="percent" {{ old('ewallet_fee_type', $setting->ewallet_fee_type) === 'percent' ? 'selected' : '' }}>Persentase (%)</option>
+                                            <option value="flat" {{ old('ewallet_fee_type', $setting->ewallet_fee_type) === 'flat' ? 'selected' : '' }}>Flat (Rp)</option>
+                                        </select>
+                                        @error('ewallet_fee_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" inputmode="decimal" data-money data-fee-type="ewallet_fee_type" name="ewallet_fee_value" id="ewallet_fee_value"
+                                            class="form-control @error('ewallet_fee_value') is-invalid @enderror"
+                                            value="{{ old('ewallet_fee_value', $setting->ewallet_fee_value) }}">
+                                        @error('ewallet_fee_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @php
+                        $ewalletChannels = [
+                            'ovo'       => 'OVO',
+                            'dana'      => 'DANA',
+                            'shopeepay' => 'ShopeePay',
+                        ];
+                    @endphp
+                    <div class="ios-group">
+                        <div class="ios-group-title mb-2" style="font-size:13px">Channel E-Wallet — Biaya &amp; Tampil di Frontend</div>
+                        <div class="row g-3">
+                            @foreach ($ewalletChannels as $code => $label)
+                                @php $typeField = "{$code}_fee_type"; $valueField = "{$code}_fee_value"; $enabledField = "{$code}_enabled"; @endphp
+                                <div class="col-md-4 ios-item">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="{{ $valueField }}" class="mb-0">{{ $label }}</label>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                name="{{ $enabledField }}" id="{{ $enabledField }}" value="1"
+                                                {{ old($enabledField, $setting->{$enabledField}) ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-5">
+                                            <select name="{{ $typeField }}" id="{{ $typeField }}" data-fee-type-for="{{ $valueField }}"
+                                                    class="form-select @error($typeField) is-invalid @enderror">
+                                                <option value="percent" {{ old($typeField, $setting->{$typeField}) === 'percent' ? 'selected' : '' }}>%</option>
+                                                <option value="flat" {{ old($typeField, $setting->{$typeField}) === 'flat' ? 'selected' : '' }}>Rp</option>
+                                            </select>
+                                            @error($typeField) <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                        </div>
+                                        <div class="col-7">
+                                            <input type="text" inputmode="decimal" data-money data-fee-type="{{ $typeField }}" name="{{ $valueField }}" id="{{ $valueField }}"
+                                                class="form-control @error($valueField) is-invalid @enderror"
+                                                value="{{ old($valueField, $setting->{$valueField}) }}">
+                                            @error($valueField) <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
 

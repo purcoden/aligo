@@ -34,6 +34,16 @@ return [
                 'maybank'  => ['label' => 'Maybank Virtual Account', 'logo' => 'maybank-va.webp', 'tripay' => 'MYBVA'],
                 'sinarmas' => ['label' => 'Sinarmas Virtual Account', 'logo' => 'sinarmas-va.webp', 'tripay' => 'SMSVA'],
                 'muamalat' => ['label' => 'Muamalat Virtual Account', 'logo' => 'muamalat-va.png', 'tripay' => 'MUAMALATVA'],
+                // Audit merchant T52862 (2026-09-30): keempat ini AKTIF di
+                // Tripay tapi belum pernah dipetakan di sini ("Tidak dipakai"
+                // di tabel channel admin/pengaturan-pembayaran) — storefront
+                // diam-diam kehilangan 4 opsi VA yang pelanggan sebenarnya
+                // bisa pakai. Kode dikonfirmasi dari tabel channel admin
+                // (bukan ditebak dari dokumentasi umum).
+                'bsi'       => ['label' => 'BSI Virtual Account', 'logo' => 'bsi-va.png', 'tripay' => 'BSIVA'],
+                'ocbc'      => ['label' => 'OCBC NISP Virtual Account', 'logo' => 'ocbc-va.png', 'tripay' => 'OCBCVA'],
+                'danamon'   => ['label' => 'Danamon Virtual Account', 'logo' => 'danamon-va.webp', 'tripay' => 'DANAMONVA'],
+                'otherbank' => ['label' => 'Other Bank Virtual Account', 'logo' => 'otherbank-va.png', 'tripay' => 'OTHERBANKVA'],
             ],
         ],
 
@@ -43,6 +53,8 @@ return [
             'methods'      => [
                 'alfamart'  => ['label' => 'Alfamart', 'logo' => 'alfamart.webp', 'tripay' => 'ALFAMART'],
                 'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'tripay' => 'INDOMARET'],
+                // Sama seperti VA di atas: aktif di Tripay, belum dipetakan.
+                'alfamidi'  => ['label' => 'Alfamidi', 'logo' => 'alfamidi.png', 'tripay' => 'ALFAMIDI'],
             ],
         ],
 
