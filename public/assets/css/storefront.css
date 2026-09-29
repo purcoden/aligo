@@ -673,8 +673,14 @@ html {
 }
 
 /* Modifier kedua: filter harga di panel pembelian (.pp-price-filter) reuse
-   kontrak yang sama persis dengan tab katalog, cuma margin-bottom-nya beda
-   angka (14px, mengikuti nilai asli .pp-price-filter sebelum dibungkus). */
+   kontrak fade/chevron .ag-hscroll apa adanya, tapi UKURAN cue di bawah ini
+   TIDAK ikut disamakan — baris tab katalog beranda tinggi 36px (34px di
+   <400px), sedangkan .pp-price-filter__chip cuma 32px. Cue 32x32 warisan
+   tab katalog pas menempel di baris 36px, tapi kalau dipakai apa adanya di
+   baris 32px dia jadi setinggi chip-nya sendiri (tanpa nafas atas/bawah) dan
+   sudutnya --ag-r-sm (kotak membulat) tidak nyambung dengan chip pil
+   (radius 999px) di sampingnya. Diperkecil + dibulatkan penuh di bawah supaya
+   kelihatan sebagai bagian dari baris pil, bukan tombol tab yang ditempel. */
 .ag-scope .ag-hscroll--pricefilter {
     margin-bottom: 14px;
 }
@@ -684,7 +690,7 @@ html {
 }
 
 .ag-scope .ag-hscroll--pricefilter > .ag-hscroll__viewport {
-    padding-inline-end: 24px;
+    padding-inline-end: 20px;
     scroll-padding-inline: 4px;
 }
 
@@ -692,6 +698,25 @@ html {
     .ag-scope .ag-hscroll--pricefilter > .ag-hscroll__viewport {
         padding-inline-end: 0;
     }
+}
+
+.ag-scope .ag-hscroll--pricefilter > .ag-hscroll__cue {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+}
+
+.ag-scope .ag-hscroll--pricefilter > .ag-hscroll__cue svg {
+    width: 13px;
+    height: 13px;
+}
+
+.ag-scope .ag-hscroll--pricefilter > .ag-hscroll__cue--start {
+    inset-inline-start: 0;
+}
+
+.ag-scope .ag-hscroll--pricefilter > .ag-hscroll__cue--end {
+    inset-inline-end: 0;
 }
 
 .ag-scope .ag-hscroll__viewport {
