@@ -70,6 +70,7 @@
         <script src="{{ asset('assets/js/main.js') }}"></script>
         <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
         <script src="{{ asset('assets/js/aligo-loading.js') }}"></script>
+        <script src="{{ asset('assets/js/hscroll-hint.js') }}"></script>
     @endif
 
     @stack('scripts')

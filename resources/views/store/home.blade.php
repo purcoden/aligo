@@ -361,7 +361,9 @@
 @push('scripts')
     <script src="{{ asset('assets/js/hero-carousel.js') }}"></script>
     <script src="{{ asset('assets/js/storefront-home.js') }}"></script>
-    <script src="{{ asset('assets/js/hscroll-hint.js') }}" defer></script>
+    {{-- hscroll-hint.js sekarang bagian dari $jsBundle (lihat layouts/app.blade.php)
+         supaya window.AgHscroll tersedia di semua halaman storefront, bukan cuma
+         beranda — tidak perlu dimuat lagi di sini. --}}
     @if (!empty(config('storefront.social_proof.enabled')) && filled($socialProof))
         <script src="{{ asset('assets/js/social-proof.js') }}"></script>
     @endif
