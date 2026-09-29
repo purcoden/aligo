@@ -133,7 +133,7 @@
 
                             <div class="ag-verify__status">
                                 <x-ag-icon name="clock" class="ag-verify__status-icon" />
-                                <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Biasanya selesai dalam beberapa jam.</p>
+                                <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit.</p>
                             </div>
 
                             @if ($transaction->is_late_payment)
@@ -343,8 +343,8 @@
                         @endif
 
                         <p class="ag-note">
-                            Metode pembayaran ini diverifikasi admin secara manual — pesanan diproses setelah bukti bayarmu disetujui,
-                            biasanya dalam beberapa jam. Butuh otomatis? Pilih QRIS biasa saat memesan.
+                            Setelah pembayaran dilakukan dan bukti pembayaran dikirim, proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit.
+                            Butuh otomatis? Pilih QRIS biasa saat memesan.
                         </p>
 
                         @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false, 'isQris' => true])
@@ -370,6 +370,10 @@
                             <li>Simpan bukti transfer (screenshot/foto struk).</li>
                             <li>Isi form konfirmasi di bawah dan unggah bukti transfernya.</li>
                         </ol>
+
+                        <p class="ag-note">
+                            Setelah melakukan transfer dan mengirim bukti pembayaran, proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit.
+                        </p>
 
                         @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false])
 

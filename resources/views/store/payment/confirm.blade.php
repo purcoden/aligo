@@ -62,7 +62,7 @@
                         <li>Bayar sesuai nominal dan tujuan yang tertera di halaman pembayaran.</li>
                         <li>Masukkan nomor referensi di atas.</li>
                         <li>Isi data pengirim dan unggah bukti bayar.</li>
-                        <li>Admin memverifikasi, lalu pesanan otomatis diteruskan ke penyedia layanan.</li>
+                        <li>Admin memverifikasi pembayaran. Proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit sebelum pesanan diteruskan ke penyedia layanan.</li>
                     </ol>
                 </div>
 

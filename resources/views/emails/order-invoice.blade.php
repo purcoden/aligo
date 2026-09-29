@@ -145,6 +145,7 @@
         <p style="margin:16px 0 0 0;font-size:12px;color:#8a9ab0;">
             Setelah {{ $isQrisManual ? 'memindai QRIS dan membayar' : 'melakukan transfer' }}, buka tautan di atas untuk
             mengunggah bukti pembayaran agar pesanan Anda dapat segera diproses oleh tim kami.
+            Pembayaran manual diverifikasi setelah bukti pembayaran kami terima, dengan estimasi verifikasi sekitar 1&#8288;–&#8288;15&nbsp;menit.
         </p>
     @else
         @if ($transaction->payment_expired_at)

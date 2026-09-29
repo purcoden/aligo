@@ -1667,6 +1667,12 @@
      */
     var manualConfirmModalEl = null;
 
+    /** Grup yang dibuktikan lewat unggah bukti & diverifikasi admin (transfer
+     *  manual + QRIS manual) — sama dengan VipTransaction::MANUAL_GROUPS. */
+    function isManualPaymentGroup(group) {
+      return group === 'manual_transfer' || group === 'qris_manual';
+    }
+
     function closeManualConfirmModal() {
       var el = manualConfirmModalEl;
       if (!el) return;
@@ -1696,7 +1702,7 @@
         '<button type="button" class="pp-cc-modal__x" aria-label="Tutup">&times;</button>' +
         '</div>' +
         '<div class="pp-cc-modal__body">' +
-        '<p>Proses pembayaran manual memerlukan waktu sekitar 1&ndash;15 menit setelah pembayaran dilakukan dan diverifikasi.</p>' +
+        '<p>Proses pembayaran manual memerlukan waktu sekitar 1&#8288;&ndash;&#8288;15&nbsp;menit setelah pembayaran dilakukan dan diverifikasi.</p>' +
         '<p>Untuk proses yang lebih cepat, gunakan metode pembayaran lainnya yang tersedia.</p>' +
         '</div>' +
         '</div>';
@@ -1739,7 +1745,7 @@
       // membuka popup info waktu proses, TIDAK membuat order (tidak ada
       // setSubmitting/POST di jalur ini). Klik kedua (state.manualConfirmed
       // sudah true dari closeManualConfirmModal()) baru lanjut seperti biasa.
-      if (state.paymentGroup === 'manual_transfer' && !state.manualConfirmed) {
+      if (isManualPaymentGroup(state.paymentGroup) && !state.manualConfirmed) {
         openManualConfirmModal();
         return;
       }

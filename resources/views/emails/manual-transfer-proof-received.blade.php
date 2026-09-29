@@ -83,8 +83,8 @@
     @endif
 
     <p style="margin:16px 0 0 0;color:#b6c3d4;">
-        Verifikasi biasanya selesai dalam beberapa jam pada jam kerja. Begitu disetujui, pesanan otomatis diteruskan
-        ke penyedia layanan dan Anda menerima email berikutnya.
+        Bukti pembayaran sudah kami terima dan sedang diperiksa oleh admin. Proses verifikasi biasanya memerlukan
+        waktu sekitar 1&#8288;–&#8288;15&nbsp;menit. Setelah disetujui, pesanan akan otomatis diteruskan ke proses berikutnya.
     </p>
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
