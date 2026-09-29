@@ -361,8 +361,27 @@
       return feeFromRule(feeRule(group, methodCode));
     }
 
+    /**
+     * true hanya bila user sudah memilih CHANNEL KONKRET di dalam grup yang
+     * sedang aktif — bukan cuma membuka/expand kartu grupnya (toggleGroup()
+     * men-set state.paymentGroup begitu kartu dibuka, sebelum tile mana pun
+     * diklik). Dipakai murni untuk gerbang tampilan total/biaya (grandTotal,
+     * ctaSummaryHtml, renderOrderSummary) — grup dengan >1 opsi (mis. VA
+     * banyak bank, atau cstore Alfamart/Indomaret yang fee-nya BEDA per
+     * metode, lihat PaymentSetting::feeRuleFor) sebelumnya menampilkan fee
+     * level-grup yang belum tentu sama dengan channel yang akhirnya dipilih.
+     * Grup 1-opsi tetap true sejak kartu dibuka karena selectPaymentGroup()
+     * sudah auto-mengisi paymentMethod/manualAccountId untuk kasus itu.
+     */
+    function hasConcretePaymentChannel() {
+      if (!state.paymentGroup) return false;
+      return state.paymentGroup === 'manual_transfer'
+        ? Boolean(state.manualAccountId)
+        : Boolean(state.paymentMethod);
+    }
+
     function grandTotal() {
-      return state.paymentGroup ? total() + estimateFee(state.paymentGroup) : total();
+      return hasConcretePaymentChannel() ? total() + estimateFee(state.paymentGroup) : total();
     }
 
     function quantityBounds() {
@@ -1389,7 +1408,7 @@
     var ctaOpen = false;
 
     function ctaSummaryHtml(nominal) {
-      var fee = state.paymentGroup ? estimateFee(state.paymentGroup) : 0;
+      var fee = hasConcretePaymentChannel() ? estimateFee(state.paymentGroup) : 0;
       var iconFile = nominalIconFile(nominal, detail.kind);
       var imgSrc = iconFile ? NOMINAL_ICON_BASE + iconFile : (detail.image || '');
       var imgHtml = imgSrc
@@ -1481,7 +1500,7 @@
         return;
       }
 
-      var fee = state.paymentGroup ? estimateFee(state.paymentGroup) : 0;
+      var fee = hasConcretePaymentChannel() ? estimateFee(state.paymentGroup) : 0;
       var item = state.selectedNominal;
 
       // Gambar produk = ikon yang sama dengan kartu nominal (nominalIconFile);
