@@ -152,10 +152,14 @@
             @csrf
             @method('PUT')
 
+            {{-- ==================== VIRTUAL ACCOUNT & GERAI RETAIL — PENGATURAN UMUM ====================
+                 va_cstore_active & va_cstore_min_amount dipakai BERSAMA oleh dua section di bawah
+                 (Bank VA + Gerai Retail) — satu kartu kecil di sini supaya field itu tidak
+                 dobel-tercantum/dobel-nama di dua kartu section, tetap satu sumber kebenaran. --}}
             <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-start">
-                        <div class="ios-group-title">Virtual Account &amp; Gerai Retail (Alfamart/Indomaret)</div>
+                        <div class="ios-group-title">Virtual Account &amp; Gerai Retail — Pengaturan Umum</div>
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" role="switch" name="va_cstore_active" id="va_cstore_active" value="1"
                                 {{ old('va_cstore_active', $setting->va_cstore_active) ? 'checked' : '' }}>
@@ -164,9 +168,9 @@
                     </div>
                     <div class="ios-note">
                         <i class="fa-solid fa-circle-info me-1"></i>
-                        Minimal transaksi &amp; toggle berlaku untuk seluruh VA dan gerai retail. Biaya layanan diatur
-                        sendiri-sendiri per bank/gerai (audit 2026-09-30: Tripay membebankan fee merchant yang berbeda
-                        per bank, mis. BCA VA lebih mahal dari bank lain).
+                        Minimal transaksi &amp; toggle di atas berlaku untuk seluruh VA dan gerai retail sekaligus.
+                        Biaya layanan diatur sendiri-sendiri per bank/gerai di dua kartu berikutnya (audit 2026-09-30:
+                        Tripay membebankan fee merchant yang berbeda per bank, mis. BCA VA lebih mahal dari bank lain).
                     </div>
                     <div class="ios-group">
                         <div class="row g-3">
@@ -177,19 +181,24 @@
                                     value="{{ old('va_cstore_min_amount', $setting->va_cstore_min_amount) }}">
                                 @error('va_cstore_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
-                            <div class="col-md-6 ios-item">
-                                <label for="va_cstore_fee">
-                                    Biaya Dasar VA (Rp)
-                                    <i class="fa-solid fa-circle-question text-muted" data-bs-toggle="tooltip"
-                                       title="Fallback: dipakai hanya bila suatu saat ada bank VA baru yang belum diberi biaya sendiri di bawah. Bank yang sudah tercantum di bawah TIDAK memakai angka ini."></i>
-                                </label>
-                                <input type="text" inputmode="numeric" data-money name="va_cstore_fee" id="va_cstore_fee"
-                                    class="form-control @error('va_cstore_fee') is-invalid @enderror"
-                                    value="{{ old('va_cstore_fee', $setting->va_cstore_fee) }}">
-                                @error('va_cstore_fee') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
                         </div>
                     </div>
+                    {{-- "Biaya Dasar VA" (va_cstore_fee) sengaja TIDAK ada input di sini lagi
+                         (2026-09-30): semua 11 bank VA aktif sudah punya field biaya sendiri
+                         di kartu "Bank VA" berikutnya, jadi kolom ini sudah tidak pernah dipakai
+                         untuk bank manapun yang benar-benar tersedia (lihat PaymentSetting::
+                         feeRuleFor() — hanya fallback untuk kode bank yang BELUM dipetakan sama
+                         sekali). Kolom & nilainya di database TIDAK dihapus/disentuh — form ini
+                         murni tidak lagi mengirim/menimpanya (lihat validasi 'sometimes' di
+                         PaymentSettingController::update()), jadi nilai lama tetap tersimpan
+                         apa adanya untuk kompatibilitas mundur. --}}
+                </div>
+            </div>
+
+            {{-- ==================== BANK VA — BIAYA & TAMPIL DI FRONTEND ==================== --}}
+            <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <div class="ios-group-title mb-2">Bank VA — Biaya &amp; Tampil di Frontend</div>
 
                     @php
                         // field fee => [label, field toggle enabled] — urutan sama dengan
@@ -217,7 +226,6 @@
                         ];
                     @endphp
                     <div class="ios-group">
-                        <div class="ios-group-title mb-2" style="font-size:13px">Bank VA — Biaya &amp; Tampil di Frontend</div>
                         <div class="row g-3">
                             @foreach ($vaBankFees as $field => [$label, $enabledField])
                                 <div class="col-md-4 ios-item">
@@ -237,9 +245,14 @@
                             @endforeach
                         </div>
                     </div>
+                </div>
+            </div>
 
+            {{-- ==================== GERAI RETAIL — BIAYA & TAMPIL DI FRONTEND ==================== --}}
+            <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <div class="ios-group-title mb-2">Gerai Retail — Biaya &amp; Tampil di Frontend</div>
                     <div class="ios-group">
-                        <div class="ios-group-title mb-2" style="font-size:13px">Gerai Retail — Biaya &amp; Tampil di Frontend</div>
                         <div class="row g-3">
                             @foreach ($cstoreFees as $field => [$label, $enabledField])
                                 <div class="col-md-4 ios-item">
@@ -259,9 +272,14 @@
                             @endforeach
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="d-flex justify-content-between align-items-start mt-4">
-                        <div class="ios-group-title mb-0">QRIS Otomatis (Tripay)</div>
+            {{-- ==================== QRIS OTOMATIS (TRIPAY) ==================== --}}
+            <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="ios-group-title">QRIS Otomatis (Tripay)</div>
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" role="switch" name="qris_active" id="qris_active" value="1"
                                 {{ old('qris_active', $setting->qris_active) ? 'checked' : '' }}>
@@ -296,9 +314,14 @@
                             Biaya = flat + persen dari harga produk (mis. Rp 750 + 0,7% mengikuti tarif Tripay). Minimal transaksi QRIS Tripay Rp 1.000.
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="d-flex justify-content-between align-items-start mt-4">
-                        <div class="ios-group-title mb-0">E-Wallet (OVO, DANA, ShopeePay)</div>
+            {{-- ==================== E-WALLET — BIAYA & TAMPIL DI FRONTEND ==================== --}}
+            <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="ios-group-title">E-Wallet — Biaya &amp; Tampil di Frontend</div>
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" role="switch" name="ewallet_active" id="ewallet_active" value="1"
                                 {{ old('ewallet_active', $setting->ewallet_active) ? 'checked' : '' }}>
@@ -353,7 +376,6 @@
                         ];
                     @endphp
                     <div class="ios-group">
-                        <div class="ios-group-title mb-2" style="font-size:13px">Channel E-Wallet — Biaya &amp; Tampil di Frontend</div>
                         <div class="row g-3">
                             @foreach ($ewalletChannels as $code => $label)
                                 @php $typeField = "{$code}_fee_type"; $valueField = "{$code}_fee_value"; $enabledField = "{$code}_enabled"; @endphp

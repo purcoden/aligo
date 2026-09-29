@@ -98,7 +98,14 @@ class PaymentSettingController extends Controller
 
         $data = $request->validate([
             'va_cstore_min_amount' => 'required|integer|min:0|max:100000000',
-            'va_cstore_fee'        => 'required|integer|min:0|max:1000000',
+            // Tidak lagi punya input di form (2026-09-30) — semua bank VA
+            // aktif sudah dipetakan ke kolom fee sendiri, jadi kolom ini
+            // sudah tidak pernah dipakai untuk bank manapun yang benar-benar
+            // tersedia (lihat PaymentSetting::feeRuleFor()). 'sometimes'
+            // (bukan 'required' lagi) supaya form tetap valid tanpa
+            // mengirimnya, dan TIDAK ditimpa (fill() tidak menyentuh key yang
+            // tidak ada di $data) -- nilai lama di DB tetap utuh.
+            'va_cstore_fee'        => 'sometimes|integer|min:0|max:1000000',
             'va_cstore_active'     => 'sometimes|boolean',
             'alfamart_fee'         => 'required|integer|min:0|max:1000000',
             'indomaret_fee'        => 'required|integer|min:0|max:1000000',
