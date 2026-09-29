@@ -258,6 +258,13 @@
       paymentGroup: null,
       paymentMethod: null,
       manualAccountId: null,
+      // Transfer manual butuh satu popup info (waktu proses) sebelum order
+      // benar-benar dibuat — true berarti popup itu sudah ditutup user pada
+      // sesi pemilihan grup "manual_transfer" saat ini. Direset di
+      // selectPaymentGroup() setiap kali grup pembayaran (di)pilih ulang,
+      // termasuk memilih manual_transfer lagi setelah sempat pindah ke grup
+      // lain. Lihat handleOrder()/openManualConfirmModal().
+      manualConfirmed: false,
       // Kunci idempotency untuk SATU aksi "Bayar": dipakai ulang pada retry
       // (timeout/jaringan) supaya server tidak membuat pesanan kedua, dan
       // diganti bila isi pesanan berubah.
@@ -1208,6 +1215,9 @@
       state.paymentGroup = group;
       state.paymentMethod = null;
       state.manualAccountId = null;
+      // Grup (di-)pilih ulang -> popup info transfer manual wajib tampil lagi
+      // sebelum order berikutnya, walau sebelumnya sudah pernah ditutup.
+      state.manualConfirmed = false;
 
       var rule = paymentChannels[group] || {};
       var optionCount = group === 'manual_transfer' ? (rule.accounts || []).length : (rule.methods || []).length;
@@ -1643,6 +1653,67 @@
       }
     }
 
+    /**
+     * Popup info "Pembayaran Manual" — interstitial WAJIB sebelum order
+     * transfer manual pertama kali dibuat pada sesi pemilihan grup ini (lihat
+     * state.manualConfirmed). Cuma tombol X: menutupnya = mengonfirmasi, klik
+     * "Beli Sekarang" berikutnya baru benar-benar menjalankan handleOrder()
+     * (POST checkout). Markup dibuat/dibuang dari DOM saat buka/tutup (bukan
+     * lewat atribut hidden) supaya lepas dari .pp-cc-modal { display:flex }
+     * yang SELALU flex terlepas dari hidden — kelas ini reuse styling
+     * .pp-cc-modal (product.blade.php, sebelumnya modal kartu kredit) yang
+     * sudah ada di payment.css tapi sudah tidak dipakai JS mana pun lagi;
+     * TIDAK ada CSS baru yang ditambahkan untuk popup ini.
+     */
+    var manualConfirmModalEl = null;
+
+    function closeManualConfirmModal() {
+      var el = manualConfirmModalEl;
+      if (!el) return;
+      manualConfirmModalEl = null;
+      state.manualConfirmed = true;
+      el.classList.remove('is-open');
+      // Selaras dengan durasi transisi .pp-cc-modal__box/.pp-cc-modal__backdrop
+      // (.2s) supaya animasi keluar sempat terlihat sebelum elemen dibuang.
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 220);
+    }
+
+    function openManualConfirmModal() {
+      if (manualConfirmModalEl) return;
+
+      var el = document.createElement('div');
+      el.className = 'pp-cc-modal';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', 'Pembayaran Manual');
+      el.innerHTML =
+        '<div class="pp-cc-modal__backdrop"></div>' +
+        '<div class="pp-cc-modal__box" role="document">' +
+        '<div class="pp-cc-modal__head">' +
+        '<div class="pp-cc-modal__head-text"><h3>Pembayaran Manual</h3></div>' +
+        '<button type="button" class="pp-cc-modal__x" aria-label="Tutup">&times;</button>' +
+        '</div>' +
+        '<div class="pp-cc-modal__body">' +
+        '<p>Proses pembayaran manual memerlukan waktu sekitar 1&ndash;15 menit setelah pembayaran dilakukan dan diverifikasi.</p>' +
+        '<p>Untuk proses yang lebih cepat, gunakan metode pembayaran lainnya yang tersedia.</p>' +
+        '</div>' +
+        '</div>';
+
+      document.body.appendChild(el);
+      manualConfirmModalEl = el;
+
+      el.querySelector('.pp-cc-modal__x').addEventListener('click', closeManualConfirmModal);
+
+      // requestAnimationFrame: elemen harus sempat dirender pada state awal
+      // (tanpa .is-open) dulu supaya transisi masuk .pp-cc-modal CSS jalan,
+      // bukan langsung melompat ke kondisi akhir.
+      requestAnimationFrame(function () {
+        if (manualConfirmModalEl === el) el.classList.add('is-open');
+      });
+    }
+
     function newCheckoutKey() {
       var bytes = new Uint8Array(16);
       var c = window.crypto || window.msCrypto;
@@ -1661,6 +1732,15 @@
       if (error) {
         showToast(error);
         guideToUnmet();
+        return;
+      }
+
+      // Transfer manual: klik pertama pada sesi pemilihan grup ini cuma
+      // membuka popup info waktu proses, TIDAK membuat order (tidak ada
+      // setSubmitting/POST di jalur ini). Klik kedua (state.manualConfirmed
+      // sudah true dari closeManualConfirmModal()) baru lanjut seperti biasa.
+      if (state.paymentGroup === 'manual_transfer' && !state.manualConfirmed) {
+        openManualConfirmModal();
         return;
       }
 
