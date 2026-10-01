@@ -92,6 +92,19 @@ class FlashSaleAdminTest extends TestCase
         });
         $this->buildFlashSaleSchema();
 
+        // Dibaca FlashSalePricing untuk menghitung terjual (halaman storefront / tes status nonaktif).
+        Schema::create('vip_transactions', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('flash_sale_item_id')->nullable();
+            $t->string('status', 20)->nullable();
+            $t->string('payment_status', 30)->nullable();
+            $t->string('payment_group', 20)->nullable();
+            $t->string('payment_gateway', 30)->nullable();
+            $t->string('trx_id', 64)->nullable();
+            $t->timestamp('payment_expired_at')->nullable();
+            $t->timestamps();
+        });
+
         foreach ([self::FULL => 'Administrator', self::VIEW_ONLY => 'Viewer', self::NONE => 'Nobody'] as $id => $name) {
             DB::table('roles')->insert(['id' => $id, 'name' => $name]);
         }
@@ -148,13 +161,14 @@ class FlashSaleAdminTest extends TestCase
             fn($t) => $t->delete(route('flash-sales.destroy', $sale)),
             fn($t) => $t->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 1])),
             fn($t) => $t->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['promo_price' => 1])),
+            fn($t) => $t->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => 1]),
             fn($t) => $t->patch(route('flash-sales.items.toggle', [$sale, $item])),
             fn($t) => $t->delete(route('flash-sales.items.destroy', [$sale, $item])),
         ];
 
-        // Tamu
+        // Tamu (JSON = 401, form biasa = redirect ke login)
         foreach ($calls as $call) {
-            $call($this)->assertRedirect();
+            $this->assertContains($call($this)->getStatusCode(), [302, 401]);
         }
 
         // View-only & tanpa izin: semua ditolak, tidak ada yang berubah.
@@ -284,6 +298,163 @@ class FlashSaleAdminTest extends TestCase
         $item->refresh();
         $this->assertSame($a->id, $item->flash_sale_id);
         $this->assertSame(1, $item->vip_service_id);
+    }
+
+    // ------------------------------------------------------------------
+    // Picker produk (UX tambah produk)
+    // ------------------------------------------------------------------
+
+    private function seedCatalog(): void
+    {
+        DB::table('service_categories')->insert([
+            ['id' => 1, 'name' => 'Mobile Legends', 'label' => 'Mobile Legends', 'slug' => 'ml'],
+            ['id' => 2, 'name' => 'Free Fire', 'label' => 'Free Fire', 'slug' => 'ff'],
+        ]);
+        DB::table('vip_services')->where('id', 1)->update(['service_category_id' => 1]);
+        DB::table('vip_services')->insert([
+            ['id' => 4, 'kind' => 'game', 'service_category_id' => 2, 'code' => 'FF1', 'category' => 'Free Fire', 'name' => '70 Diamonds', 'meta' => null, 'price_basic' => 9000, 'sell_price' => 10000, 'status' => 'available', 'is_active' => 1],
+            ['id' => 5, 'kind' => 'prepaid', 'service_category_id' => 2, 'code' => 'PP1', 'category' => 'Free Fire', 'name' => 'Voucher 140 Diamonds', 'meta' => null, 'price_basic' => 18000, 'sell_price' => 20000, 'status' => 'available', 'is_active' => 1],
+            ['id' => 6, 'kind' => 'game', 'service_category_id' => 2, 'code' => 'FF-OUT', 'category' => 'Free Fire', 'name' => '1000 Diamonds Habis', 'meta' => null, 'price_basic' => 90000, 'sell_price' => 100000, 'status' => 'empty', 'is_active' => 1],
+            ['id' => 7, 'kind' => 'game', 'service_category_id' => 2, 'code' => 'FF-OFF', 'category' => 'Free Fire', 'name' => '5 Diamonds Nonaktif', 'meta' => null, 'price_basic' => 900, 'sell_price' => 1000, 'status' => 'available', 'is_active' => 0],
+            ['id' => 8, 'kind' => 'game', 'service_category_id' => 2, 'code' => 'FF-1RP', 'category' => 'Free Fire', 'name' => 'Rp1 Diamonds', 'meta' => null, 'price_basic' => 1, 'sell_price' => 1, 'status' => 'available', 'is_active' => 1],
+        ]);
+    }
+
+    private function names(array $rows): array
+    {
+        return array_column($rows, 'code');
+    }
+
+    public function test_picker_search_requires_a_query_or_a_category_and_filters_by_both(): void
+    {
+        $this->actingAs($this->user(self::FULL));
+        $this->seedCatalog();
+
+        $url = fn(array $q) => route('flash-sales.services.search', $q);
+
+        $this->getJson($url([]))->assertStatus(422);
+        $this->getJson($url(['q' => 'a']))->assertStatus(422);
+
+        // Hanya kategori: semua produk sah di kategori itu (game + prepaid), tanpa yang habis/nonaktif/Rp1.
+        $byCat = $this->getJson($url(['category_id' => 2]))->assertOk()->json('data');
+        $this->assertEqualsCanonicalizing(['FF1', 'PP1'], $this->names($byCat));
+        $this->assertSame('Free Fire', $byCat[0]['game']);
+
+        // Nama/kode + kategori digabung.
+        $this->assertSame(['FF1'], $this->names($this->getJson($url(['q' => '70', 'category_id' => 2]))->json('data')));
+        $this->assertSame([], $this->getJson($url(['q' => '70', 'category_id' => 1]))->json('data'));
+        $this->assertSame(['PP1'], $this->names($this->getJson($url(['q' => 'pp1']))->json('data')));
+        $this->assertSame(['ML5'], $this->names($this->getJson($url(['q' => 'ML5']))->json('data')));
+
+        // Kategori tidak ada ditolak.
+        $this->getJson($url(['category_id' => 999]))->assertStatus(422);
+    }
+
+    public function test_picker_hides_products_already_in_the_flash_sale(): void
+    {
+        $this->actingAs($this->user(self::FULL));
+        $this->seedCatalog();
+        $sale = $this->sale();
+        $other = $this->sale();
+        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 8000, 'original_price' => 10000, 'quota' => 5]);
+        FlashSaleItem::create(['flash_sale_id' => $other->id, 'vip_service_id' => 5, 'promo_price' => 15000, 'original_price' => 20000, 'quota' => 5]);
+
+        $rows = $this->getJson(route('flash-sales.services.search', ['category_id' => 2, 'flash_sale' => $sale->id]))->json('data');
+
+        // FF1 sudah dipilih di Flash Sale ini -> hilang; PP1 hanya ada di Flash Sale lain -> tetap muncul.
+        $this->assertSame(['PP1'], $this->names($rows));
+        $this->assertEqualsCanonicalizing(['FF1', 'PP1'], $this->names($this->getJson(route('flash-sales.services.search', ['category_id' => 2]))->json('data')));
+    }
+
+    public function test_picking_a_product_adds_it_inactive_with_safe_defaults_and_returns_its_row(): void
+    {
+        $this->actingAs($this->user(self::FULL));
+        $this->seedCatalog();
+        $sale = $this->sale();
+
+        $r = $this->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => 1])->assertStatus(201);
+        $item = FlashSaleItem::firstOrFail();
+
+        // Defaults aman: promo 10% di bawah harga jual, coret = harga jual, NONAKTIF (tidak tayang sebelum diatur).
+        $this->assertSame([1, 9900, 11000, 100, 0, 1, false], [$item->vip_service_id, $item->promo_price, $item->original_price, $item->quota, $item->sold_offset, $item->sort_order, $item->is_active]);
+        $this->assertTrue($item->promo_price < 11000, 'promo selalu lebih murah dari harga jual');
+
+        // Respons memuat baris siap-sisip yang sama dengan halaman edit (compact, hanya produk ini).
+        $html = $r->json('html');
+        $this->assertStringContainsString('data-role="flash-item-row"', $html);
+        $this->assertStringContainsString('5 Diamonds', $html);
+        $this->assertStringContainsString('name="promo_price"', $html);
+        $this->assertStringContainsString('value="9900"', $html);
+        $this->assertStringContainsString(route('flash-sales.items.update', [$sale, $item]), $html);
+        $this->assertSame(1, substr_count($html, 'data-role="flash-item-row"'), 'tidak ada baris/slot kosong tambahan');
+
+        // Berurutan: produk berikutnya mendapat urutan berikutnya.
+        $this->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => 4])->assertStatus(201);
+        $this->assertSame([1, 2], FlashSaleItem::orderBy('id')->pluck('sort_order')->all());
+        $this->assertSame(2, FlashSaleItem::count());
+    }
+
+    public function test_picking_rejects_duplicates_and_products_that_cannot_join(): void
+    {
+        $this->actingAs($this->user(self::FULL));
+        $this->seedCatalog();
+        $sale = $this->sale();
+
+        $this->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => 1])->assertStatus(201);
+        $this->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => 1])->assertStatus(422)->assertJsonValidationErrors('vip_service_id');
+
+        foreach ([2 => 'sosmed', 3 => 'joki', 6 => 'habis', 7 => 'nonaktif', 8 => 'Rp1', 999 => 'tidak ada'] as $id => $why) {
+            $this->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => $id])->assertStatus(422, $why);
+        }
+        $this->postJson(route('flash-sales.items.pick', $sale), [])->assertStatus(422);
+
+        $this->assertSame(1, FlashSaleItem::count());
+    }
+
+    public function test_picked_item_can_be_edited_activated_and_deleted_and_stays_off_the_storefront_until_active(): void
+    {
+        $this->actingAs($this->user(self::FULL));
+        $this->seedCatalog();
+        $sale = $this->sale();
+        $this->postJson(route('flash-sales.items.pick', $sale), ['vip_service_id' => 1])->assertStatus(201);
+        $item = FlashSaleItem::firstOrFail();
+
+        // Nonaktif: tidak ada promo yang berlaku (FlashSalePricing = sumber kebenaran).
+        $svc = \App\Models\VipService::findOrFail(1);
+        $this->assertTrue(app(\App\Services\FlashSale\FlashSalePricing::class)->itemsFor(collect([$svc]))->isEmpty());
+
+        $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['vip_service_id' => 1, 'promo_price' => 8000, 'original_price' => 12000, 'quota' => 30, 'sold_offset' => 2, 'sort_order' => 4, 'is_active' => 1]))->assertSessionHasNoErrors();
+        $item->refresh();
+        $this->assertSame([8000, 12000, 30, 2, 4, true], [$item->promo_price, $item->original_price, $item->quota, $item->sold_offset, $item->sort_order, $item->is_active]);
+        $this->assertSame(8000, app(\App\Services\FlashSale\FlashSalePricing::class)->itemsFor(collect([$svc]))->get(1)?->promo_price);
+
+        $this->delete(route('flash-sales.items.destroy', [$sale, $item]))->assertRedirect();
+        $this->assertSame(0, FlashSaleItem::count());
+
+        // Setelah dihapus, produk muncul lagi di picker.
+        $rows = $this->getJson(route('flash-sales.services.search', ['q' => 'ML5', 'flash_sale' => $sale->id]))->json('data');
+        $this->assertSame(['ML5'], $this->names($rows));
+    }
+
+    public function test_item_row_partial_renders_one_compact_row_with_the_editable_fields(): void
+    {
+        $this->seedCatalog();
+        $sale = $this->sale();
+        $item = FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 9000, 'original_price' => 10000, 'quota' => 25, 'sold_offset' => 3, 'sort_order' => 2, 'is_active' => true]);
+        $item->load('service.serviceCategory');
+
+        $html = view('flash-sales.partials.item-row', ['sale' => $sale, 'item' => $item, 'live' => collect([$item->id => 4]), 'canEdit' => true, 'canDelete' => true])->render();
+
+        foreach (['promo_price', 'original_price', 'quota', 'sold_offset', 'sort_order', 'is_active'] as $field) {
+            $this->assertStringContainsString('name="' . $field . '"', $html);
+        }
+        $this->assertStringContainsString('Free Fire', $html);
+        $this->assertStringContainsString('7 / 25', $html, 'terjual = awal 3 + 4 pesanan hidup');
+        $this->assertStringContainsString('data-service-id="4"', $html);
+
+        $readOnly = view('flash-sales.partials.item-row', ['sale' => $sale, 'item' => $item, 'live' => collect(), 'canEdit' => false, 'canDelete' => false])->render();
+        $this->assertStringContainsString('disabled', $readOnly);
+        $this->assertStringNotContainsString('title="Hapus"', $readOnly);
     }
 
     public function test_service_search_returns_only_eligible_services(): void

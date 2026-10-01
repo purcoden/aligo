@@ -358,6 +358,7 @@ Route::prefix('admin')->group(function () {
             Route::delete('/{flashSale}', [FlashSaleController::class, 'destroy'])->name('destroy')->middleware('checkAccess:flash-sales,delete');
 
             Route::post('/{flashSale}/items', [FlashSaleController::class, 'itemStore'])->name('items.store')->middleware('checkAccess:flash-sales,create');
+            Route::post('/{flashSale}/items/pick', [FlashSaleController::class, 'itemPick'])->name('items.pick')->middleware('checkAccess:flash-sales,create');
             Route::put('/{flashSale}/items/{item}', [FlashSaleController::class, 'itemUpdate'])->name('items.update')->middleware('checkAccess:flash-sales,edit');
             Route::patch('/{flashSale}/items/{item}/toggle', [FlashSaleController::class, 'itemToggle'])->name('items.toggle')->middleware('checkAccess:flash-sales,edit');
             Route::delete('/{flashSale}/items/{item}', [FlashSaleController::class, 'itemDestroy'])->name('items.destroy')->middleware('checkAccess:flash-sales,delete');

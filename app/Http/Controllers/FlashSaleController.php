@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\LogHelper;
 use App\Models\FlashSale;
 use App\Models\FlashSaleItem;
+use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Services\FlashSale\FlashSalePricing;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,13 @@ class FlashSaleController extends Controller
             'sale'  => $flashSale,
             'items' => $items,
             'live'  => $live,
+            // Filter Game/Brand untuk picker produk: hanya kategori yang punya produk yang
+            // boleh masuk Flash Sale.
+            'categories' => ServiceCategory::query()
+                ->storefront()
+                ->whereIn('kind', FlashSalePricing::ELIGIBLE_KINDS)
+                ->orderBy('label')
+                ->get(['id', 'label']),
         ]);
     }
 
@@ -133,6 +141,80 @@ class FlashSaleController extends Controller
         return back()->with('success', 'Produk ditambahkan.' . $this->belowCostNote($service, $data['promo_price']));
     }
 
+    /**
+     * Picker produk: memilih produk langsung memasukkannya ke Flash Sale dengan nilai awal
+     * yang aman, lalu admin menyesuaikan harga/kuota di barisnya.
+     *
+     * Item masuk NONAKTIF: harga promo awal hanyalah tebakan (10% di bawah harga jual) dan
+     * tidak boleh langsung tayang di storefront sebelum admin mengaturnya. Semua aturan harga
+     * (promo harus lebih murah dari harga jual, hanya game/prepaid non-joki) tetap sama dengan
+     * jalur form biasa — pricing sesungguhnya tetap FlashSalePricing saat checkout.
+     */
+    public function itemPick(Request $request, FlashSale $flashSale): JsonResponse
+    {
+        $data = $request->validate([
+            'vip_service_id' => [
+                'required', 'integer',
+                Rule::exists('vip_services', 'id'),
+                Rule::unique('flash_sale_items', 'vip_service_id')->where('flash_sale_id', $flashSale->id),
+            ],
+        ], [
+            'vip_service_id.unique' => 'Produk ini sudah ada di Flash Sale ini.',
+        ]);
+
+        $service = VipService::sellable()->find($data['vip_service_id']);
+
+        if ($service === null) {
+            throw ValidationException::withMessages(['vip_service_id' => 'Produk ini tidak tersedia untuk Flash Sale.']);
+        }
+
+        $normal = (int) $service->sell_price;
+
+        // Promo wajib >= Rp1 dan lebih murah dari harga jual, jadi harga jual minimal Rp2.
+        if ($normal < 2) {
+            throw ValidationException::withMessages(['vip_service_id' => 'Harga jual produk ini terlalu kecil untuk Flash Sale.']);
+        }
+
+        $promo = max(1, (int) floor($normal * 0.9));
+
+        if ($promo >= $normal) {
+            $promo = $normal - 1;
+        }
+
+        $defaults = [
+            'promo_price'    => $promo,
+            'original_price' => $normal,
+            'quota'          => 100,
+            'sold_offset'    => 0,
+            'sort_order'     => (int) $flashSale->items()->max('sort_order') + 1,
+            'is_active'      => false,
+        ];
+
+        $this->assertServiceAllowed($service, $defaults);
+
+        $item = new FlashSaleItem([
+            'flash_sale_id'  => $flashSale->id,
+            'vip_service_id' => $service->id,
+            ...$this->itemAttributes($defaults),
+        ]);
+        $item->save();
+        $item->load('service.serviceCategory');
+
+        LogHelper::storeLog('Create Flash Sale Item', "Memilih {$service->code} untuk Flash Sale \"{$flashSale->title}\".");
+
+        return response()->json([
+            'message' => 'Produk ditambahkan (nonaktif). Atur harga promo lalu aktifkan.',
+            'item_id' => $item->id,
+            'html'    => view('flash-sales.partials.item-row', [
+                'sale'      => $flashSale,
+                'item'      => $item,
+                'live'      => collect([$item->id => 0]),
+                'canEdit'   => true,
+                'canDelete' => true,
+            ])->render(),
+        ], 201);
+    }
+
     public function itemUpdate(Request $request, FlashSale $flashSale, FlashSaleItem $item): RedirectResponse
     {
         $this->assertBelongs($flashSale, $item);
@@ -170,24 +252,45 @@ class FlashSaleController extends Controller
     }
 
     /**
-     * Pencarian produk untuk form tambah item. Hanya yang BISA mendapat harga
-     * Flash Sale (game/prepaid, bukan joki) dan sedang bisa dijual; layanan
-     * lain tidak boleh dipilih karena tidak akan pernah memakai harga promo.
+     * Pencarian produk untuk picker. Hanya yang BISA mendapat harga Flash Sale (game/prepaid,
+     * bukan joki) dan sedang bisa dijual; layanan lain tidak boleh dipilih karena tidak akan
+     * pernah memakai harga promo. Produk yang sudah ada di Flash Sale ini ($flash_sale) tidak
+     * ikut muncul. Filter: nama/kode ($q, min. 2 huruf) dan Game/Brand ($category_id).
      */
     public function searchServices(Request $request): JsonResponse
     {
-        $q = trim((string) $request->validate(['q' => 'required|string|min:2|max:60'])['q']);
-        $like = '%' . addcslashes($q, '%_\\') . '%';
+        $params = $request->validate([
+            'q'           => 'nullable|string|min:2|max:60',
+            'category_id' => 'nullable|integer|exists:service_categories,id',
+            'flash_sale'  => 'nullable|integer|exists:flash_sales,id',
+        ]);
 
-        $services = VipService::query()
+        $q = trim((string) ($params['q'] ?? ''));
+
+        if ($q === '' && empty($params['category_id'])) {
+            throw ValidationException::withMessages(['q' => 'Ketik nama/kode produk atau pilih Game/Brand.']);
+        }
+
+        $query = VipService::query()
             ->sellable()
+            ->where('sell_price', '>', 1)
             ->whereIn('kind', FlashSalePricing::ELIGIBLE_KINDS)
-            ->where(fn($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('category', 'like', $like))
-            ->with('serviceCategory')
-            ->orderBy('category')
-            ->orderBy('sell_price')
-            ->limit(20)
-            ->get();
+            ->with('serviceCategory');
+
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $query->where(fn($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('category', 'like', $like));
+        }
+
+        if (!empty($params['category_id'])) {
+            $query->where('service_category_id', $params['category_id']);
+        }
+
+        if (!empty($params['flash_sale'])) {
+            $query->whereNotIn('id', FlashSaleItem::query()->where('flash_sale_id', $params['flash_sale'])->select('vip_service_id'));
+        }
+
+        $services = $query->orderBy('category')->orderBy('sell_price')->limit(30)->get();
 
         return response()->json([
             'data' => $services->map(fn(VipService $s) => [
