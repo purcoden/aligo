@@ -198,6 +198,74 @@ class FlashSaleCatalogTest extends TestCase
         }
     }
 
+    /** @return array<int, int> id layanan tambahan yang sah untuk Flash Sale */
+    private function extraServices(int $n): array
+    {
+        $ids = [];
+        for ($i = 0; $i < $n; $i++) {
+            $id = 100 + $i;
+            $this->service($id, 2, "Paket {$id} Diamonds", 20000 + $i * 1000);
+            $ids[] = $id;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * SATU PRODUK = SATU KARTU. Server menulis daftar asli tepat sekali (tanpa pengulangan agar
+     * "mengisi layar"); salinan teknis untuk animasi dibuat flash-sale.js hanya bila daftar
+     * lebih lebar dari area marquee.
+     */
+    public function test_marquee_renders_each_flash_product_exactly_once(): void
+    {
+        $ids = $this->extraServices(5);
+        $sale = FlashSale::create(['title' => 'F', 'is_active' => true, 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
+        $pricing = app(FlashSalePricing::class);
+
+        foreach ([1, 2, 5] as $count) {
+            DB::table('flash_sale_items')->delete();
+            foreach (array_slice($ids, 0, $count) as $i => $serviceId) {
+                FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $serviceId, 'promo_price' => 15000, 'original_price' => 25000,
+                    'quota' => 10, 'sold_offset' => 0, 'sort_order' => $i + 1, 'is_active' => true]);
+            }
+
+            $items = $pricing->homepageItems(includeSoldOut: true);
+            $html = view('store.partials.flash-marquee', ['flashItems' => $items, 'flashMarquee' => $items])->render();
+
+            $this->assertCount($count, $items);
+            $this->assertSame($count, substr_count($html, '<li class="flash-card"'), "{$count} produk = {$count} kartu");
+            $this->assertSame(1, substr_count($html, 'data-role="flash-half"'), 'hanya satu daftar (tanpa salinan dari server)');
+            $this->assertSame(1, substr_count($html, '<ul class="flash-half"'));
+            $this->assertStringNotContainsString('aria-hidden="true" inert', $html, 'tidak ada kartu salinan di HTML server');
+            $this->assertSame($count, substr_count($html, 'class="pp-nominal-btn__price"'));
+            foreach (array_slice($ids, 0, $count) as $serviceId) {
+                $this->assertSame(1, substr_count($html, 'Paket ' . $serviceId), "produk {$serviceId} hanya tampil sekali");
+            }
+        }
+    }
+
+    public function test_one_flash_product_is_one_card_even_with_a_sold_out_sibling(): void
+    {
+        $ids = $this->extraServices(2);
+        $sale = FlashSale::create(['title' => 'F', 'is_active' => true, 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
+        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $ids[0], 'promo_price' => 15000, 'original_price' => 25000, 'quota' => 10, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true]);
+        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $ids[1], 'promo_price' => 15000, 'original_price' => 25000, 'quota' => 3, 'sold_offset' => 3, 'sort_order' => 2, 'is_active' => true]);
+
+        $pricing = app(FlashSalePricing::class);
+        $available = $pricing->homepageItems();
+        $all = $pricing->homepageItems(includeSoldOut: true);
+        $html = view('store.partials.flash-marquee', ['flashItems' => $available, 'flashMarquee' => $all])->render();
+
+        $this->assertSame(2, substr_count($html, '<li class="flash-card"'), 'yang tersedia + yang Habis, masing-masing sekali');
+        $this->assertSame(1, substr_count($html, 'is-soldout'));
+    }
+
+    public function test_marquee_section_is_not_rendered_without_available_items(): void
+    {
+        $empty = collect();
+        $this->assertSame('', trim(view('store.partials.flash-marquee', ['flashItems' => $empty, 'flashMarquee' => $empty])->render()));
+    }
+
     public function test_marquee_card_uses_the_existing_sold_out_state_when_the_quota_is_used_up(): void
     {
         $this->flash(1, 9000, 12000, [], ['quota' => 5, 'sold_offset' => 5]);

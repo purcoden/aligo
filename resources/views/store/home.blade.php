@@ -124,61 +124,8 @@
         </section>
 
         {{-- ======================= FLASH SALE =======================
-             Menggantikan "Layanan Digital Terfavorit" (daftar tetap config/storefront.php
-             'quicklinks' tidak dihapus, hanya tidak dirender di sini). Dikelola di
-             /admin/flash-sales. Tidak dirender sama sekali bila tidak ada item yang
-             valid (nonaktif / belum mulai / berakhir / kuota habis) — lihat
-             FlashSalePricing::homepageItems().
-
-             Marquee kanan -> kiri tanpa putus: satu "setengah" berisi daftar kartu
-             (diulang bila terlalu sedikit untuk memenuhi layar), lalu ditulis dua
-             kali; animasi menggeser track tepat -50%. Salinan di luar daftar asli
-             diberi aria-hidden + inert (lihat partial flash-card). Countdown dihitung
-             dari epoch server (data-server-now), bukan jam perangkat. --}}
-        @if ($flashItems->isNotEmpty())
-            @php
-                $repeat   = max(1, (int) ceil(8 / $flashMarquee->count()));
-                $earliest = $flashItems->min(fn ($i) => $i->flashSale->ends_at->getTimestamp()) * 1000;
-                $duration = max(24, $flashMarquee->count() * $repeat * 5);
-            @endphp
-            <section class="ag-section ag-section--tight" data-role="flash-sale"
-                     data-server-now="{{ now()->getTimestamp() * 1000 }}" aria-labelledby="flash-sale-title">
-                <div class="ag-shell">
-                    <div class="flash-panel">
-                        <div class="flash-head">
-                            <div class="flash-head__text">
-                                <h2 id="flash-sale-title">&#9889; Flash Sale</h2>
-                                <p>Harga spesial, kuota terbatas. Buruan sebelum waktunya habis!</p>
-                            </div>
-                            <div class="flash-countdown" data-role="flash-countdown" data-end="{{ $earliest }}" role="timer"
-                                 aria-label="Sisa waktu Flash Sale">
-                                <span class="flash-countdown__unit"><b data-unit="d">00</b><small>Hari</small></span>
-                                <span class="flash-countdown__unit"><b data-unit="h">00</b><small>Jam</small></span>
-                                <span class="flash-countdown__unit"><b data-unit="m">00</b><small>Menit</small></span>
-                                <span class="flash-countdown__unit"><b data-unit="s">00</b><small>Detik</small></span>
-                            </div>
-                        </div>
-
-                        <div class="flash-marquee" data-role="flash-marquee" style="--flash-duration: {{ $duration }}s">
-                            <div class="flash-track">
-                                @foreach ([false, true] as $isCopy)
-                                    <ul class="flash-half" @if ($isCopy) aria-hidden="true" @else aria-label="Daftar produk Flash Sale" @endif>
-                                        @for ($r = 0; $r < $repeat; $r++)
-                                            @foreach ($flashMarquee as $item)
-                                                @include('store.partials.flash-card', [
-                                                    'item'      => $item,
-                                                    'duplicate' => $isCopy || $r > 0,
-                                                ])
-                                            @endforeach
-                                        @endfor
-                                    </ul>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        @endif
+             Lihat partial flash-marquee (satu produk = satu kartu). --}}
+        @include('store.partials.flash-marquee', ['flashItems' => $flashItems, 'flashMarquee' => $flashMarquee])
 
         <div class="home-sections">
             {{-- ======================= POPULER ======================= --}}
