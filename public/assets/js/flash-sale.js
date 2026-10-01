@@ -9,8 +9,9 @@
  *      countdown salah. Epoch tidak bergantung zona waktu.
  *   2. Kartu yang periodenya habis disembunyikan; countdown pindah ke periode
  *      berikutnya; bila tak ada yang tersisa, seluruh section disembunyikan.
- *   3. Jeda marquee saat disentuh (hover/fokus sudah ditangani CSS).
- *   4. Marquee: SATU PRODUK = SATU KARTU. Server menulis daftar asli sekali. Animasi
+ *   3. Auto-scroll berbasis scrollLeft: jeda saat hover/sentuh/geser manual, lanjut dari
+ *      posisi terakhir (tidak reset ke awal).
+ *   4. Marquee: SATU PRODUK = SATU KARTU. Server menulis daftar asli sekali. Auto-scroll
  *      tanpa putus hanya dinyalakan bila daftar asli LEBIH LEBAR dari area marquee; saat
  *      itu ditambahkan tepat satu salinan teknis (aria-hidden + inert) dan durasi
  *      disesuaikan dengan lebar. Bila semua kartu muat: diam, tanpa salinan, tanpa animasi.
@@ -52,6 +53,8 @@
   var half = marquee.querySelector('[data-role="flash-half"]');
   var PX_PER_SECOND = 45;
   var clone = null;
+  var stride = 0;   // lebar satu putaran; 0 = tidak berjalan
+  var pos = 0;      // posisi gulir float (scrollLeft bisa dibulatkan browser)
 
   function visibleCards() {
     return Array.prototype.filter.call(half.children, function (c) { return !c.hidden; });
@@ -60,7 +63,7 @@
   function layoutMarquee() {
     if (clone) { clone.remove(); clone = null; }
     marquee.classList.remove('is-looping');
-    marquee.style.removeProperty('--flash-duration');
+    stride = 0;
 
     if (visibleCards().length === 0) return;
 
@@ -86,8 +89,9 @@
     Array.prototype.forEach.call(clone.querySelectorAll('a'), function (a) { a.setAttribute('tabindex', '-1'); });
     track.appendChild(clone);
 
-    marquee.style.setProperty('--flash-duration', Math.max(20, Math.round(loopWidth / PX_PER_SECOND)) + 's');
     marquee.classList.add('is-looping');
+    stride = clone.offsetLeft - half.offsetLeft; // jarak satu putaran penuh (lebar satu setengah)
+    pos = marquee.scrollLeft = Math.min(pos, stride);
   }
 
   var resizeTimer = null;
@@ -134,22 +138,115 @@
   tick();
   window.addEventListener('load', layoutMarquee); // lebar final setelah gambar/font dimuat
 
-  // Sentuh: tahan marquee selama jari menempel, lanjut sebentar setelah dilepas.
-  var resumeTimer = null;
+  // ---- Auto-scroll kanan -> kiri berbasis scrollLeft --------------------------
+  // Konten bergerak ke kiri (scrollLeft bertambah). Pengguna bebas menggeser manual ke kedua arah;
+  // saat itu auto-scroll berhenti, lalu lanjut dari posisi terakhir (tidak pernah reset ke awal).
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var RESUME_MS = 1000;
+  var hovering = false;   // kursor mouse di atas marquee
+  var holding = false;    // jari/mouse sedang menekan
+  var focused = false;
+  var idleTimer = null;
+  var lastFrame = 0;
+  var lastSet = -1;       // scrollLeft terakhir yang kita tulis sendiri (event scroll datang asinkron)
 
-  function hold() {
-    clearTimeout(resumeTimer);
-    marquee.classList.add('is-paused');
+  function paused() {
+    return hovering || holding || focused || idleTimer !== null || document.hidden;
   }
 
-  function release() {
-    clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(function () {
-      marquee.classList.remove('is-paused');
-    }, 1500);
+  function setScroll(x) {
+    marquee.scrollLeft = x;
+    lastSet = marquee.scrollLeft;
   }
 
-  marquee.addEventListener('touchstart', hold, { passive: true });
-  marquee.addEventListener('touchend', release, { passive: true });
-  marquee.addEventListener('touchcancel', release, { passive: true });
+  function frame(ts) {
+    var dt = lastFrame ? Math.min(ts - lastFrame, 100) : 0;
+    lastFrame = ts;
+    if (stride && !reduceMotion && !paused()) {
+      pos += PX_PER_SECOND * dt / 1000;
+      if (pos >= stride) pos -= stride;
+      setScroll(pos);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Di titik awal tidak ada ruang untuk geser ke kanan; lompat ke salinan yang identik secara visual.
+  function allowLeftward() {
+    if (stride && marquee.scrollLeft < 1) { setScroll(stride); pos = stride; }
+  }
+
+  // Gulir manual (sentuh, roda, drag, keyboard): ambil posisi sebenarnya, jeda, lanjut setelah diam.
+  function userMoved() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { idleTimer = null; pos = marquee.scrollLeft; }, RESUME_MS);
+  }
+
+  marquee.addEventListener('scroll', function () {
+    if (!stride || Math.abs(marquee.scrollLeft - lastSet) < 0.5) return;
+    var x = marquee.scrollLeft;
+    if (x >= stride) { x -= stride; setScroll(x); }
+    pos = x;
+    userMoved();
+  }, { passive: true });
+
+  marquee.addEventListener('wheel', function () {
+    if (!stride) return;
+    allowLeftward();
+    pos = marquee.scrollLeft;
+    userMoved();
+  }, { passive: true });
+
+  marquee.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovering = true; });
+  marquee.addEventListener('pointerleave', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    hovering = false;
+    pos = marquee.scrollLeft;
+  });
+
+  // Sentuh: tahan selama jari menempel; momentum geser tetap memperpanjang jeda lewat event scroll.
+  marquee.addEventListener('touchstart', function () {
+    holding = true;
+    clearTimeout(idleTimer);
+    idleTimer = null;
+    allowLeftward();
+  }, { passive: true });
+  function touchEnd() { holding = false; pos = marquee.scrollLeft; userMoved(); }
+  marquee.addEventListener('touchend', touchEnd, { passive: true });
+  marquee.addEventListener('touchcancel', touchEnd, { passive: true });
+
+  // Drag dengan mouse (desktop). Klik sesudah drag ditelan agar tidak membuka produk.
+  var drag = null;
+  marquee.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    allowLeftward();
+    drag = { x: e.clientX, left: marquee.scrollLeft, moved: false };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) < 5) return;
+    drag.moved = true;
+    marquee.classList.add('is-dragging');
+    marquee.scrollLeft = drag.left - dx;
+  });
+  window.addEventListener('pointerup', function () {
+    if (!drag) return;
+    var moved = drag.moved;
+    drag = null;
+    marquee.classList.remove('is-dragging');
+    if (moved) {
+      var swallow = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
+      marquee.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(function () { marquee.removeEventListener('click', swallow, true); }, 0);
+    }
+  });
+  marquee.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+  marquee.addEventListener('focusin', function (e) {
+    // Hanya fokus keyboard yang menjeda; fokus akibat klik/drag mouse tidak boleh menahan selamanya.
+    try { focused = e.target.matches(':focus-visible'); } catch (err) { focused = true; }
+  });
+  marquee.addEventListener('focusout', function () { focused = false; pos = marquee.scrollLeft; });
+
+  requestAnimationFrame(frame);
 })();

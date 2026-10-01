@@ -72,17 +72,32 @@
   letter-spacing: .04em;
 }
 
-/* ---- Marquee ---- */
-.ag-scope .flash-marquee {
-  overflow: hidden;
+/* Mobile: countdown kecil di pojok kanan atas panel, tidak menambah tinggi. */
+@media (max-width: 767px) {
+  .ag-scope .flash-head { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+  .ag-scope .flash-head__text { min-width: 0; }
+  .ag-scope .flash-head__text h2 { font-size: 18px; }
+  .ag-scope .flash-head__text p { font-size: 12.5px; }
+  .ag-scope .flash-countdown { flex: none; gap: 3px; }
+  .ag-scope .flash-countdown__unit { min-width: 28px; padding: 3px 4px 2px; border-radius: 6px; }
+  .ag-scope .flash-countdown__unit b { font-size: 12px; }
+  .ag-scope .flash-countdown__unit small { margin-top: 1px; font-size: 7.5px; letter-spacing: 0; }
 }
 
-/* Tidak berjalan (kartu muat, atau tanpa JS): diam dan, bila sedikit melebihi lebar, bisa digeser. */
-.ag-scope .flash-marquee:not(.is-looping) {
+/* ---- Marquee ---- */
+/* Selalu bisa digeser manual (sentuh/roda/drag); saat berjalan, auto-scroll digerakkan
+   flash-sale.js lewat scrollLeft. */
+.ag-scope .flash-marquee {
   overflow-x: auto;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
-.ag-scope .flash-marquee:not(.is-looping)::-webkit-scrollbar { display: none; }
+.ag-scope .flash-marquee::-webkit-scrollbar { display: none; }
+
+@media (hover: hover) {
+  .ag-scope .flash-marquee.is-looping { cursor: grab; }
+  .ag-scope .flash-marquee.is-dragging { cursor: grabbing; user-select: none; }
+}
 
 /* Tepi memudar hanya saat benar-benar berjalan; kartu yang muat dibiarkan diam tanpa pudar. */
 .ag-scope .flash-marquee.is-looping {
@@ -90,22 +105,14 @@
   mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
 }
 
-/* Track = dua "setengah" identik; digeser tepat -50% (satu setengah) lalu
-   mengulang, jadi tidak ada lompatan. padding-right setengah = jarak antar
-   kartu, supaya lebar tiap setengah (dan -50%) presisi. */
+/* Track = dua "setengah" identik (salinan ditambahkan JS hanya bila perlu). */
 .ag-scope .flash-track {
   display: flex;
   width: max-content;
   max-width: 100%;
 }
 
-/* Animasi HANYA bila flash-sale.js menyatakan daftar asli lebih lebar dari area (dan sudah
-   menambahkan satu salinan teknis). Tanpa itu: kartu diam, satu produk = satu kartu. */
-.ag-scope .flash-marquee.is-looping .flash-track {
-  max-width: none;
-  animation: flash-marquee var(--flash-duration, 40s) linear infinite;
-  will-change: transform;
-}
+.ag-scope .flash-marquee.is-looping .flash-track { max-width: none; }
 
 .ag-scope .flash-half {
   display: flex;
@@ -122,24 +129,11 @@
 /* Saat berjalan, padding kiri dibuang agar dua setengah berimpit tepat (lebar -50% presisi). */
 .ag-scope .flash-marquee.is-looping .flash-half { padding-left: 0; }
 
-@keyframes flash-marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-
-/* Jeda: hover (hanya perangkat dengan hover sungguhan), fokus keyboard, dan
-   sentuhan (kelas .is-paused dipasang flash-sale.js). */
-@media (hover: hover) {
-  .ag-scope .flash-marquee.is-looping:hover .flash-track { animation-play-state: paused; }
-}
-.ag-scope .flash-marquee:focus-within .flash-track,
-.ag-scope .flash-marquee.is-paused .flash-track { animation-play-state: paused; }
-
-/* Tanpa animasi: baris bisa digeser manual, salinan disembunyikan. */
+/* Reduced motion: JS tidak menjalankan auto-scroll; salinan disembunyikan, baris tetap bisa digeser. */
 @media (prefers-reduced-motion: reduce) {
-  .ag-scope .flash-marquee.is-looping .flash-track { animation: none; width: auto; max-width: 100%; }
+  .ag-scope .flash-marquee.is-looping .flash-track { width: auto; max-width: 100%; }
   .ag-scope .flash-marquee.is-looping .flash-half { padding-left: 14px; }
-  .ag-scope .flash-marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .ag-scope .flash-marquee { -webkit-mask-image: none; mask-image: none; }
   .ag-scope .flash-half[aria-hidden="true"],
   .ag-scope .flash-card[aria-hidden="true"] { display: none; }
 }
