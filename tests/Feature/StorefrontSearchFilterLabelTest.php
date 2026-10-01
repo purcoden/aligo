@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\BuildsFlashSaleSchema;
 use Tests\TestCase;
 
 /**
@@ -21,9 +22,12 @@ use Tests\TestCase;
  */
 class StorefrontSearchFilterLabelTest extends TestCase
 {
+    use BuildsFlashSaleSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->buildFlashSaleSchema(); // search() menempelkan lencana Flash Sale di luar cache
 
         CatalogFilter::forgetFallbackLabelCache();
         Cache::forget('storefront.search-index');

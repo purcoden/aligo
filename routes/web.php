@@ -22,6 +22,7 @@ use App\Http\Controllers\Store\PaymentConfirmationController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\ManualTransferAccountController;
 use App\Http\Controllers\CatalogFilterController;
+use App\Http\Controllers\FlashSaleController;
 use App\Http\Controllers\PaymentSettingController;
 use App\Http\Controllers\SeoSettingController;
 
@@ -343,6 +344,23 @@ Route::prefix('admin')->group(function () {
             Route::patch('/{manualTransferAccount}/toggle', [ManualTransferAccountController::class, 'toggle'])->name('toggle')->middleware('checkAccess:manual-transfer,edit');
             Route::patch('/{manualTransferAccount}/move', [ManualTransferAccountController::class, 'move'])->name('move')->middleware('checkAccess:manual-transfer,edit');
             Route::delete('/{manualTransferAccount}', [ManualTransferAccountController::class, 'destroy'])->name('destroy')->middleware('checkAccess:manual-transfer,delete');
+        });
+
+        // --- MODUL FLASH SALE (marquee beranda; harga promo dipakai checkout) ---
+        Route::prefix('flash-sales')->name('flash-sales.')->whereNumber(['flashSale', 'item'])->group(function () {
+            Route::get('/', [FlashSaleController::class, 'index'])->name('index')->middleware('checkAccess:flash-sales,view');
+            Route::get('/create', [FlashSaleController::class, 'create'])->name('create')->middleware('checkAccess:flash-sales,create');
+            Route::post('/', [FlashSaleController::class, 'store'])->name('store')->middleware('checkAccess:flash-sales,create');
+            Route::get('/services/search', [FlashSaleController::class, 'searchServices'])->name('services.search')->middleware('checkAccess:flash-sales,view');
+            Route::get('/{flashSale}/edit', [FlashSaleController::class, 'edit'])->name('edit')->middleware('checkAccess:flash-sales,view');
+            Route::put('/{flashSale}', [FlashSaleController::class, 'update'])->name('update')->middleware('checkAccess:flash-sales,edit');
+            Route::patch('/{flashSale}/toggle', [FlashSaleController::class, 'toggle'])->name('toggle')->middleware('checkAccess:flash-sales,edit');
+            Route::delete('/{flashSale}', [FlashSaleController::class, 'destroy'])->name('destroy')->middleware('checkAccess:flash-sales,delete');
+
+            Route::post('/{flashSale}/items', [FlashSaleController::class, 'itemStore'])->name('items.store')->middleware('checkAccess:flash-sales,create');
+            Route::put('/{flashSale}/items/{item}', [FlashSaleController::class, 'itemUpdate'])->name('items.update')->middleware('checkAccess:flash-sales,edit');
+            Route::patch('/{flashSale}/items/{item}/toggle', [FlashSaleController::class, 'itemToggle'])->name('items.toggle')->middleware('checkAccess:flash-sales,edit');
+            Route::delete('/{flashSale}/items/{item}', [FlashSaleController::class, 'itemDestroy'])->name('items.destroy')->middleware('checkAccess:flash-sales,delete');
         });
 
         // --- MODUL FILTER KATALOG (tab beranda storefront) ---

@@ -89,6 +89,11 @@ class CheckoutController extends Controller
             'additional_data' => 'nullable|string|max:500',
             'quantity'        => 'nullable|integer|min:1|max:1000000',
 
+            // Harga yang DILIHAT pembeli untuk nominal Flash Sale. Bukan sumber harga:
+            // server tetap menghitung sendiri, dan bila hasilnya beda pesanan ditolak
+            // (OrderService::draft()). Hanya dikirim storefront untuk nominal flash.
+            'expected_price'  => 'nullable|integer|min:0|max:2000000000',
+
             // Guest checkout: kontak wajib bila belum login.
             'name'  => [$customer ? 'nullable' : 'required', 'string', 'max:120'],
             'email' => [$customer ? 'nullable' : 'required', 'email', 'max:190'],
@@ -269,7 +274,7 @@ class CheckoutController extends Controller
                 'payment_status' => VipTransaction::PAY_UNPAID,
                 'checkout_key'   => $keyHash,
                 'meta'           => ['checkout_fp' => $fingerprint],
-            ]);
+            ], applyFlashSale: true, flashIpHash: \App\Support\FlashSaleIp::hashFor($request->ip()));
 
             $manualAccount = $data['payment_group'] === VipTransaction::GROUP_MANUAL_TRANSFER
                 ? ManualTransferAccount::find($data['manual_transfer_account_id'])

@@ -9,6 +9,7 @@ use App\Models\VipService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\BuildsFlashSaleSchema;
 use Tests\TestCase;
 
 /**
@@ -24,9 +25,12 @@ use Tests\TestCase;
  */
 class PurchasePayloadFilterLabelTest extends TestCase
 {
+    use BuildsFlashSaleSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->buildFlashSaleSchema();
 
         CatalogFilter::forgetFallbackLabelCache();
 

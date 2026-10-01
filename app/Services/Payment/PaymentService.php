@@ -1090,8 +1090,9 @@ class PaymentService
     {
         $shouldFulfill = false;
         $refundReason  = null;
+        $lateFlashItem = null;
 
-        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$refundReason) {
+        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$refundReason, &$lateFlashItem) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -1123,6 +1124,14 @@ class PaymentService
             // lama yang tiba belakangan.
             if ($fresh->payment_status === VipTransaction::PAY_PAID && $status !== VipTransaction::PAY_REFUND) {
                 return;
+            }
+
+            // Lunas yang datang SETELAH EXPIRED/FAILED pada pesanan Flash Sale: harga
+            // tidak disentuh; hanya dicatat untuk pengecekan kuota di bawah.
+            if ($status === VipTransaction::PAY_PAID
+                && $fresh->flash_sale_item_id !== null
+                && in_array($fresh->payment_status, [VipTransaction::PAY_EXPIRED, VipTransaction::PAY_FAILED], true)) {
+                $lateFlashItem = $fresh->flash_sale_item_id;
             }
 
             $fresh->fill([
@@ -1186,6 +1195,10 @@ class PaymentService
                     : null,
                 override: true
             );
+        }
+
+        if ($lateFlashItem !== null) {
+            app(\App\Services\FlashSale\FlashSalePricing::class)->flagLateRevival($transaction, (int) $lateFlashItem);
         }
 
         if (!$shouldFulfill) {

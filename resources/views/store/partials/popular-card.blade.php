@@ -8,6 +8,10 @@
     $label opsional: "Layanan Digital Terfavorit" memakai label dari
     config('storefront.quicklinks') (mis. "Canva PRO"), bukan $category->label.
     Bila tidak dikirim, jatuh ke label kategori seperti pemakaian di "Paling Laris".
+
+    $flash (opsional) = FlashSaleItem terbaik kategori ini (FlashSalePricing::
+    bestByCategory()); hanya satu baris kecil harga promo + coret + persen diskon,
+    tanpa label "Flash Sale" (lihat catatan di category-card).
 --}}
 <li class="popular-item">
     <a class="popular-card" href="{{ route('storefront.product', $category->slug) }}">
@@ -18,6 +22,13 @@
         <div class="popular-card__body">
             <p class="popular-name">{{ $label ?? $category->label }}</p>
             <p class="popular-publisher">{{ $category->subtitle }}</p>
+            @if (!empty($flash))
+                <p class="flash-line flash-line--compact">
+                    <b>Rp {{ number_format($flash->promo_price, 0, ',', '.') }}</b>
+                    <s>Rp {{ number_format($flash->original_price, 0, ',', '.') }}</s>
+                    <span class="flash-line__off">-{{ $flash->discount_percent }}%</span>
+                </p>
+            @endif
         </div>
     </a>
 </li>

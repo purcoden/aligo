@@ -139,6 +139,15 @@
     return file;
   }
 
+  /** Progres kuota Flash Sale pada kartu nominal; semua angka dari server (payload `flash`). */
+  function flashProgressHtml(flash) {
+    var quota = Number(flash.quota) || 0;
+    var pct = quota > 0 ? Math.min(100, Math.round((Number(flash.sold) || 0) / quota * 100)) : 100;
+    return '<div class="pp-flash-progress"><div class="pp-flash-progress__bar" role="presentation"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="pp-flash-progress__meta"><p class="pp-flash-progress__text">' + formatIDR(Number(flash.sold) || 0) + ' / ' + formatIDR(quota) + ' terjual</p>' +
+      '<span class="pp-nominal-btn__stock pp-nominal-btn__flash">&#9889; -' + escapeHtml(flash.percent) + '%</span></div></div>';
+  }
+
   function nominalIconHtml(item, kind) {
     var file = nominalIconFile(item, kind);
     return file
@@ -971,7 +980,12 @@
             '</p>' +
             '<p class="pp-nominal-btn__price">' +
             nominalIconHtml(item, detail.kind) + 'Rp ' + formatIDR(item.price) +
+            // Harga Flash Sale: item.price sudah harga promo yang akan ditagih
+            // (diputuskan server); coretan hanya tampilan.
+            (item.flash ? '<span class="pp-nominal-btn__orig">Rp ' + formatIDR(item.flash.originalPrice) + '</span>' : '') +
             '</p>' +
+            // Progres kuota Flash Sale (angka dari server): garis tipis di bawah harga.
+            (item.flash ? flashProgressHtml(item.flash) : '') +
             '</div>' +
             // Band bawah kartu 2-tone: selalu ada supaya tinggi & bentuk kartu
             // seragam; badge hanya untuk nominal yang server nyatakan instan.
@@ -992,8 +1006,10 @@
         }).join('');
 
         return (
-          '<div class="pp-nominal-category">' +
-          '<h3 class="pp-nominal-category__label">' + escapeHtml(group.label) + '</h3>' +
+          // group.flash: grup "Flash Sale" bentukan server (StorefrontController::
+          // nominalGroups) — tampil paling atas, sebelum nominal normal.
+          '<div class="pp-nominal-category' + (group.flash ? ' pp-nominal-category--flash' : '') + '">' +
+          '<h3 class="pp-nominal-category__label">' + (group.flash ? '&#9889; ' : '') + escapeHtml(group.label) + '</h3>' +
           '<div class="pp-nominal-grid">' + itemsHtml + '</div>' +
           '</div>'
         );
@@ -1003,9 +1019,14 @@
         ? '<p class="ag-empty-state">Tidak ada nominal di rentang harga ini.</p>'
         : '';
 
+      // Jatah Flash Sale (1 IP = 1 pembelian) sudah terpakai: harga normal berlaku. Teks dari server.
+      var flashNote = detail.flashNotice
+        ? '<p class="pp-flash-notice">' + escapeHtml(detail.flashNotice) + '</p>'
+        : '';
+
       nominalStepEl.innerHTML =
         stepHeaderHtml(STEP_NOMINAL, 'Pilih nominal') +
-        '<div class="pp-step__body">' + filterHtml + emptyNote +
+        '<div class="pp-step__body">' + flashNote + filterHtml + emptyNote +
         '<div class="pp-nominal-categories">' + groupsHtml + '</div>' +
         '</div>';
 
@@ -1772,6 +1793,13 @@
             payment_channel: state.paymentGroup === 'manual_transfer' ? 'manual' : state.paymentMethod,
             manual_transfer_account_id: state.paymentGroup === 'manual_transfer' ? state.manualAccountId : null,
           };
+
+          // Pagar harga Flash Sale: server tetap menghitung sendiri dan menolak
+          // pesanan bila harganya sudah berbeda dari yang dilihat pembeli
+          // (promo berakhir / kuota habis di tengah jalan).
+          if (state.selectedNominal.flash) {
+            payload.expected_price = state.selectedNominal.price;
+          }
 
           if (!customer) {
             payload.name = state.name.trim();

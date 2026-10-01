@@ -16,6 +16,7 @@
 @endphp
 
 @push('head')
+    <link rel="stylesheet" href="{{ asset('assets/css/flash-sale.css') }}?v={{ @filemtime(public_path('assets/css/flash-sale.css')) }}">
     <meta property="og:title" content="{{ $category->label }} — {{ $detail['kindLabel'] }} Termurah | ALIGO">
     <meta property="og:url" content="{{ route('storefront.product', $category->slug) }}">
     <meta property="og:image" content="{{ $detail['image'] }}">

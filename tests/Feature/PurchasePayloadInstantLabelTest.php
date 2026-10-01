@@ -9,6 +9,7 @@ use App\Models\VipService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\BuildsFlashSaleSchema;
 use Tests\TestCase;
 
 /**
@@ -22,9 +23,12 @@ use Tests\TestCase;
  */
 class PurchasePayloadInstantLabelTest extends TestCase
 {
+    use BuildsFlashSaleSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->buildFlashSaleSchema();
 
         Schema::dropIfExists('payment_settings');
         Schema::create('payment_settings', fn(Blueprint $table) => $table->id());

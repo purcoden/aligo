@@ -1,0 +1,218 @@
+/* Flash Sale — marquee beranda + penanda harga di halaman produk.
+   Berdiri sendiri (tidak ikut bundle dist) dan memakai token --ag-* dari
+   aligo-ui.css. Seluruh selektor di bawah .ag-scope seperti berkas lain. */
+
+.ag-scope .flash-panel {
+  border-radius: var(--ag-r-lg);
+  background: linear-gradient(180deg, var(--ag-panel) 0%, var(--ag-bg-soft) 100%);
+  border: 1px solid var(--ag-line);
+  padding: 14px 0 16px;
+  overflow: hidden;
+}
+
+.ag-scope .flash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 0 14px 14px;
+}
+
+.ag-scope .flash-head__text h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--ag-amber);
+}
+
+.ag-scope .flash-head__text p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ag-muted);
+}
+
+@media (min-width: 768px) {
+  .ag-scope .flash-panel { padding: 18px 0 20px; }
+  .ag-scope .flash-head { padding: 0 20px 16px; }
+  .ag-scope .flash-head__text h2 { font-size: 24px; }
+}
+
+/* ---- Countdown ---- */
+.ag-scope .flash-countdown {
+  display: flex;
+  gap: 6px;
+}
+
+.ag-scope .flash-countdown__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  padding: 6px 8px 5px;
+  border-radius: var(--ag-r-sm);
+  background: var(--ag-bg);
+  border: 1px solid var(--ag-line-strong);
+}
+
+.ag-scope .flash-countdown__unit b {
+  font-family: var(--ag-font-display);
+  font-size: 20px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-text);
+}
+
+.ag-scope .flash-countdown__unit small {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ag-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* ---- Marquee ---- */
+.ag-scope .flash-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+
+/* Track = dua "setengah" identik; digeser tepat -50% (satu setengah) lalu
+   mengulang, jadi tidak ada lompatan. padding-right setengah = jarak antar
+   kartu, supaya lebar tiap setengah (dan -50%) presisi. */
+.ag-scope .flash-track {
+  display: flex;
+  width: max-content;
+  animation: flash-marquee var(--flash-duration, 40s) linear infinite;
+  will-change: transform;
+}
+
+.ag-scope .flash-half {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 2px 12px 2px 0;
+  list-style: none;
+}
+
+@keyframes flash-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Jeda: hover (hanya perangkat dengan hover sungguhan), fokus keyboard, dan
+   sentuhan (kelas .is-paused dipasang flash-sale.js). */
+@media (hover: hover) {
+  .ag-scope .flash-marquee:hover .flash-track { animation-play-state: paused; }
+}
+.ag-scope .flash-marquee:focus-within .flash-track,
+.ag-scope .flash-marquee.is-paused .flash-track { animation-play-state: paused; }
+
+/* Tanpa animasi: baris bisa digeser manual, salinan disembunyikan. */
+@media (prefers-reduced-motion: reduce) {
+  .ag-scope .flash-track { animation: none; width: auto; }
+  .ag-scope .flash-marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .ag-scope .flash-half[aria-hidden="true"],
+  .ag-scope .flash-card[aria-hidden="true"] { display: none; }
+}
+
+/* ---- Kartu marquee: kartu nominal halaman produk (.pp-nominal-btn) ----
+   Latar, border, radius, tipografi, band footer, hover dan state "Habis" semuanya
+   dari .pp-nominal-btn (aligo-ui.css). Di sini hanya ukuran slot marquee dan
+   variasi Flash Sale (harga coret, progres, lencana). */
+.ag-scope .flash-card {
+  flex: none;
+  width: 176px;
+  list-style: none;
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .ag-scope .flash-card { width: 208px; }
+}
+
+.ag-scope .flash-card__link {
+  width: 100%;
+  text-decoration: none;
+}
+
+/* ---- Variasi Flash Sale pada kartu nominal (marquee + halaman produk) ---- */
+.ag-scope .pp-nominal-btn__price { flex-wrap: wrap; }
+
+/* Harga normal dicoret di samping harga promo (harga promo tetap gaya harga biasa). */
+.ag-scope .pp-nominal-btn__orig {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ag-muted);
+  text-decoration: line-through;
+}
+
+/* Progres kuota: garis tipis di bawah harga, tanpa mengubah struktur kartu. */
+.ag-scope .pp-flash-progress { margin-top: 8px; }
+
+.ag-scope .pp-flash-progress__bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+
+.ag-scope .pp-flash-progress__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f1b715;
+}
+
+.ag-scope .pp-flash-progress__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.ag-scope .pp-flash-progress__text {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--ag-muted);
+}
+
+/* Lencana diskon = chip "Sisa N" yang sudah ada, dikecilkan agar muat di baris progres. */
+.ag-scope .pp-nominal-btn__flash {
+  height: 18px;
+  padding: 0 6px;
+  letter-spacing: 0;
+}
+
+.ag-scope .pp-nominal-btn.is-soldout .pp-flash-progress__bar span { background: var(--ag-muted); }
+
+/* ---- Kartu katalog / populer: satu baris kecil harga promo (tanpa lencana/label) ---- */
+.ag-scope .flash-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ag-muted);
+}
+
+.ag-scope .flash-line b { font-size: 12.5px; font-weight: 700; color: #f1b715; }
+.ag-scope .flash-line s { color: var(--ag-muted); }
+.ag-scope .flash-line__off { color: var(--ag-muted); }
+.ag-scope .flash-line--compact { margin-top: 2px; }
+
+/* ---- Catatan jatah Flash Sale terpakai (halaman produk) ---- */
+.ag-scope .pp-flash-notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--ag-muted);
+  background: rgba(241, 183, 21, .08);
+  border: 1px solid rgba(241, 183, 21, .25);
+}

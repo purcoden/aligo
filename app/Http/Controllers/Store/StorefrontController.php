@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Banner;
 use App\Models\CatalogFilter;
+use App\Models\FlashSaleItem;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
+use App\Services\FlashSale\FlashSalePricing;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
 use App\Support\DataTujuanField;
+use App\Support\FlashSaleIp;
 use App\Support\LeaderboardBoard;
 use App\Support\PaymentChannelCatalog;
 use App\Support\ServiceLabel;
@@ -42,12 +45,30 @@ class StorefrontController extends Controller
     /** Berapa banyak artikel ditampilkan di beranda — sisanya ada di /informasi. */
     private const HOME_ARTICLES_LIMIT = 4;
 
-    public function home(): View
+    public function home(Request $request): View
     {
+        // Satu kali ambil: marquee DAN lencana di kartu katalog/populer memakai
+        // himpunan yang sama, jadi tidak mungkin saling berbeda dalam satu halaman.
+        $pricing    = app(FlashSalePricing::class);
+        $flashAll   = $pricing->homepageItems(includeSoldOut: true, ipHash: FlashSaleIp::hashFor($request->ip()))
+            ->sortBy(fn(FlashSaleItem $item) => $item->is_flash_sold_out ? 1 : 0)
+            ->values();
+        $flashItems = $flashAll->reject(fn(FlashSaleItem $item) => $item->is_flash_sold_out)->values();
+
         return view('store.home', [
             'banners'     => Banner::where('is_active', true)->orderBy('priority')->get(),
             'popular'     => $this->popularCategories(),
-            'quickLinks'  => $this->quickLinks(),
+            // Menggantikan section "Layanan Digital Terfavorit" (quickLinks() di bawah
+            // sengaja dibiarkan, datanya di config/storefront.php juga utuh). Kosong
+            // = Flash Sale tidak aktif/habis/berakhir -> section tidak dirender.
+            // Marquee: item yang kuotanya habis ikut tampil dengan state "Habis" (selama periode
+            // berjalan) tetapi hanya bila masih ada yang tersedia; kartu katalog/populer dan
+            // halaman produk hanya memakai yang tersedia ($flashItems).
+            'flashMarquee' => $flashItems->isEmpty() ? collect() : $flashAll,
+            'flashItems'  => $flashItems,
+            // id kategori => item Flash Sale terbaik; kartu katalog/populer menampilkan
+            // harga promo + coret + diskon dari item ini.
+            'flashByCategory' => $pricing->bestByCategory($flashItems),
             'tabs'        => $this->catalogTabs(),
             'perPage'     => self::CATALOG_PAGE_SIZE,
             'articles'    => Article::published()->ordered()->limit(self::HOME_ARTICLES_LIMIT)->get(),
@@ -95,6 +116,9 @@ class StorefrontController extends Controller
     }
 
     /**
+     * TIDAK dipakai lagi di beranda (diganti Flash Sale, lihat home()); dipertahankan
+     * bersama config('storefront.quicklinks') supaya bisa dihidupkan kembali.
+     *
      * Chip "Layanan Digital Terfavorit" di beranda — daftar TETAP, sama
      * dengan aligo-statuc-new/index.php (assets/data/quicklinks.json), bukan
      * query kategori terlaris atau kategori prepaid teratas.
@@ -145,7 +169,7 @@ class StorefrontController extends Controller
      * kategori berarti puluhan KB yang akan ikut terkirim di seluruh halaman
      * padahal hanya dipakai saat orang mengetik di kotak cari.
      */
-    public function search(): JsonResponse
+    public function search(Request $request): JsonResponse
     {
         $items = Cache::remember('storefront.search-index', now()->addMinutes(10), function () {
             return ServiceCategory::query()
@@ -163,7 +187,23 @@ class StorefrontController extends Controller
                 ->all();
         });
 
-        return response()->json($items);
+        // Lencana Flash Sale ditempel DI LUAR cache (indeks di atas disimpan 10 menit):
+        // promo bisa berakhir/habis kapan saja, dan hasil cache basi akan menampilkan
+        // promo yang sudah tidak berlaku.
+        $pricing = app(FlashSalePricing::class);
+        $flash   = $pricing->bestByCategory($pricing->homepageItems(ipHash: FlashSaleIp::hashFor($request->ip())))
+            ->mapWithKeys(fn(FlashSaleItem $item) => [
+                $item->service->serviceCategory->slug => [
+                    'price'    => $item->promo_price,
+                    'original' => $item->original_price,
+                    'percent'  => $item->discount_percent,
+                ],
+            ]);
+
+        return response()->json(array_map(
+            fn(array $row) => $row + ['flash' => $flash->get($row['slug'])],
+            $items
+        ));
     }
 
     /**
@@ -253,7 +293,7 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function product(ServiceCategory $category): View
+    public function product(Request $request, ServiceCategory $category): View
     {
         abort_unless($category->is_active, 404);
 
@@ -275,7 +315,7 @@ class StorefrontController extends Controller
 
         return view('store.product', [
             'category' => $category,
-            'detail'   => $this->purchasePayload($category, $services),
+            'detail'   => $this->purchasePayload($category, $services, FlashSaleIp::hashFor($request->ip())),
         ]);
     }
 
@@ -409,8 +449,10 @@ class StorefrontController extends Controller
      * @param  Collection<int, VipService> $services
      * @return array<string, mixed>
      */
-    private function purchasePayload(ServiceCategory $category, Collection $services): array
+    private function purchasePayload(ServiceCategory $category, Collection $services, ?string $flashIpHash = null): array
     {
+        $pricing = app(FlashSalePricing::class);
+
         $customer = auth('customer')->user();
 
         // Kolom `server` pada vip_services adalah indeks server milik VIP
@@ -445,7 +487,14 @@ class StorefrontController extends Controller
             'requireCheck' => $lookup !== null,
 
             'quantity'   => $this->quantityRules($category, $services),
-            'categories' => $this->nominalGroups($category, $services),
+            'categories' => $this->nominalGroups($category, $services, $pricing->itemsFor($services, $flashIpHash)),
+
+            // Ada Flash Sale yang sah untuk produk ini, tetapi jatah "1 IP = 1 pembelian"
+            // pembeli ini sudah terpakai: harga normal berlaku (sama dengan yang ditagih
+            // checkout), dan alasannya dijelaskan di sini. Tanpa detail internal.
+            'flashNotice' => $pricing->isBlockedByIp($services, $flashIpHash)
+                ? 'Jatah Flash Sale untuk koneksi internet Anda pada periode ini sudah terpakai, jadi harga normal berlaku.'
+                : null,
 
             'checkoutUrl' => route('storefront.checkout'),
             'paymentChannels' => PaymentChannelCatalog::forStorefront(),
@@ -634,7 +683,7 @@ class StorefrontController extends Controller
      * @param  Collection<int, VipService> $services
      * @return array<int, array{label: string, items: array<int, array<string, mixed>>}>
      */
-    private function nominalGroups(ServiceCategory $category, Collection $services): array
+    private function nominalGroups(ServiceCategory $category, Collection $services, ?\Illuminate\Support\Collection $flashItems = null): array
     {
         // Provider menjual nominal yang sama untuk beberapa region dengan nama
         // yang identik — "55 Diamonds (50 + 5 Bonus)" ada versi MLBR (Brazil),
@@ -667,21 +716,47 @@ class StorefrontController extends Controller
                         $category->kind === VipService::KIND_GAME
                             ? ServiceLabel::mlbbPassIcon($category->name, $service->name)
                             : null,
-                        ServiceLabel::showsInstantLabel($category)
+                        ServiceLabel::showsInstantLabel($category),
+                        $flashItems?->get($service->id)
                     ))
                     ->values()
                     ->all(),
             ]);
 
+        // Nominal yang sedang berharga Flash Sale dipindah ke grup khusus PALING ATAS
+        // (bukan digandakan, supaya satu nominal tidak punya dua tombol). Yang tidak
+        // lolos aturan Flash Sale (expired/kuota habis/dsb.) tidak punya `flash`
+        // sehingga tetap di grup aslinya dengan harga normal.
+        $flashRows = [];
+        $groups = $groups->map(function (array $group) use (&$flashRows) {
+            $group['items'] = array_values(array_filter($group['items'], function (array $item) use (&$flashRows) {
+                if ($item['flash'] === null) {
+                    return true;
+                }
+                $flashRows[] = $item;
+
+                return false;
+            }));
+
+            return $group;
+        })->filter(fn(array $group) => $group['items'] !== []);
+
         // Grup reguler (key kosong) selalu tampil PALING BAWAH — grup musiman
         // (Weekly Pass, Monthly Bundle, dll) lebih menarik untuk disorot lebih
         // dulu. sortBy stabil (PHP 8+), jadi urutan antar grup musiman sendiri
         // tetap mengikuti urutan kemunculan aslinya.
-        return $groups->sortBy(fn($group, string $key) => $key === '' ? 1 : 0)->values()->all();
+        $sorted = $groups->sortBy(fn($group, string $key) => $key === '' ? 1 : 0)->values()->all();
+
+        if ($flashRows !== []) {
+            usort($flashRows, fn(array $a, array $b) => $a['price'] <=> $b['price']);
+            array_unshift($sorted, ['label' => 'Flash Sale', 'flash' => true, 'items' => $flashRows]);
+        }
+
+        return $sorted;
     }
 
     /** @return array<string, mixed> */
-    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false): array
+    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false, ?FlashSaleItem $flash = null): array
     {
         $notice = $service->accountNotice();
         $min = data_get($service->meta, 'min');
@@ -699,7 +774,17 @@ class StorefrontController extends Controller
             'variant'    => $ambiguous ? $service->code : null,
             'isDiamond'  => $diamond,
             'passIcon'   => $passIcon,
-            'price'      => $service->sell_price,
+            // Harga Flash Sale (bila ada) = harga yang akan ditagih OrderService::draft()
+            // — keduanya diputuskan FlashSalePricing. `price` selalu angka yang berlaku;
+            // `flash` hanya tambahan tampilan (harga coret) dan penanda pagar harga.
+            'price'      => $flash?->promo_price ?? $service->sell_price,
+            'flash'      => $flash === null ? null : [
+                'originalPrice' => $flash->original_price,
+                'remaining'     => $flash->remaining($flash->sold_count),
+                'percent'       => $flash->discount_percent,
+                'sold'          => $flash->sold_count,
+                'quota'         => $flash->quota,
+            ],
             // Jumlah unit yang dicakup `price` (Sosial Media: per 1000 unit).
             'priceUnit'  => $service->quantityUnit(),
             // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku
@@ -721,10 +806,7 @@ class StorefrontController extends Controller
             // dipakai App\Services\Fulfillment\FulfillmentMapping::resolve()
             // ("Joki dan via-login tidak pernah menjadi hasil untuk pelanggan.") —
             // bukan sistem klasifikasi baru.
-            'instant'    => $instantAllowed
-                && !$service->is_sold_out
-                && !(bool) data_get($service->meta, 'joki', false)
-                && preg_match('/VILOG/i', (string) $service->code) !== 1,
+            'instant'    => ServiceLabel::instantEligible($instantAllowed, $service),
             // Batas bawah jumlah = yang lebih besar antara meta.min provider dan
             // jumlah yang memenuhi minimum nilai pesanan (vipayment.social_min_order).
             'min'        => $min === null && $service->minQuantityForMinOrder() <= 1

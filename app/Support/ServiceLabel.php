@@ -172,6 +172,20 @@ class ServiceLabel
     }
 
     /**
+     * Keputusan per-SKU badge "Pengiriman Instan" (satu sumber untuk kartu nominal
+     * halaman produk DAN kartu Flash Sale beranda): kategori mengizinkan
+     * ($categoryAllows = showsInstantLabel()), nominal tidak habis, bukan joki, dan
+     * bukan via-login (deteksi sama dengan FulfillmentMapping::resolve()).
+     */
+    public static function instantEligible(bool $categoryAllows, \App\Models\VipService $service): bool
+    {
+        return $categoryAllows
+            && !$service->is_sold_out
+            && !(bool) data_get($service->meta, 'joki', false)
+            && preg_match('/VILOG/i', (string) $service->code) !== 1;
+    }
+
+    /**
      * Heuristik lama (nama/keterangan) untuk label "Pengiriman Instan"; tidak
      * lagi dipakai storefront, dipertahankan bila ingin kembali konservatif.
      *

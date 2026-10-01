@@ -157,6 +157,16 @@
                 </li>
             @endif
 
+            {{-- MENU FLASH SALE --}}
+            @if ($currentUser->hasAccess('flash-sales', 'view'))
+                <li class="no-sub {{ request()->routeIs('flash-sales.*') ? 'active' : '' }}">
+                    <a href="{{ route('flash-sales.index') }}">
+                        <i class="ph-bold ph-lightning" style="width:24px; font-size: 20px;"></i>
+                        <span> Flash Sale</span>
+                    </a>
+                </li>
+            @endif
+
             {{-- MENU BANNER PROMOTION --}}
             @if ($currentUser->hasAccess('banners', 'view'))
                 <li class="no-sub {{ request()->routeIs('banners.*') ? 'active' : '' }}">

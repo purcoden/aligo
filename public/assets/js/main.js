@@ -296,6 +296,17 @@
 
           a.appendChild(img);
           a.appendChild(name);
+
+          // Lencana Flash Sale dari server (StorefrontController::search(), tidak
+          // di-cache). Semua nilai angka dari server dan dipasang lewat textContent.
+          if (item.flash) {
+            var flash = document.createElement('span');
+            flash.className = 'search-result-flash';
+            flash.textContent = '-' + item.flash.percent + '%';
+            a.appendChild(flash);
+            a.classList.add('search-result-item--flash');
+          }
+
           a.addEventListener('click', function (e) {
             e.preventDefault();
             select(item.url);

@@ -7,6 +7,7 @@ use App\Mail\PaymentRejectedByProviderMail;
 use App\Mail\PaymentSettledAdminMail;
 use App\Mail\ProviderBalanceShortageMail;
 use App\Models\VipService;
+use App\Services\FlashSale\FlashSalePricing;
 use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
 use App\Models\VipTransaction;
@@ -43,8 +44,17 @@ class OrderService
      *
      * @param  array<string, mixed> $input
      * @param  array<string, mixed> $attributes Kolom tambahan (pelanggan, pembayaran, kanal).
+     * @param  bool                 $applyFlashSale Hanya jalur checkout storefront yang true:
+     *                              harga Flash Sale diputuskan DI SINI (server), dibekukan ke
+     *                              sell_price, dan kuotanya ditahan dalam satu transaksi DB.
+     *                              Input klien `expected_price` hanyalah pagar: bila tidak sama
+     *                              dengan harga hasil perhitungan server, pesanan ditolak.
+     * @param  string|null          $flashIpHash HMAC IP pembeli (App\Support\FlashSaleIp) untuk batas
+     *                              "1 IP = 1 pembelian per Flash Sale". null = batas tidak berlaku.
+     *                              Hanya memengaruhi PROMO: pesanan tanpa promo tidak pernah ditolak
+     *                              karena IP.
      */
-    public function draft(VipService $service, array $input, array $attributes = []): VipTransaction
+    public function draft(VipService $service, array $input, array $attributes = [], bool $applyFlashSale = false, ?string $flashIpHash = null): VipTransaction
     {
         $this->assertOrderable($service);
 
@@ -53,7 +63,7 @@ class OrderService
         $this->assertMinimumOrder($service, $quantity);
         $this->assertStock($service, $quantity);
 
-        return VipTransaction::create(array_merge([
+        $row = array_merge([
             'reference'       => VipTransaction::newReference(),
             'kind'            => $service->kind,
             'vip_service_id'  => $service->id,
@@ -68,7 +78,49 @@ class OrderService
             'status'          => VipTransaction::STATUS_PENDING,
             'payment_status'  => VipTransaction::PAY_MANUAL,
             'channel'         => VipTransaction::CHANNEL_ADMIN,
-        ], $attributes));
+        ], $attributes);
+
+        if (!$applyFlashSale) {
+            return VipTransaction::create($row);
+        }
+
+        // Cek stok provider di atas sengaja SEBELUM transaksi ini: panggilan
+        // HTTP tidak boleh menahan kunci baris kuota.
+        return DB::transaction(function () use ($service, $quantity, $row, $input, $flashIpHash) {
+            $pricing = app(FlashSalePricing::class);
+            [$item, $ipDenied] = $pricing->claimFor($service, $quantity, $flashIpHash);
+
+            if ($item !== null) {
+                $row['sell_price']         = $item->promo_price;
+                $row['flash_sale_item_id'] = $item->id;
+                $row['meta']               = array_merge($row['meta'] ?? [], [
+                    'flash_sale' => [
+                        'item_id'        => $item->id,
+                        'promo_price'    => $item->promo_price,
+                        'original_price' => $item->original_price,
+                        'normal_price'   => $service->sellPriceFor($quantity),
+                    ],
+                ]);
+            }
+
+            $expected = $input['expected_price'] ?? null;
+
+            if ($expected !== null && (int) $expected !== (int) $row['sell_price']) {
+                // Pembeli melihat harga promo, tetapi jatah IP-nya di Flash Sale ini sudah
+                // terpakai: pesan yang jelas, tanpa detail internal (IP/pesanan lain).
+                throw new RuntimeException($ipDenied
+                    ? 'Jatah Flash Sale untuk koneksi internet Anda pada periode ini sudah terpakai, jadi pesanan tidak dibuat. Harga normal berlaku; muat ulang halaman lalu coba lagi.'
+                    : 'Harga produk telah berubah dan pesanan tidak dibuat. Muat ulang halaman lalu coba lagi.');
+            }
+
+            $transaction = VipTransaction::create($row);
+
+            if ($item !== null && $flashIpHash !== null) {
+                $pricing->attachIpClaim((int) $item->flash_sale_id, $flashIpHash, $transaction);
+            }
+
+            return $transaction;
+        }, 3);
     }
 
     /**

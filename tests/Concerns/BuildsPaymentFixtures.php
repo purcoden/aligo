@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Schema;
  */
 trait BuildsPaymentFixtures
 {
+    use BuildsFlashSaleSchema;
+
     /** Berapa kali endpoint ORDER provider dipanggil. */
     protected int $orderCalls = 0;
 
@@ -54,6 +56,7 @@ trait BuildsPaymentFixtures
             $table->string('checkout_key', 64)->nullable()->unique();
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('vip_service_id')->nullable();
+            $table->unsignedBigInteger('flash_sale_item_id')->nullable();
             $table->string('service_code', 64)->nullable();
             $table->string('service_name')->nullable();
             $table->string('target')->nullable();
@@ -122,6 +125,8 @@ trait BuildsPaymentFixtures
             $table->timestamp('last_synced_at')->nullable();
             $table->timestamps();
         });
+
+        $this->buildFlashSaleSchema();
 
         Schema::create('customer_fulfillment_results', function (Blueprint $table) {
             $table->id();

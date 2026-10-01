@@ -103,6 +103,7 @@ class VipTransaction extends Model
         'trx_id',
         'kind',
         'vip_service_id',
+        'flash_sale_item_id',
         'service_code',
         'service_name',
         'target',
@@ -166,6 +167,63 @@ class VipTransaction extends Model
         'transfer_amount'           => 'integer',
         'transferred_at'            => 'date',
     ];
+
+    /**
+     * Pesanan yang MENAHAN kuota Flash Sale. Tiga himpunan, digabung:
+     *
+     *  1. Sudah lunas (payment_status = paid) — SELALU menahan, apa pun status
+     *     pesanannya. Pesanan lunas yang sempat berstatus `canceled` (callback
+     *     PAID tiba setelah EXPIRED/FAILED, sebelum fulfill membukanya lagi)
+     *     tetap utang ke pelanggan.
+     *  2. Pesanan hidup: bukan batal dan pembayarannya belum gagal/kedaluwarsa/refund
+     *     (himpunan "mati" yang sama dengan CheckoutController::replayFor()).
+     *  3. Pembayaran MANUAL yang kedaluwarsa tetapi masih dalam masa tenggang
+     *     bukti terlambat (config payment.manual_late_proof_grace_minutes,
+     *     default 120 menit setelah payment_expired_at; lihat
+     *     getIsLateProofWindowOpenAttribute()). Bukti terlambat bisa
+     *     menghidupkannya lagi, jadi kuotanya baru dilepas setelah masa
+     *     tenggang benar-benar lewat. Hanya yang belum diteruskan ke provider
+     *     (trx_id kosong); yang ditolak admin berstatus failed dan tidak ikut.
+     *  4. Pesanan TRIPAY yang EXPIRED/FAILED tetapi masih dalam masa tahan
+     *     payment.flash_late_paid_grace_minutes: notifikasi lunas yang terlambat
+     *     tetap diterima PaymentService::apply() (uang sudah masuk), jadi unitnya
+     *     belum dilepas ke pembeli lain.
+     *
+     * Hanya hitungan kuota — tidak mengubah status/harga pesanan manapun.
+     */
+    public function scopeHoldingFlashQuota($query)
+    {
+        $graceStart = now()->subMinutes(max(0, (int) config('payment.manual_late_proof_grace_minutes', 120)));
+        $lateStart  = now()->subMinutes(max(0, (int) config('payment.flash_late_paid_grace_minutes', 120)));
+
+        return $query->where(function ($any) use ($graceStart, $lateStart) {
+            $any->where('payment_status', self::PAY_PAID)
+                ->orWhere(fn($live) => $live
+                    ->where('status', '!=', self::STATUS_CANCELED)
+                    ->where(fn($pay) => $pay
+                        ->whereNull('payment_status')
+                        ->orWhereNotIn('payment_status', [self::PAY_FAILED, self::PAY_EXPIRED, self::PAY_REFUND])))
+                ->orWhere(fn($grace) => $grace
+                    ->whereIn('payment_group', self::MANUAL_GROUPS)
+                    ->where('payment_status', self::PAY_EXPIRED)
+                    ->whereNull('trx_id')
+                    ->whereNotNull('payment_expired_at')
+                    ->where('payment_expired_at', '>', $graceStart))
+                ->orWhere(fn($late) => $late
+                    ->where('payment_gateway', self::GATEWAY_TRIPAY)
+                    ->whereNull('trx_id')
+                    ->where(fn($t) => $t
+                        ->where(fn($e) => $e
+                            ->where('payment_status', self::PAY_EXPIRED)
+                            ->where(fn($w) => $w
+                                ->where('payment_expired_at', '>', $lateStart)
+                                // Tanpa batas waktu tercatat: waktu status berubah yang dipakai.
+                                ->orWhere(fn($n) => $n->whereNull('payment_expired_at')->where('updated_at', '>', $lateStart))))
+                        ->orWhere(fn($f) => $f
+                            ->where('payment_status', self::PAY_FAILED)
+                            ->where('updated_at', '>', $lateStart))));
+        });
+    }
 
     public static function newReference(): string
     {
