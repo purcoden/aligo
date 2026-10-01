@@ -238,15 +238,6 @@ class VipTransaction extends Model
         return $this->payment_status === self::PAY_AWAITING_VERIFICATION;
     }
 
-    /** Pembayaran manual (transfer atau QRIS statis) yang masih boleh
-     *  dikonfirmasi pelanggan: belum lunas, belum ditolak, belum kedaluwarsa. */
-    public function getIsConfirmableAttribute(): bool
-    {
-        return in_array($this->payment_group, self::MANUAL_GROUPS, true)
-            && in_array($this->payment_status, [self::PAY_UNPAID, self::PAY_AWAITING_VERIFICATION], true)
-            && !($this->payment_expired_at !== null && $this->payment_expired_at->isPast());
-    }
-
     /** Batas akhir masa tenggang unggah bukti untuk pembayaran manual yang
      *  sudah kedaluwarsa (payment_expired_at + config payment.
      *  manual_late_proof_grace_minutes). Null bila tidak ada batas waktu. */
@@ -287,11 +278,6 @@ class VipTransaction extends Model
     public function getIsLatePaymentAttribute(): bool
     {
         return filled(data_get($this->meta, 'late_payment.submitted_at'));
-    }
-
-    public function getIsManualPaymentAttribute(): bool
-    {
-        return in_array($this->payment_group, self::MANUAL_GROUPS, true);
     }
 
     /** Selisih antara nominal yang diklaim pelanggan dan tagihan resmi.

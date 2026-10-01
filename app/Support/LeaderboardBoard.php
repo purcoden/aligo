@@ -187,26 +187,6 @@ class LeaderboardBoard
     }
 
     /**
-     * Bentuk nama ter-mask "Rizky A." — dipakai App\Support\StorefrontTicker
-     * dan disiapkan di sini untuk saat sumber leaderboard pindah ke
-     * customer_name asli (beda dari nama dummy di NAMES yang sengaja utuh).
-     */
-    public static function maskName(?string $name): string
-    {
-        $parts = array_values(array_filter(preg_split('/\s+/', trim((string) $name)) ?: []));
-
-        if ($parts === []) {
-            return 'Pelanggan';
-        }
-
-        $first = mb_convert_case(mb_strtolower($parts[0]), MB_CASE_TITLE, 'UTF-8');
-
-        return count($parts) > 1
-            ? $first . ' ' . mb_strtoupper(mb_substr($parts[1], 0, 1)) . '.'
-            : $first;
-    }
-
-    /**
      * Bulatkan ke ratusan terdekat, lalu ~40% baris diberi sisa tak-bulat
      * (mis. Rp54.013) supaya nominalnya tidak selalu rapi kelipatan ratus/
      * ribu seperti angka karangan — meniru variasi nominal transaksi asli

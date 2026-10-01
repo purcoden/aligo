@@ -188,9 +188,8 @@ class ServiceCategory extends Model
      *
      * Sejak Filter Katalog (App\Models\CatalogFilter, catalog_filter_id) ada,
      * tab beranda TIDAK LAGI memakai accessor ini — lihat
-     * StorefrontController::catalogTabs(). Accessor ini (dan group_label di
-     * bawah) sekarang HANYA dipakai `catalog-filters:backfill` untuk memetakan
-     * data lama. Untuk label filter yang aktual dipakai storefront (search,
+     * StorefrontController::catalogTabs(). Accessor ini sekarang HANYA
+     * dipakai `catalog-filters:backfill` untuk memetakan data lama. Untuk label filter yang aktual dipakai storefront (search,
      * judul halaman produk), lihat filter_label di bawah.
      *
      * Hemat kueri: id/nama dicoba lebih dulu (mayoritas kategori cocok di sini);
@@ -214,21 +213,6 @@ class ServiceCategory extends Model
             ->value('meta_type');
 
         return static::resolveGroupKey($this, $hint);
-    }
-
-    /**
-     * Label grup LAMA (config('catalog_groups.php')) — lihat catatan di
-     * group_key. Dipertahankan hanya untuk `catalog-filters:backfill`,
-     * TIDAK lagi dipakai jalur storefront (search/judul halaman produk),
-     * lihat filter_label.
-     */
-    public function getGroupLabelAttribute(): string
-    {
-        $groups = config('catalog_groups.groups', []);
-
-        return (string) ($groups[$this->group_key]
-            ?? $groups[config('catalog_groups.fallback', 'lainnya')]
-            ?? $this->kind_label);
     }
 
     /**

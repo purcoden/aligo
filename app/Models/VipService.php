@@ -90,12 +90,6 @@ class VipService extends Model
         return $kind !== null && array_key_exists($kind, static::kinds());
     }
 
-    /** @return array<string, string> */
-    public function kindConfig(): array
-    {
-        return static::kinds()[$this->kind] ?? [];
-    }
-
     /**
      * Kunci preset "Data Tujuan" (config('vipayment.account_fields.presets')).
      * Override per-layanan menang atas default kategori; keduanya kosong berarti
@@ -226,11 +220,6 @@ class VipService extends Model
     public function getIsSoldOutAttribute(): bool
     {
         return $this->status !== 'available';
-    }
-
-    public function getIsSellableAttribute(): bool
-    {
-        return $this->is_active && $this->status === 'available';
     }
 
     // ------------------------------------------------------------------

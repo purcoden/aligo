@@ -18,12 +18,6 @@ enum FulfillmentResultType: string
     case LINK        = 'LINK';
     case ASSISTED    = 'ASSISTED';
 
-    /** Membawa nilai yang harus diterima pelanggan (dan harus diurai dari note). */
-    public function isDelivery(): bool
-    {
-        return in_array($this, [self::TOKEN, self::CODE, self::ACCESS, self::LINK], true);
-    }
-
     public static function tryFromName(?string $value): ?self
     {
         return $value === null ? null : self::tryFrom(strtoupper(trim($value)));

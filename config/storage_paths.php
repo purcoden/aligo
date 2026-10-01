@@ -13,10 +13,8 @@
 | tidak pernah mengubah nilai kolom DB-nya karena stringnya memang tidak
 | berubah.
 |
-| 'table' dicek lewat Schema::hasTable() sebelum entity diproses — 'product'
-| dan 'product_image' TIDAK ADA migration pembuat tabelnya di repo ini
-| (lihat audit sebelumnya), jadi command harus aman di-skip kalau tabelnya
-| ternyata tidak ada di database yang sedang dipakai.
+| 'table' dicek lewat Schema::hasTable() sebelum entity diproses, jadi
+| command aman di-skip kalau tabelnya tidak ada di database yang dipakai.
 */
 
 return [
@@ -49,32 +47,6 @@ return [
             'image_path'    => ['old_prefix' => 'articles', 'new_prefix' => 'articles/images/original'],
             'image_thumb'   => ['old_prefix' => 'articles/thumb', 'new_prefix' => 'articles/images/thumbs'],
             'og_image_path' => ['old_prefix' => 'articles/og', 'new_prefix' => 'articles/og'],
-        ],
-    ],
-
-    /*
-    | Modul WooCommerce-import lama. Tidak ada ProductController di repo dan
-    | tabelnya tidak ditemukan di database/aligo.sql maupun migration manapun
-    | (lihat audit) — diproses HANYA kalau tabelnya ternyata ada di database
-    | yang sedang dipakai (verifikasi runtime, bukan asumsi dari kode).
-    */
-    'product' => [
-        'model'   => \App\Models\Product::class,
-        'table'   => 'products',
-        'disk'    => 'r2_public',
-        'columns' => [
-            'image_path'  => ['old_prefix' => 'products', 'new_prefix' => 'products/original'],
-            'image_thumb' => ['old_prefix' => 'products/thumb', 'new_prefix' => 'products/thumbs'],
-        ],
-    ],
-
-    'product_image' => [
-        'model'   => \App\Models\ProductImage::class,
-        'table'   => 'product_images',
-        'disk'    => 'r2_public',
-        'columns' => [
-            'path'  => ['old_prefix' => 'products', 'new_prefix' => 'products/original'],
-            'thumb' => ['old_prefix' => 'products/thumb', 'new_prefix' => 'products/thumbs'],
         ],
     ],
 
