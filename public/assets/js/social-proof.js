@@ -44,6 +44,11 @@
     '5 menit lalu', '7 menit lalu', 'beberapa menit lalu', '10 menit lalu'
   ];
 
+  // Hanya mobile (<768px, sama dengan tabbar bawah). Di desktop notifikasi tidak ditampilkan.
+  function isMobile() {
+    return window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+  }
+
   function prefersReducedMotion() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -145,8 +150,8 @@
     function show() {
       if (stopped) return;
 
-      // Jeda saat tab tidak terlihat — jangan menumpuk notifikasi.
-      if (document.hidden) {
+      // Jeda saat tab tidak terlihat atau bukan mobile — jangan menumpuk notifikasi.
+      if (document.hidden || !isMobile()) {
         cycleTimer = window.setTimeout(show, gap());
         return;
       }
