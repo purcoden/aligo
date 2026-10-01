@@ -144,7 +144,7 @@ class FlashSaleAdminTest extends TestCase
     private function itemBody(array $override = []): array
     {
         return array_merge([
-            'vip_service_id' => 1, 'promo_price' => 8000, 'original_price' => 12000,
+            'vip_service_id' => 1, 'promo_price' => 8000, 'compare_at_price' => 12000,
             'quota' => 10, 'sold_offset' => 0, 'is_active' => 1,
         ], $override);
     }
@@ -152,7 +152,7 @@ class FlashSaleAdminTest extends TestCase
     public function test_guests_and_roles_without_access_cannot_use_any_write_action(): void
     {
         $sale = $this->sale();
-        $item = FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 1, 'promo_price' => 8000, 'original_price' => 12000, 'quota' => 5]);
+        $item = FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 1, 'promo_price' => 8000, 'compare_at_price' => 12000, 'quota' => 5]);
 
         $calls = [
             fn($t) => $t->post(route('flash-sales.store'), ['title' => 'X', 'starts_at' => '2030-01-01 10:00', 'ends_at' => '2030-01-02 10:00']),
@@ -237,14 +237,14 @@ class FlashSaleAdminTest extends TestCase
 
         $this->post(route('flash-sales.items.store', $sale), $this->itemBody())->assertSessionHasNoErrors();
         $item = FlashSaleItem::firstOrFail();
-        $this->assertSame([8000, 12000, 10], [$item->promo_price, $item->original_price, $item->quota]);
+        $this->assertSame([8000, 12000, 10], [$item->promo_price, $item->compare_at_price, $item->quota]);
 
         // Produk yang sama dua kali di Flash Sale yang sama
         $this->post(route('flash-sales.items.store', $sale), $this->itemBody())->assertSessionHasErrors('vip_service_id');
         // Harga coret harus di atas promo
-        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 3, 'original_price' => 8000]))->assertSessionHasErrors('original_price');
-        // Promo tidak lebih murah dari harga jual saat ini (11.000) tidak akan pernah berlaku: ditolak
-        $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['promo_price' => 11000, 'original_price' => 15000]))->assertSessionHasErrors('promo_price');
+        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 3, 'compare_at_price' => 8000]))->assertSessionHasErrors('compare_at_price');
+        // Promo lebih mahal dari harga jual normal saat ini (11.000) tidak akan pernah berlaku: ditolak
+        $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['promo_price' => 11001, 'compare_at_price' => 15000]))->assertSessionHasErrors('promo_price');
         // Kuota / terjual awal
         $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['quota' => 0]))->assertSessionHasErrors('quota');
         $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['quota' => 5, 'sold_offset' => 6]))->assertSessionHasErrors('sold_offset');
@@ -266,9 +266,9 @@ class FlashSaleAdminTest extends TestCase
         $this->actingAs($this->user(self::FULL));
         $sale = $this->sale();
 
-        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 2, 'promo_price' => 1000, 'original_price' => 2000]))
+        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 2, 'promo_price' => 1000, 'compare_at_price' => 2000]))
             ->assertSessionHasErrors('vip_service_id');
-        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 3, 'promo_price' => 1500, 'original_price' => 2500]))
+        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['vip_service_id' => 3, 'promo_price' => 1500, 'compare_at_price' => 2500]))
             ->assertSessionHasErrors('vip_service_id');
 
         $this->assertSame(0, FlashSaleItem::count());
@@ -279,7 +279,7 @@ class FlashSaleAdminTest extends TestCase
         $this->actingAs($this->user(self::FULL));
         $a = $this->sale();
         $b = $this->sale();
-        $item = FlashSaleItem::create(['flash_sale_id' => $a->id, 'vip_service_id' => 1, 'promo_price' => 8000, 'original_price' => 12000, 'quota' => 5]);
+        $item = FlashSaleItem::create(['flash_sale_id' => $a->id, 'vip_service_id' => 1, 'promo_price' => 8000, 'compare_at_price' => 12000, 'quota' => 5]);
 
         $this->put(route('flash-sales.items.update', [$b, $item]), $this->itemBody(['promo_price' => 100]))->assertNotFound();
         $this->delete(route('flash-sales.items.destroy', [$b, $item]))->assertNotFound();
@@ -291,7 +291,7 @@ class FlashSaleAdminTest extends TestCase
         $this->actingAs($this->user(self::FULL));
         $a = $this->sale();
         $b = $this->sale();
-        $item = FlashSaleItem::create(['flash_sale_id' => $a->id, 'vip_service_id' => 1, 'promo_price' => 8000, 'original_price' => 12000, 'quota' => 5]);
+        $item = FlashSaleItem::create(['flash_sale_id' => $a->id, 'vip_service_id' => 1, 'promo_price' => 8000, 'compare_at_price' => 12000, 'quota' => 5]);
 
         $this->put(route('flash-sales.items.update', [$a, $item]), $this->itemBody(['flash_sale_id' => $b->id, 'vip_service_id' => 2, 'id' => 99]));
 
@@ -356,8 +356,8 @@ class FlashSaleAdminTest extends TestCase
         $this->seedCatalog();
         $sale = $this->sale();
         $other = $this->sale();
-        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 8000, 'original_price' => 10000, 'quota' => 5]);
-        FlashSaleItem::create(['flash_sale_id' => $other->id, 'vip_service_id' => 5, 'promo_price' => 15000, 'original_price' => 20000, 'quota' => 5]);
+        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 8000, 'compare_at_price' => 10000, 'quota' => 5]);
+        FlashSaleItem::create(['flash_sale_id' => $other->id, 'vip_service_id' => 5, 'promo_price' => 15000, 'compare_at_price' => 20000, 'quota' => 5]);
 
         $rows = $this->getJson(route('flash-sales.services.search', ['category_id' => 2, 'flash_sale' => $sale->id]))->json('data');
 
@@ -376,7 +376,7 @@ class FlashSaleAdminTest extends TestCase
         $item = FlashSaleItem::firstOrFail();
 
         // Defaults aman: promo 10% di bawah harga jual, coret = harga jual, NONAKTIF (tidak tayang sebelum diatur).
-        $this->assertSame([1, 9900, 11000, 100, 0, 1, false], [$item->vip_service_id, $item->promo_price, $item->original_price, $item->quota, $item->sold_offset, $item->sort_order, $item->is_active]);
+        $this->assertSame([1, 9900, 11000, 100, 0, 1, false], [$item->vip_service_id, $item->promo_price, $item->compare_at_price, $item->quota, $item->sold_offset, $item->sort_order, $item->is_active]);
         $this->assertTrue($item->promo_price < 11000, 'promo selalu lebih murah dari harga jual');
 
         // Respons memuat baris siap-sisip yang sama dengan halaman edit (compact, hanya produk ini).
@@ -423,9 +423,9 @@ class FlashSaleAdminTest extends TestCase
         $svc = \App\Models\VipService::findOrFail(1);
         $this->assertTrue(app(\App\Services\FlashSale\FlashSalePricing::class)->itemsFor(collect([$svc]))->isEmpty());
 
-        $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['vip_service_id' => 1, 'promo_price' => 8000, 'original_price' => 12000, 'quota' => 30, 'sold_offset' => 2, 'sort_order' => 4, 'is_active' => 1]))->assertSessionHasNoErrors();
+        $this->put(route('flash-sales.items.update', [$sale, $item]), $this->itemBody(['vip_service_id' => 1, 'promo_price' => 8000, 'compare_at_price' => 12000, 'quota' => 30, 'sold_offset' => 2, 'sort_order' => 4, 'is_active' => 1]))->assertSessionHasNoErrors();
         $item->refresh();
-        $this->assertSame([8000, 12000, 30, 2, 4, true], [$item->promo_price, $item->original_price, $item->quota, $item->sold_offset, $item->sort_order, $item->is_active]);
+        $this->assertSame([8000, 12000, 30, 2, 4, true], [$item->promo_price, $item->compare_at_price, $item->quota, $item->sold_offset, $item->sort_order, $item->is_active]);
         $this->assertSame(8000, app(\App\Services\FlashSale\FlashSalePricing::class)->itemsFor(collect([$svc]))->get(1)?->promo_price);
 
         $this->delete(route('flash-sales.items.destroy', [$sale, $item]))->assertRedirect();
@@ -440,12 +440,12 @@ class FlashSaleAdminTest extends TestCase
     {
         $this->seedCatalog();
         $sale = $this->sale();
-        $item = FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 9000, 'original_price' => 10000, 'quota' => 25, 'sold_offset' => 3, 'sort_order' => 2, 'is_active' => true]);
+        $item = FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 9000, 'compare_at_price' => 10000, 'quota' => 25, 'sold_offset' => 3, 'sort_order' => 2, 'is_active' => true]);
         $item->load('service.serviceCategory');
 
         $html = view('flash-sales.partials.item-row', ['sale' => $sale, 'item' => $item, 'live' => collect([$item->id => 4]), 'canEdit' => true, 'canDelete' => true])->render();
 
-        foreach (['promo_price', 'original_price', 'quota', 'sold_offset', 'sort_order', 'is_active'] as $field) {
+        foreach (['promo_price', 'compare_at_price', 'quota', 'sold_offset', 'sort_order', 'is_active'] as $field) {
             $this->assertStringContainsString('name="' . $field . '"', $html);
         }
         $this->assertStringContainsString('Free Fire', $html);
@@ -468,5 +468,42 @@ class FlashSaleAdminTest extends TestCase
 
         $this->assertSame([], $this->getJson(route('flash-sales.services.search', ['q' => 'Followers']))->json('data'), 'social tidak bisa dipilih');
         $this->assertSame([], $this->getJson(route('flash-sales.services.search', ['q' => 'Joki']))->json('data'), 'joki tidak bisa dipilih');
+    }
+
+    public function test_promo_may_equal_normal_price_but_not_exceed_it_and_compare_at_must_exceed_promo(): void
+    {
+        $this->actingAs($this->user(1));
+        $sale = $this->sale();
+
+        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['promo_price' => 11001, 'compare_at_price' => 12000]))->assertSessionHasErrors('promo_price');
+        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['promo_price' => 11000, 'compare_at_price' => 11000]))->assertSessionHasErrors('compare_at_price');
+        $this->post(route('flash-sales.items.store', $sale), $this->itemBody(['promo_price' => 11000, 'compare_at_price' => 12000]))->assertSessionHasNoErrors();
+
+        $item = FlashSaleItem::firstOrFail();
+        $this->assertSame(11000, $item->promo_price);
+        $this->assertSame(12000, $item->compare_at_price);
+        $this->assertSame(11000, (int) DB::table('vip_services')->where('id', 1)->value('sell_price'), 'harga jual normal tidak disentuh');
+    }
+
+    public function test_item_row_shows_cost_normal_price_margin_and_below_cost_warning(): void
+    {
+        $this->seedCatalog();
+        DB::table('vip_services')->where('id', 4)->update(['price_basic' => 48000, 'sell_price' => 50600]);
+        $sale = $this->sale();
+        $item = FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => 4, 'promo_price' => 50600, 'compare_at_price' => 52000, 'quota' => 5, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true]);
+        $item->load('service.serviceCategory');
+        $vars = ['sale' => $sale, 'live' => collect(), 'canEdit' => true, 'canDelete' => true];
+
+        $html = view('flash-sales.partials.item-row', $vars + ['item' => $item])->render();
+        $this->assertStringContainsString('Modal Rp 48.000', $html);
+        $this->assertStringContainsString('Jual normal Rp 50.600', $html);
+        $this->assertStringContainsString('Margin Rp 2.600 / 5,14%', $html);
+        $this->assertStringNotContainsString('di bawah modal', $html);
+        $this->assertStringContainsString('name="compare_at_price"', $html);
+
+        $item->update(['promo_price' => 47000]);
+        $html = view('flash-sales.partials.item-row', $vars + ['item' => $item->fresh('service')])->render();
+        $this->assertStringContainsString('di bawah modal', $html);
+        $this->assertStringContainsString('Margin Rp 2.600 / 5,14%', $html, 'margin tetap dari modal vs jual normal, bukan promo/coret');
     }
 }

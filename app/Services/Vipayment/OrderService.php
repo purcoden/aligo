@@ -95,10 +95,12 @@ class OrderService
                 $row['flash_sale_item_id'] = $item->id;
                 $row['meta']               = array_merge($row['meta'] ?? [], [
                     'flash_sale' => [
-                        'item_id'        => $item->id,
-                        'promo_price'    => $item->promo_price,
-                        'original_price' => $item->original_price,
-                        'normal_price'   => $service->sellPriceFor($quantity),
+                        'item_id'          => $item->id,
+                        'promo_price'      => $item->promo_price,
+                        // Key meta historis: dipertahankan agar konsisten dengan transaksi lama. Isinya harga
+                        // coret (tampilan marketing), bukan harga normal; kolom item-nya kini compare_at_price.
+                        'original_price'   => $item->compare_at_price,
+                        'normal_price'     => $service->sellPriceFor($quantity),
                     ],
                 ]);
             }

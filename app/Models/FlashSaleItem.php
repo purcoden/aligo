@@ -28,7 +28,7 @@ class FlashSaleItem extends Model
         'flash_sale_id',
         'vip_service_id',
         'promo_price',
-        'original_price',
+        'compare_at_price',
         'quota',
         'sold_offset',
         'sort_order',
@@ -37,7 +37,7 @@ class FlashSaleItem extends Model
 
     protected $casts = [
         'promo_price'    => 'integer',
-        'original_price' => 'integer',
+        'compare_at_price' => 'integer',
         'quota'          => 'integer',
         'sold_offset'    => 'integer',
         'sort_order'     => 'integer',
@@ -83,14 +83,14 @@ class FlashSaleItem extends Model
 
     public function getDiscountAttribute(): int
     {
-        return max(0, $this->original_price - $this->promo_price);
+        return max(0, $this->compare_at_price - $this->promo_price);
     }
 
     /** Diskon dalam persen dari harga coret (untuk badge "-28%"). */
     public function getDiscountPercentAttribute(): int
     {
-        return $this->original_price > 0
-            ? (int) round($this->discount / $this->original_price * 100)
+        return $this->compare_at_price > 0
+            ? (int) round($this->discount / $this->compare_at_price * 100)
             : 0;
     }
 }

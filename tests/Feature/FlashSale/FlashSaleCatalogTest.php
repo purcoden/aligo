@@ -90,7 +90,7 @@ class FlashSaleCatalogTest extends TestCase
 
         return FlashSaleItem::create(array_merge([
             'flash_sale_id' => $flashSale->id, 'vip_service_id' => $serviceId, 'promo_price' => $promo,
-            'original_price' => $original, 'quota' => 10, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true,
+            'compare_at_price' => $original, 'quota' => 10, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true,
         ], $item));
     }
 
@@ -134,7 +134,7 @@ class FlashSaleCatalogTest extends TestCase
             [['ends_at' => now()->subMinute(), 'starts_at' => now()->subHour()], []],
             [[], ['is_active' => false]],
             [[], ['quota' => 2, 'sold_offset' => 2]],
-            [[], ['promo_price' => 30000, 'original_price' => 35000]], // tidak lebih murah dari harga jual
+            [[], ['promo_price' => 30500, 'compare_at_price' => 35000]], // lebih mahal dari harga jual normal
         ] as $i => [$sale, $item]) {
             DB::table('flash_sale_items')->delete();
             DB::table('flash_sales')->delete();
@@ -225,7 +225,7 @@ class FlashSaleCatalogTest extends TestCase
         foreach ([1, 2, 5] as $count) {
             DB::table('flash_sale_items')->delete();
             foreach (array_slice($ids, 0, $count) as $i => $serviceId) {
-                FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $serviceId, 'promo_price' => 15000, 'original_price' => 25000,
+                FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $serviceId, 'promo_price' => 15000, 'compare_at_price' => 25000,
                     'quota' => 10, 'sold_offset' => 0, 'sort_order' => $i + 1, 'is_active' => true]);
             }
 
@@ -248,8 +248,8 @@ class FlashSaleCatalogTest extends TestCase
     {
         $ids = $this->extraServices(2);
         $sale = FlashSale::create(['title' => 'F', 'is_active' => true, 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
-        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $ids[0], 'promo_price' => 15000, 'original_price' => 25000, 'quota' => 10, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true]);
-        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $ids[1], 'promo_price' => 15000, 'original_price' => 25000, 'quota' => 3, 'sold_offset' => 3, 'sort_order' => 2, 'is_active' => true]);
+        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $ids[0], 'promo_price' => 15000, 'compare_at_price' => 25000, 'quota' => 10, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true]);
+        FlashSaleItem::create(['flash_sale_id' => $sale->id, 'vip_service_id' => $ids[1], 'promo_price' => 15000, 'compare_at_price' => 25000, 'quota' => 3, 'sold_offset' => 3, 'sort_order' => 2, 'is_active' => true]);
 
         $pricing = app(FlashSalePricing::class);
         $available = $pricing->homepageItems();

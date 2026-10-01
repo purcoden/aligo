@@ -110,7 +110,7 @@ class FlashSaleIpLimitTest extends TestCase
     {
         return FlashSaleItem::create(array_merge([
             'flash_sale_id' => $sale->id, 'vip_service_id' => $serviceId, 'promo_price' => self::PROMO,
-            'original_price' => self::NORMAL + 1000, 'quota' => 50, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true,
+            'compare_at_price' => self::NORMAL + 1000, 'quota' => 50, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true,
         ], $attrs));
     }
 

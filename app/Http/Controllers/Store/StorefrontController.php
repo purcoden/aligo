@@ -195,7 +195,7 @@ class StorefrontController extends Controller
             ->mapWithKeys(fn(FlashSaleItem $item) => [
                 $item->service->serviceCategory->slug => [
                     'price'    => $item->promo_price,
-                    'original' => $item->original_price,
+                    'original' => $item->compare_at_price,
                     'percent'  => $item->discount_percent,
                 ],
             ]);
@@ -779,7 +779,7 @@ class StorefrontController extends Controller
             // `flash` hanya tambahan tampilan (harga coret) dan penanda pagar harga.
             'price'      => $flash?->promo_price ?? $service->sell_price,
             'flash'      => $flash === null ? null : [
-                'originalPrice' => $flash->original_price,
+                'originalPrice' => $flash->compare_at_price,
                 'remaining'     => $flash->remaining($flash->sold_count),
                 'percent'       => $flash->discount_percent,
                 'sold'          => $flash->sold_count,

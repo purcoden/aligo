@@ -112,7 +112,7 @@ class FlashSaleCheckoutTest extends TestCase
 
         return FlashSaleItem::create(array_merge([
             'flash_sale_id' => $flashSale->id, 'vip_service_id' => $serviceId,
-            'promo_price' => self::PROMO, 'original_price' => self::NORMAL + 1000,
+            'promo_price' => self::PROMO, 'compare_at_price' => self::NORMAL + 1000,
             'quota' => 5, 'sold_offset' => 0, 'sort_order' => 1, 'is_active' => true,
         ], $item));
     }
@@ -195,8 +195,7 @@ class FlashSaleCheckoutTest extends TestCase
             'not started'   => [['starts_at' => now()->addHour(), 'ends_at' => now()->addDay()], []],
             'expired'       => [['starts_at' => now()->subDay(), 'ends_at' => now()->subMinute()], []],
             'quota used up' => [[], ['quota' => 3, 'sold_offset' => 3]],
-            'not cheaper'   => [[], ['promo_price' => self::NORMAL]],
-            'dearer'        => [[], ['promo_price' => self::NORMAL + 500, 'original_price' => self::NORMAL + 900]],
+            'dearer'        => [[], ['promo_price' => self::NORMAL + 500, 'compare_at_price' => self::NORMAL + 900]],
         ];
 
         foreach ($cases as $label => [$sale, $item]) {
@@ -782,5 +781,56 @@ class FlashSaleCheckoutTest extends TestCase
         DB::table('service_categories')->where('id', 1)->update(['name' => 'Mobile Legends']);
         $item->update(['quota' => 1, 'sold_offset' => 1]);
         $this->assertTrue($pricing->homepageItems()->isEmpty(), 'kuota habis tidak ditampilkan');
+    }
+
+    public function test_promo_equal_to_normal_is_charged_as_promo_and_compare_at_is_display_only(): void
+    {
+        // Contoh bisnis: harga normal == harga promo, harga coret hanya anchor marketing.
+        $item = $this->flash([], ['promo_price' => self::NORMAL, 'compare_at_price' => 99999]);
+
+        $this->postJson('/checkout', $this->body())->assertStatus(201)->assertJsonPath('data.amount', self::NORMAL);
+
+        $t = VipTransaction::firstOrFail();
+        $this->assertSame(self::NORMAL, $t->sell_price);
+        $this->assertSame($item->id, $t->flash_sale_item_id, 'tetap pesanan Flash Sale: kuota terpakai');
+        $this->assertSame(1, $item->fresh()->soldCount());
+        $this->assertSame(99999, data_get($t->meta, 'flash_sale.original_price'));
+        $this->assertSame(self::NORMAL, data_get($t->meta, 'flash_sale.promo_price'));
+    }
+
+    public function test_compare_at_price_never_changes_what_is_charged_or_the_normal_price(): void
+    {
+        $item = $this->flash([], ['compare_at_price' => 500000]);
+
+        $this->postJson('/checkout', $this->body())->assertStatus(201);
+        $this->assertSame(self::PROMO, VipTransaction::firstOrFail()->sell_price);
+
+        $item->update(['compare_at_price' => 9000000]);
+        $this->assertSame(self::NORMAL, VipService::findOrFail(1)->sell_price, 'harga jual normal = sumber kebenaran produk');
+        $this->assertSame(self::PROMO, app(FlashSalePricing::class)->claim(VipService::findOrFail(1), 1)->promo_price);
+    }
+
+    public function test_normal_checkout_without_flash_sale_uses_regular_price(): void
+    {
+        $this->postJson('/checkout', $this->body())->assertStatus(201);
+
+        $t = VipTransaction::firstOrFail();
+        $this->assertSame(self::NORMAL, $t->sell_price);
+        $this->assertNull($t->flash_sale_item_id);
+    }
+
+    public function test_margin_is_computed_from_cost_and_normal_price_only(): void
+    {
+        DB::table('vip_services')->where('id', 1)->update(['price_basic' => 48000, 'sell_price' => 50600]);
+        $this->flash([], ['promo_price' => 50600, 'compare_at_price' => 52000]);
+
+        $service = VipService::findOrFail(1);
+        $this->assertSame(2600, $service->profit);
+        $this->assertSame(5.14, $service->margin_percent);
+
+        DB::table('flash_sale_items')->update(['compare_at_price' => 70000]);
+        $service = VipService::findOrFail(1);
+        $this->assertSame(2600, $service->profit, 'harga coret tidak memengaruhi margin');
+        $this->assertSame(5.14, $service->margin_percent);
     }
 }

@@ -25,7 +25,7 @@
             @if (!empty($flash))
                 <p class="flash-line flash-line--compact">
                     <b>Rp {{ number_format($flash->promo_price, 0, ',', '.') }}</b>
-                    <s>Rp {{ number_format($flash->original_price, 0, ',', '.') }}</s>
+                    <s>Rp {{ number_format($flash->compare_at_price, 0, ',', '.') }}</s>
                     <span class="flash-line__off">-{{ $flash->discount_percent }}%</span>
                 </p>
             @endif

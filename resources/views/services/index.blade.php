@@ -210,9 +210,11 @@
                 return `<span class="margin-tag">${esc(label)}</span>`;
             }
 
-            function profitLabel(v) {
+            // Margin % = margin / harga jual normal (bukan / modal).
+            function profitLabel(v, sell) {
+                const pct = sell > 0 ? ` (${(v / sell * 100).toFixed(2).replace('.', ',')}%)` : '';
                 return v > 0 ?
-                    `<span class="profit-up">+${rupiah(v)}</span>` :
+                    `<span class="profit-up">+${rupiah(v)}${pct}</span>` :
                     '<span class="profit-zero">Tanpa margin</span>';
             }
 
@@ -326,7 +328,7 @@
                         {
                             data: 'sell_price',
                             className: 'text-end fw-bold',
-                            render: (d, t, row) => `${rupiah(d)}<br>${profitLabel(row.profit)}`
+                            render: (d, t, row) => `${rupiah(d)}<br>${profitLabel(row.profit, row.sell_price)}`
                         },
                         {
                             data: 'status',
@@ -607,7 +609,7 @@
                 const sell = calcSellPrice(currentService.base_price, type, $('#svcMarginValue').val() || 0);
 
                 $('#svcSellPrice').text(rupiah(sell));
-                $('#svcProfit').html(profitLabel(sell - currentService.base_price));
+                $('#svcProfit').html(profitLabel(sell - currentService.base_price, sell));
                 $('#svcMarginHint').text(
                     type === 'flat' ?
                     'Nilai ditambahkan langsung ke harga modal.' :

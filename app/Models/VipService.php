@@ -149,6 +149,14 @@ class VipService extends Model
         return (int) $this->{static::baseColumn()};
     }
 
+    /** Margin persen = profit (jual - modal) / harga jual normal * 100 (0 bila harga jual 0). */
+    public function getMarginPercentAttribute(): float
+    {
+        return $this->sell_price > 0
+            ? round($this->profit / $this->sell_price * 100, 2)
+            : 0.0;
+    }
+
     /**
      * Sumber tunggal rumus harga jual. Versi SQL-nya ada di
      * ServiceCatalogSync::recalculateSellPrices() untuk recompute massal,

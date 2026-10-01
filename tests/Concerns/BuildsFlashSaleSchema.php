@@ -29,7 +29,7 @@ trait BuildsFlashSaleSchema
             $table->unsignedBigInteger('flash_sale_id');
             $table->unsignedBigInteger('vip_service_id');
             $table->unsignedInteger('promo_price');
-            $table->unsignedInteger('original_price');
+            $table->unsignedInteger('compare_at_price');
             $table->unsignedInteger('quota');
             $table->unsignedInteger('sold_offset')->default(0);
             $table->unsignedInteger('sort_order')->default(1);

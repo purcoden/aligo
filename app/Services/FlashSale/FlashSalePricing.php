@@ -27,9 +27,12 @@ use Illuminate\Support\Collection;
  *  - kuota belum habis;
  *  - IP pembeli belum memakai jatah "1 IP = 1 pembelian" di Flash Sale itu
  *    (App\Support\FlashSaleIp; tanpa IP yang bisa dipercaya batas ini dilewati);
- *  - harga promo benar-benar lebih murah dari harga normal saat ini
- *    (sell_price bisa turun lewat sinkronisasi/margin; promo tidak boleh
- *    pernah menaikkan harga pelanggan).
+ *  - harga promo TIDAK lebih mahal dari harga normal saat ini (sell_price bisa
+ *    turun lewat sinkronisasi/margin; promo tidak boleh pernah menaikkan harga
+ *    pelanggan). Promo == normal sah: harga coret murni anchor marketing.
+ *
+ * Harga yang ditagih SELALU promo_price. compare_at_price (harga coret) hanya
+ * tampilan: tidak pernah dipakai untuk checkout, margin, maupun seleksi.
  */
 class FlashSalePricing
 {
@@ -80,7 +83,7 @@ class FlashSalePricing
             ->orderBy('id')
             ->lockForUpdate()
             ->get()
-            ->filter(fn(FlashSaleItem $item) => $item->promo_price < $normal && $item->soldCount() < $item->quota)
+            ->filter(fn(FlashSaleItem $item) => $item->promo_price <= $normal && $item->soldCount() < $item->quota)
             ->sortBy([['promo_price', 'asc'], ['id', 'asc']])
             ->values();
 
@@ -201,7 +204,7 @@ class FlashSalePricing
             ->get();
 
         return $this->withAvailability($this->withoutIpUsed($items, $ipHash))
-            ->filter(fn(FlashSaleItem $item) => $item->promo_price < $eligible[$item->vip_service_id]->sellPriceFor(1))
+            ->filter(fn(FlashSaleItem $item) => $item->promo_price <= $eligible[$item->vip_service_id]->sellPriceFor(1))
             ->sortBy([['promo_price', 'asc'], ['id', 'asc']])
             ->unique('vip_service_id')
             ->keyBy('vip_service_id');
@@ -234,7 +237,7 @@ class FlashSalePricing
                     && $category->is_active
                     && !$category->is_blocked_from_sale
                     && $this->isEligibleService($service)
-                    && $item->promo_price < $service->sellPriceFor(1);
+                    && $item->promo_price <= $service->sellPriceFor(1);
             })
             ->values();
     }
@@ -287,7 +290,7 @@ class FlashSalePricing
         return $validItems
             ->groupBy(fn(FlashSaleItem $item) => $item->service->service_category_id)
             ->map(fn(Collection $items) => $items
-                ->sortBy([['promo_price', 'asc'], ['original_price', 'desc'], ['id', 'asc']])
+                ->sortBy([['promo_price', 'asc'], ['compare_at_price', 'desc'], ['id', 'asc']])
                 ->first());
     }
 

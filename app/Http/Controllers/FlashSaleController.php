@@ -170,7 +170,7 @@ class FlashSaleController extends Controller
 
         $normal = (int) $service->sell_price;
 
-        // Promo wajib >= Rp1 dan lebih murah dari harga jual, jadi harga jual minimal Rp2.
+        // Promo >= Rp1 dan default-nya di bawah harga jual (diskon awal jelas), jadi minimal Rp2.
         if ($normal < 2) {
             throw ValidationException::withMessages(['vip_service_id' => 'Harga jual produk ini terlalu kecil untuk Flash Sale.']);
         }
@@ -182,12 +182,12 @@ class FlashSaleController extends Controller
         }
 
         $defaults = [
-            'promo_price'    => $promo,
-            'original_price' => $normal,
-            'quota'          => 100,
-            'sold_offset'    => 0,
-            'sort_order'     => (int) $flashSale->items()->max('sort_order') + 1,
-            'is_active'      => false,
+            'promo_price'      => $promo,
+            'compare_at_price' => $normal, // anchor marketing awal; admin bebas mengubahnya
+            'quota'            => 100,
+            'sold_offset'      => 0,
+            'sort_order'       => (int) $flashSale->items()->max('sort_order') + 1,
+            'is_active'        => false,
         ];
 
         $this->assertServiceAllowed($service, $defaults);
@@ -330,12 +330,12 @@ class FlashSaleController extends Controller
     private function itemRules(): array
     {
         return [
-            'promo_price'    => 'required|integer|min:1|max:2000000000',
-            'original_price' => 'required|integer|min:1|max:2000000000|gt:promo_price',
-            'quota'          => 'required|integer|min:1|max:1000000',
-            'sold_offset'    => 'nullable|integer|min:0|max:1000000',
-            'sort_order'     => 'nullable|integer|min:1|max:9999',
-            'is_active'      => 'nullable|boolean',
+            'promo_price'      => 'required|integer|min:1|max:2000000000',
+            'compare_at_price' => 'required|integer|min:1|max:2000000000|gt:promo_price',
+            'quota'            => 'required|integer|min:1|max:1000000',
+            'sold_offset'      => 'nullable|integer|min:0|max:1000000',
+            'sort_order'       => 'nullable|integer|min:1|max:9999',
+            'is_active'        => 'nullable|boolean',
         ];
     }
 
@@ -346,17 +346,17 @@ class FlashSaleController extends Controller
     private function itemAttributes(array $data): array
     {
         return [
-            'promo_price'    => (int) $data['promo_price'],
-            'original_price' => (int) $data['original_price'],
-            'quota'          => (int) $data['quota'],
-            'sold_offset'    => (int) ($data['sold_offset'] ?? 0),
-            'sort_order'     => (int) ($data['sort_order'] ?? 1),
-            'is_active'      => (bool) ($data['is_active'] ?? false),
+            'promo_price'      => (int) $data['promo_price'],
+            'compare_at_price' => (int) $data['compare_at_price'],
+            'quota'            => (int) $data['quota'],
+            'sold_offset'      => (int) ($data['sold_offset'] ?? 0),
+            'sort_order'       => (int) ($data['sort_order'] ?? 1),
+            'is_active'        => (bool) ($data['is_active'] ?? false),
         ];
     }
 
     /**
-     * Aturan yang membuat harga promo bermakna. Promo yang tidak lebih murah
+     * Aturan yang membuat harga promo bermakna. Promo yang lebih mahal
      * dari harga jual saat ini tidak akan pernah dipakai FlashSalePricing,
      * jadi ditolak di sini supaya admin tidak mengira promonya aktif.
      *
@@ -372,9 +372,9 @@ class FlashSaleController extends Controller
             ]);
         }
 
-        if ((int) $data['promo_price'] >= $service->sell_price) {
+        if ((int) $data['promo_price'] > $service->sell_price) {
             throw ValidationException::withMessages([
-                'promo_price' => 'Harga promo harus lebih murah dari harga jual saat ini (Rp ' . number_format($service->sell_price, 0, ',', '.') . ').',
+                'promo_price' => 'Harga promo tidak boleh lebih mahal dari harga jual normal saat ini (Rp ' . number_format($service->sell_price, 0, ',', '.') . ').',
             ]);
         }
 

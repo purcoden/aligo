@@ -113,7 +113,7 @@
                             <h6 class="fw-bold mb-0">Produk Flash Sale <span class="badge text-bg-light border ms-1" data-role="item-count">{{ $items->count() }}</span></h6>
                             <p class="text-muted small mb-0">
                                 Kuota = jumlah pesanan. Terjual = &quot;Terjual awal&quot; + pesanan yang masih menahan kuota.
-                                Urutan kecil tampil lebih dulu. Produk baru masuk <b>nonaktif</b> sampai harga promonya Anda atur.
+                                <b>Harga Promo</b> = harga yang dibayar pelanggan. <b>Harga Coret</b> = harga marketing yang dicoret di storefront (bukan harga normal produk, tidak memengaruhi margin/checkout). Urutan kecil tampil lebih dulu. Produk baru masuk <b>nonaktif</b> sampai harga promonya Anda atur.
                             </p>
                         </div>
                         @if ($canCreate)
@@ -128,8 +128,8 @@
                             <thead>
                                 <tr class="small text-muted">
                                     <th>Produk</th>
-                                    <th>Promo</th>
-                                    <th>Coret</th>
+                                    <th title="Harga yang dibayar pelanggan">Harga Promo</th>
+                                    <th title="Hanya harga marketing, bukan harga normal/transaksi">Harga Coret</th>
                                     <th>Kuota</th>
                                     <th>Terjual awal</th>
                                     <th>Urutan</th>

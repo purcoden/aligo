@@ -16,19 +16,22 @@
         <div class="fw-semibold small">{{ $service->display_name }}</div>
         <div class="text-muted" style="font-size:11.5px">
             {{ $service->serviceCategory?->label ?? $service->category }} &middot; {{ $service->code }}
-            <br>jual {{ $rp($service->sell_price) }} &middot; modal {{ $rp($service->base_price) }}
         </div>
-        @if ($item->promo_price >= $service->sell_price)
-            <div class="text-danger" style="font-size:11.5px">Promo tidak berlaku: tidak lebih murah dari harga jual.</div>
+        <div style="font-size:11.5px" data-role="price-context">
+            Modal {{ $rp($service->base_price) }} &middot; Jual normal {{ $rp($service->sell_price) }}<br>
+            Margin {{ $rp($service->profit) }} / {{ number_format($service->margin_percent, 2, ',', '.') }}%
+        </div>
+        @if ($item->promo_price > $service->sell_price)
+            <div class="text-danger" style="font-size:11.5px">Promo tidak berlaku: lebih mahal dari harga jual normal.</div>
         @elseif ($item->promo_price < $service->base_price)
-            <div class="text-warning" style="font-size:11.5px">Di bawah harga modal.</div>
+            <div class="text-warning" style="font-size:11.5px">PERHATIAN: harga promo di bawah modal (rugi {{ $rp($service->base_price - $item->promo_price) }} per pesanan).</div>
         @endif
         @unless ($item->is_active)
             <div class="text-muted" style="font-size:11.5px">Nonaktif — belum tayang.</div>
         @endunless
     </td>
-    <td style="width:110px" data-label="Harga promo"><input form="{{ $formId }}" type="number" name="promo_price" class="form-control form-control-sm" min="1" required value="{{ $item->promo_price }}" title="Harga promo" @disabled(!$canEdit)></td>
-    <td style="width:110px" data-label="Harga coret"><input form="{{ $formId }}" type="number" name="original_price" class="form-control form-control-sm" min="1" required value="{{ $item->original_price }}" title="Harga coret" @disabled(!$canEdit)></td>
+    <td style="width:110px" data-label="Harga promo"><input form="{{ $formId }}" type="number" name="promo_price" class="form-control form-control-sm" min="1" required value="{{ $item->promo_price }}" title="Harga Promo = harga yang dibayar pelanggan" @disabled(!$canEdit)></td>
+    <td style="width:110px" data-label="Harga coret"><input form="{{ $formId }}" type="number" name="compare_at_price" class="form-control form-control-sm" min="1" required value="{{ $item->compare_at_price }}" title="Harga Coret = hanya harga marketing (tampilan), bukan harga transaksi/normal" @disabled(!$canEdit)></td>
     <td style="width:80px" data-label="Kuota"><input form="{{ $formId }}" type="number" name="quota" class="form-control form-control-sm" min="1" required value="{{ $item->quota }}" title="Kuota (jumlah pesanan)" @disabled(!$canEdit)></td>
     <td style="width:80px" data-label="Terjual awal"><input form="{{ $formId }}" type="number" name="sold_offset" class="form-control form-control-sm" min="0" value="{{ $item->sold_offset }}" title="Terjual awal" @disabled(!$canEdit)></td>
     <td style="width:70px" data-label="Urutan"><input form="{{ $formId }}" type="number" name="sort_order" class="form-control form-control-sm" min="1" value="{{ $item->sort_order }}" title="Urutan" @disabled(!$canEdit)></td>

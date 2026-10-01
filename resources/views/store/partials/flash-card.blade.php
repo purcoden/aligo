@@ -39,7 +39,7 @@
             <p class="pp-nominal-btn__price">
                 <img src="{{ $category->display_image }}" alt="" class="pp-nominal-btn__icon" width="28" height="28" loading="lazy">
                 Rp {{ number_format($item->promo_price, 0, ',', '.') }}
-                <span class="pp-nominal-btn__orig">Rp {{ number_format($item->original_price, 0, ',', '.') }}</span>
+                <span class="pp-nominal-btn__orig">Rp {{ number_format($item->compare_at_price, 0, ',', '.') }}</span>
             </p>
             <div class="pp-flash-progress">
                 <div class="pp-flash-progress__bar" role="presentation"><span style="width: {{ $pct }}%"></span></div>
