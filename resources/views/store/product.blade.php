@@ -30,9 +30,9 @@
         <section class="product-hero">
             <div class="product-hero__banner">
                 {{-- Satu banner global untuk semua produk & semua device
-                     (2400x600, 4:1). Gambar mengalir normal (width 100%,
-                     height auto) sehingga tinggi banner mengikuti rasio
-                     aslinya: tampil utuh, tanpa crop & tanpa letterbox. --}}
+                     (2400x600, 4:1). Tinggi banner diatur di CSS (224px mobile/
+                     340px desktop), gambar object-fit: cover di tengah, tanpa
+                     stretch & tanpa letterbox. --}}
                 <img class="product-hero__banner-img"
                      src="{{ asset('assets/images/product-hero.webp') }}{{ $assetVer('assets/images/product-hero.webp') }}"
                      width="2400" height="600"

@@ -2293,22 +2293,38 @@ button.ag-menu__item {
   border-bottom: 1px solid var(--ag-line);
 }
 
-/* Banner full-bleed: gambar (2400x600, 4:1) mengalir normal dengan
-   width 100% + height auto, jadi tinggi banner selalu mengikuti rasio asli
-   di semua viewport — tampil utuh tanpa crop, letterbox, atau ruang kosong.
-   Jangan beri height/aspect-ratio/object-fit pada banner. Selector 2 kelas
-   supaya menang atas `.ag-scope img` (0,1,1). */
+/* Banner full-bleed, ukuran mengikuti referensi (Nessta): 224px di <1024px,
+   340px di >=1024px, gambar object-fit: cover + center, tanpa stretch.
+   Satu asset 2400x600 (4:1) untuk semua device. Teks penting banner berada di
+   ~34-66% lebar & ~17-80% tinggi gambar, jadi tinggi dipilih supaya area itu
+   tidak pernah terpotong:
+   - mobile: 58vw dijepit 200-224px -> bagian tengah >=40% lebar tetap tampil
+     (di 320px tinggi 200px, bukan 224px, agar teks tidak mepet tepi).
+   - desktop: max(340px, 17vw) -> di layar sangat lebar banner ikut tumbuh
+     sehingga crop vertikal tidak memotong maskot/tombol.
+   Selector 2 kelas supaya menang atas `.ag-scope img` (0,1,1). */
 .product-hero__banner {
   position: relative;
   width: 100%;
-  line-height: 0;
+  height: clamp(200px, 58vw, 224px);
+  overflow: hidden;
+  background: var(--ag-panel-2);
+}
+
+@media (min-width: 1024px) {
+  .product-hero__banner {
+    height: max(340px, 17vw);
+  }
 }
 
 .product-hero__banner .product-hero__banner-img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
-  max-width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .product-hero__inner {
