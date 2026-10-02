@@ -29,24 +29,13 @@
 
         <section class="product-hero">
             <div class="product-hero__banner">
-                {{-- Belum ada foto hero global (dilepas — lihat riwayat commit
-                     untuk versi dengan public/assets/images/hero/desktop-hero.webp
-                     + mobile-hero.webp). Selama itu belum ada, banner pakai
-                     fallback solid polos (lihat .product-hero__banner-fallback
-                     di aligo-ui.css) — tanpa logo kategori besar di tengah,
-                     logo kategori sudah tampil di .product-hero__avatar di
-                     bawahnya. Layout/ukuran section (rasio 21:5 desktop, fixed
-                     224px mobile/tablet, breakpoint 1024px, overlap avatar)
-                     TIDAK berubah — murni di CSS .product-hero__banner,
-                     tidak tersentuh oleh ada/tidaknya foto. --}}
-                <div class="product-hero__banner-fallback" aria-hidden="true"></div>
                 {{-- Satu banner global untuk semua produk & semua device
-                     (1983x793, ±2.5:1). object-fit: cover + object-position:
-                     center (default) di .product-hero__banner-img — crop
-                     natural mengikuti kotak banner, tanpa letterbox. --}}
+                     (2400x600, 4:1). Gambar mengalir normal (width 100%,
+                     height auto) sehingga tinggi banner mengikuti rasio
+                     aslinya: tampil utuh, tanpa crop & tanpa letterbox. --}}
                 <img class="product-hero__banner-img"
                      src="{{ asset('assets/images/product-hero.webp') }}{{ $assetVer('assets/images/product-hero.webp') }}"
-                     width="1983" height="793"
+                     width="2400" height="600"
                      alt="ALIGO Topup — Mau topup murah? Di ALIGO Topup aja"
                      fetchpriority="high" decoding="async">
             </div>
