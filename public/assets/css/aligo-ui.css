@@ -2329,12 +2329,16 @@ button.ag-menu__item {
   }
 }
 
-.product-hero__banner-img {
+/* Selector 2 kelas: `.ag-scope img { height: auto }` (0,1,1) mengalahkan
+   `.product-hero__banner-img` saja (0,1,0), sehingga gambar tidak mengisi
+   kotak banner dan object-fit tidak berlaku (tersisa strip di bawahnya). */
+.product-hero__banner .product-hero__banner-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 /* Placeholder solid abu gelap netral — sebelumnya gradient gold/biru dengan

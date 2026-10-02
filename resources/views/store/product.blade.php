@@ -40,6 +40,15 @@
                      TIDAK berubah — murni di CSS .product-hero__banner,
                      tidak tersentuh oleh ada/tidaknya foto. --}}
                 <div class="product-hero__banner-fallback" aria-hidden="true"></div>
+                {{-- Satu banner global untuk semua produk & semua device
+                     (1983x793, ±2.5:1). object-fit: cover + object-position:
+                     center (default) di .product-hero__banner-img — crop
+                     natural mengikuti kotak banner, tanpa letterbox. --}}
+                <img class="product-hero__banner-img"
+                     src="{{ asset('assets/images/product-hero.webp') }}{{ $assetVer('assets/images/product-hero.webp') }}"
+                     width="1983" height="793"
+                     alt="ALIGO Topup — Mau topup murah? Di ALIGO Topup aja"
+                     fetchpriority="high" decoding="async">
             </div>
             <div class="ag-shell product-hero__inner">
                 <div class="product-hero__avatar">
