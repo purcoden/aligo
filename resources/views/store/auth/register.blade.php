@@ -1,10 +1,11 @@
-@extends('store.layouts.bare')
+@extends('store.layouts.bare', ['bodyClass' => 'ag-auth-page'])
 
 @section('title', 'Daftar — ALIGO')
 @section('description', 'Daftar akun ALIGO untuk mulai top up game favoritmu.')
 
 @push('head')
     <meta name="robots" content="noindex,nofollow">
+    @include('store.partials.auth-brand-styles')
 @endpush
 
 @section('content')

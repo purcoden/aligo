@@ -22,6 +22,10 @@ return [
         'height'       => 797,
         // 960w = varian mobile (lebar tampil ~360-412px x DPR 2-3) untuk srcset
         // banner beranda. Ubah angka ini => jalankan `php artisan media:rebuild-thumbs banner`.
+        // Thumbnail LAMA (dibuat sebelum angka ini, atau dimigrasi apa adanya dari VPS) bisa lebih sempit:
+        // `media:rebuild-thumbs banner --dry-run` menampilkan lebar nyata vs target, `--stale` membangun
+        // ulang hanya yang usang. Banner::srcset memakai lebar NYATA (ledger, hasil media:optimize) bila ada,
+        // sehingga descriptor tidak pernah melabeli file sempit sebagai 960w.
         'thumb_width'  => 960,
         'max_kb'       => 4096,
         'required'     => true,
@@ -106,6 +110,8 @@ return [
         'memory_factor'    => 6,
 
         'quality'          => (int) env('MEDIA_OPTIMIZE_QUALITY', 88),
+        // Kualitas WebP varian responsif (lebih rendah: sudah diperkecil, dan sumber banner sendiri lossy).
+        'variant_quality'  => (int) env('MEDIA_OPTIMIZE_VARIANT_QUALITY', 75),
         // Sisi terpanjang maksimum (px); gambar lebih kecil tidak pernah diperbesar.
         'max_edge'         => (int) env('MEDIA_OPTIMIZE_MAX_EDGE', 2560),
         'max_pixels'       => 40_000_000,
@@ -118,9 +124,18 @@ return [
         // dan gambar Open Graph (crawler sosmed tidak selalu mendukung WebP).
         'exclude_folders'  => ['qris-manual', 'articles/og'],
 
+        // Varian responsif (lebar px) yang dibuat SELAIN derivatif utama, per FOLDER original unggahan Admin.
+        // Dipakai saat unggah (ImageUploadService) dan harus sama dengan folder di bagian 'banner' di atas.
+        // Banner: 960w (thumbnail, sudah ada) + 1280w (varian ini) + original => srcset di Banner::srcset.
+        // Varian hanya masuk srcset setelah 'ready' (dibuat + diverifikasi). Original & thumbnail tidak disentuh.
+        'variant_folders' => [
+            'banners/original' => [1280],
+        ],
+
         // Kolom gambar yang di-backfill. Kolom QRIS & OG sengaja tidak ada di sini.
         'targets' => [
-            'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb']],
+            // 'variants': lebar varian responsif per kolom (backfill banner yang sudah ada).
+            'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [1280]]],
             'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb']],
             'article'          => ['table' => 'articles',           'columns' => ['image_path', 'image_thumb']],
         ],

@@ -16,7 +16,7 @@ class ImageDerivative extends Model
     protected $table = 'image_derivatives';
 
     protected $fillable = [
-        'disk', 'source_path', 'source_size', 'source_sha1', 'source_mime', 'source_width', 'source_height',
+        'disk', 'source_path', 'variant', 'source_size', 'source_sha1', 'source_mime', 'source_width', 'source_height',
         'derivative_path', 'derivative_size', 'derivative_width', 'derivative_height', 'quality',
         'status', 'reason', 'verified_at',
     ];

@@ -28,6 +28,7 @@ use Throwable;
 class ImageOptimizer
 {
     private const CACHE_CONTROL = 'public, max-age=31536000, immutable';
+    private const MAIN = 'optimized';
 
     private static ?bool $ledgerExists = null;
 
@@ -47,6 +48,15 @@ class ImageOptimizer
         $stem = pathinfo($sourcePath, PATHINFO_FILENAME);
 
         return ($dir === '.' || $dir === '' ? '' : $dir . '/') . 'optimized/' . $stem . '.webp';
+    }
+
+    /** Path varian responsif lebar tertentu: {dir}/optimized/{nama}-{lebar}w.webp (di sebelah derivatif utama). */
+    public function variantPath(string $sourcePath, int $width): string
+    {
+        $dir  = dirname($sourcePath);
+        $stem = pathinfo($sourcePath, PATHINFO_FILENAME);
+
+        return ($dir === '.' || $dir === '' ? '' : $dir . '/') . 'optimized/' . $stem . '-' . $width . 'w.webp';
     }
 
     public function isExcluded(string $path): bool
@@ -85,6 +95,27 @@ class ImageOptimizer
         }
     }
 
+    /** Dry-run varian responsif: hitung di memori saja. */
+    public function planVariant(string $disk, string $path, int $width, bool $force = false, bool $verifyExisting = false): OptimizationResult
+    {
+        return $this->process($disk, $path, $force, true, $verifyExisting, $width);
+    }
+
+    /**
+     * Buat varian responsif $width px (WebP) dari gambar asli, dengan ledger/verifikasi/idempotensi yang sama
+     * dengan derivatif utama. Varian hanya dipakai srcset setelah berstatus 'ready'. Tidak pernah menyentuh original.
+     */
+    public function optimizeVariant(string $disk, string $path, int $width, bool $force = false, bool $verifyExisting = false): OptimizationResult
+    {
+        try {
+            return $this->process($disk, $path, $force, false, $verifyExisting, $width);
+        } catch (Throwable $e) {
+            Log::warning('ImageOptimizer: gagal membuat varian (' . $e::class . ').', ['path' => $path, 'width' => $width]);
+
+            return (new OptimizationResult('failed', $path, 'exception'))->withVariant('w' . $width);
+        }
+    }
+
     /**
      * Hapus catatan + derivatif milik $path (dipanggil saat gambar asli memang dihapus
      * oleh Admin). Tidak menyentuh berkas asli.
@@ -96,19 +127,18 @@ class ImageOptimizer
                 return;
             }
 
-            $row = ImageDerivative::query()->where('disk', $disk)->where('source_path', $path)->first();
-            if (!$row) {
+            $rows = ImageDerivative::query()->where('disk', $disk)->where('source_path', $path)->get();
+            if ($rows->isEmpty()) {
                 return;
             }
 
-            if ($row->derivative_path) {
-                $storage = Storage::disk($disk);
-                if ($storage->exists($row->derivative_path)) {
+            $storage = Storage::disk($disk);
+            foreach ($rows as $row) {
+                if ($row->derivative_path && $storage->exists($row->derivative_path)) {
                     $storage->delete($row->derivative_path);
                 }
+                $row->delete();
             }
-
-            $row->delete();
             $this->resolver()->forget($disk);
         } catch (Throwable $e) {
             Log::warning('ImageOptimizer: gagal membersihkan derivatif (' . $e::class . ').', ['path' => $path]);
@@ -117,8 +147,16 @@ class ImageOptimizer
 
     // ------------------------------------------------------------------------------------
 
-    private function process(string $disk, string $path, bool $force, bool $dryRun, bool $verifyExisting = false): OptimizationResult
+    private function process(string $disk, string $path, bool $force, bool $dryRun, bool $verifyExisting = false, ?int $variantWidth = null): OptimizationResult
     {
+        $result = $this->run($disk, $path, $force, $dryRun, $verifyExisting, $variantWidth);
+
+        return $variantWidth ? $result->withVariant('w' . $variantWidth) : $result;
+    }
+
+    private function run(string $disk, string $path, bool $force, bool $dryRun, bool $verifyExisting, ?int $variantWidth): OptimizationResult
+    {
+        $variant = $variantWidth ? 'w' . $variantWidth : self::MAIN;
         if (!config('media.optimize.enabled', true)) {
             return new OptimizationResult('skipped', $path, 'disabled', dryRun: $dryRun);
         }
@@ -139,7 +177,7 @@ class ImageOptimizer
 
         $size   = (int) $storage->size($path);
         $ledger = $this->ledgerAvailable()
-            ? ImageDerivative::query()->where('disk', $disk)->where('source_path', $path)->first()
+            ? ImageDerivative::query()->where('disk', $disk)->where('source_path', $path)->where('variant', $variant)->first()
             : null;
 
         if (!$dryRun && !$this->ledgerAvailable()) {
@@ -171,22 +209,25 @@ class ImageOptimizer
 
         $info = @getimagesizefromstring($binary);
         if (!$info) {
-            return $this->finish($dryRun, $disk, $path, $size, $binary, null, 'failed', 'unreadable-image');
+            return $this->finish($dryRun, $disk, $path, $size, $binary, null, 'failed', 'unreadable-image', variant: $variant);
         }
 
         [$w, $h] = [$info[0], $info[1]];
         $mime    = (string) ($info['mime'] ?? '');
         $format  = $this->formatName($mime);
 
+        // Varian responsif boleh berasal dari WebP (mis. banner); derivatif utama tidak (hindari generasi kedua).
+        $allowed = $variantWidth ? ['image/jpeg', 'image/png', 'image/webp'] : ['image/jpeg', 'image/png'];
         $skip = match (true) {
-            $mime === 'image/webp'                                                => 'already-webp',
-            !in_array($mime, ['image/jpeg', 'image/png'], true)                   => 'unsupported-format',
+            !$variantWidth && $mime === 'image/webp'                              => 'already-webp',
+            !in_array($mime, $allowed, true)                                      => 'unsupported-format',
+            $variantWidth && $w <= $variantWidth                                  => 'source-not-larger',
             $size < (int) config('media.optimize.min_source_bytes', 3000)         => 'too-small',
             $w * $h > (int) config('media.optimize.max_pixels', 40_000_000)       => 'too-large',
             default                                                               => null,
         };
         if ($skip) {
-            return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', $skip);
+            return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', $skip, variant: $variant);
         }
 
         // Kehabisan memori adalah fatal error yang tidak bisa di-catch: periksa SEBELUM decode.
@@ -195,18 +236,18 @@ class ImageOptimizer
             return new OptimizationResult('skipped', $path, 'insufficient-memory', null, $size, null, $format, $w, $h, dryRun: $dryRun);
         }
 
-        $encoded = $this->encode($binary, $info);
+        $encoded = $this->encode($binary, $info, $variantWidth);
         if (is_string($encoded)) {
-            return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', $encoded);
+            return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', $encoded, variant: $variant);
         }
 
         [$webp, $outW, $outH] = $encoded;
         $threshold            = $size * (1 - (float) config('media.optimize.min_gain', 0.05));
         if (strlen($webp) >= $threshold) {
-            return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', 'no-gain', strlen($webp), $outW, $outH);
+            return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', 'no-gain', strlen($webp), $outW, $outH, variant: $variant);
         }
 
-        $derivative = $this->derivativePath($path);
+        $derivative = $variantWidth ? $this->variantPath($path, $variantWidth) : $this->derivativePath($path);
 
         if ($dryRun) {
             return new OptimizationResult('converted', $path, null, $derivative, $size, strlen($webp), $format, $w, $h, $outW, $outH, true);
@@ -218,7 +259,7 @@ class ImageOptimizer
             if (!$this->verify($storage->get($derivative), $webp, $outW, $outH)) {
                 $storage->delete($derivative);
 
-                return $this->finish(false, $disk, $path, $size, $binary, $info, 'failed', 'verify-failed');
+                return $this->finish(false, $disk, $path, $size, $binary, $info, 'failed', 'verify-failed', variant: $variant);
             }
         } catch (Throwable $e) {
             Log::warning('ImageOptimizer: gagal menulis derivatif (' . $e::class . ').', ['path' => $path]);
@@ -230,17 +271,17 @@ class ImageOptimizer
                 // dibiarkan: berkas asli tetap dipakai, catatan 'failed' dibuat di bawah
             }
 
-            return $this->finish(false, $disk, $path, $size, $binary, $info, 'failed', 'write-failed');
+            return $this->finish(false, $disk, $path, $size, $binary, $info, 'failed', 'write-failed', variant: $variant);
         }
 
         ImageDerivative::query()->updateOrCreate(
-            ['disk' => $disk, 'source_path' => $path],
+            ['disk' => $disk, 'source_path' => $path, 'variant' => $variant],
             [
                 'source_size' => $size, 'source_sha1' => sha1($binary), 'source_mime' => $mime,
                 'source_width' => $w, 'source_height' => $h,
                 'derivative_path' => $derivative, 'derivative_size' => strlen($webp),
                 'derivative_width' => $outW, 'derivative_height' => $outH,
-                'quality' => (int) config('media.optimize.quality', 88),
+                'quality' => (int) config($variantWidth ? 'media.optimize.variant_quality' : 'media.optimize.quality', 88),
                 'status' => ImageDerivative::READY, 'reason' => null, 'verified_at' => now(),
             ]
         );
@@ -281,13 +322,13 @@ class ImageOptimizer
      * Catat hasil non-konversi (skipped/failed) agar tidak diproses ulang tiap kali,
      * lalu kembalikan hasilnya. Dry-run tidak menulis apa pun.
      */
-    private function finish(bool $dryRun, string $disk, string $path, int $size, string $binary, ?array $info, string $status, string $reason, ?int $derivativeSize = null, ?int $outW = null, ?int $outH = null): OptimizationResult
+    private function finish(bool $dryRun, string $disk, string $path, int $size, string $binary, ?array $info, string $status, string $reason, ?int $derivativeSize = null, ?int $outW = null, ?int $outH = null, string $variant = self::MAIN): OptimizationResult
     {
         $mime = $info['mime'] ?? null;
 
         if (!$dryRun) {
             ImageDerivative::query()->updateOrCreate(
-                ['disk' => $disk, 'source_path' => $path],
+                ['disk' => $disk, 'source_path' => $path, 'variant' => $variant],
                 [
                     'source_size' => $size, 'source_sha1' => sha1($binary), 'source_mime' => $mime,
                     'source_width' => $info[0] ?? null, 'source_height' => $info[1] ?? null,
@@ -306,7 +347,7 @@ class ImageOptimizer
     /**
      * @return array{0: string, 1: int, 2: int}|string  [biner WebP, lebar, tinggi] atau alasan dilewati
      */
-    private function encode(string $binary, array $info): array|string
+    private function encode(string $binary, array $info, ?int $targetWidth = null): array|string
     {
         $image = @imagecreatefromstring($binary);
         if (!$image) {
@@ -346,8 +387,11 @@ class ImageOptimizer
         $h    = imagesy($image);
         $edge = (int) config('media.optimize.max_edge', 2560);
 
-        if ($edge > 0 && max($w, $h) > $edge) {
-            $scale  = $edge / max($w, $h);
+        // Varian responsif: lebar target persis (tidak pernah diperbesar); derivatif utama: batas sisi terpanjang.
+        $resize = $targetWidth ? $w > $targetWidth : ($edge > 0 && max($w, $h) > $edge);
+
+        if ($resize) {
+            $scale  = $targetWidth ? $targetWidth / $w : $edge / max($w, $h);
             $newW   = max(1, (int) round($w * $scale));
             $newH   = max(1, (int) round($h * $scale));
             $canvas = imagecreatetruecolor($newW, $newH);
@@ -365,7 +409,7 @@ class ImageOptimizer
         imagesavealpha($image, true);
 
         ob_start();
-        $ok  = imagewebp($image, null, (int) config('media.optimize.quality', 88));
+        $ok  = imagewebp($image, null, (int) config($targetWidth ? 'media.optimize.variant_quality' : 'media.optimize.quality', 88));
         $out = ob_get_clean();
         imagedestroy($image);
 

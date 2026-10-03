@@ -2,14 +2,14 @@
 
 > Top up diamond, UC, dan voucher game dengan harga bersaing. Proses otomatis, buka 24 jam, dan metode pembayaran terlengkap di Indonesia.
 
-ALIGO adalah platform top up game dan voucher digital otomatis yang melayani ratusan kategori produk, mulai dari top up game, voucher aplikasi, hingga tagihan digital, dengan fulfillment otomatis 24 jam tanpa antre admin.
+ALIGO adalah platform top up game dan voucher digital otomatis yang melayani ratusan kategori produk, mulai dari top up game, voucher aplikasi, hingga tagihan digital, dengan fulfillment otomatis 24 jam tanpa antre admin. Katalog dan harga bersifat dinamis (diambil dari data layanan saat ini), jadi ketersediaan produk dan nominal selalu mengikuti halaman produk di aligo.id.
 
 ## Kategori Produk
 
-- Topup Game: Mobile Legends, Growtopia, Zenless Zone Zero, dan game lain (86 kategori)
+- Topup Game: Mobile Legends, Growtopia, Zenless Zone Zero, dan game lain
 - Game via Login: Roblox, eFootball 2023, Genshin Impact
 - Voucher & Gift Card: Steam Wallet, PSN, Apple Gift Card, Razer Gold, Garena Shell, Google Play, iTunes, Spotify, Roblox, Valorant, Fortnite V-Bucks
-- Sosial Media: followers, likes, views, live streaming (44 kategori)
+- Sosial Media: followers, likes, views, live streaming
 - Pulsa & Paket Data, termasuk pulsa internasional
 - E-Wallet & Saldo: DOKU, Maxim, BRI Brizzi, Mandiri e-Toll, Tapcash BNI
 - Token Listrik PLN
@@ -18,16 +18,16 @@ ALIGO adalah platform top up game dan voucher digital otomatis yang melayani rat
 - Aplikasi & Tools: ChatGPT, Gemini, Canva Pro, CapCut Pro, Perplexity AI, Telegram Premium
 - Voucher Belanja: Alfamart, Indomaret, Ancol, Jungleland, Bakmi GM, Yoshinoya
 
-Total sekitar 227 kategori produk aktif.
+Daftar di atas adalah contoh; kategori aktif berubah mengikuti ketersediaan layanan.
 
 ## Metode Pembayaran
 
-Diproses melalui payment gateway Tripay, mendukung:
-- Virtual Account: BCA, BNI, BRI, Mandiri, Permata, CIMB Niaga, Maybank, Sinarmas, Muamalat
-- Gerai Retail: Alfamart, Indomaret
+Diproses melalui payment gateway Tripay. Kanal yang tampil saat checkout bergantung pada kanal yang sedang aktif dan nominal transaksi:
+- Virtual Account: BCA, BNI, BRI, Mandiri, Permata, CIMB Niaga, Maybank, Sinarmas, Muamalat, BSI, OCBC NISP, Danamon, dan bank lain
+- Gerai Retail: Alfamart, Indomaret, Alfamidi
 - QRIS (semua e-wallet dan m-banking)
 - E-Wallet redirect: OVO, DANA, ShopeePay
-- QRIS Manual dan Transfer Manual (verifikasi admin)
+- QRIS Manual dan Transfer Manual (verifikasi admin, dengan konfirmasi/bukti pembayaran)
 
 ## Fitur Utama
 
@@ -35,14 +35,19 @@ Diproses melalui payment gateway Tripay, mendukung:
 - Fulfillment otomatis via webhook terverifikasi
 - Polling status pembayaran otomatis
 - Cek transaksi/invoice publik tanpa login
-- Dashboard pelanggan: riwayat transaksi, laporan, profil
+- Akun pelanggan (opsional): masuk/daftar, riwayat transaksi, laporan, profil
+- Flash Sale di beranda (harga dan kuota terbatas per periode)
+- AI Support di pojok kanan bawah: asisten khusus layanan ALIGO (produk, harga, pembayaran, status pesanan); pilihan lain di menu yang sama: WhatsApp dan Instagram
 - Artikel informasi, leaderboard, kalkulator (winrate, magic wheel, zodiac)
 
 ## Halaman Penting
 
 - [Beranda & Katalog](https://aligo.id/)
+- [Masuk](https://aligo.id/masuk) dan [Daftar](https://aligo.id/daftar)
 - [Cek Transaksi](https://aligo.id/invoices)
 - [Informasi & Berita](https://aligo.id/informasi)
+- [Leaderboard](https://aligo.id/leaderboard)
+- [Kalkulator Winrate](https://aligo.id/calculator/winrate)
 - [FAQ](https://aligo.id/faq)
 - [Syarat & Ketentuan](https://aligo.id/syarat-ketentuan)
 - [Kebijakan Privasi](https://aligo.id/kebijakan-privasi)

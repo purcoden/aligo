@@ -27,7 +27,17 @@ final class OptimizationResult
         public readonly ?int $outWidth = null,
         public readonly ?int $outHeight = null,
         public readonly bool $dryRun = false,
+        public readonly ?string $variant = null,
     ) {
+    }
+
+    /** Salinan hasil yang ditandai sebagai varian responsif (mis. 'w1280'). */
+    public function withVariant(string $variant): self
+    {
+        return new self(
+            $this->status, $this->sourcePath, $this->reason, $this->derivativePath, $this->sourceSize, $this->derivativeSize,
+            $this->sourceFormat, $this->width, $this->height, $this->outWidth, $this->outHeight, $this->dryRun, $variant
+        );
     }
 
     public function savedBytes(): int

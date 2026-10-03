@@ -12,7 +12,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Membuat derivatif WebP untuk SATU gambar Admin setelah berkas aslinya tersimpan.
+ * Membuat derivatif WebP (dan varian responsif bila diminta) untuk SATU gambar Admin setelah berkas
+ * aslinya tersimpan.
  *
  * Dijalankan di luar request Admin (antrean `default`, diproses worker terjadwal), jadi
  * unggahan tidak menunggu GD/R2. Selama derivatif belum 'ready' frontend memakai berkas asli.
@@ -35,7 +36,8 @@ class OptimizeImageJob implements ShouldQueue
 
     private const TRANSIENT = ['write-failed', 'verify-failed', 'exception', 'unreadable-source'];
 
-    public function __construct(public readonly string $disk, public readonly string $path)
+    /** @param array<int, int> $variants lebar varian responsif yang juga dibuat (mis. [1280] untuk banner) */
+    public function __construct(public readonly string $disk, public readonly string $path, public readonly array $variants = [])
     {
     }
 
@@ -47,10 +49,17 @@ class OptimizeImageJob implements ShouldQueue
 
     public function handle(ImageOptimizer $optimizer): void
     {
-        $result = $optimizer->optimize($this->disk, $this->path);
+        $results = [$optimizer->optimize($this->disk, $this->path)];
 
-        if ($result->status === 'failed' && in_array($result->reason, self::TRANSIENT, true)) {
-            throw new RuntimeException('Optimasi gambar gagal sementara: ' . $result->reason);
+        // Varian responsif (opsional). Masing-masing idempoten dan punya catatan sendiri di ledger.
+        foreach (isset($this->variants) ? $this->variants : [] as $width) {
+            $results[] = $optimizer->optimizeVariant($this->disk, $this->path, (int) $width);
+        }
+
+        foreach ($results as $result) {
+            if ($result->status === 'failed' && in_array($result->reason, self::TRANSIENT, true)) {
+                throw new RuntimeException('Optimasi gambar gagal sementara: ' . $result->reason);
+            }
         }
     }
 

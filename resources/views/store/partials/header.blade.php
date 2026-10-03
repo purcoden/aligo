@@ -46,7 +46,7 @@
     <div class="ag-shell ag-bar">
         <a href="{{ route('storefront.home') }}" class="ag-brand">
             <span class="ag-sr">{{ config('storefront.brand') }}</span>
-            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="180" height="120">
+            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="360" height="324">
         </a>
 
         <nav class="ag-nav" aria-label="Navigasi utama">
@@ -160,7 +160,7 @@
 
     <div class="drawer-panel" role="dialog" aria-label="Menu">
         <div class="ag-drawer__head">
-            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="180" height="120">
+            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="360" height="324">
             <div class="ag-drawer__search">
                 <div class="ag-search" data-js="search-box" data-close-parent="true">
                     <div class="ag-search__field">

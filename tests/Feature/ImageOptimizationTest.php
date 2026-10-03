@@ -54,8 +54,9 @@ class ImageOptimizationTest extends TestCase
 
     private function createLedger(): void
     {
-        $migration = require base_path('database/migrations/2026_10_05_000100_create_image_derivatives_table.php');
-        $migration->up();
+        // Skema produksi = migrasi awal + migrasi susulan kolom `variant`.
+        (require base_path('database/migrations/2026_10_05_000100_create_image_derivatives_table.php'))->up();
+        (require base_path('database/migrations/2026_10_06_000100_add_variant_to_image_derivatives_table.php'))->up();
         ImageOptimizer::resetLedgerCheck();
     }
 
@@ -601,6 +602,224 @@ class ImageOptimizationTest extends TestCase
         $this->assertSame('up-to-date', $this->optimizer()->optimize('r2_public', self::SRC)->status);   // tanpa --verify: dianggap beres
         $this->assertSame('converted', $this->optimizer()->optimize('r2_public', self::SRC, false, true)->status);
         Storage::disk('r2_public')->assertExists(self::OUT);
+    }
+
+    // ---------------- varian responsif (banner 1280w) ----------------
+
+    private const BANNER = 'banners/original/bbbb.webp';
+    private const BANNER_THUMB = 'banners/thumbs/bbbb.webp';
+    private const BANNER_1280 = 'banners/original/optimized/bbbb-1280w.webp';
+
+    /** WebP "banner" 1974x797 sintetis (sumber lossy WebP, seperti banner Admin sungguhan). */
+    private function webpBanner(int $w = 1974, int $h = 797): string
+    {
+        $im = imagecreatetruecolor($w, $h);
+        for ($y = 0; $y < $h; $y++) {
+            imageline($im, 0, $y, $w, $y, imagecolorallocate($im, 20, (int) (60 + 120 * $y / $h), 200 - (int) (100 * $y / $h)));
+        }
+        for ($i = 0; $i < 60; $i++) {
+            imagefilledellipse($im, ($i * 61) % $w, ($i * 47) % $h, 90 + $i, 50 + $i, imagecolorallocate($im, ($i * 9) % 255, ($i * 31) % 255, ($i * 17) % 255));
+        }
+        ob_start();
+        imagewebp($im, null, 80);
+
+        return (string) ob_get_clean();
+    }
+
+    private function banner(): \App\Models\Banner
+    {
+        return new \App\Models\Banner(['image_path' => self::BANNER, 'image_thumb' => self::BANNER_THUMB]);
+    }
+
+    public function test_a_1280w_variant_is_created_from_the_webp_original_without_touching_it(): void
+    {
+        $this->needGd();
+        $bytes = $this->webpBanner();
+        $this->seedFile(self::BANNER, $bytes);
+
+        $r = $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+
+        $this->assertSame('converted', $r->status);
+        $this->assertSame('w1280', $r->variant);
+        $this->assertSame(self::BANNER_1280, $r->derivativePath);
+        $this->assertSame($bytes, Storage::disk('r2_public')->get(self::BANNER), 'original utuh, byte-per-byte');
+        $info = getimagesizefromstring(Storage::disk('r2_public')->get(self::BANNER_1280));
+        $this->assertSame([1280, 517], [$info[0], $info[1]], 'rasio terjaga (1974x797 -> 1280x517)');
+        $this->assertSame('image/webp', $info['mime']);
+        $this->assertLessThan(strlen($bytes), strlen(Storage::disk('r2_public')->get(self::BANNER_1280)));
+
+        $row = ImageDerivative::query()->firstOrFail();
+        $this->assertSame(['w1280', 'ready', 1280], [$row->variant, $row->status, $row->derivative_width]);
+        $this->assertSame(1, ImageDerivative::query()->count(), 'varian tidak membuat baris derivatif utama');
+    }
+
+    public function test_the_banner_srcset_only_lists_the_variant_once_it_is_ready(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+
+        $before = $this->banner()->srcset;
+        $this->assertSame(2, substr_count($before, 'w,') + 1, 'tanpa varian: hanya thumbnail + original');
+        $this->assertStringNotContainsString('1280w', $before);
+
+        $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+        DerivativeResolver::flushMemo();
+        $after = $this->banner()->srcset;
+
+        $this->assertMatchesRegularExpression('#bbbb\.webp 960w, \S+bbbb-1280w\.webp 1280w, \S+bbbb\.webp 1974w$#', $after);
+        $this->assertStringContainsString(self::BANNER_THUMB, $after, 'thumbnail 960w tetap ada');
+        $this->assertStringContainsString(self::BANNER, $after, 'original tetap kandidat');
+
+        config(['media.optimize.serve' => false]);   // tombol darurat: kembali ke dua kandidat
+        DerivativeResolver::flushMemo();
+        $this->assertStringNotContainsString('1280w', $this->banner()->srcset);
+    }
+
+    public function test_a_failed_or_missing_variant_never_reaches_the_srcset(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+        ImageDerivative::query()->create([
+            'disk' => 'r2_public', 'source_path' => self::BANNER, 'variant' => 'w1280', 'source_size' => 1,
+            'derivative_path' => self::BANNER_1280, 'derivative_width' => 1280, 'status' => 'failed',
+        ]);
+        DerivativeResolver::flushMemo();
+
+        $this->assertStringNotContainsString('1280w', $this->banner()->srcset);
+        $this->assertSame([], (new DerivativeResolver())->variants('r2_public', self::BANNER));
+    }
+
+    public function test_variant_creation_is_idempotent_and_follows_source_changes(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+        $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+
+        Storage::disk('r2_public')->put(self::BANNER_1280, 'SENTINEL');
+        $again = $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+        $this->assertSame('up-to-date', $again->status);
+        $this->assertSame('SENTINEL', Storage::disk('r2_public')->get(self::BANNER_1280), 'tidak digenerate ulang');
+
+        $this->seedFile(self::BANNER, $this->webpBanner(1974, 800));   // sumber berubah
+        $this->assertSame('converted', $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280)->status);
+        $this->assertSame(1, ImageDerivative::query()->where('variant', 'w1280')->count(), 'tidak duplikat');
+    }
+
+    public function test_a_source_not_wider_than_the_variant_gets_no_variant(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner(1200, 484));
+
+        $r = $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+
+        $this->assertSame('source-not-larger', $r->reason);
+        Storage::disk('r2_public')->assertMissing(self::BANNER_1280);
+    }
+
+    public function test_a_variant_that_fails_verification_is_not_activated(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+        $real = Storage::disk('r2_public');
+        $mock = \Mockery::mock($real)->makePartial();
+        $mock->shouldReceive('get')->andReturnUsing(fn($p) => $p === self::BANNER_1280 ? 'RUSAK' : $real->get($p));
+        Storage::set('r2_public', $mock);
+
+        $r = $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+
+        $this->assertSame('verify-failed', $r->reason);
+        $this->assertFalse($real->exists(self::BANNER_1280));
+        DerivativeResolver::flushMemo();
+        $this->assertStringNotContainsString('1280w', $this->banner()->srcset);
+    }
+
+    public function test_banner_upload_queues_the_variant_but_other_folders_do_not(): void
+    {
+        $this->needGd();
+        config(['media.optimize.mode' => 'queue']);
+        Bus::fake();
+
+        $banner = (new ImageUploadService())->store($this->uploaded(), 'banners/original', 480, 'banners/thumbs');
+        $cover  = (new ImageUploadService())->store($this->uploaded(), 'service-categories/original', 256, 'service-categories/thumbs');
+
+        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $banner['path'] && $j->variants === [1280]);
+        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $cover['path'] && $j->variants === []);
+        $this->assertSame(0, ImageDerivative::query()->count(), 'upload tidak melakukan kerja berat');
+    }
+
+    public function test_the_job_creates_the_main_derivative_and_the_variant_and_retries_transient_variant_failures(): void
+    {
+        $this->needGd();
+        $tmp = tempnam(sys_get_temp_dir(), 'img');
+        file_put_contents($tmp, $this->jpeg(1974, 797, 97));
+        $stored = (new ImageUploadService())->store(new UploadedFile($tmp, 'b.jpg', 'image/jpeg', null, true), 'banners/original', null, null);
+        // mode inline pada setUp sudah membuat keduanya; hapus catatan lalu uji job secara terpisah
+        ImageDerivative::query()->delete();
+        DerivativeResolver::flushMemo();
+
+        (new OptimizeImageJob('r2_public', $stored['path'], [1280]))->handle(new ImageOptimizer());
+
+        $this->assertSame(['optimized', 'w1280'], ImageDerivative::query()->orderBy('variant')->pluck('variant')->sort()->values()->all());
+        $this->assertSame(['ready', 'ready'], ImageDerivative::query()->pluck('status')->all());
+        Storage::disk('r2_public')->assertExists($stored['path']);
+
+        $flaky = new class extends ImageOptimizer {
+            public function optimizeVariant(string $disk, string $path, int $width, bool $force = false, bool $verifyExisting = false): \App\Services\ImageOptimization\OptimizationResult
+            {
+                return (new \App\Services\ImageOptimization\OptimizationResult('failed', $path, 'write-failed'))->withVariant('w' . $width);
+            }
+        };
+        $this->expectException(\RuntimeException::class);
+        (new OptimizeImageJob('r2_public', $stored['path'], [1280]))->handle($flaky);
+    }
+
+    public function test_deleting_a_banner_image_removes_its_variants_too_but_nothing_else(): void
+    {
+        $this->needGd();
+        $service = new ImageUploadService();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+        $this->seedFile(self::BANNER_THUMB, $this->webpBanner(960, 388));
+        $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+        Storage::disk('r2_public')->assertExists(self::BANNER_1280);
+
+        $service->delete(self::BANNER, self::BANNER_THUMB);
+
+        Storage::disk('r2_public')->assertMissing(self::BANNER);
+        Storage::disk('r2_public')->assertMissing(self::BANNER_THUMB);
+        Storage::disk('r2_public')->assertMissing(self::BANNER_1280);
+        $this->assertSame(0, ImageDerivative::query()->count());
+    }
+
+    public function test_variant_config_stays_in_sync_with_the_banner_folder(): void
+    {
+        $folders = config('media.optimize.variant_folders');
+
+        $this->assertSame([trim(config('media.banner.folder'), '/')], array_keys($folders));
+        $this->assertSame([1280], $folders[trim(config('media.banner.folder'), '/')]);
+        $this->assertLessThan((int) config('media.banner.width'), 1280);
+        $this->assertGreaterThan((int) config('media.banner.thumb_width'), 1280);
+    }
+
+    public function test_command_reports_and_creates_banner_variants_idempotently(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+        $this->bannerTable([self::BANNER]);
+        config(['media.optimize.targets.banner.variants' => ['image_path' => [1280]]]);
+
+        $this->artisan('media:optimize', ['--dry-run' => true, '--disk' => 'r2_public'])
+            ->expectsOutputToContain('VARIAN RESPONSIF')
+            ->expectsOutputToContain('Estimasi hemat per unduhan layar lebar')
+            ->assertExitCode(0);
+        Storage::disk('r2_public')->assertMissing(self::BANNER_1280);
+        $this->assertSame(0, ImageDerivative::query()->count());
+
+        $this->artisan('media:optimize', ['--yes' => true, '--disk' => 'r2_public'])->assertExitCode(0);
+        Storage::disk('r2_public')->assertExists(self::BANNER_1280);
+        Storage::disk('r2_public')->assertExists(self::BANNER);
+
+        $this->artisan('media:optimize', ['--yes' => true, '--disk' => 'r2_public'])->expectsOutputToContain('sudah ada')->assertExitCode(0);
+        $this->assertSame(1, ImageDerivative::query()->where('variant', 'w1280')->count());
     }
 
     // ---------------- artisan media:optimize ----------------

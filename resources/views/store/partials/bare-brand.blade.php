@@ -4,6 +4,6 @@
 --}}
 <div class="ag-bare-brand">
     <a href="{{ route('storefront.home') }}" class="ag-bare-brand__link" aria-label="{{ config('storefront.brand') }} — ke beranda">
-        <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="180" height="120">
+        <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="360" height="324">
     </a>
 </div>

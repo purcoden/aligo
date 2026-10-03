@@ -50,7 +50,7 @@ class ImageUploadService
         ]);
 
         // Derivatif WebP dibuat SEKALI di sini (bukan tiap request). Gagal => berkas asli tetap dipakai.
-        $this->optimizeOriginal($disk, $path);
+        $this->optimizeOriginal($disk, $path, $folder);
 
         $thumb = $thumbWidth
             ? $this->makeThumb((string) file_get_contents($file->getRealPath()), "{$thumbFolder}/{$name}", $thumbWidth, $disk)
@@ -116,9 +116,11 @@ class ImageUploadService
      * original tersimpan (frontend memakai original sampai derivatif 'ready'). Apa pun yang gagal
      * di sini (termasuk dispatch) hanya dicatat; original tetap valid dan backfill bisa menyusul.
      */
-    private function optimizeOriginal(string $disk, string $path): void
+    private function optimizeOriginal(string $disk, string $path, string $folder = ''): void
     {
         try {
+            // Varian responsif (mis. banner 1280w) menurut folder original; kosong untuk folder lain.
+            $variants = array_values(array_map('intval', (array) (config('media.optimize.variant_folders', [])[trim($folder, '/')] ?? [])));
             $mode      = (string) config('media.optimize.mode', 'queue');
             $optimizer = $this->optimizer ?? app(ImageOptimizer::class);
 
@@ -128,6 +130,9 @@ class ImageUploadService
 
             if ($mode === 'inline') {
                 $optimizer->optimize($disk, $path);
+                foreach ($variants as $width) {
+                    $optimizer->optimizeVariant($disk, $path, $width);
+                }
 
                 return;
             }
@@ -136,8 +141,8 @@ class ImageUploadService
             // mengirim di destruktor, di luar try/catch ini, sehingga error antrean bisa lolos).
             // Driver sync menjalankan job saat dispatch: tunda sampai respons terkirim agar Admin tidak menunggu.
             config('queue.default') === 'sync'
-                ? Bus::dispatchAfterResponse(new OptimizeImageJob($disk, $path))
-                : Bus::dispatch(new OptimizeImageJob($disk, $path));
+                ? Bus::dispatchAfterResponse(new OptimizeImageJob($disk, $path, $variants))
+                : Bus::dispatch(new OptimizeImageJob($disk, $path, $variants));
         } catch (Throwable $e) {
             Log::warning('ImageUploadService: optimasi dilewati (' . $e::class . ').', ['path' => $path]);
         }

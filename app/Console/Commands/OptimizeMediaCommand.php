@@ -118,6 +118,20 @@ class OptimizeMediaCommand extends Command
                     }
 
                     $rows[] = ['entity' => "{$key}.{$column}", 'result' => $result];
+
+                    // Varian responsif (mis. banner 1280w) selain derivatif utama; hanya untuk kolom yang dikonfigurasi.
+                    foreach ((array) ($target['variants'][$column] ?? []) as $width) {
+                        $width = (int) $width;
+                        try {
+                            $variant = $dry
+                                ? $optimizer->planVariant($disk, $path, $width, (bool) $this->option('force'), (bool) $this->option('verify'))
+                                : $optimizer->optimizeVariant($disk, $path, $width, (bool) $this->option('force'), (bool) $this->option('verify'));
+                        } catch (Throwable $e) {
+                            $variant = (new OptimizationResult('failed', $path, class_basename($e), dryRun: $dry))->withVariant('w' . $width);
+                        }
+
+                        $rows[] = ['entity' => "{$key}.{$column} @{$width}w", 'result' => $variant];
+                    }
                 }
             }
         }
@@ -132,7 +146,8 @@ class OptimizeMediaCommand extends Command
     /** @param array<int, array{entity: string, result: OptimizationResult}> $rows */
     private function report(array $rows, bool $dry): void
     {
-        if (!$this->option('summary') && $rows) {
+        $allRows = $rows;
+        if (!$this->option('summary') && $allRows) {
             $this->table(
                 ['Kolom', 'Path', 'Fmt', 'Dimensi', 'Sebelum', 'Sesudah', 'Hemat', 'Status'],
                 array_map(function (array $r) {
@@ -151,9 +166,13 @@ class OptimizeMediaCommand extends Command
                         $has ? '-' . $this->kb($x->savedBytes()) . ' (' . round(100 * $x->savedBytes() / max(1, $x->sourceSize)) . '%)' : '-',
                         $x->status . ($x->reason ? " ({$x->reason})" : '') . ($x->dryRun && $x->status === 'converted' ? ' [akan dibuat]' : ''),
                     ];
-                }, $rows)
+                }, $allRows)
             );
         }
+
+        // Ringkasan derivatif utama dan varian responsif dipisah: varian TAMBAHAN (kandidat srcset), bukan pengganti.
+        $variantRows = array_values(array_filter($rows, fn($r) => $r['result']->variant !== null));
+        $rows        = array_values(array_filter($rows, fn($r) => $r['result']->variant === null));
 
         $by = [];
         foreach ($rows as $r) {
@@ -186,6 +205,25 @@ class OptimizeMediaCommand extends Command
         if ($upto) {
             $this->line('Sudah teroptimasi sebelumnya: ' . count($upto) . ' gambar, hemat tercatat ' . $this->kb(array_sum(array_map(fn($x) => $x->savedBytes(), $upto))));
         }
+        if ($variantRows) {
+            $vby = [];
+            foreach ($variantRows as $r) {
+                $vby[$r['result']->status][] = $r['result'];
+            }
+            $vconv = $vby['converted'] ?? [];
+            $vsrc  = array_sum(array_map(fn($x) => $x->sourceSize ?? 0, $vconv));
+            $vout  = array_sum(array_map(fn($x) => $x->derivativeSize ?? 0, $vconv));
+
+            $this->newLine();
+            $this->info('VARIAN RESPONSIF (kandidat srcset tambahan; original & thumbnail tidak berubah)');
+            $this->line('Varian diperiksa          : ' . count($variantRows));
+            foreach (['converted' => $dry ? 'akan dibuat' : 'dibuat', 'up-to-date' => 'sudah ada (dilewati)', 'skipped' => 'dilewati', 'missing' => 'sumber tidak ada', 'failed' => 'gagal'] as $k => $label) {
+                $this->line(sprintf('  %-28s: %d', $label, count($vby[$k] ?? [])));
+            }
+            $this->line(sprintf('Original -> varian         : %s -> %s', $this->kb($vsrc), $this->kb($vout)));
+            $this->info(sprintf('%s per unduhan layar lebar: %s (%d%%)', $dry ? 'Estimasi hemat' : 'Hemat', $this->kb($vsrc - $vout), $vsrc > 0 ? round(100 * ($vsrc - $vout) / $vsrc) : 0));
+        }
+
         if ($dry) {
             $this->line('Untuk menjalankan sungguhan: php artisan media:optimize (tanpa --dry-run).');
         }

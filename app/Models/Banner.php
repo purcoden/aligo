@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImageOptimization\DerivativeResolver;
 use App\Support\Media;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -51,13 +52,28 @@ class Banner extends Model
             return null;
         }
 
-        return sprintf(
-            '%s %dw, %s %dw',
-            $this->thumb_url,
-            config('media.banner.thumb_width'),
-            $this->image_url,
-            config('media.banner.width'),
-        );
+        // Kandidat: thumbnail (960w) + varian responsif yang SUDAH 'ready' (mis. 1280w) + original.
+        // Varian belum ready/tidak ada => tidak dicantumkan, jadi srcset tidak pernah memuat URL yang 404.
+        // Descriptor harus mengikuti lebar FILE sebenarnya (thumbnail lama bisa 480px walau config 960):
+        // pakai lebar nyata dari ledger bila sudah tercatat (media:optimize), jika belum baru config.
+        $resolver   = new DerivativeResolver();
+        $thumbWidth = $resolver->knownWidth('r2_public', $this->image_thumb) ?? (int) config('media.banner.thumb_width');
+        $origWidth  = $resolver->knownWidth('r2_public', $this->image_path) ?? (int) config('media.banner.width');
+
+        $candidates = [
+            $thumbWidth => $this->thumb_url,
+            $origWidth  => $this->image_url,
+        ];
+
+        foreach ($resolver->variants('r2_public', $this->image_path) as $width => $path) {
+            if (!isset($candidates[$width])) {
+                $candidates[$width] = Media::publicUrl($path);
+            }
+        }
+
+        ksort($candidates);
+
+        return collect($candidates)->map(fn($url, $width) => "{$url} {$width}w")->implode(', ');
     }
 
     public function scopeOrdered(Builder $query): Builder

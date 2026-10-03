@@ -9,7 +9,7 @@
         <div class="ag-shell ag-calcpage">
             <div class="ag-calcpage__intro">
                 <img class="ag-calcpage__logo" src="{{ asset('assets/images/general/logo.webp') }}"
-                     alt="{{ config('storefront.brand') }}" width="180" height="120">
+                     alt="{{ config('storefront.brand') }}" width="360" height="324">
                 <h1 class="ag-calcpage__title">Kalkulator Win Rate</h1>
                 <p class="ag-calcpage__lead">
                     Digunakan untuk menghitung total jumlah pertandingan yang harus diambil untuk mencapai target tingkat kemenangan yang diinginkan.
