@@ -68,6 +68,17 @@ Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'che
     ->middleware('throttle:30,1,storefront-check-id:')
     ->name('storefront.check-id');
 
+// Asisten ALIGO (chat melayang). Dua throttle dengan prefix terpisah (lihat catatan
+// bucket di atas): per menit melawan spam, per hari melindungi kuota Groq.
+// Nilainya dari config/assistant.php; argumen dirangkai di sini karena throttle
+// membaca string, bukan config.
+Route::post('/asisten/chat', [\App\Http\Controllers\Store\AssistantController::class, 'chat'])
+    ->middleware([
+        'throttle:' . config('assistant.rate_limit.per_minute') . ',1,assistant-min:',
+        'throttle:' . config('assistant.rate_limit.per_day') . ',1440,assistant-day:',
+    ])
+    ->name('storefront.assistant.chat');
+
 // Halaman publik storefront selain katalog. StorefrontController::comingSoon()
 // masih tersedia sebagai placeholder untuk fitur yang belum dibangun, tapi
 // leaderboard & kalkulator kini punya halaman sungguhan (lihat di bawah).

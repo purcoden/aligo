@@ -1,0 +1,318 @@
+/* ==========================================================================
+   Asisten ALIGO — chat melayang (kanan-bawah), satu-satunya widget di pojok itu.
+   Pola: FAB bulat -> jendela menempel di sudut; FAB berubah jadi tombol tutup dan
+   menimpa pojok strip footer jendela. Tema sky blue terang + putih.
+   Berdiri sendiri (bukan bagian bundle assets/dist); semua kelas berawalan .ag-as.
+   ========================================================================== */
+
+.ag-scope {
+  --ag-as-sky: #0ea5e9;
+  --ag-as-sky-2: #38bdf8;
+  --ag-as-sky-deep: #0284c7;
+  --ag-as-sky-soft: #e0f2fe;
+  --ag-as-sky-bg: #f4faff;
+  --ag-as-ink: #0c2a43;
+  --ag-as-muted: #5b7a93;
+  --ag-as-line: #d6e8f5;
+  --ag-as-fab: 60px;
+  --ag-as-gap: 16px;
+}
+
+.ag-as-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- FAB ---------- */
+.ag-as-fab {
+  position: fixed;
+  right: var(--ag-as-gap);
+  bottom: calc(var(--ag-bottombar, 62px) + env(safe-area-inset-bottom) + 14px);
+  z-index: 1001; /* di atas jendela (1000), header (60), bottom bar (80) */
+  display: grid;
+  place-items: center;
+  width: var(--ag-as-fab);
+  height: var(--ag-as-fab);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, .38), 0 0 0 3px var(--ag-as-sky-2);
+  transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease, bottom .28s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ag-as-fab:hover { transform: scale(1.06); }
+.ag-as-fab:focus-visible { outline: 3px solid var(--ag-as-sky-deep); outline-offset: 3px; }
+
+.ag-as-fab__logo { width: 100%; height: 100%; padding: 6px; object-fit: contain; border-radius: 50%; transition: opacity .2s ease, transform .25s ease; }
+.ag-as-fab__x { position: absolute; width: 26px; height: 26px; opacity: 0; transform: rotate(-90deg) scale(.6); transition: opacity .2s ease, transform .25s ease; }
+
+.ag-as-fab[aria-expanded="true"] {
+  background: linear-gradient(135deg, var(--ag-as-sky-2), var(--ag-as-sky-deep));
+  box-shadow: 0 8px 24px rgba(2, 132, 199, .45), 0 0 0 3px #fff;
+}
+.ag-as-fab[aria-expanded="true"] .ag-as-fab__logo { opacity: 0; transform: rotate(90deg) scale(.6); }
+.ag-as-fab[aria-expanded="true"] .ag-as-fab__x { opacity: 1; transform: none; }
+
+@media (min-width: 768px) {
+  .ag-scope { --ag-as-fab: 64px; --ag-as-gap: 24px; }
+  .ag-as-fab { bottom: 24px; }
+}
+
+/* Mobile: jendela layar penuh punya tombol tutup sendiri, FAB disembunyikan agar tidak dobel. */
+@media (max-width: 767.98px) {
+  .ag-as-fab[aria-expanded="true"] { display: none; }
+}
+
+/* Halaman produk <1024px punya bar CTA beli yang menempel di bawah (--pp-cta-h ditulis
+   purchase-panel.js). FAB naik di atasnya dan mengecil agar tidak menutupi tombol/kartu nominal. */
+@media (max-width: 767.98px) {
+  .ag-scope.pp-has-sticky-cta .ag-as-fab {
+    --ag-as-fab: 48px;
+    bottom: calc(var(--ag-bottombar, 62px) + env(safe-area-inset-bottom) + 30px + 8px + var(--pp-cta-h, 62px));
+  }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .ag-scope.pp-has-sticky-cta .ag-as-fab { bottom: calc(env(safe-area-inset-bottom) + 24px + var(--pp-cta-h, 62px)); }
+}
+
+/* ---------- jendela ---------- */
+.ag-as-win {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ag-as-ink);
+  font-family: var(--ag-font-body, system-ui, sans-serif);
+  font-size: 15px;
+  line-height: 1.45;
+
+  /* Mobile: layar penuh, tinggi dinamis (tidak tertutup keyboard/toolbar browser). */
+  inset: 0;
+  width: 100%;
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+
+  opacity: 0;
+  transform: translateY(18px) scale(.98);
+  transform-origin: bottom right;
+  visibility: hidden;
+  transition: opacity .22s ease, transform .22s ease, visibility 0s linear .22s;
+}
+.ag-as-win.is-open {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity .22s ease, transform .22s ease;
+}
+
+@media (min-width: 768px) {
+  /* Desktop: menempel di sudut kanan-bawah; pojok kanan-bawahnya ditimpa FAB. */
+  .ag-as-win {
+    inset: auto 24px 24px auto;
+    width: 384px;
+    height: min(600px, calc(100vh - 48px));
+    height: min(600px, calc(100dvh - 48px));
+    border-radius: 20px;
+    border: 1px solid rgba(14, 165, 233, .35);
+    box-shadow: 0 24px 64px rgba(8, 47, 73, .35);
+  }
+}
+
+@media (max-width: 767.98px) { body.ag-as-open { overflow: hidden; } }
+
+/* ---------- header ---------- */
+.ag-as-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  padding-top: calc(14px + env(safe-area-inset-top));
+  background: linear-gradient(120deg, var(--ag-as-sky-deep), var(--ag-as-sky-2));
+  color: #fff;
+}
+@media (min-width: 768px) { .ag-as-head { padding-top: 14px; } }
+
+.ag-as-head__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(2, 40, 70, .25);
+}
+.ag-as-head__avatar img { width: 100%; height: 100%; padding: 4px; object-fit: contain; border-radius: 50%; }
+
+.ag-as-head__text { min-width: 0; flex: 1; }
+.ag-as-head__name { margin: 0; font: 700 17px/1.1 var(--ag-font-display, inherit); letter-spacing: .02em; }
+.ag-as-head__status { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; font-size: 12.5px; opacity: .95; }
+.ag-as-head__status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .3); }
+
+.ag-as-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .2);
+  color: #fff;
+  cursor: pointer;
+}
+.ag-as-close:hover { background: rgba(255, 255, 255, .32); }
+.ag-as-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ag-as-close svg { width: 18px; height: 18px; }
+/* Desktop: FAB sudah jadi tombol tutup. */
+@media (min-width: 768px) { .ag-as-close { display: none; } }
+
+/* ---------- log ---------- */
+.ag-as-log {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 16px 8px;
+  background: var(--ag-as-sky-bg);
+  scroll-behavior: smooth;
+}
+
+/* Sambutan di tengah (avatar + teks), seperti pola widget rujukan. */
+.ag-as-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 6px 0 16px; text-align: center; }
+.ag-as-hero__logo {
+  display: grid; place-items: center;
+  width: 64px; height: 64px; border-radius: 20px; background: #fff;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, .22), 0 0 0 1px var(--ag-as-line);
+}
+.ag-as-hero__logo img { width: 100%; height: 100%; padding: 6px; object-fit: contain; border-radius: 20px; }
+.ag-as-hero__text { margin: 0; max-width: 290px; color: var(--ag-as-ink); }
+
+.ag-as-msg { display: flex; margin: 0 0 10px; }
+.ag-as-msg--user { justify-content: flex-end; }
+
+.ag-as-bubble {
+  max-width: 86%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ag-as-msg--bot .ag-as-bubble {
+  background: #fff;
+  color: var(--ag-as-ink);
+  border: 1px solid var(--ag-as-line);
+  border-top-left-radius: 5px;
+  box-shadow: 0 1px 2px rgba(12, 42, 67, .05);
+}
+.ag-as-msg--user .ag-as-bubble {
+  background: linear-gradient(135deg, var(--ag-as-sky), var(--ag-as-sky-deep));
+  color: #fff;
+  border-top-right-radius: 5px;
+}
+.ag-as-msg--error .ag-as-bubble { background: #fff7ed; border-color: #fed7aa; color: #7c2d12; }
+
+.ag-as-typing { display: inline-flex; gap: 5px; align-items: center; height: 20px; }
+.ag-as-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ag-as-sky); opacity: .35; animation: ag-as-bounce 1.2s infinite ease-in-out; }
+.ag-as-typing i:nth-child(2) { animation-delay: .15s; }
+.ag-as-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes ag-as-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: .35; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.ag-as-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 10px; }
+.ag-as-chip {
+  padding: 8px 13px;
+  border: 1px solid var(--ag-as-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ag-as-sky-deep);
+  font: 600 13px/1.2 var(--ag-font-body, inherit);
+  cursor: pointer;
+}
+.ag-as-chip:hover { background: var(--ag-as-sky-soft); border-color: var(--ag-as-sky); }
+.ag-as-chip:focus-visible { outline: 2px solid var(--ag-as-sky); outline-offset: 2px; }
+
+/* ---------- input: pil dengan tombol kirim di dalamnya ---------- */
+.ag-as-form { padding: 10px 14px 6px; background: var(--ag-as-sky-bg); }
+.ag-as-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--ag-as-line);
+  border-radius: 18px;
+  background: #fff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ag-as-field:focus-within { border-color: var(--ag-as-sky); box-shadow: 0 0 0 3px rgba(14, 165, 233, .18); }
+
+.ag-as-input {
+  flex: 1;
+  min-width: 0;
+  max-height: 110px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ag-as-ink);
+  /* 16px mencegah iOS memperbesar layar saat fokus. */
+  font: 400 16px/1.35 var(--ag-font-body, inherit);
+  resize: none;
+  outline: none;
+  box-shadow: none;
+}
+.ag-as-input::placeholder { color: var(--ag-as-muted); }
+
+.ag-as-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--ag-as-sky), var(--ag-as-sky-deep));
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.ag-as-send:hover:not(:disabled) { transform: translateY(-1px); }
+.ag-as-send:disabled { opacity: .45; cursor: not-allowed; }
+.ag-as-send:focus-visible { outline: 3px solid rgba(14, 165, 233, .4); outline-offset: 2px; }
+.ag-as-send svg { width: 18px; height: 18px; }
+
+/* Strip footer; di desktop kanan-bawahnya dicadangkan untuk FAB yang menimpa pojok. */
+.ag-as-foot {
+  margin: 0;
+  padding: 4px 14px 10px;
+  background: var(--ag-as-sky-bg);
+  color: var(--ag-as-muted);
+  font-size: 11.5px;
+}
+@media (max-width: 767.98px) { .ag-as-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); text-align: center; } }
+@media (min-width: 768px) { .ag-as-foot { padding-right: 84px; min-height: 58px; align-content: flex-start; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-as-win, .ag-as-win.is-open, .ag-as-fab, .ag-as-fab__logo, .ag-as-fab__x, .ag-as-send { transition: none; }
+  .ag-as-typing i { animation: none; opacity: .7; }
+  .ag-as-log { scroll-behavior: auto; }
+}
+
+/* Label BETA di samping nama, dan tautan hapus riwayat di footer. */
+.ag-as-beta {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .25);
+  font: 700 10px/1.2 var(--ag-font-body, inherit);
+  letter-spacing: .08em;
+  vertical-align: middle;
+}

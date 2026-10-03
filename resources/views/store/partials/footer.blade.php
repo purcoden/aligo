@@ -69,10 +69,6 @@
     </div>
 </footer>
 
-<a href="{{ $wa }}" target="_blank" rel="noopener" class="ag-wa" aria-label="Chat admin lewat WhatsApp">
-    <x-ag-icon name="whatsapp" />
-</a>
-
 @if ($bottomNav->isNotEmpty())
     <nav class="ag-bottombar ag-bottombar--{{ $bottomNav->count() }}" aria-label="Navigasi cepat">
         @foreach ($bottomNav as $tab)

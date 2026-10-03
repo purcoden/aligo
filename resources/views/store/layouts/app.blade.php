@@ -59,6 +59,8 @@
         <link rel="stylesheet" href="{{ asset('assets/css/aligo-loading.css') }}">
     @endif
 
+    <link rel="stylesheet" href="{{ asset('assets/css/assistant.css') }}?v={{ @filemtime(public_path('assets/css/assistant.css')) }}">
+
     @stack('head')
 </head>
 
@@ -70,6 +72,8 @@
 
     @include('store.partials.footer', ['page' => $page])
 
+    @include('store.partials.assistant')
+
     {{-- Semua script eksternal: server produksi memasang CSP "script-src 'self'",
          jadi tidak ada satu pun blok <script> inline di storefront. --}}
     @if ($jsBundle)
@@ -79,6 +83,10 @@
         <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
         <script src="{{ asset('assets/js/aligo-loading.js') }}"></script>
         <script src="{{ asset('assets/js/hscroll-hint.js') }}"></script>
+    @endif
+
+    @if (config('assistant.enabled'))
+        <script src="{{ asset('assets/js/assistant.js') }}?v={{ @filemtime(public_path('assets/js/assistant.js')) }}" defer></script>
     @endif
 
     @stack('scripts')
