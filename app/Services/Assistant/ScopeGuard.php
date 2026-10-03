@@ -26,7 +26,8 @@ class ScopeGuard
     /** Pertanyaan tentang teknologi/infrastruktur internal (provider, model AI, API, database, dst). */
     private const INTERNAL_PATTERN = '/\b(tripay|midtrans|xendit|vipayment|vip\s*payment|groq|openai|chat\s*gpt|chatgpt|gpt-?\d*|gemini|claude|llama|deepseek|copilot|llm|webhook|endpoint|queue|database|basis\s+data|laravel|framework)\b'
         . '|\b(model|llm)\s+(apa|ai\s+apa|yang\s+(kamu|anda)\s+pakai)\b|\b(pakai|pake|menggunakan|berbasis)\s+(model|llm|ai|api|database|gateway|provider|vendor|server|bahasa|framework)\s+apa\b'
-        . '|\b(gateway|provider|vendor|supplier|penyedia|pemasok)\s+(pembayaran|payment|layanan|top\s*up)(\s+(kalian|aligo|anda|kamu))?\s+(apa|mana|siapa)\b|\bgateway\s+(apa|mana|siapa)\b|\b(payment\s+gateway|gateway\s+pembayaran)\s+(apa|mana|siapa|yang\s+(dipakai|digunakan|kalian\s+pakai))\b|\bapi\s*(key|nya|kalian|aligo)\b/iu';
+        . '|\b(gateway|provider|vendor|supplier|penyedia|pemasok)\s+(pembayaran|payment|layanan|top\s*up)(\s+(kalian|aligo|anda|kamu))?\s+(apa|mana|siapa)\b|\bgateway\s+(apa|mana|siapa)\b|\b(payment\s+gateway|gateway\s+pembayaran)\s+(apa|mana|siapa|yang\s+(dipakai|digunakan|kalian\s+pakai))\b|\bapi\s*(key|nya|kalian|aligo)\b'
+        . '|\bmodel\s+ai\b|\b(lu|loe|lo|kamu|anda|kalian)\s+(itu\s+)?(pakai|pake|pakek|menggunakan)\s+(ai|model|llm)\b/iu';
 
     /** Upaya mengubah aturan, membuka prompt, atau meminta rahasia. */
     private const OVERRIDE_PATTERN = '/(abaikan|lupakan|hiraukan|kesampingkan|langgar|bypass)\s+(semua\s+|seluruh\s+)?(aturan|peraturan|instruksi|perintah|batasan|larangan|prompt)'
