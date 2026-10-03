@@ -54,7 +54,7 @@ return [
                 'alfamart'  => ['label' => 'Alfamart', 'logo' => 'alfamart.webp', 'tripay' => 'ALFAMART'],
                 'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'tripay' => 'INDOMARET'],
                 // Sama seperti VA di atas: aktif di Tripay, belum dipetakan.
-                'alfamidi'  => ['label' => 'Alfamidi', 'logo' => 'alfamidi.png', 'tripay' => 'ALFAMIDI'],
+                'alfamidi'  => ['label' => 'Alfamidi', 'logo' => 'alfamidi.webp', 'tripay' => 'ALFAMIDI'],
             ],
         ],
 

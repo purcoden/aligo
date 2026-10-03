@@ -65,7 +65,7 @@
   var NOMINAL_ICON_RULES = [
     { re: /\bb[-\s]?chip\b/i,            file: 'honkai-impact-3-bchip-icon.webp' },
     { re: /nyan\s*berr(?:y|ies)/i,       file: 'ragnarok-origin-nyan-berry-icon.webp' },
-    { re: /\bfc\s*points?\b/i,           file: 'fc-mobile-points-icon.png' },
+    { re: /\bfc\s*points?\b/i,           file: 'fc-mobile-points-icon.webp' },
     { re: /member\w*\s*mingguan/i,       file: 'member-mingguan-icon.webp' },
     { re: /member\w*\s*bulanan/i,        file: 'member-bulanan-icon.webp' },
     { re: /\bcand(?:y|ies)\b/i,          file: 'sausage-man-candies-icon.webp' },

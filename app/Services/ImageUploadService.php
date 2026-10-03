@@ -2,9 +2,14 @@
 
 namespace App\Services;
 
+use App\Jobs\OptimizeImageJob;
+use App\Services\ImageOptimization\ImageOptimizer;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Penyimpan gambar berukuran tetap (banner, ikon kategori, artikel).
@@ -20,6 +25,10 @@ class ImageUploadService
 {
     private const CACHE_CONTROL = 'public, max-age=31536000, immutable';
     private const WEBP_QUALITY = 80;
+
+    public function __construct(private readonly ?ImageOptimizer $optimizer = null)
+    {
+    }
 
     /**
      * @return array{path: string, thumb: string|null}
@@ -39,6 +48,9 @@ class ImageUploadService
             'disk'         => $disk,
             'CacheControl' => self::CACHE_CONTROL,
         ]);
+
+        // Derivatif WebP dibuat SEKALI di sini (bukan tiap request). Gagal => berkas asli tetap dipakai.
+        $this->optimizeOriginal($disk, $path);
 
         $thumb = $thumbWidth
             ? $this->makeThumb((string) file_get_contents($file->getRealPath()), "{$thumbFolder}/{$name}", $thumbWidth, $disk)
@@ -99,6 +111,38 @@ class ImageUploadService
         return $path;
     }
 
+    /**
+     * Optimasi tidak boleh memperlambat atau menggagalkan unggahan. Default: job antrean setelah
+     * original tersimpan (frontend memakai original sampai derivatif 'ready'). Apa pun yang gagal
+     * di sini (termasuk dispatch) hanya dicatat; original tetap valid dan backfill bisa menyusul.
+     */
+    private function optimizeOriginal(string $disk, string $path): void
+    {
+        try {
+            $mode      = (string) config('media.optimize.mode', 'queue');
+            $optimizer = $this->optimizer ?? app(ImageOptimizer::class);
+
+            if ($mode === 'off' || !config('media.optimize.enabled', true) || $disk === 'r2_private' || $optimizer->isExcluded($path)) {
+                return;
+            }
+
+            if ($mode === 'inline') {
+                $optimizer->optimize($disk, $path);
+
+                return;
+            }
+
+            // Dispatch EKSPLISIT di dalam try (bukan OptimizeImageJob::dispatch(): PendingDispatch baru
+            // mengirim di destruktor, di luar try/catch ini, sehingga error antrean bisa lolos).
+            // Driver sync menjalankan job saat dispatch: tunda sampai respons terkirim agar Admin tidak menunggu.
+            config('queue.default') === 'sync'
+                ? Bus::dispatchAfterResponse(new OptimizeImageJob($disk, $path))
+                : Bus::dispatch(new OptimizeImageJob($disk, $path));
+        } catch (Throwable $e) {
+            Log::warning('ImageUploadService: optimasi dilewati (' . $e::class . ').', ['path' => $path]);
+        }
+    }
+
     public function delete(?string ...$paths): void
     {
         $this->deleteFromDisk('r2_public', ...$paths);
@@ -106,9 +150,16 @@ class ImageUploadService
 
     public function deleteFromDisk(string $disk, ?string ...$paths): void
     {
-        $storage = Storage::disk($disk);
+        $storage   = Storage::disk($disk);
+        $optimizer = $this->optimizer ?? app(ImageOptimizer::class);
 
         foreach (array_filter($paths) as $path) {
+            // Gambar asli dihapus oleh Admin => derivatif + catatannya ikut dibersihkan
+            // (bucket privat/bukti transfer tidak pernah punya derivatif).
+            if ($disk !== 'r2_private') {
+                $optimizer->forget($disk, $path);
+            }
+
             if ($storage->exists($path)) {
                 $storage->delete($path);
             }

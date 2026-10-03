@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\ImageOptimization\DerivativeResolver;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -22,6 +23,10 @@ class Media
             return null;
         }
 
-        return Storage::disk('r2_public')->url($path);
+        // Pakai derivatif WebP bila sudah dibuat DAN diverifikasi (image_derivatives); jika tidak,
+        // berkas asli. Kegagalan resolver selalu berarti berkas asli.
+        $resolved = (new DerivativeResolver())->resolve('r2_public', $path);
+
+        return Storage::disk('r2_public')->url($resolved ?? $path);
     }
 }

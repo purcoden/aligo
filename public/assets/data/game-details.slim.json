@@ -4946,49 +4946,49 @@
                         "name": "40+8 FC POINTS",
                         "price": 6428,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     },
                     {
                         "id": "100+20 FC POINTS",
                         "name": "100+20 FC POINTS",
                         "price": 15821,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     },
                     {
                         "id": "520+104 FC POINTS",
                         "name": "520+104 FC POINTS",
                         "price": 78113,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     },
                     {
                         "id": "1070+214 FC POINTS",
                         "name": "1070+214 FC POINTS",
                         "price": 157213,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     },
                     {
                         "id": "2200+440 FC POINTS",
                         "name": "2200+440 FC POINTS",
                         "price": 325302,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     },
                     {
                         "id": "5750+1150 FC POINTS",
                         "name": "5750+1150 FC POINTS",
                         "price": 790018,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     },
                     {
                         "id": "12000+2400 FC POINTS",
                         "name": "12000+2400 FC POINTS",
                         "price": 1581024,
                         "instant": true,
-                        "icon": "/assets/images/general/fc-mobile-points-icon.png"
+                        "icon": "/assets/images/general/fc-mobile-points-icon.webp"
                     }
                 ]
             }

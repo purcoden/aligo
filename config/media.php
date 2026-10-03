@@ -83,4 +83,47 @@ return [
 
     'mimes' => ['jpg', 'jpeg', 'png', 'webp'],
 
+    /*
+    | Optimasi gambar Admin (JPEG/PNG -> WebP). Lihat App\Services\ImageOptimization\ImageOptimizer
+    | dan `php artisan media:optimize`. Satu pipeline untuk unggahan baru DAN backfill.
+    |
+    | Berkas asli tidak pernah diubah/dihapus; derivatif disimpan di {folder}/optimized/ pada disk
+    | yang sama dan dicatat di tabel image_derivatives. Frontend memakainya hanya bila status 'ready'.
+    */
+    'optimize' => [
+        'enabled' => (bool) env('MEDIA_OPTIMIZE_ENABLED', true),
+        // false = frontend selalu memakai berkas asli (tombol darurat), derivatif tetap tersimpan.
+        'serve'   => (bool) env('MEDIA_OPTIMIZE_SERVE', true),
+        'disk'    => env('MEDIA_OPTIMIZE_DISK', 'r2_public'),
+
+        // Kapan derivatif dibuat untuk unggahan Admin:
+        //   queue  (default) = job di antrean `default` setelah original tersimpan; request Admin tidak menunggu.
+        //                       Worker terjadwal (routes/console.php) memprosesnya; selama belum 'ready' dipakai original.
+        //   inline           = langsung di request (hanya untuk kebutuhan khusus; lebih lambat).
+        //   off              = tidak ada optimasi saat unggah (backfill `media:optimize` tetap bisa).
+        'mode'             => env('MEDIA_OPTIMIZE_MODE', 'queue'),
+        // Perkiraan byte memori per piksel; optimasi dilewati bila tidak muat di memory_limit.
+        'memory_factor'    => 6,
+
+        'quality'          => (int) env('MEDIA_OPTIMIZE_QUALITY', 88),
+        // Sisi terpanjang maksimum (px); gambar lebih kecil tidak pernah diperbesar.
+        'max_edge'         => (int) env('MEDIA_OPTIMIZE_MAX_EDGE', 2560),
+        'max_pixels'       => 40_000_000,
+        // Derivatif harus minimal sekian lebih kecil dari sumber; kalau tidak, sumber dibiarkan ('no-gain').
+        'min_gain'         => 0.05,
+        'min_source_bytes' => 3000,
+        'cache_ttl'        => 300,
+
+        // Folder yang SENGAJA tidak dioptimasi: QRIS (harus tetap piksel-persis agar terbaca scanner)
+        // dan gambar Open Graph (crawler sosmed tidak selalu mendukung WebP).
+        'exclude_folders'  => ['qris-manual', 'articles/og'],
+
+        // Kolom gambar yang di-backfill. Kolom QRIS & OG sengaja tidak ada di sini.
+        'targets' => [
+            'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb']],
+            'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb']],
+            'article'          => ['table' => 'articles',           'columns' => ['image_path', 'image_thumb']],
+        ],
+    ],
+
 ];
