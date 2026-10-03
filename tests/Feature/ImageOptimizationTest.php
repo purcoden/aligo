@@ -755,7 +755,7 @@ class ImageOptimizationTest extends TestCase
         $this->assertStringNotContainsString('1280w', $this->banner()->srcset);
     }
 
-    public function test_banner_upload_queues_the_variant_but_other_folders_do_not(): void
+    public function test_banner_and_service_category_uploads_queue_their_own_variants(): void
     {
         $this->needGd();
         config(['media.optimize.mode' => 'queue']);
@@ -765,7 +765,7 @@ class ImageOptimizationTest extends TestCase
         $cover  = (new ImageUploadService())->store($this->uploaded(), 'service-categories/original', 256, 'service-categories/thumbs');
 
         Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $banner['path'] && $j->variants === [720, 1280]);
-        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $cover['path'] && $j->variants === []);
+        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $cover['path'] && $j->variants === [224, 384]);
         $this->assertSame(0, ImageDerivative::query()->count(), 'upload tidak melakukan kerja berat');
     }
 
@@ -816,7 +816,7 @@ class ImageOptimizationTest extends TestCase
     {
         $folders = config('media.optimize.variant_folders');
 
-        $this->assertSame([trim(config('media.banner.folder'), '/')], array_keys($folders));
+        $this->assertSame([trim(config('media.banner.folder'), '/'), trim(config('media.service_category.folder'), '/')], array_keys($folders));
         $this->assertSame([720, 1280], $folders[trim(config('media.banner.folder'), '/')]);
         $this->assertLessThan((int) config('media.banner.width'), 1280);
         $this->assertLessThan((int) config('media.banner.thumb_width'), 720);   // 720w di bawah thumbnail 960w

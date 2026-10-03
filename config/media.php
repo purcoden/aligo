@@ -48,6 +48,9 @@ return [
         'recommended_width'  => 1080,
         'recommended_height' => 1080,
         'thumb_width'        => 256,
+        // `sizes` kartu katalog (.product-grid di aligo-ui.css/storefront.css: 2 kolom <360px, 3 kolom <640px,
+        // 4 <1024px, 5 <1280px, 6 di atasnya; shell 1200px, padding 16/24px). Ubah grid => ubah ini.
+        'card_sizes'         => '(max-width: 359px) calc((100vw - 44px) / 2), (max-width: 429px) calc((100vw - 56px) / 3), (max-width: 639px) calc((100vw - 64px) / 3), (max-width: 1023px) calc((100vw - 104px) / 4), (max-width: 1279px) calc((min(100vw, 1200px) - 144px) / 5), 172px',
         'max_kb'             => 1024,
         'required'           => false,
     ],
@@ -112,6 +115,10 @@ return [
         'quality'          => (int) env('MEDIA_OPTIMIZE_QUALITY', 88),
         // Kualitas WebP varian responsif (lebih rendah: sudah diperkecil, dan sumber banner sendiri lossy).
         'variant_quality'  => (int) env('MEDIA_OPTIMIZE_VARIANT_QUALITY', 75),
+        // Override kualitas varian per folder original. Kartu katalog memakai q80 (sama dengan thumbnail 256w-nya).
+        'variant_quality_by_folder' => [
+            'service-categories/original' => 80,
+        ],
         // Sisi terpanjang maksimum (px); gambar lebih kecil tidak pernah diperbesar.
         'max_edge'         => (int) env('MEDIA_OPTIMIZE_MAX_EDGE', 2560),
         'max_pixels'       => 40_000_000,
@@ -132,13 +139,16 @@ return [
         // Varian hanya masuk srcset setelah 'ready' (dibuat + diverifikasi). Original & thumbnail tidak disentuh.
         'variant_folders' => [
             'banners/original' => [720, 1280],
+            // Kartu katalog: 224w (mobile DPR<=2, desktop DPR1) + 384w (mobile DPR3, desktop/tablet DPR2),
+            // bersama thumbnail 256w di ServiceCategory::display_srcset. Dibuat dari original, bukan dari thumbnail.
+            'service-categories/original' => [224, 384],
         ],
 
         // Kolom gambar yang di-backfill. Kolom QRIS & OG sengaja tidak ada di sini.
         'targets' => [
             // 'variants': lebar varian responsif per kolom (backfill banner yang sudah ada).
             'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [720, 1280]]],
-            'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb']],
+            'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [224, 384]]],
             'article'          => ['table' => 'articles',           'columns' => ['image_path', 'image_thumb']],
         ],
     ],

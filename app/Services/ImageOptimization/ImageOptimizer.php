@@ -236,7 +236,7 @@ class ImageOptimizer
             return new OptimizationResult('skipped', $path, 'insufficient-memory', null, $size, null, $format, $w, $h, dryRun: $dryRun);
         }
 
-        $encoded = $this->encode($binary, $info, $variantWidth);
+        $encoded = $this->encode($binary, $info, $variantWidth, $path);
         if (is_string($encoded)) {
             return $this->finish($dryRun, $disk, $path, $size, $binary, $info, 'skipped', $encoded, variant: $variant);
         }
@@ -281,7 +281,7 @@ class ImageOptimizer
                 'source_width' => $w, 'source_height' => $h,
                 'derivative_path' => $derivative, 'derivative_size' => strlen($webp),
                 'derivative_width' => $outW, 'derivative_height' => $outH,
-                'quality' => (int) config($variantWidth ? 'media.optimize.variant_quality' : 'media.optimize.quality', 88),
+                'quality' => $variantWidth ? $this->variantQuality($path) : (int) config('media.optimize.quality', 88),
                 'status' => ImageDerivative::READY, 'reason' => null, 'verified_at' => now(),
             ]
         );
@@ -347,7 +347,7 @@ class ImageOptimizer
     /**
      * @return array{0: string, 1: int, 2: int}|string  [biner WebP, lebar, tinggi] atau alasan dilewati
      */
-    private function encode(string $binary, array $info, ?int $targetWidth = null): array|string
+    private function encode(string $binary, array $info, ?int $targetWidth = null, string $path = ''): array|string
     {
         $image = @imagecreatefromstring($binary);
         if (!$image) {
@@ -409,7 +409,7 @@ class ImageOptimizer
         imagesavealpha($image, true);
 
         ob_start();
-        $ok  = imagewebp($image, null, (int) config($targetWidth ? 'media.optimize.variant_quality' : 'media.optimize.quality', 88));
+        $ok  = imagewebp($image, null, $targetWidth ? $this->variantQuality($path) : (int) config('media.optimize.quality', 88));
         $out = ob_get_clean();
         imagedestroy($image);
 
@@ -418,6 +418,18 @@ class ImageOptimizer
         }
 
         return [$out, $w, $h];
+    }
+
+    /** Kualitas varian: override per folder original (media.optimize.variant_quality_by_folder), selain itu variant_quality. */
+    private function variantQuality(string $path): int
+    {
+        foreach ((array) config('media.optimize.variant_quality_by_folder', []) as $folder => $quality) {
+            if (str_starts_with(ltrim($path, '/'), trim((string) $folder, '/') . '/')) {
+                return (int) $quality;
+            }
+        }
+
+        return (int) config('media.optimize.variant_quality', 88);
     }
 
     /** 1 = normal; null = tidak bisa dipastikan (jangan dikonversi). */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImageOptimization\DerivativeResolver;
 use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -176,6 +177,35 @@ class ServiceCategory extends Model
     public function getDisplayImageAttribute(): string
     {
         return $this->thumb_url ?? asset('assets/images/general/category-placeholder.svg');
+    }
+
+    /**
+     * srcset kartu katalog: thumbnail (lebar nyata dari ledger, atau config) + varian yang SUDAH 'ready'.
+     * Null bila tidak ada varian siap / tidak ada thumbnail: kartu memakai src saja (perilaku lama).
+     * Original sengaja tidak dimasukkan (jauh lebih besar dari kebutuhan kartu).
+     */
+    public function getDisplaySrcsetAttribute(): ?string
+    {
+        if (!$this->image_thumb || !$this->image_path) {
+            return null;
+        }
+
+        $resolver = new DerivativeResolver();
+        $variants = $resolver->variants('r2_public', $this->image_path);
+        if ($variants === []) {
+            return null;
+        }
+
+        $thumbWidth = $resolver->knownWidth('r2_public', $this->image_thumb) ?? (int) config('media.service_category.thumb_width');
+        $candidates = [$thumbWidth => $this->thumb_url];
+
+        foreach ($variants as $width => $path) {
+            $candidates[$width] ??= Media::publicUrl($path);
+        }
+
+        ksort($candidates);
+
+        return collect($candidates)->map(fn($url, $width) => "{$url} {$width}w")->implode(', ');
     }
 
     public function getKindLabelAttribute(): string

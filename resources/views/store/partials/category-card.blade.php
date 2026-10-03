@@ -18,8 +18,10 @@
    @if (!empty($collapsed)) hidden data-role="catalog-overflow" @endif>
     <div class="product-card__inner">
         <div class="product-card__media">
-            <img class="product-image" src="{{ $category->display_image }}" alt=""
-                 width="400" height="600" loading="lazy">
+            @php($srcset = $category->display_srcset ?? null)
+            <img class="product-image" src="{{ $category->display_image }}"
+                 @if ($srcset) srcset="{{ $srcset }}" sizes="{{ config('media.service_category.card_sizes') }}" @endif
+                 alt="" width="400" height="600" loading="lazy">
         </div>
         <div class="product-card__body">
             <h3 class="product-name">{{ $category->label }}</h3>
