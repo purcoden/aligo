@@ -77,7 +77,7 @@
     // Diamond TIDAK dicocokkan di sini: server yang memutuskan lewat
     // item.isDiamond (ServiceLabel::mentionsDiamond, per item).
   ];
-  var DIAMOND_ICON_FILE = 'aligo-diamond-icon.png';
+  var DIAMOND_ICON_FILE = 'aligo-diamond-icon.webp';
   var DEBOUNCE_CHECK_MS = 600;
   // Filter rentang harga baru ditampilkan kalau satu grup nominal punya lebih
   // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu

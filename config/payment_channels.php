@@ -33,17 +33,17 @@ return [
                 'cimb'     => ['label' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb-niaga-va.webp', 'tripay' => 'CIMBVA'],
                 'maybank'  => ['label' => 'Maybank Virtual Account', 'logo' => 'maybank-va.webp', 'tripay' => 'MYBVA'],
                 'sinarmas' => ['label' => 'Sinarmas Virtual Account', 'logo' => 'sinarmas-va.webp', 'tripay' => 'SMSVA'],
-                'muamalat' => ['label' => 'Muamalat Virtual Account', 'logo' => 'muamalat-va.png', 'tripay' => 'MUAMALATVA'],
+                'muamalat' => ['label' => 'Muamalat Virtual Account', 'logo' => 'muamalat-va.webp', 'tripay' => 'MUAMALATVA'],
                 // Audit merchant T52862 (2026-09-30): keempat ini AKTIF di
                 // Tripay tapi belum pernah dipetakan di sini ("Tidak dipakai"
                 // di tabel channel admin/pengaturan-pembayaran) — storefront
                 // diam-diam kehilangan 4 opsi VA yang pelanggan sebenarnya
                 // bisa pakai. Kode dikonfirmasi dari tabel channel admin
                 // (bukan ditebak dari dokumentasi umum).
-                'bsi'       => ['label' => 'BSI Virtual Account', 'logo' => 'bsi-va.png', 'tripay' => 'BSIVA'],
-                'ocbc'      => ['label' => 'OCBC NISP Virtual Account', 'logo' => 'ocbc-va.png', 'tripay' => 'OCBCVA'],
+                'bsi'       => ['label' => 'BSI Virtual Account', 'logo' => 'bsi-va.webp', 'tripay' => 'BSIVA'],
+                'ocbc'      => ['label' => 'OCBC NISP Virtual Account', 'logo' => 'ocbc-va.webp', 'tripay' => 'OCBCVA'],
                 'danamon'   => ['label' => 'Danamon Virtual Account', 'logo' => 'danamon-va.webp', 'tripay' => 'DANAMONVA'],
-                'otherbank' => ['label' => 'Other Bank Virtual Account', 'logo' => 'otherbank-va.png', 'tripay' => 'OTHERBANKVA'],
+                'otherbank' => ['label' => 'Other Bank Virtual Account', 'logo' => 'otherbank-va.webp', 'tripay' => 'OTHERBANKVA'],
             ],
         ],
 
@@ -123,10 +123,10 @@ return [
         'mandiri'  => 'mandiri-va.webp',
         'permata'  => 'permata-va.webp',
         'cimb'     => 'cimb-niaga-va.webp',
-        'bsi'      => 'bsi-va.png',
+        'bsi'      => 'bsi-va.webp',
         'danamon'  => 'danamon-va.webp',
-        'btn'      => 'btn-va.png',
-        'ocbc'     => 'ocbc-va.png',
+        'btn'      => 'btn-va.webp',
+        'ocbc'     => 'ocbc-va.webp',
         'seabank'  => 'seabank-va.webp',
         'jago'     => 'jago-va.webp',
         'other'    => 'bca-va.webp',

@@ -337,7 +337,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -385,7 +385,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -397,7 +397,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -409,7 +409,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -735,7 +735,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -783,7 +783,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -795,7 +795,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -807,7 +807,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -1183,7 +1183,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -1231,7 +1231,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -1243,7 +1243,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -1255,7 +1255,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -1582,7 +1582,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -1630,7 +1630,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -1642,7 +1642,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -1654,7 +1654,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -2123,7 +2123,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2171,7 +2171,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2183,7 +2183,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2195,7 +2195,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -2501,7 +2501,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2549,7 +2549,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2561,7 +2561,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2573,7 +2573,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -2794,7 +2794,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2842,7 +2842,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2854,7 +2854,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -2866,7 +2866,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -3058,7 +3058,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3106,7 +3106,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3118,7 +3118,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3130,7 +3130,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -3328,7 +3328,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3376,7 +3376,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3388,7 +3388,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3400,7 +3400,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -3640,7 +3640,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3688,7 +3688,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3700,7 +3700,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3712,7 +3712,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -3902,7 +3902,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3950,7 +3950,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3962,7 +3962,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -3974,7 +3974,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -4305,7 +4305,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4353,7 +4353,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4365,7 +4365,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4377,7 +4377,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -4610,7 +4610,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4658,7 +4658,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4670,7 +4670,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4682,7 +4682,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -4903,7 +4903,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4951,7 +4951,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4963,7 +4963,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -4975,7 +4975,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -5577,7 +5577,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -5625,7 +5625,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -5637,7 +5637,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -5649,7 +5649,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -6193,7 +6193,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6241,7 +6241,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6253,7 +6253,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6265,7 +6265,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -6483,7 +6483,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6531,7 +6531,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6543,7 +6543,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6555,7 +6555,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -6797,7 +6797,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6845,7 +6845,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6857,7 +6857,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -6869,7 +6869,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -7089,7 +7089,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7137,7 +7137,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7149,7 +7149,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7161,7 +7161,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -7421,7 +7421,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7469,7 +7469,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7481,7 +7481,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7493,7 +7493,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -7890,7 +7890,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7938,7 +7938,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7950,7 +7950,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -7962,7 +7962,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -8196,7 +8196,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8244,7 +8244,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8256,7 +8256,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8268,7 +8268,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -8475,7 +8475,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8523,7 +8523,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8535,7 +8535,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8547,7 +8547,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -8740,7 +8740,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8788,7 +8788,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8800,7 +8800,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -8812,7 +8812,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -9102,7 +9102,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9150,7 +9150,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9162,7 +9162,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9174,7 +9174,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -9389,7 +9389,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9437,7 +9437,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9449,7 +9449,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9461,7 +9461,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -9667,7 +9667,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9715,7 +9715,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9727,7 +9727,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -9739,7 +9739,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -9960,7 +9960,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10008,7 +10008,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10020,7 +10020,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10032,7 +10032,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -10283,7 +10283,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10331,7 +10331,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10343,7 +10343,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10355,7 +10355,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -10602,7 +10602,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10650,7 +10650,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10662,7 +10662,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10674,7 +10674,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -10874,7 +10874,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10922,7 +10922,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10934,7 +10934,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -10946,7 +10946,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -11280,7 +11280,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11328,7 +11328,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11340,7 +11340,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11352,7 +11352,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -11593,7 +11593,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11641,7 +11641,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11653,7 +11653,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11665,7 +11665,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -11864,7 +11864,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11912,7 +11912,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11924,7 +11924,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -11936,7 +11936,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -12142,7 +12142,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12190,7 +12190,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12202,7 +12202,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12214,7 +12214,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -12425,7 +12425,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12473,7 +12473,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12485,7 +12485,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12497,7 +12497,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -12702,7 +12702,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12750,7 +12750,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12762,7 +12762,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -12774,7 +12774,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -12988,7 +12988,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13036,7 +13036,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13048,7 +13048,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13060,7 +13060,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -13309,7 +13309,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13357,7 +13357,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13369,7 +13369,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13381,7 +13381,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -13597,7 +13597,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13645,7 +13645,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13657,7 +13657,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13669,7 +13669,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -13860,7 +13860,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13908,7 +13908,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13920,7 +13920,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -13932,7 +13932,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -14612,7 +14612,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -14660,7 +14660,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -14672,7 +14672,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -14684,7 +14684,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -14893,7 +14893,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -14941,7 +14941,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -14953,7 +14953,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -14965,7 +14965,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -15388,7 +15388,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15436,7 +15436,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15448,7 +15448,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15460,7 +15460,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -15641,7 +15641,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15689,7 +15689,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15701,7 +15701,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15713,7 +15713,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -15900,7 +15900,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15948,7 +15948,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15960,7 +15960,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -15972,7 +15972,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -16249,7 +16249,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16297,7 +16297,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16309,7 +16309,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16321,7 +16321,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -16551,7 +16551,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16599,7 +16599,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16611,7 +16611,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16623,7 +16623,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -16839,7 +16839,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16887,7 +16887,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16899,7 +16899,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -16911,7 +16911,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -17148,7 +17148,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17196,7 +17196,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17208,7 +17208,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17220,7 +17220,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -17412,7 +17412,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17460,7 +17460,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17472,7 +17472,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17484,7 +17484,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -17708,7 +17708,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17756,7 +17756,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17768,7 +17768,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -17780,7 +17780,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -18000,7 +18000,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18048,7 +18048,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18060,7 +18060,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18072,7 +18072,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -18597,7 +18597,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18645,7 +18645,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18657,7 +18657,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18669,7 +18669,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -18854,7 +18854,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18902,7 +18902,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18914,7 +18914,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -18926,7 +18926,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -19124,7 +19124,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19172,7 +19172,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19184,7 +19184,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19196,7 +19196,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -19521,7 +19521,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19569,7 +19569,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19581,7 +19581,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19593,7 +19593,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -19798,7 +19798,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19846,7 +19846,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19858,7 +19858,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -19870,7 +19870,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -20086,7 +20086,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20134,7 +20134,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20146,7 +20146,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20158,7 +20158,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -20368,7 +20368,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20416,7 +20416,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20428,7 +20428,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20440,7 +20440,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -20714,7 +20714,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20762,7 +20762,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20774,7 +20774,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -20786,7 +20786,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -21017,7 +21017,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21065,7 +21065,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21077,7 +21077,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21089,7 +21089,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -21341,7 +21341,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21389,7 +21389,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21401,7 +21401,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21413,7 +21413,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -21611,7 +21611,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21659,7 +21659,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21671,7 +21671,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21683,7 +21683,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -21874,7 +21874,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21922,7 +21922,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21934,7 +21934,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -21946,7 +21946,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -22158,7 +22158,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22206,7 +22206,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22218,7 +22218,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22230,7 +22230,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -22407,7 +22407,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22455,7 +22455,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22467,7 +22467,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22479,7 +22479,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -22753,7 +22753,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22801,7 +22801,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22813,7 +22813,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -22825,7 +22825,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -23052,7 +23052,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23100,7 +23100,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23112,7 +23112,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23124,7 +23124,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -23483,7 +23483,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23531,7 +23531,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23543,7 +23543,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23555,7 +23555,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -23797,7 +23797,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23845,7 +23845,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23857,7 +23857,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -23869,7 +23869,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -24409,7 +24409,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -24457,7 +24457,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -24469,7 +24469,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -24481,7 +24481,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -24784,7 +24784,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -24832,7 +24832,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -24844,7 +24844,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -24856,7 +24856,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -25061,7 +25061,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -25109,7 +25109,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -25121,7 +25121,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -25133,7 +25133,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -25789,7 +25789,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -25837,7 +25837,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -25849,7 +25849,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -25861,7 +25861,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -26075,7 +26075,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26123,7 +26123,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26135,7 +26135,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26147,7 +26147,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -26347,7 +26347,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26395,7 +26395,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26407,7 +26407,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26419,7 +26419,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -26621,7 +26621,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26669,7 +26669,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26681,7 +26681,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26693,7 +26693,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -26920,7 +26920,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26968,7 +26968,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26980,7 +26980,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -26992,7 +26992,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -27498,7 +27498,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -27546,7 +27546,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -27558,7 +27558,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -27570,7 +27570,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -27776,7 +27776,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -27824,7 +27824,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -27836,7 +27836,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -27848,7 +27848,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -28036,7 +28036,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -28084,7 +28084,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -28096,7 +28096,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -28108,7 +28108,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -28619,7 +28619,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -28667,7 +28667,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -28679,7 +28679,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -28691,7 +28691,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -29010,7 +29010,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29058,7 +29058,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29070,7 +29070,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29082,7 +29082,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -29336,7 +29336,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29384,7 +29384,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29396,7 +29396,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29408,7 +29408,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -29578,7 +29578,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29626,7 +29626,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29638,7 +29638,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29650,7 +29650,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -29826,7 +29826,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29874,7 +29874,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29886,7 +29886,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -29898,7 +29898,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -30102,7 +30102,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30150,7 +30150,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30162,7 +30162,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30174,7 +30174,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -30343,7 +30343,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30391,7 +30391,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30403,7 +30403,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30415,7 +30415,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -30626,7 +30626,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30674,7 +30674,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30686,7 +30686,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30698,7 +30698,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -30888,7 +30888,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30936,7 +30936,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30948,7 +30948,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -30960,7 +30960,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -31129,7 +31129,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31177,7 +31177,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31189,7 +31189,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31201,7 +31201,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -31412,7 +31412,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31460,7 +31460,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31472,7 +31472,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31484,7 +31484,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -31681,7 +31681,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31729,7 +31729,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31741,7 +31741,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31753,7 +31753,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -31943,7 +31943,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -31991,7 +31991,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32003,7 +32003,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32015,7 +32015,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -32219,7 +32219,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32267,7 +32267,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32279,7 +32279,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32291,7 +32291,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }
@@ -32483,7 +32483,7 @@
                     },
                     {
                         "name": "BSI",
-                        "logo": "/assets/images/payment/bsi-va.png",
+                        "logo": "/assets/images/payment/bsi-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32531,7 +32531,7 @@
                     },
                     {
                         "name": "OCBC",
-                        "logo": "/assets/images/payment/ocbc-va.png",
+                        "logo": "/assets/images/payment/ocbc-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32543,7 +32543,7 @@
                     },
                     {
                         "name": "Bank Muamalat",
-                        "logo": "/assets/images/payment/muamalat-va.png",
+                        "logo": "/assets/images/payment/muamalat-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     },
@@ -32555,7 +32555,7 @@
                     },
                     {
                         "name": "Bank BTN",
-                        "logo": "/assets/images/payment/btn-va.png",
+                        "logo": "/assets/images/payment/btn-va.webp",
                         "fee": "Rp 4.000",
                         "note": "Min. Rp 10.000"
                     }

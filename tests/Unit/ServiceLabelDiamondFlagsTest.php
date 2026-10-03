@@ -38,7 +38,7 @@ class ServiceLabelDiamondFlagsTest extends TestCase
             ServiceLabel::MLBB_TWILIGHT_PASS_ICON,
             ServiceLabel::MLBB_WEEKLY_ELITE_ICON,
             ServiceLabel::MLBB_MONTHLY_EPIC_ICON,
-            'aligo-diamond-icon.png',
+            'aligo-diamond-icon.webp',
         ] as $file) {
             $this->assertFileExists($root.'/public/assets/images/general/'.$file);
         }
@@ -46,7 +46,7 @@ class ServiceLabelDiamondFlagsTest extends TestCase
         // Ikon Pass datang dari server (item.passIcon), tidak dicocokkan dari nama di JS.
         $this->assertStringContainsString('item.passIcon', $js);
         $this->assertStringNotContainsString('mlbb-', $js);
-        $this->assertStringContainsString('aligo-diamond-icon.png', $js);
+        $this->assertStringContainsString('aligo-diamond-icon.webp', $js);
     }
 
     public function test_mobile_legends_twilight_pass_gets_twilight_icon(): void

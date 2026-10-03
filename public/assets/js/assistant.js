@@ -17,7 +17,7 @@
   var maxChars = parseInt(win.getAttribute('data-max'), 10) || 500;
   var wa = win.getAttribute('data-wa') || '';
   var HISTORY_SENT = 6;
-  var REQUEST_TIMEOUT_MS = 30000;
+  var REQUEST_TIMEOUT_MS = 60000;
   // Jeda minimum agar indikator mengetik terasa natural. Hanya MENUTUPI respons yang terlalu cepat;
   // respons yang memang lambat tidak pernah ditambah delay buatan.
   var MIN_TYPING_MS = 700;

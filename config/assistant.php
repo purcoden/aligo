@@ -18,7 +18,7 @@ return [
         'model'    => env('GEMINI_MODEL'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         // Detik. connect_timeout dipisah supaya provider yang mati tidak menahan request.
-        'timeout'         => (int) env('GEMINI_TIMEOUT', 20),
+        'timeout'         => (int) env('GEMINI_TIMEOUT', 25),
         'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
         'max_tokens'      => (int) env('GEMINI_MAX_TOKENS', 2048),
         'temperature'     => (float) env('GEMINI_TEMPERATURE', 0.2),

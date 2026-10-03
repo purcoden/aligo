@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 class ServiceLabel
 {
     public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
-    public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.png';
+    public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.webp';
     public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
     public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
     public const MLBB_MONTHLY_ELITE_ICON = self::MLBB_MONTHLY_EPIC_ICON;

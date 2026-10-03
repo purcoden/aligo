@@ -37,38 +37,22 @@ class CatalogContext
     }
 
     /**
-     * @param  array<int, string> $texts pesan user (paling baru terakhir)
+     * Konteks tetap untuk prompt: hanya Flash Sale aktif (data dinamis, bukan hasil tebakan maksud).
+     * Daftar produk dan rincian nominal/harga TIDAK ditempel di sini; model mengambilnya lewat tool
+     * list_catalog / lookup_product sesuai maksud pengguna.
+     *
      * @return string teks konteks siap ditempel ke prompt
      */
-    public function build(array $texts, ?string $ipHash = null): string
+    public function build(?string $ipHash = null): string
     {
-        $cfg   = config('assistant.catalog');
-        $lines = [];
+        $flash = $this->flashLines($ipHash, (int) config('assistant.catalog.flash_items'));
 
-        $flash   = $this->flashLines($ipHash, (int) $cfg['flash_items']);
-        $lines[] = 'FLASH SALE AKTIF SAAT INI:';
-        $lines[] = $flash === [] ? '(tidak ada Flash Sale aktif)' : implode("\n", $flash);
-
-        $matched = $this->match($texts, (int) $cfg['matched']);
-        if ($matched->isNotEmpty()) {
-            $lines[] = '';
-            $lines[] = 'RINCIAN PRODUK YANG DITANYAKAN (harga dalam Rupiah, sama dengan website):';
-            foreach ($matched as $category) {
-                $lines[] = $this->categoryBlock($category, $ipHash, (int) $cfg['nominals']);
-            }
-        }
-
-        $groups  = $this->groupedNames((int) $cfg['category_names']);
-        $lines[] = '';
-        $lines[] = 'DAFTAR PRODUK AKTIF PER KATEGORI/JENIS (hanya nama; rincian nominal tersedia bila pengguna menyebut nama produknya):';
-        if ($groups === []) {
-            $lines[] = '(kosong)';
-        }
-        foreach ($groups as $label => $names) {
-            $lines[] = $label . ' (' . count($names) . ' produk): ' . implode('; ', $names);
-        }
-
-        return implode("\n", $lines);
+        return implode("\n", [
+            'FLASH SALE AKTIF SAAT INI:',
+            $flash === [] ? '(tidak ada Flash Sale aktif)' : implode("\n", $flash),
+            '',
+            'Daftar produk dan rincian nominal/harga produk diambil lewat alat (list_catalog, lookup_product), bukan dari bagian ini.',
+        ]);
     }
 
     /** @return array<int, string> */
@@ -123,8 +107,8 @@ class CatalogContext
     }
 
     /**
-     * Cocokkan produk yang disebut pengguna (pesan terakhir diprioritaskan, riwayat
-     * dipakai untuk pertanyaan lanjutan seperti "kalau yang 86 berapa?").
+     * Cari produk berdasarkan nama yang diberikan model lewat tool lookup_product (pencarian nama,
+     * bukan penentu maksud pengguna).
      *
      * @param  array<int, string> $texts
      * @return Collection<int, ServiceCategory>
@@ -189,27 +173,6 @@ class CatalogContext
                         'alias'  => count($words) >= 2 ? implode('', array_map(fn($w) => $w[0], $words)) : '',
                     ];
                 })
-                ->all();
-        });
-    }
-
-    /**
-     * Nama produk aktif dikelompokkan menurut Filter Katalog (sumber yang sama dengan tab storefront).
-     * Hanya nama yang di-cache; harga tidak pernah masuk cache ini.
-     *
-     * @return array<string, array<int, string>> label kategori => nama produk
-     */
-    private function groupedNames(int $limit): array
-    {
-        return Cache::remember('assistant.catalog-groups.' . $limit, (int) config('assistant.catalog.index_ttl'), function () use ($limit) {
-            return ServiceCategory::query()
-                ->storefront()
-                ->with('catalogFilter')
-                ->ordered()
-                ->limit($limit)
-                ->get()
-                ->groupBy(fn(ServiceCategory $c) => $c->filter_label)
-                ->map(fn(Collection $rows) => $rows->map(fn(ServiceCategory $c) => $c->label ?: $c->name)->values()->all())
                 ->all();
         });
     }

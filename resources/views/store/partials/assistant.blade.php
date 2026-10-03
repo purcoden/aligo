@@ -8,8 +8,8 @@
 --}}
 @if (config('assistant.enabled'))
     @php
-        $logo = asset('assets/images/general/aligo-chat-logo.png');
-        $headset = asset('assets/images/general/support-headset.jpg');
+        $logo = asset('assets/images/general/aligo-chat-logo.webp');
+        $headset = asset('assets/images/general/support-headset.webp');
         $waLink = config('storefront.whatsapp.link');
         $igLink = config('storefront.instagram');
     @endphp
