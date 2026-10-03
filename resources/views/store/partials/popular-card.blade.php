@@ -16,8 +16,10 @@
 <li class="popular-item">
     <a class="popular-card" href="{{ route('storefront.product', $category->slug) }}">
         <div class="popular-card__media">
-            <img class="popular-image" src="{{ $category->display_image }}" alt=""
-                 width="80" height="80" loading="lazy">
+            @php($srcset = $category->popular_srcset ?? null)
+            <img class="popular-image" src="{{ $category->display_image }}"
+                 @if ($srcset) srcset="{{ $srcset }}" sizes="{{ config('media.service_category.popular_sizes') }}" @endif
+                 alt="" width="80" height="80" loading="lazy">
         </div>
         <div class="popular-card__body">
             <p class="popular-name">{{ $label ?? $category->label }}</p>

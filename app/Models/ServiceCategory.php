@@ -186,12 +186,24 @@ class ServiceCategory extends Model
      */
     public function getDisplaySrcsetAttribute(): ?string
     {
+        return $this->buildSrcset((array) config('media.service_category.card_widths', []));
+    }
+
+    /** srcset kartu populer (thumbnail kecil ~56-68px): varian lebih kecil dari kartu katalog. Aturan sama dengan display_srcset. */
+    public function getPopularSrcsetAttribute(): ?string
+    {
+        return $this->buildSrcset((array) config('media.service_category.popular_widths', []));
+    }
+
+    /** @param int[] $allowedWidths varian 'ready' di luar daftar ini diabaikan */
+    private function buildSrcset(array $allowedWidths): ?string
+    {
         if (!$this->image_thumb || !$this->image_path) {
             return null;
         }
 
         $resolver = new DerivativeResolver();
-        $variants = $resolver->variants('r2_public', $this->image_path);
+        $variants = array_intersect_key($resolver->variants('r2_public', $this->image_path), array_flip($allowedWidths));
         if ($variants === []) {
             return null;
         }

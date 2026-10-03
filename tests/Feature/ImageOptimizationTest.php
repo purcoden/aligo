@@ -765,7 +765,7 @@ class ImageOptimizationTest extends TestCase
         $cover  = (new ImageUploadService())->store($this->uploaded(), 'service-categories/original', 256, 'service-categories/thumbs');
 
         Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $banner['path'] && $j->variants === [720, 1280]);
-        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $cover['path'] && $j->variants === [224, 384]);
+        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $cover['path'] && $j->variants === [128, 192, 224, 384]);
         $this->assertSame(0, ImageDerivative::query()->count(), 'upload tidak melakukan kerja berat');
     }
 

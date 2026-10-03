@@ -51,6 +51,12 @@ return [
         // `sizes` kartu katalog (.product-grid di aligo-ui.css/storefront.css: 2 kolom <360px, 3 kolom <640px,
         // 4 <1024px, 5 <1280px, 6 di atasnya; shell 1200px, padding 16/24px). Ubah grid => ubah ini.
         'card_sizes'         => '(max-width: 359px) calc((100vw - 44px) / 2), (max-width: 429px) calc((100vw - 56px) / 3), (max-width: 639px) calc((100vw - 64px) / 3), (max-width: 1023px) calc((100vw - 104px) / 4), (max-width: 1279px) calc((min(100vw, 1200px) - 144px) / 5), 172px',
+        // Lebar varian yang boleh masuk srcset per jenis kartu (varian 'ready' di luar daftar diabaikan,
+        // agar kartu katalog tidak berubah saat varian kartu populer ditambahkan). Thumbnail 256w ikut ke keduanya.
+        'card_widths'        => [224, 384],
+        'popular_widths'     => [128, 192, 384],
+        // `sizes` kartu populer (.popular-card__media di aligo-ui.css: lebar 56px, 68px mulai 640px). Ubah CSS => ubah ini.
+        'popular_sizes'      => '(min-width: 640px) 68px, 56px',
         'max_kb'             => 1024,
         'required'           => false,
     ],
@@ -141,14 +147,14 @@ return [
             'banners/original' => [720, 1280],
             // Kartu katalog: 224w (mobile DPR<=2, desktop DPR1) + 384w (mobile DPR3, desktop/tablet DPR2),
             // bersama thumbnail 256w di ServiceCategory::display_srcset. Dibuat dari original, bukan dari thumbnail.
-            'service-categories/original' => [224, 384],
+            'service-categories/original' => [128, 192, 224, 384],
         ],
 
         // Kolom gambar yang di-backfill. Kolom QRIS & OG sengaja tidak ada di sini.
         'targets' => [
             // 'variants': lebar varian responsif per kolom (backfill banner yang sudah ada).
             'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [720, 1280]]],
-            'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [224, 384]]],
+            'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [128, 192, 224, 384]]],
             'article'          => ['table' => 'articles',           'columns' => ['image_path', 'image_thumb']],
         ],
     ],

@@ -171,8 +171,8 @@ class ServiceCategorySrcsetTest extends TestCase
 
     public function test_variants_are_configured_for_upload_and_backfill(): void
     {
-        $this->assertSame([224, 384], config('media.optimize.variant_folders')['service-categories/original']);
-        $this->assertSame([224, 384], config('media.optimize.targets.service_category.variants')['image_path']);
+        $this->assertSame([128, 192, 224, 384], config('media.optimize.variant_folders')['service-categories/original']);
+        $this->assertSame([128, 192, 224, 384], config('media.optimize.targets.service_category.variants')['image_path']);
     }
 
     public function test_optimizer_builds_exact_width_variants_at_q80_and_never_touches_the_original(): void
@@ -218,5 +218,59 @@ class ServiceCategorySrcsetTest extends TestCase
         app(ImageOptimizer::class)->optimizeVariant('r2_public', 'banners/original/x.png', 720);
 
         $this->assertSame((int) config('media.optimize.variant_quality'), (int) ImageDerivative::query()->where('variant', 'w720')->value('quality'));
+    }
+
+    public function test_popular_srcset_uses_small_variants_and_the_catalog_srcset_ignores_them(): void
+    {
+        foreach ([128, 192, 224, 384] as $w) {
+            $this->readyVariant($w);
+        }
+        $category = $this->category();
+
+        $this->assertMatchesRegularExpression('#128w\.webp 128w, \S+192w\.webp 192w, \S+aaaa\.webp 256w, \S+384w\.webp 384w$#', $category->popular_srcset);
+        $this->assertStringNotContainsString('224w', $category->popular_srcset);
+        $this->assertMatchesRegularExpression('#224w\.webp 224w, \S+aaaa\.webp 256w, \S+384w\.webp 384w$#', $category->display_srcset);
+        $this->assertStringNotContainsString('128w', $category->display_srcset);
+        $this->assertStringNotContainsString('aaaa.png', $category->popular_srcset);
+    }
+
+    public function test_popular_card_gets_srcset_and_sizes_only_when_a_variant_is_ready(): void
+    {
+        $category = $this->category();
+        $this->assertNull($category->popular_srcset);
+
+        $html = view('store.partials.popular-card', ['category' => $category])->render();
+        $this->assertStringNotContainsString('srcset=', $html);
+        $this->assertStringContainsString('src="' . $category->display_image . '"', $html);
+
+        $this->readyVariant(192);
+        $category = $this->category();
+        $html     = view('store.partials.popular-card', ['category' => $category])->render();
+
+        $this->assertStringContainsString('srcset="' . e($category->popular_srcset) . '"', $html);
+        $this->assertStringContainsString('sizes="(min-width: 640px) 68px, 56px"', $html);
+        $this->assertStringContainsString('width="80" height="80"', $html);
+    }
+
+    public function test_only_catalog_widths_ready_means_no_popular_srcset(): void
+    {
+        $this->readyVariant(224);
+
+        $this->assertNull($this->category()->popular_srcset);
+    }
+
+    public function test_optimizer_builds_the_popular_variants_at_exact_widths(): void
+    {
+        $this->needGd();
+        $disk = Storage::disk('r2_public');
+        $disk->put(self::ORIG, $this->png(540, 810));
+
+        $optimizer = app(ImageOptimizer::class);
+        $this->assertSame('converted', $optimizer->optimizeVariant('r2_public', self::ORIG, 128)->status);
+        $this->assertSame('converted', $optimizer->optimizeVariant('r2_public', self::ORIG, 192)->status);
+        $this->assertSame(128, (int) getimagesizefromstring($disk->get('service-categories/original/optimized/aaaa-128w.webp'))[0]);
+
+        $this->refreshResolver();
+        $this->assertMatchesRegularExpression('#128w\.webp 128w, \S+192w\.webp 192w, \S+aaaa\.webp 256w$#', $this->category()->popular_srcset);
     }
 }
