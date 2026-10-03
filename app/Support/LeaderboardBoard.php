@@ -6,12 +6,16 @@ namespace App\Support;
  * Papan peringkat "pembeli teraktif" untuk halaman /leaderboard.
  *
  * SUMBER DATA SAAT INI: dihasilkan di dalam kelas ini (bukan tabel transaksi),
- * dan MEMANG disepakati tetap dummy — bukan bukti sosial dari transaksi nyata
- * seperti App\Support\StorefrontTicker, jadi nama di sini TIDAK disensor.
- * Angkanya DETERMINISTIK per periode — setiap baris diturunkan dari hash
- * kunci periode ('today:2026-09-10', 'week:2026-W37', 'month:2026-09'),
- * bukan dari RNG global — jadi tidak berubah tiap refresh tetapi otomatis
- * bergeser (dan tampak acak) begitu harinya/minggunya/bulannya berganti.
+ * dan MEMANG disepakati tetap dummy — tidak membaca atau mengubah data
+ * customer asli. Nama diambil dari NAMES (nama depan umum + alias/nick yang
+ * aman, tanpa data pribadi nyata) dan DISENSOR di layer tampilan lewat
+ * StorefrontTicker::maskName() — aturan sama dengan ticker order.
+ *
+ * Angka DETERMINISTIK per periode — setiap baris diturunkan dari hash kunci
+ * periode ('today:2026-09-10', 'week:2026-W37', 'month:2026-09'), bukan dari
+ * RNG global — jadi tidak berubah tiap refresh. NAMA lebih sering berganti:
+ * dipilih dari hash tanggal HARI INI (+ kunci periode, supaya tiga tab tidak
+ * identik), jadi berganti otomatis tiap hari tetapi stabil sepanjang hari.
  *
  * KONTRAK OUTPUT sengaja dibuat sama seperti hasil agregasi transaksi asli
  * (rank, name, amount) supaya nanti tinggal mengganti isi rows()/periods()
@@ -42,27 +46,23 @@ class LeaderboardBoard
     private const RANK1_MIN = 350_000;
 
     /**
-     * Nama tampilan siap-pakai — SENGAJA sudah dalam kapitalisasi apa
-     * adanya (huruf kecil semua, Title Case, campuran, satu atau dua kata)
-     * alih-alih dibentuk dari template "Depan I." yang seragam. Ini meniru
-     * bagaimana orang benar-benar mengetik nama mereka sendiri di form.
+     * Nama tampilan dummy: campuran nama depan umum dan alias/nick non-manusia
+     * yang aman (casing divariasikan di varyCase()). SENGAJA hanya satu kata dan tanpa nama belakang, supaya tidak
+     * pernah menyerupai identitas nyata. Disensor oleh maskName() saat tampil.
      */
     private const NAMES = [
-        'andi', 'Rina', 'fahmi', 'siti nur', 'Dewi Lestari', 'bagas', 'Putri',
-        'M. Ridho', 'kiki', 'Ayu Wulandari', 'dimas prasetyo', 'Nadia', 'reza',
-        'Sari Indah', 'yoga', 'Bayu Saputra', 'citra', 'Hendra', 'melati',
-        'Aldi', 'salsa bila', 'doni', 'Rani', 'iqbal ramadhan', 'Tania',
-        'galih', 'vina', 'Adit', 'wira kusuma', 'Kirana', 'arya', 'Lestari',
-        'rifqi', 'Naufal Hakim', 'gita', 'ilham', 'Syifa', 'rendra', 'alya',
-        'Bima Aditya', 'farhan', 'Nabila', 'rio', 'zahra amelia', 'Yusuf',
-        'anisa', 'krisna', 'Maya', 'toni', 'Wahyu Nugroho', 'lia', 'Fikri',
-        'santi', 'Agus P', 'nita', 'Eko Purnomo', 'dian', 'Ratna', 'ucup',
-        'Gilang', 'sri wahyuni', 'Hafiz', 'meli', 'Rendi', 'dedi kurniawan',
-        'ika', 'Faisal', 'nining', 'T. Firmansyah', 'oki', 'Devi Anggraini',
-        'panji', 'Wulan', 'yudha', 'Fitriani', 'candra', 'Erlangga', 'novi',
-        'Sandi', 'ita', 'Rahmat Hidayat', 'wawan', 'Indri', 'jefri', 'Mega',
-        'lutfi', 'Cahya', 'bella', 'Firman', 'susi handayani', 'Okta',
-        'nanda aulia', 'Yudi', 'tari', 'Bram', 'sinta', 'Adam Maulana',
+        'Raka', 'Naya', 'Kuro', 'Pixel', 'Nova', 'Rin', 'Arka', 'Luna',
+        'Zeno', 'Kai', 'Mika', 'Rafa', 'Nara', 'Sora', 'Vero', 'Dika', 'Alea',
+        'Bimo', 'Cleo', 'Dara', 'Ezra', 'Fino', 'Gaia', 'Hana', 'Ivan',
+        'Juno', 'Kayla', 'Lio', 'Mira', 'Nino', 'Oren', 'Pia', 'Qira', 'Rexa',
+        'Sena', 'Tora', 'Uno', 'Vika', 'Wira', 'Xena', 'Yuki', 'Zara',
+        'Astra', 'Blaze', 'Comet', 'Dusk', 'Echo', 'Fable', 'Glitch', 'Haze',
+        'Ion', 'Jet', 'Koda', 'Lumi', 'Mochi', 'Neo', 'Orbit', 'Pico',
+        'Quark', 'Ryo', 'Saga', 'Taro', 'Umbra', 'Vex', 'Wisp', 'Xeno',
+        'Yoru', 'Zephyr', 'Ayu', 'Bayu', 'Citra', 'Dimas', 'Eka', 'Fajar',
+        'Gita', 'Hafiz', 'Intan', 'Joko', 'Kirana', 'Lala', 'Maya', 'Nabil',
+        'Oki', 'Putri', 'Reza', 'Salsa', 'Tari', 'Udin', 'Vina', 'Wulan',
+        'Yoga', 'Zaki', 'Alvin', 'Bella', 'Chandra', 'Dewi', 'Elang', 'Farel',
     ];
 
     /**
@@ -71,9 +71,9 @@ class LeaderboardBoard
     public function periods(): array
     {
         return [
-            ['key' => 'today', 'label' => 'Hari Ini',   'rows' => $this->rows($this->seed('today'))],
-            ['key' => 'week',  'label' => 'Minggu Ini', 'rows' => $this->rows($this->seed('week'))],
-            ['key' => 'month', 'label' => 'Bulan Ini',  'rows' => $this->rows($this->seed('month'))],
+            ['key' => 'today', 'label' => 'Hari Ini',   'rows' => $this->rows($this->seed('today'), 'today')],
+            ['key' => 'week',  'label' => 'Minggu Ini', 'rows' => $this->rows($this->seed('week'), 'week')],
+            ['key' => 'month', 'label' => 'Bulan Ini',  'rows' => $this->rows($this->seed('month'), 'month')],
         ];
     }
 
@@ -81,9 +81,9 @@ class LeaderboardBoard
     private function seed(string $period): int
     {
         $key = match ($period) {
-            'today' => 'today:' . date('Y-m-d'),
-            'week'  => 'week:' . date('o-\WW'),   // tahun-ISO + minggu-ISO
-            'month' => 'month:' . date('Y-m'),
+            'today' => 'today:' . now()->format('Y-m-d'),
+            'week'  => 'week:' . now()->format('o-\WW'),   // tahun-ISO + minggu-ISO
+            'month' => 'month:' . now()->format('Y-m'),
             default => $period,
         };
 
@@ -93,16 +93,17 @@ class LeaderboardBoard
     /**
      * @return array<int, array{rank: int, name: string, amount: int}>
      */
-    private function rows(int $seed): array
+    private function rows(int $seed, string $period): array
     {
-        $names   = $this->pickNames($seed);
+        $nameSeed = (int) crc32('names:' . $period . ':' . now()->format('Y-m-d'));
+        $names    = $this->pickNames($nameSeed);
         $amounts = $this->amounts($seed);
 
         $rows = [];
         for ($i = 0; $i < self::TOP_N; $i++) {
             $rows[] = [
                 'rank'   => $i + 1,
-                'name'   => $names[$i],
+                'name'   => StorefrontTicker::maskName($this->varyCase($names[$i], $nameSeed)),
                 'amount' => $amounts[$i],
             ];
         }
@@ -167,8 +168,7 @@ class LeaderboardBoard
     }
 
     /**
-     * 10 nama unik untuk satu periode, diambil langsung dari NAMES apa
-     * adanya (tanpa disensor/diseragamkan kapitalisasinya).
+     * 10 nama unik, diambil dari NAMES apa adanya; sensor dilakukan di rows().
      *
      * @return array<int, string>
      */
@@ -184,6 +184,25 @@ class LeaderboardBoard
         }
 
         return array_slice($pool, 0, self::TOP_N);
+    }
+
+    /**
+     * Variasi casing deterministik per (nama, hari) supaya tidak semuanya
+     * Title Case: ~45% apa adanya (Raka), ~30% huruf kecil (naya), ~13%
+     * KAPITAL (NOVA), ~12% campuran (aLEx: huruf pertama kecil, sisanya
+     * kapital). Dipanggil SEBELUM sensor, jadi casing yang tampil ikut
+     * terjaga oleh maskName().
+     */
+    private function varyCase(string $name, int $seed): string
+    {
+        $roll = $this->between($seed, 'case:' . $name, 0, 99);
+
+        return match (true) {
+            $roll < 45 => $name,
+            $roll < 75 => mb_strtolower($name),
+            $roll < 88 => mb_strtoupper($name),
+            default    => mb_strtolower(mb_substr($name, 0, 1)) . mb_strtoupper(mb_substr($name, 1)),
+        };
     }
 
     /**

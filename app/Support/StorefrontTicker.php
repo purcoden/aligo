@@ -17,10 +17,9 @@ use Illuminate\Support\Facades\Cache;
  *   - lebih dari 4 karakter: 2 awal + "***" + 2 akhir ("Andika" -> "An***ka")
  *   - 4 karakter atau kurang: 1-2 awal + "***" ("Rio" -> "Ri***", "Ay" -> "A***")
  *
- * Ini fungsi privat khusus kelas ini, TIDAK dipakai leaderboard
- * (App\Support\LeaderboardBoard punya maskName() sendiri, terpisah, dan
- * sumber datanya dummy — lihat komentar kelas itu). Mengubah kelas ini
- * tidak menyentuh leaderboard sama sekali.
+ * maskName() juga dipakai App\Support\LeaderboardBoard (data dummy) supaya
+ * aturan sensornya satu sumber. Ia murni fungsi string — tidak membaca data
+ * customer maupun cache ticker.
  *
  * Query-nya di-cache karena header ikut dirender di setiap halaman storefront.
  */
