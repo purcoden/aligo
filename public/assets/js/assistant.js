@@ -16,7 +16,6 @@
   var endpoint = win.getAttribute('data-endpoint');
   var maxChars = parseInt(win.getAttribute('data-max'), 10) || 500;
   var wa = win.getAttribute('data-wa') || '';
-    launcher.setAttribute('aria-label', 'Buka chat ALIGO');
   var HISTORY_SENT = 6;
   var REQUEST_TIMEOUT_MS = 30000;
   // Jeda minimum agar indikator mengetik terasa natural. Hanya MENUTUPI respons yang terlalu cepat;
@@ -216,23 +215,41 @@
     input.focus();
   }
 
+  var menu = document.getElementById('ag-as-menu');
+  var aiOpt = document.getElementById('ag-as-open-ai');
+
+  /* Menu dukungan: FAB -> WhatsApp / Instagram / AI Support. Jendela AI baru terbuka dari "AI Support". */
+  function setMenu(v) {
+    if (!menu) return;
+    menu.classList.toggle('is-open', v);
+    launcher.classList.toggle('is-active', v);
+    launcher.setAttribute('aria-expanded', v ? 'true' : 'false');
+  }
+  function menuOpen() { return !!menu && menu.classList.contains('is-open'); }
+
   function open() {
+    setMenu(false);
     win.classList.add('is-open');
     document.body.classList.add('ag-as-open');
-    launcher.setAttribute('aria-expanded', 'true');
     setTimeout(function () { input.focus(); scrollDown(); }, 60);
   }
   function close() {
     win.classList.remove('is-open');
     document.body.classList.remove('ag-as-open');
-    launcher.setAttribute('aria-expanded', 'false');
+    setMenu(true); // kembali ke floating + menu dukungan, bukan menghilangkan widget
     launcher.focus();
   }
 
-  launcher.addEventListener('click', function () { win.classList.contains('is-open') ? close() : open(); });
+  launcher.addEventListener('click', function () { setMenu(!menuOpen()); });
+  if (aiOpt) aiOpt.addEventListener('click', open);
   closeBtn.addEventListener('click', close);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && win.classList.contains('is-open')) close();
+    if (e.key !== 'Escape') return;
+    if (win.classList.contains('is-open')) close();
+    else if (menuOpen()) { setMenu(false); launcher.focus(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (menuOpen() && !menu.contains(e.target) && !launcher.contains(e.target) && !win.contains(e.target)) setMenu(false);
   });
 
   form.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
