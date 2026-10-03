@@ -69,7 +69,7 @@ Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'che
     ->name('storefront.check-id');
 
 // Asisten ALIGO (chat melayang). Dua throttle dengan prefix terpisah (lihat catatan
-// bucket di atas): per menit melawan spam, per hari melindungi kuota Groq.
+// bucket di atas): per menit melawan spam, per hari melindungi kuota API.
 // Nilainya dari config/assistant.php; argumen dirangkai di sini karena throttle
 // membaca string, bukan config.
 Route::post('/asisten/chat', [\App\Http\Controllers\Store\AssistantController::class, 'chat'])

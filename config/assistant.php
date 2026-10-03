@@ -5,7 +5,7 @@
 | Asisten pelanggan "ALIGO" (chat melayang di storefront)
 |--------------------------------------------------------------------------
 |
-| Backend memanggil Groq (API kompatibel OpenAI). GROQ_API_KEY hanya dibaca di
+| Backend memanggil Google Gemini (generateContent + function calling). GEMINI_API_KEY hanya dibaca di
 | server — tidak pernah dikirim ke browser maupun ditulis ke log.
 */
 
@@ -13,15 +13,15 @@ return [
 
     'enabled' => (bool) env('ASSISTANT_ENABLED', true),
 
-    'groq' => [
-        'key'      => env('GROQ_API_KEY'),
-        'model'    => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
-        'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
+    'gemini' => [
+        'key'      => env('GEMINI_API_KEY'),
+        'model'    => env('GEMINI_MODEL'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         // Detik. connect_timeout dipisah supaya provider yang mati tidak menahan request.
-        'timeout'         => (int) env('GROQ_TIMEOUT', 15),
-        'connect_timeout' => (int) env('GROQ_CONNECT_TIMEOUT', 5),
-        'max_tokens'      => (int) env('GROQ_MAX_TOKENS', 1500),
-        'temperature'     => (float) env('GROQ_TEMPERATURE', 0.2),
+        'timeout'         => (int) env('GEMINI_TIMEOUT', 20),
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
+        'max_tokens'      => (int) env('GEMINI_MAX_TOKENS', 2048),
+        'temperature'     => (float) env('GEMINI_TEMPERATURE', 0.2),
     ],
 
     // Batas input. Percakapan tidak disimpan di server: riwayat dikirim ulang
@@ -33,13 +33,13 @@ return [
         'reply_chars'   => 1800,
     ],
 
-    // Dua lapis: per menit (anti-spam) dan per hari (anti-penyalahgunaan kuota Groq).
+    // Dua lapis: per menit (anti-spam) dan per hari (anti-penyalahgunaan kuota API).
     'rate_limit' => [
         'per_minute' => (int) env('ASSISTANT_RATE_PER_MINUTE', 10),
         'per_day'    => (int) env('ASSISTANT_RATE_PER_DAY', 120),
     ],
 
-    // Batas ukuran konteks katalog yang dikirim ke Groq.
+    // Batas ukuran konteks katalog yang dikirim ke model.
     'catalog' => [
         'category_names' => 250, // daftar nama produk aktif (hanya nama)
         'matched'        => 3,   // produk yang dirinci nominal & harganya

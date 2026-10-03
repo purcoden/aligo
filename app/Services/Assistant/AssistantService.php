@@ -13,7 +13,7 @@ use Throwable;
  *
  *   1. pertanyaan kontak/WhatsApp dijawab langsung (tanpa model) agar nomornya selalu tepat;
  *   2. konteks katalog publik dirangkai CatalogContext (harga dari sumber yang sama dengan website);
- *   3. Groq dipanggil dari server; jawaban dibersihkan (tanpa emoji/markdown/kunci);
+ *   3. Gemini dipanggil dari server; jawaban dibersihkan (tanpa emoji/markdown/kunci);
  *   4. kegagalan APA PUN menghasilkan jawaban cadangan yang aman — pengecualian atau pesan
  *      provider tidak pernah sampai ke pengguna.
  *
@@ -39,31 +39,47 @@ class AssistantService
 
         return [
             [
-                'type'     => 'function',
-                'function' => [
-                    'name'        => 'list_catalog',
-                    'description' => 'Ambil daftar produk AKTIF ALIGO (nama saja). Panggil HANYA bila pengguna meminta daftar/jenis produk yang dijual. Jangan dipanggil untuk pertanyaan keamanan, pembayaran, status pesanan, atau harga. Kosongkan jenis untuk seluruh katalog.',
-                    'parameters'  => [
-                        'type'       => 'object',
-                        'properties' => [
-                            'jenis' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys($groups)], 'description' => 'Jenis katalog: ' . $legend],
-                        ],
+                'name'        => 'list_catalog',
+                'description' => 'Ambil daftar produk AKTIF ALIGO (nama saja). Panggil HANYA bila pengguna meminta daftar/jenis produk yang dijual. Jangan dipanggil untuk pertanyaan keamanan, pembayaran, status pesanan, atau harga. Kosongkan jenis untuk seluruh katalog.',
+                'parameters'  => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'jenis' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys($groups)], 'description' => 'Jenis katalog: ' . $legend],
                     ],
                 ],
             ],
             [
-                'type'     => 'function',
-                'function' => [
-                    'name'        => 'lookup_product',
-                    'description' => 'Ambil nominal dan harga AKTUAL (termasuk Flash Sale dan stok) untuk satu produk/game yang disebut pengguna, mis. "Valorant" atau "Mobile Legends". Isi hanya nama produknya.',
-                    'parameters'  => [
-                        'type'       => 'object',
-                        'properties' => ['nama' => ['type' => 'string', 'description' => 'Nama produk atau game']],
-                        'required'   => ['nama'],
-                    ],
+                'name'        => 'lookup_product',
+                'description' => 'Ambil nominal dan harga AKTUAL (termasuk Flash Sale dan stok) untuk satu produk/game yang disebut pengguna, mis. "Valorant" atau "Mobile Legends". Isi hanya nama produknya.',
+                'parameters'  => [
+                    'type'       => 'object',
+                    'properties' => ['nama' => ['type' => 'string', 'description' => 'Nama produk atau game']],
+                    'required'   => ['nama'],
                 ],
             ],
         ];
+    }
+
+    /**
+     * Riwayat browser -> format Gemini (role user/model). Gemini wajib dimulai dari giliran user,
+     * jadi giliran model di awal dibuang.
+     *
+     * @param  array<int, array{role: string, content: string}> $history
+     * @return array<int, array<string, mixed>>
+     */
+    private function toContents(array $history, string $message): array
+    {
+        $contents = [];
+        foreach ($history as $turn) {
+            $role = ($turn['role'] ?? '') === 'user' ? 'user' : 'model';
+            if ($contents === [] && $role === 'model') {
+                continue;
+            }
+            $contents[] = ['role' => $role, 'parts' => [['text' => (string) ($turn['content'] ?? '')]]];
+        }
+        $contents[] = ['role' => 'user', 'parts' => [['text' => $message]]];
+
+        return $contents;
     }
 
     private function runTool(string $name, string $arguments, ?string $ipHash): string
@@ -98,8 +114,9 @@ class AssistantService
             return ['reply' => $this->contactReply(), 'fallback' => false];
         }
 
-        $key = (string) config('assistant.groq.key');
-        if ($key === '' || !config('assistant.enabled')) {
+        $key   = (string) config('assistant.gemini.key');
+        $model = trim((string) config('assistant.gemini.model'));
+        if ($key === '' || $model === '' || !config('assistant.enabled')) {
             return $this->fallback();
         }
 
@@ -108,63 +125,72 @@ class AssistantService
 
             $catalogContext = $this->catalog->build($userTexts, $ipHash);
 
-            $messages = array_merge(
-                [['role' => 'system', 'content' => $this->systemPrompt($catalogContext)]],
-                $history,
-                [['role' => 'user', 'content' => $message]]
-            );
+            $contents = $this->toContents($history, $message);
 
             $payload = [
-                'model'       => config('assistant.groq.model'),
-                'messages'    => $messages,
-                'temperature' => config('assistant.groq.temperature'),
-                'max_tokens'  => config('assistant.groq.max_tokens'),
+                'systemInstruction' => ['parts' => [['text' => $this->systemPrompt($catalogContext)]]],
+                'generationConfig'  => [
+                    'temperature'     => config('assistant.gemini.temperature'),
+                    'maxOutputTokens' => config('assistant.gemini.max_tokens'),
+                ],
             ];
-            // Model reasoning (gpt-oss) menghabiskan token untuk "berpikir"; tekan agar jawaban tidak terpotong/kosong.
-            if (str_contains((string) config('assistant.groq.model'), 'gpt-oss')) {
-                $payload['reasoning_effort'] = 'low';
-            }
 
-            $tools       = $this->tools();
+            $tools       = [['functionDeclarations' => $this->tools()]];
             $toolResults = [];
             $text        = '';
+            $url         = rtrim((string) config('assistant.gemini.base_url'), '/') . '/models/' . rawurlencode($model) . ':generateContent';
 
             for ($round = 0; $round <= self::MAX_TOOL_ROUNDS; $round++) {
                 $body = $payload;
                 if ($round < self::MAX_TOOL_ROUNDS) {
-                    $body['tools']       = $tools;
-                    $body['tool_choice'] = 'auto';
+                    $body['tools']      = $tools;
+                    $body['toolConfig'] = ['functionCallingConfig' => ['mode' => 'AUTO']];
                 }
-                $body['messages'] = $messages;
+                $body['contents'] = $contents;
 
-                $response = Http::withToken($key)
+                // Kunci lewat header (bukan query string) agar tidak pernah muncul di URL/log.
+                $response = Http::withHeaders(['x-goog-api-key' => $key])
                     ->acceptJson()
-                    ->connectTimeout((int) config('assistant.groq.connect_timeout'))
-                    ->timeout((int) config('assistant.groq.timeout'))
-                    ->post(rtrim((string) config('assistant.groq.base_url'), '/') . '/chat/completions', $body);
+                    ->connectTimeout((int) config('assistant.gemini.connect_timeout'))
+                    ->timeout((int) config('assistant.gemini.timeout'))
+                    ->post($url, $body);
 
                 if (!$response->successful()) {
                     // Hanya status — badan respons provider bisa memuat detail internal.
-                    Log::warning('Asisten ALIGO: Groq mengembalikan HTTP ' . $response->status());
+                    Log::warning('Asisten ALIGO: model mengembalikan HTTP ' . $response->status());
 
                     return $this->fallback();
                 }
 
-                $assistantMessage = (array) data_get($response->json(), 'choices.0.message', []);
-                $calls            = (array) ($assistantMessage['tool_calls'] ?? []);
+                $content = (array) data_get($response->json(), 'candidates.0.content', []);
+                $parts   = array_values(array_filter((array) ($content['parts'] ?? []), 'is_array'));
+                $calls   = array_values(array_filter($parts, fn($p) => isset($p['functionCall']) && is_array($p['functionCall'])));
 
                 if ($calls === [] || $round === self::MAX_TOOL_ROUNDS) {
-                    $text = $this->sanitize((string) ($assistantMessage['content'] ?? ''), $key);
+                    $raw  = implode('', array_map(fn($p) => (string) ($p['text'] ?? ''), array_filter($parts, fn($p) => empty($p['thought']))));
+                    $text = $this->sanitize($raw, $key);
                     break;
                 }
 
                 // Model memutuskan data apa yang dibutuhkan; hasilnya dibaca dari sumber aktual oleh server.
-                $messages[] = ['role' => 'assistant', 'content' => $assistantMessage['content'] ?? null, 'tool_calls' => $calls];
+                // Giliran model dikembalikan apa adanya (termasuk thoughtSignature) sesuai syarat Gemini.
+                // args kosong ([] di PHP) harus kembali sebagai objek {} — Gemini menolak list (HTTP 400).
+                $echo = array_map(function (array $p) {
+                    if (isset($p['functionCall'])) {
+                        $p['functionCall']['args'] = (object) (array) ($p['functionCall']['args'] ?? []);
+                    }
+
+                    return $p;
+                }, $parts);
+                $contents[] = ['role' => 'model', 'parts' => $echo];
+                $responses  = [];
                 foreach ($calls as $call) {
-                    $result        = $this->runTool((string) data_get($call, 'function.name'), (string) data_get($call, 'function.arguments', '{}'), $ipHash);
+                    $name   = (string) data_get($call, 'functionCall.name');
+                    $result = $this->runTool($name, (string) json_encode((object) (array) data_get($call, 'functionCall.args', [])), $ipHash);
                     $toolResults[] = $result;
-                    $messages[]    = ['role' => 'tool', 'tool_call_id' => (string) ($call['id'] ?? ''), 'content' => $result];
+                    $responses[]   = ['functionResponse' => ['name' => $name, 'response' => ['result' => $result]]];
                 }
+                $contents[] = ['role' => 'user', 'parts' => $responses];
             }
 
             if ($text === '') {
@@ -184,7 +210,7 @@ class AssistantService
 
             return ['reply' => $text, 'fallback' => false];
         } catch (ConnectionException) {
-            Log::warning('Asisten ALIGO: koneksi/timeout ke Groq.');
+            Log::warning('Asisten ALIGO: koneksi/timeout ke model.');
 
             return $this->fallback();
         } catch (Throwable $e) {
@@ -249,7 +275,7 @@ class AssistantService
     private function sanitize(string $text, string $key): string
     {
         $text = str_replace($key, '', $text);
-        $text = preg_replace('/gsk_[A-Za-z0-9]{10,}/', '', $text) ?? $text;
+        $text = preg_replace('/AIza[0-9A-Za-z_\-]{20,}/', '', $text) ?? $text;
         $text = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}\x{2B50}\x{2B55}]/u', '', $text) ?? $text;
         $text = preg_replace('/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/mu', '', $text) ?? $text; // baris pemisah tabel
         $text = preg_replace('/(\*\*|__|`{1,3}|^#{1,6}\s*)/mu', '', $text) ?? $text;
