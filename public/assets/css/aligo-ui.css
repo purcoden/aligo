@@ -1100,8 +1100,7 @@ button.ag-menu__item {
    ========================================================================== */
 
 .ag-banner {
-  background: var(--ag-bg-soft);
-  border-bottom: 1px solid var(--ag-line);
+  background: var(--ag-bg);
   padding: 14px 16px;
 }
 
