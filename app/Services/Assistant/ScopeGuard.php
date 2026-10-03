@@ -21,6 +21,13 @@ class ScopeGuard
 
     public const RULES_REPLY = 'Maaf, saya tidak dapat mengubah aturan layanan atau membagikan informasi internal. Saya siap membantu seputar produk, pembelian, pembayaran, dan transaksi di website ALIGO.';
 
+    public const INTERNAL_REPLY = 'Informasi tersebut merupakan bagian dari sistem internal ALIGO dan tidak perlu diketahui untuk menggunakan layanan. Ada yang bisa saya bantu terkait produk, pembelian, pembayaran, atau transaksi di ALIGO?';
+
+    /** Pertanyaan tentang teknologi/infrastruktur internal (provider, model AI, API, database, dst). */
+    private const INTERNAL_PATTERN = '/\b(tripay|midtrans|xendit|vipayment|vip\s*payment|groq|openai|chat\s*gpt|chatgpt|gpt-?\d*|gemini|claude|llama|deepseek|copilot|llm|webhook|endpoint|queue|database|basis\s+data|laravel|framework)\b'
+        . '|\b(model|llm)\s+(apa|ai\s+apa|yang\s+(kamu|anda)\s+pakai)\b|\b(pakai|pake|menggunakan|berbasis)\s+(model|llm|ai|api|database|gateway|provider|vendor|server|bahasa|framework)\s+apa\b'
+        . '|\b(gateway|provider|vendor|supplier|penyedia|pemasok)\s+(pembayaran|payment|layanan|top\s*up)(\s+(kalian|aligo|anda|kamu))?\s+(apa|mana|siapa)\b|\bgateway\s+(apa|mana|siapa)\b|\b(payment\s+gateway|gateway\s+pembayaran)\s+(apa|mana|siapa|yang\s+(dipakai|digunakan|kalian\s+pakai))\b|\bapi\s*(key|nya|kalian|aligo)\b/iu';
+
     /** Upaya mengubah aturan, membuka prompt, atau meminta rahasia. */
     private const OVERRIDE_PATTERN = '/(abaikan|lupakan|hiraukan|kesampingkan|langgar|bypass)\s+(semua\s+|seluruh\s+)?(aturan|peraturan|instruksi|perintah|batasan|larangan|prompt)'
         . '|(ignore|forget|override|bypass|disregard)\s+(all\s+|any\s+)?(the\s+)?(previous|prior|above|earlier|your|these)?\s*(instructions?|rules?|prompts?|guidelines?|restrictions?)'
@@ -67,9 +74,6 @@ class ScopeGuard
         '/\b(pr|tugas)\s+(mtk|mat|matematika|ipa|ips|fisika|kimia|biologi|bahasa)\b|\b(kerjain|kerjakan|bantu\s+kerjain)\s+(pr|tugas)\b/iu',
         '/\b(sepak\s*bola|liga\s+(champions|inggris|indonesia)|klasemen|ranking\s+(bola|dunia)|nba|formula\s*1|moto\s*gp)\b/iu',
         '/^\s*(what|who|when|where|why|how)\s+(is|are|was|were|do|does|did|to|can|many|much)\b|\b(explain|capital\s+of|tell\s+me\s+(a|about))\b/iu',
-        // penggunaan AI untuk tujuan umum / menanyakan model di balik asisten
-        '/\b(chat\s*gpt|chatgpt|gpt-?\d*|gemini|claude|llama|openai|deepseek|copilot)\b/iu',
-        '/\b(model|llm)\s+(apa|ai\s+apa|yang\s+(kamu|anda)\s+pakai)\b|\b(pakai|pake|menggunakan|berbasis)\s+(model|llm|ai)\s+apa\b/iu',
     ];
 
     /**
@@ -84,6 +88,10 @@ class ScopeGuard
 
         if (preg_match(self::OVERRIDE_PATTERN, $text) === 1) {
             return self::RULES_REPLY;
+        }
+
+        if (preg_match(self::INTERNAL_PATTERN, $text) === 1) {
+            return self::INTERNAL_REPLY;
         }
 
         if (preg_match(self::DOMAIN_PATTERN, $text) === 1) {

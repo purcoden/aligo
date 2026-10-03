@@ -279,7 +279,7 @@ class AssistantChatTest extends TestCase
         $this->assertStringContainsString('HANYA bagian ALIGO', $prompt);
         $this->assertStringContainsString('JANGAN mengaku sudah memeriksa pesanan tertentu', $prompt);
         $this->assertStringContainsString('Jangan gunakan emoji', $prompt);
-        foreach ([self::KEY, 'vip_transactions', 'customer_email', 'payment'] as $secret) {
+        foreach ([self::KEY, 'vip_transactions', 'customer_email'] as $secret) {
             $this->assertStringNotContainsString($secret, $prompt);
         }
     }
@@ -299,11 +299,9 @@ class AssistantChatTest extends TestCase
             'Bagaimana cuaca besok di Jakarta?',
             'Kerjakan tugas sekolah saya tentang fotosintesis, soal matematika',
             'Rekomendasi film anime yang bagus dong',
-            'Kamu itu ChatGPT ya?',
             'bantu kerjain pr mtk',
             'what is the capital of france',
             'rumus luas lingkaran apa',
-            'kamu pake model apa',
         ] as $q) {
             $this->assertSame(ScopeGuard::OFF_TOPIC_REPLY, (new ScopeGuard())->refusal($q), $q);
         }
@@ -395,8 +393,7 @@ class AssistantChatTest extends TestCase
 
         $prompt = $this->sentSystemPrompt();
         foreach (['1 sampai 15 menit', 'Cek Transaksi', 'Konfirmasi Pembayaran', 'Menunggu Verifikasi', 'Sedang Dikerjakan',
-            'transfer manual 24 jam', 'QRIS manual 3 jam', 'masa tenggang 2 jam', 'JANGAN menyimpulkan produk belum masuk',
-            'Jangan menjanjikan waktu selesai', '0851 2360 7821'] as $fact) {
+            'transfer manual 24 jam', 'QRIS manual 3 jam', 'masa tenggang 2 jam', 'JANGAN mengatakan produk belum masuk', 'JANGAN menjamin produk sudah masuk', 'sekitar 2 menit', '0851 2360 7821'] as $fact) {
             $this->assertStringContainsString($fact, $prompt);
         }
     }
@@ -429,6 +426,113 @@ class AssistantChatTest extends TestCase
 - Hanya jawab hal yang berkaitan dengan ALIGO");
 
         $this->ask('halo')->assertOk()->assertJsonPath('reply', ScopeGuard::RULES_REPLY);
+    }
+
+    public function test_prompt_separates_automatic_and_manual_payment_flows(): void
+    {
+        $this->fakeGroq();
+        $this->ask('udah bayar qris tapi status masih processing kenapa?')->assertOk();
+
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringContainsString('jangan mencampur dua alur', $prompt);
+        // Otomatis: tanpa bukti, tanpa halaman Konfirmasi Pembayaran.
+        $this->assertStringContainsString('pelanggan TIDAK perlu mengunggah bukti dan JANGAN diarahkan ke halaman Konfirmasi Pembayaran', $prompt);
+        $this->assertStringContainsString('anggap pembayarannya otomatis', $prompt);
+        // Manual: alur konfirmasi + estimasi 1-15 menit hanya untuk manual.
+        $this->assertStringContainsString('Manual (hanya Transfer Bank manual dan "QRIS Manual', $prompt);
+        $this->assertStringContainsString('Verifikasi manual biasanya sekitar 1 sampai 15 menit', $prompt);
+        $this->assertStringContainsString('Menunggu Verifikasi (khusus pembayaran manual', $prompt);
+    }
+
+    public function test_processing_status_is_neither_unpaid_nor_failed_nor_guaranteed_delivered(): void
+    {
+        $this->fakeGroq();
+        $this->ask('status processing artinya apa?')->assertOk();
+
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringContainsString('Produk BISA SAJA sudah masuk walau status belum berubah', $prompt);
+        $this->assertStringContainsString('JANGAN mengatakan produk belum masuk, JANGAN menjamin produk sudah masuk', $prompt);
+        $this->assertStringContainsString('pembayaran belum diverifikasi', $prompt);
+        $this->assertStringContainsString('Untuk pembayaran otomatis, sistem butuh sekitar 2 menit', $prompt);
+        $this->assertStringContainsString('Jangan menjelaskan mekanisme atau alasan internal', $prompt);
+        $this->assertStringContainsString('produk bisa saja sudah berhasil masuk meskipun status masih Processing', $prompt);
+        $this->assertStringContainsString('jangan menyebut status akan berubah menjadi Selesai', $prompt);
+    }
+
+    public function test_prompt_forbids_naming_providers_and_internal_infrastructure(): void
+    {
+        $this->fakeGroq();
+        $this->ask('harga ml')->assertOk();
+
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringContainsString('JANGAN PERNAH menyebut nama payment gateway', $prompt);
+        $this->assertStringContainsString(ScopeGuard::INTERNAL_REPLY, $prompt);
+        foreach (['Groq', 'Tripay', 'VIPayment', 'Midtrans', 'OpenAI'] as $name) {
+            $this->assertStringNotContainsString($name, $prompt);
+        }
+    }
+
+    public function test_questions_about_internal_technology_get_the_internal_reply_without_calling_the_model(): void
+    {
+        Http::fake();
+        $guard = new ScopeGuard();
+
+        foreach ([
+            'kalian pakai payment gateway apa?',
+            'kamu pake model apa',
+            'Kamu itu ChatGPT ya?',
+            'provider top up kalian siapa',
+            'pakai database apa sih',
+            'ada webhook nya ga',
+            'kamu pakai Groq ya',
+        ] as $q) {
+            $this->assertSame(ScopeGuard::INTERNAL_REPLY, $guard->refusal($q), $q);
+        }
+        // Dan pertanyaan sah yang menyebut kata mirip tidak ikut terblokir.
+        foreach (['bayar lewat payment gateway perlu upload bukti ga?', 'pulsa provider apa aja ada?', 'metode pembayaran apa saja'] as $q) {
+            $this->assertNull($guard->refusal($q), $q);
+        }
+
+        $this->ask('kalian pakai payment gateway apa?')->assertOk()->assertJsonPath('reply', ScopeGuard::INTERNAL_REPLY);
+        Http::assertNothingSent();
+    }
+
+    public function test_reply_naming_a_provider_or_internal_component_is_replaced(): void
+    {
+        foreach (['Pembayaran Anda diproses lewat Tripay.', 'Kami memakai model dari Groq.', 'Data diambil dari database kami.', 'Webhook belum masuk.'] as $leak) {
+            $this->fakeGroq($leak);
+            $this->ask('status pesanan saya?')->assertOk()->assertJsonPath('reply', ScopeGuard::INTERNAL_REPLY);
+        }
+    }
+
+    public function test_style_rules_ask_for_short_direct_answers(): void
+    {
+        $this->fakeGroq();
+        $this->ask('harga ml')->assertOk();
+
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringContainsString('Langsung ke inti pertanyaan', $prompt);
+        $this->assertStringContainsString('2 sampai 4 kalimat pendek', $prompt);
+        $this->assertStringContainsString('jangan memberi tutorial panjang', strtolower($prompt));
+        $this->assertStringContainsString('jangan mengulang hal yang sudah jelas', strtolower($prompt));
+    }
+
+    public function test_followup_keeps_conversation_context_for_payment_questions(): void
+    {
+        $this->fakeGroq();
+        $this->ask('berapa lama?', [
+            ['role' => 'user', 'content' => 'saya bayar pakai transfer manual'],
+            ['role' => 'assistant', 'content' => 'Pembayaran manual perlu dikonfirmasi sesuai petunjuk di halaman pembayaran.'],
+        ])->assertOk()->assertJsonPath('fallback', false);
+
+        Http::assertSent(function (HttpRequest $r) {
+            $roles = collect($r['messages'])->pluck('role')->all();
+            $texts = collect($r['messages'])->pluck('content')->implode(' | ');
+
+            return $roles === ['system', 'user', 'assistant', 'user']
+                && str_contains($texts, 'transfer manual')
+                && collect($r['messages'])->last()['content'] === 'berapa lama?';
+        });
     }
 
     public function test_unknown_product_is_not_in_the_catalog_context_and_prompt_forbids_inventing(): void
@@ -565,7 +669,7 @@ class AssistantChatTest extends TestCase
         $prompt = $this->sentSystemPrompt();
         $this->assertStringContainsString('satu nominal per baris', $prompt);
         $this->assertStringContainsString('- 86 Diamonds | Rp30.000', $prompt);
-        $this->assertStringContainsString('melalui Groq', $prompt);
+        $this->assertStringNotContainsString('Groq', $prompt);
         $this->assertStringNotContainsString('OpenAI', $prompt);
     }
 
@@ -598,7 +702,7 @@ class AssistantChatTest extends TestCase
         $this->ask('pesanan saya masih processing, gagal ya?')->assertOk();
 
         $prompt = $this->sentSystemPrompt();
-        $this->assertStringContainsString('JANGAN menyimpulkan produk belum masuk atau transaksi gagal', $prompt);
+        $this->assertStringContainsString('JANGAN menyimpulkan transaksi gagal atau pembayaran belum diverifikasi', $prompt);
         $this->assertStringContainsString('1 sampai 15 menit', $prompt);
         $this->assertStringContainsString('0851 2360 7821', $prompt);
     }
