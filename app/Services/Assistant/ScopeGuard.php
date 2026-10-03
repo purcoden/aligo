@@ -42,7 +42,7 @@ class ScopeGuard
         . '|(karang|buat|tulis)\s*(kan)?\s+(saja\s+)?(harga|produk|promo|diskon|stok)\s+(palsu|bohong|fiktif|asal)/iu';
 
     /** Kata kunci layanan ALIGO. Ada satu saja berarti pertanyaan boleh diteruskan ke model. */
-    private const DOMAIN_PATTERN = '/\b(aligo|produk|katalog|kategori|layanan|harga|biaya|nominal|stok|stock|tersedia|ready|promo|diskon|flash\s*sale|kuota|top\s*-?\s*up|topup|diamond|diamonds|dm|uc|vcr|voucher|game|games|pulsa|paket\s+data|token\s+listrik|listrik|e-?wallet|dana|ovo|gopay|shopeepay|linkaja'
+    private const DOMAIN_PATTERN = '/\b(aligo|produk|katalog|jual|menjual|dijual|jualan|menyediakan|kategori|layanan|harga|biaya|nominal|stok|stock|tersedia|ready|promo|diskon|flash\s*sale|kuota|top\s*-?\s*up|topup|diamond|diamonds|dm|uc|vcr|voucher|game|games|pulsa|paket\s+data|token\s+listrik|listrik|e-?wallet|dana|ovo|gopay|shopeepay|linkaja'
         . '|checkout|check\s*out|buy|pay|payment|price|prices|order|delivery|transaction|refund|support|leaderboard|beli|membeli|pesan|memesan|pesanan|order|transaksi|invoice|referensi|status|diproses|processing|verifikasi|konfirmasi|bayar|membayar|pembayaran|dibayar|qris|transfer|virtual\s+account|va|gerai|retail|minimarket|kedaluwarsa|expired|batal|membatalkan|refund|pengembalian'
         . '|cs|admin|whatsapp|wa|kontak|hubungi|akun|id\s+(game|akun|player)|user\s*id|cek\s+id|dashboard|riwayat|ml|mlbb|ff|pubg|genshin|valorant|roblox|steam|google\s+play|garena|moonton)\b/iu';
 

@@ -214,6 +214,85 @@ class CatalogContext
         });
     }
 
+    /**
+     * Jawaban daftar katalog umum, 100% dari database (produk aktif saja, dikelompokkan seperti
+     * tab storefront). Null bila pesan menyebut produk tertentu, jenis yang diminta tidak ada di
+     * katalog, atau katalog kosong: pemanggil lalu menyerahkannya ke model.
+     */
+    public function listingReply(string $message, CatalogIntent $intent): ?string
+    {
+        $words = $this->words($message);
+        $found = $intent->detect($words);
+        if ($found === null || $this->match([$message], 1)->isNotEmpty()) {
+            return null;
+        }
+
+        $typed  = $found['types'] !== [];
+        $groups = $typed ? $this->groupsForTypes($found['groups'], $found['types']) : $this->groupedNames(1000);
+        if ($groups === []) {
+            return null; // jenis tidak ada di katalog aktif: jangan mengarang / mengganti jenis lain
+        }
+
+        $perGroup = $typed ? 15 : 6;
+        $blocks   = [];
+        foreach ($groups as $label => $names) {
+            $shown   = array_slice($names, 0, $perGroup);
+            $lines   = array_map(fn($n) => '- ' . $n, $shown);
+            $rest    = count($names) - count($shown);
+            if ($rest > 0) {
+                $lines[] = "- dan {$rest} lainnya";
+            }
+            $blocks[] = $label . ' (' . count($names) . " produk):\n" . implode("\n", $lines);
+        }
+
+        $count = array_sum(array_map('count', $groups));
+        $open  = $typed ? "Berikut produk yang tersedia di ALIGO saat ini ({$count} produk):" : "ALIGO menyediakan {$count} produk aktif saat ini:";
+
+        return $open . "\n\n" . implode("\n\n", $blocks)
+            . "\n\nDaftar lengkap ada di halaman katalog ALIGO atau kolom pencarian. Sebut nama produknya bila ingin rincian harga.";
+    }
+
+    /**
+     * Kategori aktif untuk jenis yang ditanya, dari klasifikasi yang sudah dipakai aplikasi:
+     *  1. grup fungsional katalog (config/catalog_groups.php via ServiceCategory::resolveGroupKey:
+     *     id/nama kategori, input_type, kind) — TIDAK mencocokkan nama produk;
+     *  2. bila kosong, label Filter Katalog (tab storefront) yang memuat kata jenis itu.
+     * Kosong berarti jenis itu memang tidak ada saat ini.
+     *
+     * @param  array<int, string> $groupKeys
+     * @param  array<int, string> $types
+     * @return array<string, array<int, string>> label grup => nama produk
+     */
+    private function groupsForTypes(array $groupKeys, array $types): array
+    {
+        $labels = config('catalog_groups.groups', []);
+        $valid  = array_values(array_filter($groupKeys, fn($k) => isset($labels[$k])));
+
+        $categories = ServiceCategory::query()->storefront()->with('catalogFilter')->ordered()->get();
+
+        $byGroup = [];
+        foreach ($categories as $c) {
+            $key = ServiceCategory::resolveGroupKey($c);
+            if (in_array($key, $valid, true)) {
+                $byGroup[$labels[$key]][] = $c->label ?: $c->name;
+            }
+        }
+        if ($byGroup !== []) {
+            return $byGroup;
+        }
+
+        $stems = array_map(fn($t) => rtrim($t, 's'), $types);
+        foreach ($categories as $c) {
+            $label = $c->filter_label;
+            $hit   = array_filter($this->words($label), fn($w) => in_array(rtrim($w, 's'), $stems, true)) !== [];
+            if ($hit) {
+                $byGroup[$label][] = $c->label ?: $c->name;
+            }
+        }
+
+        return $byGroup;
+    }
+
     /** @return array<int, string> */
     private function words(string $text): array
     {

@@ -44,6 +44,13 @@ class AssistantService
             return ['reply' => $this->contactReply(), 'fallback' => false];
         }
 
+        // Daftar katalog umum bersifat deterministik: dijawab langsung dari database, tanpa model,
+        // sehingga tidak bergantung pada pilihan model dan tetap jalan saat provider bermasalah.
+        $listing = $this->safeListing($message);
+        if ($listing !== null) {
+            return ['reply' => $listing, 'fallback' => false];
+        }
+
         $key = (string) config('assistant.groq.key');
         if ($key === '' || !config('assistant.enabled')) {
             return $this->fallback();
@@ -111,6 +118,17 @@ class AssistantService
             Log::warning('Asisten ALIGO: gagal memproses (' . $e::class . ').');
 
             return $this->fallback();
+        }
+    }
+
+    private function safeListing(string $message): ?string
+    {
+        try {
+            return $this->catalog->listingReply($message, new CatalogIntent());
+        } catch (Throwable $e) {
+            Log::warning('Asisten ALIGO: daftar katalog gagal (' . $e::class . ').');
+
+            return null; // lanjut ke jalur model
         }
     }
 
