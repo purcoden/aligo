@@ -126,16 +126,18 @@ return [
 
         // Varian responsif (lebar px) yang dibuat SELAIN derivatif utama, per FOLDER original unggahan Admin.
         // Dipakai saat unggah (ImageUploadService) dan harus sama dengan folder di bagian 'banner' di atas.
-        // Banner: 960w (thumbnail, sudah ada) + 1280w (varian ini) + original => srcset di Banner::srcset.
+        // Banner: 720w + 960w (thumbnail, sudah ada) + 1280w + original => srcset di Banner::srcset.
+        // 720w menutup viewport ~375-412px @DPR 1.75-2 (butuh 656-760px) yang tadinya jatuh ke 960w;
+        // 640w sengaja tidak dibuat: di bawah 656px nyaris tidak ada perangkat yang memilihnya.
         // Varian hanya masuk srcset setelah 'ready' (dibuat + diverifikasi). Original & thumbnail tidak disentuh.
         'variant_folders' => [
-            'banners/original' => [1280],
+            'banners/original' => [720, 1280],
         ],
 
         // Kolom gambar yang di-backfill. Kolom QRIS & OG sengaja tidak ada di sini.
         'targets' => [
             // 'variants': lebar varian responsif per kolom (backfill banner yang sudah ada).
-            'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [1280]]],
+            'banner'           => ['table' => 'banners',            'columns' => ['image_path', 'image_thumb'], 'variants' => ['image_path' => [720, 1280]]],
             'service_category' => ['table' => 'service_categories', 'columns' => ['image_path', 'image_thumb']],
             'article'          => ['table' => 'articles',           'columns' => ['image_path', 'image_thumb']],
         ],

@@ -675,6 +675,28 @@ class ImageOptimizationTest extends TestCase
         $this->assertStringNotContainsString('1280w', $this->banner()->srcset);
     }
 
+    public function test_the_banner_srcset_offers_720w_alongside_960w_1280w_and_original_in_ascending_order(): void
+    {
+        $this->needGd();
+        $this->seedFile(self::BANNER, $this->webpBanner());
+
+        $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 720);
+        $this->optimizer()->optimizeVariant('r2_public', self::BANNER, 1280);
+        DerivativeResolver::flushMemo();
+
+        $this->assertMatchesRegularExpression(
+            '#bbbb-720w\.webp 720w, \S+bbbb\.webp 960w, \S+bbbb-1280w\.webp 1280w, \S+bbbb\.webp 1974w$#',
+            $this->banner()->srcset,
+            'browser tetap bisa memilih 960/1280/original untuk DPR tinggi'
+        );
+
+        // 720w gagal/belum ready => tidak muncul, kandidat lain utuh.
+        ImageDerivative::query()->where('variant', 'w720')->update(['status' => 'failed']);
+        (new DerivativeResolver())->forget('r2_public');   // buang cache ledger, bukan hanya memo proses
+        $this->assertStringNotContainsString('720w', $this->banner()->srcset);
+        $this->assertStringContainsString('1280w', $this->banner()->srcset);
+    }
+
     public function test_a_failed_or_missing_variant_never_reaches_the_srcset(): void
     {
         $this->needGd();
@@ -742,7 +764,7 @@ class ImageOptimizationTest extends TestCase
         $banner = (new ImageUploadService())->store($this->uploaded(), 'banners/original', 480, 'banners/thumbs');
         $cover  = (new ImageUploadService())->store($this->uploaded(), 'service-categories/original', 256, 'service-categories/thumbs');
 
-        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $banner['path'] && $j->variants === [1280]);
+        Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $banner['path'] && $j->variants === [720, 1280]);
         Bus::assertDispatched(OptimizeImageJob::class, fn($j) => $j->path === $cover['path'] && $j->variants === []);
         $this->assertSame(0, ImageDerivative::query()->count(), 'upload tidak melakukan kerja berat');
     }
@@ -757,10 +779,10 @@ class ImageOptimizationTest extends TestCase
         ImageDerivative::query()->delete();
         DerivativeResolver::flushMemo();
 
-        (new OptimizeImageJob('r2_public', $stored['path'], [1280]))->handle(new ImageOptimizer());
+        (new OptimizeImageJob('r2_public', $stored['path'], [720, 1280]))->handle(new ImageOptimizer());
 
-        $this->assertSame(['optimized', 'w1280'], ImageDerivative::query()->orderBy('variant')->pluck('variant')->sort()->values()->all());
-        $this->assertSame(['ready', 'ready'], ImageDerivative::query()->pluck('status')->all());
+        $this->assertSame(['optimized', 'w1280', 'w720'], ImageDerivative::query()->orderBy('variant')->pluck('variant')->sort()->values()->all());
+        $this->assertSame(['ready', 'ready', 'ready'], ImageDerivative::query()->pluck('status')->all());
         Storage::disk('r2_public')->assertExists($stored['path']);
 
         $flaky = new class extends ImageOptimizer {
@@ -770,7 +792,7 @@ class ImageOptimizationTest extends TestCase
             }
         };
         $this->expectException(\RuntimeException::class);
-        (new OptimizeImageJob('r2_public', $stored['path'], [1280]))->handle($flaky);
+        (new OptimizeImageJob('r2_public', $stored['path'], [720, 1280]))->handle($flaky);
     }
 
     public function test_deleting_a_banner_image_removes_its_variants_too_but_nothing_else(): void
@@ -795,8 +817,9 @@ class ImageOptimizationTest extends TestCase
         $folders = config('media.optimize.variant_folders');
 
         $this->assertSame([trim(config('media.banner.folder'), '/')], array_keys($folders));
-        $this->assertSame([1280], $folders[trim(config('media.banner.folder'), '/')]);
+        $this->assertSame([720, 1280], $folders[trim(config('media.banner.folder'), '/')]);
         $this->assertLessThan((int) config('media.banner.width'), 1280);
+        $this->assertLessThan((int) config('media.banner.thumb_width'), 720);   // 720w di bawah thumbnail 960w
         $this->assertGreaterThan((int) config('media.banner.thumb_width'), 1280);
     }
 
