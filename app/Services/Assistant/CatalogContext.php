@@ -58,10 +58,15 @@ class CatalogContext
             }
         }
 
-        $names   = $this->names((int) $cfg['category_names']);
+        $groups  = $this->groupedNames((int) $cfg['category_names']);
         $lines[] = '';
-        $lines[] = 'DAFTAR PRODUK AKTIF (hanya nama; rincian nominal tersedia bila pengguna menyebut nama produknya):';
-        $lines[] = $names === [] ? '(kosong)' : implode('; ', $names);
+        $lines[] = 'DAFTAR PRODUK AKTIF PER KATEGORI/JENIS (hanya nama; rincian nominal tersedia bila pengguna menyebut nama produknya):';
+        if ($groups === []) {
+            $lines[] = '(kosong)';
+        }
+        foreach ($groups as $label => $names) {
+            $lines[] = $label . ' (' . count($names) . ' produk): ' . implode('; ', $names);
+        }
 
         return implode("\n", $lines);
     }
@@ -188,16 +193,23 @@ class CatalogContext
         });
     }
 
-    /** @return array<int, string> */
-    private function names(int $limit): array
+    /**
+     * Nama produk aktif dikelompokkan menurut Filter Katalog (sumber yang sama dengan tab storefront).
+     * Hanya nama yang di-cache; harga tidak pernah masuk cache ini.
+     *
+     * @return array<string, array<int, string>> label kategori => nama produk
+     */
+    private function groupedNames(int $limit): array
     {
-        return Cache::remember('assistant.catalog-names.' . $limit, (int) config('assistant.catalog.index_ttl'), function () use ($limit) {
+        return Cache::remember('assistant.catalog-groups.' . $limit, (int) config('assistant.catalog.index_ttl'), function () use ($limit) {
             return ServiceCategory::query()
                 ->storefront()
+                ->with('catalogFilter')
                 ->ordered()
                 ->limit($limit)
                 ->get()
-                ->map(fn(ServiceCategory $c) => $c->label ?: $c->name)
+                ->groupBy(fn(ServiceCategory $c) => $c->filter_label)
+                ->map(fn(Collection $rows) => $rows->map(fn(ServiceCategory $c) => $c->label ?: $c->name)->values()->all())
                 ->all();
         });
     }

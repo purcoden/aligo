@@ -8,6 +8,7 @@ use App\Support\FlashSaleIp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
  * Endpoint chat asisten ALIGO. Stateless: tidak ada tabel, tidak ada sesi,
@@ -24,12 +25,21 @@ class AssistantController extends Controller
             'message'           => ['required', 'string', 'max:' . $limits['message_chars']],
             'history'           => ['nullable', 'array', 'max:' . $limits['history_items']],
             'history.*.role'    => ['required', 'in:user,assistant'],
-            'history.*.content' => ['required', 'string', 'max:' . $limits['history_chars']],
+            // Balasan asisten sebelumnya (hingga reply_chars) ikut dikirim ulang sebagai riwayat; jangan
+            // ditolak karena panjang, cukup dipotong di bawah. Batas keras di sini hanya anti-penyalahgunaan.
+            'history.*.content' => ['required', 'string', 'max:' . ($limits['reply_chars'] * 2)],
         ]);
+
+        if ($validator->errors()->has('message')) {
+            return response()->json([
+                'reply'    => 'Pesan tidak dapat diproses. Mohon tulis pertanyaan singkat (maksimal ' . $limits['message_chars'] . ' karakter).',
+                'fallback' => true,
+            ], 422);
+        }
 
         if ($validator->fails()) {
             return response()->json([
-                'reply'    => 'Pesan tidak dapat diproses. Mohon tulis pertanyaan singkat (maksimal ' . $limits['message_chars'] . ' karakter).',
+                'reply'    => 'Percakapan tidak dapat dilanjutkan. Silakan muat ulang halaman lalu coba lagi.',
                 'fallback' => true,
             ], 422);
         }
@@ -41,7 +51,7 @@ class AssistantController extends Controller
 
         // Hanya role + content yang diteruskan; kunci lain dari klien dibuang.
         $history = collect($request->input('history', []))
-            ->map(fn($row) => ['role' => $row['role'], 'content' => trim((string) $row['content'])])
+            ->map(fn($row) => ['role' => $row['role'], 'content' => Str::limit(trim((string) $row['content']), $limits['history_chars'] - 3, '...')])
             ->filter(fn($row) => $row['content'] !== '')
             ->values()
             ->all();

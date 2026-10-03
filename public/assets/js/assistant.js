@@ -19,6 +19,9 @@
     launcher.setAttribute('aria-label', 'Buka chat ALIGO');
   var HISTORY_SENT = 6;
   var REQUEST_TIMEOUT_MS = 30000;
+  // Jeda minimum agar indikator mengetik terasa natural. Hanya MENUTUPI respons yang terlalu cepat;
+  // respons yang memang lambat tidak pernah ditambah delay buatan.
+  var MIN_TYPING_MS = 700;
 
   var history = [];   // {role:'user'|'assistant', content}
   var busy = false;
@@ -43,12 +46,26 @@
 
   function scrollDown() { log.scrollTop = log.scrollHeight; }
 
+  /* Avatar balasan AI: logo ALIGO (data-logo dari Blade), bulat, di kiri bubble. */
+  function botAvatar() {
+    var ava = document.createElement('span');
+    ava.className = 'ag-as-ava';
+    var img = document.createElement('img');
+    img.src = win.getAttribute('data-logo') || '';
+    img.alt = '';
+    img.width = 30;
+    img.height = 30;
+    ava.appendChild(img);
+    return ava;
+  }
+
   function addMessage(role, text, extraClass) {
     var row = document.createElement('div');
     row.className = 'ag-as-msg ag-as-msg--' + (role === 'user' ? 'user' : 'bot') + (extraClass ? ' ' + extraClass : '');
     var bubble = document.createElement('div');
     bubble.className = 'ag-as-bubble';
     bubble.textContent = text; // textContent: balasan tidak pernah diparse sebagai HTML
+    if (role !== 'user') row.appendChild(botAvatar());
     row.appendChild(bubble);
     log.appendChild(row);
     scrollDown();
@@ -58,7 +75,8 @@
   function showTyping() {
     typingEl = document.createElement('div');
     typingEl.className = 'ag-as-msg ag-as-msg--bot';
-    typingEl.innerHTML = '<div class="ag-as-bubble" aria-label="ALIGO sedang mengetik"><span class="ag-as-typing"><i></i><i></i><i></i></span></div>';
+    typingEl.appendChild(botAvatar());
+    typingEl.insertAdjacentHTML('beforeend', '<div class="ag-as-bubble" aria-label="ALIGO sedang mengetik"><span class="ag-as-typing"><i></i><i></i><i></i></span></div>');
     log.appendChild(typingEl);
     scrollDown();
   }
@@ -70,6 +88,8 @@
   function setBusy(v) {
     busy = v;
     sendBtn.disabled = v;
+    input.readOnly = v; // tetap fokus (keyboard mobile tidak menutup), tapi tidak bisa diubah saat menunggu
+    win.classList.toggle('is-busy', v);
     win.setAttribute('aria-busy', v ? 'true' : 'false');
   }
 
@@ -101,10 +121,10 @@
     img.src = win.getAttribute('data-logo') || '';
     img.alt = '';
     logo.appendChild(img);
+    hero.appendChild(logo);
     var txt = document.createElement('p');
     txt.className = 'ag-as-hero__text';
     txt.textContent = 'Halo, saya ALIGO. Saya siap membantu seputar produk, harga, Flash Sale, checkout, dan pembayaran.';
-    hero.appendChild(logo);
     hero.appendChild(txt);
     log.appendChild(hero);
   }
@@ -139,6 +159,7 @@
     autosize();
     setBusy(true);
     showTyping();
+    var startedAt = Date.now();
 
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT_MS) : null;
@@ -175,18 +196,24 @@
       })
       .then(function (r) {
         if (timer) clearTimeout(timer);
-        hideTyping();
-        addMessage('assistant', r.reply, r.error ? 'ag-as-msg--error' : '');
-        // Jawaban gagal/cadangan tidak dimasukkan ke riwayat yang dikirim ulang.
-        if (!r.error) {
-          history.push({ role: 'assistant', content: r.reply });
-        } else {
-          history.pop(); // buang pertanyaan yang tak terjawab agar konteks tetap bersih
-        }
-        save();
-        setBusy(false);
-        input.focus();
+        var wait = Math.max(0, MIN_TYPING_MS - (Date.now() - startedAt));
+        // Indikator dan balasan diganti dalam satu langkah sinkron: tidak ada celah kosong/tumpang tindih.
+        setTimeout(function () { finish(r); }, wait);
       });
+  }
+
+  function finish(r) {
+    hideTyping();
+    addMessage('assistant', r.reply, r.error ? 'ag-as-msg--error' : '');
+    // Jawaban gagal/cadangan tidak dimasukkan ke riwayat yang dikirim ulang.
+    if (!r.error) {
+      history.push({ role: 'assistant', content: r.reply });
+    } else {
+      history.pop(); // buang pertanyaan yang tak terjawab agar konteks tetap bersih
+    }
+    save();
+    setBusy(false);
+    input.focus();
   }
 
   function open() {

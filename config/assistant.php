@@ -15,12 +15,12 @@ return [
 
     'groq' => [
         'key'      => env('GROQ_API_KEY'),
-        'model'    => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+        'model'    => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
         'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
         // Detik. connect_timeout dipisah supaya provider yang mati tidak menahan request.
         'timeout'         => (int) env('GROQ_TIMEOUT', 15),
         'connect_timeout' => (int) env('GROQ_CONNECT_TIMEOUT', 5),
-        'max_tokens'      => (int) env('GROQ_MAX_TOKENS', 450),
+        'max_tokens'      => (int) env('GROQ_MAX_TOKENS', 1500),
         'temperature'     => (float) env('GROQ_TEMPERATURE', 0.2),
     ],
 
@@ -30,7 +30,7 @@ return [
         'message_chars' => 500,
         'history_items' => 6,
         'history_chars' => 600,
-        'reply_chars'   => 1200,
+        'reply_chars'   => 1800,
     ],
 
     // Dua lapis: per menit (anti-spam) dan per hari (anti-penyalahgunaan kuota Groq).

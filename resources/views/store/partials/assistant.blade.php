@@ -21,10 +21,8 @@
         data-endpoint="{{ route('storefront.assistant.chat', [], false) }}" data-max="{{ config('assistant.limits.message_chars') }}"
         data-wa="{{ config('assistant.whatsapp.display') }}" data-logo="{{ $logo }}">
         <header class="ag-as-head">
-            <span class="ag-as-head__avatar"><img src="{{ $logo }}" alt="" width="30" height="30"></span>
             <div class="ag-as-head__text">
-                <h2 class="ag-as-head__name">ALIGO <span class="ag-as-beta">BETA</span></h2>
-                <p class="ag-as-head__status">Siap membantu</p>
+                <h2 class="ag-as-head__name">ALIGO Support - (BETA)</h2>
             </div>
             <button type="button" class="ag-as-close" id="ag-as-close" aria-label="Tutup chat">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
