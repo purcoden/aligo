@@ -37,7 +37,7 @@
             </a></li>
         @endif
         <li><button type="button" class="ag-as-opt ag-as-opt--ai" id="ag-as-open-ai" aria-haspopup="dialog" aria-controls="ag-as-win">
-            <span class="ag-as-opt__label">AI Support</span>
+            <span class="ag-as-opt__label">Live Chat</span>
             <span class="ag-as-opt__icon"><img src="{{ $logo }}" alt="" width="32" height="32" decoding="async"></span>
         </button></li>
     </ul>
