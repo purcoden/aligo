@@ -14,7 +14,7 @@ Artisan::command('inspire', function () {
 |--------------------------------------------------------------------------
 |
 | Satu entri cron di server memanggil `schedule:run` tiap menit; pembagian
-| waktunya diatur di bawah ini, bukan di crontab. Lihat docs/PANDUAN-CRONJOB.md.
+| waktunya diatur di bawah ini, bukan di crontab.
 |
 | Semua perintah di sini aman dijalankan berulang dan aman tumpang tindih
 | jadwalnya: yang mengubah status transaksi semuanya lewat

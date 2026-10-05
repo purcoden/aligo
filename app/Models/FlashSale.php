@@ -43,11 +43,6 @@ class FlashSale extends Model
             ->where('ends_at', '>', $now);
     }
 
-    public function getIsRunningAttribute(): bool
-    {
-        return $this->is_active && $this->starts_at <= now() && $this->ends_at > now();
-    }
-
     /** Label status untuk admin. */
     public function getStatusLabelAttribute(): string
     {

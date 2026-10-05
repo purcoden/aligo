@@ -80,13 +80,19 @@ class DiagnoseR2StorageCommand extends Command
      */
     private function checkEnv(): void
     {
+        // Dibaca lewat config (bukan env()): env() bernilai null bila config di-cache.
         $required = [
-            'R2_PUBLIC_ACCESS_KEY_ID', 'R2_PUBLIC_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET',
-            'R2_PRIVATE_ACCESS_KEY_ID', 'R2_PRIVATE_SECRET_ACCESS_KEY', 'R2_PRIVATE_BUCKET',
-            'R2_ENDPOINT', 'R2_PUBLIC_URL',
+            'R2_PUBLIC_ACCESS_KEY_ID'      => 'filesystems.disks.r2_public.key',
+            'R2_PUBLIC_SECRET_ACCESS_KEY'  => 'filesystems.disks.r2_public.secret',
+            'R2_PUBLIC_BUCKET'             => 'filesystems.disks.r2_public.bucket',
+            'R2_PRIVATE_ACCESS_KEY_ID'     => 'filesystems.disks.r2_private.key',
+            'R2_PRIVATE_SECRET_ACCESS_KEY' => 'filesystems.disks.r2_private.secret',
+            'R2_PRIVATE_BUCKET'            => 'filesystems.disks.r2_private.bucket',
+            'R2_ENDPOINT'                  => 'filesystems.disks.r2_public.endpoint',
+            'R2_PUBLIC_URL'                => 'filesystems.disks.r2_public.url',
         ];
 
-        $missing = array_values(array_filter($required, fn(string $key) => blank(env($key))));
+        $missing = array_keys(array_filter($required, fn(string $path) => blank(config($path))));
 
         if ($missing !== []) {
             $this->bad(
@@ -114,9 +120,7 @@ class DiagnoseR2StorageCommand extends Command
         $public  = config('filesystems.disks.r2_public.region');
         $private = config('filesystems.disks.r2_private.region');
 
-        $source = env('R2_REGION') === null ? 'default config, R2_REGION tidak diisi di .env' : 'dari R2_REGION di .env';
-
-        $this->line("  INFO    Region efektif: r2_public='{$public}', r2_private='{$private}' ({$source}).");
+        $this->line("  INFO    Region efektif: r2_public='{$public}', r2_private='{$private}'.");
 
         if ($public !== 'auto' || $private !== 'auto') {
             $this->line('          <fg=yellow>CATATAN:</> Cloudflare R2 hanya mendukung region \'auto\' — nilai lain kemungkinan salah salin dari config AWS S3.');
@@ -132,7 +136,7 @@ class DiagnoseR2StorageCommand extends Command
      */
     private function checkCredentialsAreSeparate(): void
     {
-        if (env('R2_PUBLIC_ACCESS_KEY_ID') === env('R2_PRIVATE_ACCESS_KEY_ID')) {
+        if (config('filesystems.disks.r2_public.key') === config('filesystems.disks.r2_private.key')) {
             $this->bad(
                 'R2_PUBLIC_ACCESS_KEY_ID sama persis dengan R2_PRIVATE_ACCESS_KEY_ID.',
                 'Buat dua R2 API token terpisah di Cloudflare — satu scoped ke aligo-assets, satu scoped ke aligo-private.'

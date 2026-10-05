@@ -18,6 +18,10 @@ class ImageUploadServiceR2Test extends TestCase
     {
         parent::setUp();
 
+        if (!extension_loaded('gd')) {
+            $this->markTestSkipped('Ekstensi GD tidak terpasang.');
+        }
+
         Storage::fake('r2_public');
         Storage::fake('public');
     }

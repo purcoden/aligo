@@ -50,6 +50,26 @@ class PaymentService
         self::CREATE_PENDING_KEY,
     ];
 
+    /**
+     * Bukti & verifikasi pembayaran manual dikosongkan setiap tagihan manual
+     * diterbitkan, supaya tidak ada sisa data dari percobaan sebelumnya.
+     */
+    private const MANUAL_PROOF_RESET = [
+        'payment_proof_path'        => null,
+        'payment_proof_uploaded_at' => null,
+        'transfer_sender_name'      => null,
+        'transfer_sender_bank'      => null,
+        'transfer_amount'           => null,
+        'transferred_at'            => null,
+        'transfer_note'             => null,
+        'payment_verified_by'       => null,
+        'payment_verified_at'       => null,
+        'payment_reject_reason'     => null,
+    ];
+
+    /** Status pembayaran yang sudah ditutup (gagal/kedaluwarsa). */
+    private const CLOSED_STATUSES = [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED];
+
     public function __construct(
         private readonly TripayClient $tripay,
         private readonly OrderService $orders,
@@ -432,7 +452,7 @@ class PaymentService
             VipTransaction::GROUP_QRIS_MANUAL,
             null,
             $quote['total'],
-            [
+            self::MANUAL_PROOF_RESET + [
                 'payment_status'            => VipTransaction::PAY_UNPAID,
                 'payment_gateway'           => 'qris_manual',
                 'payment_group'             => VipTransaction::GROUP_QRIS_MANUAL,
@@ -440,16 +460,6 @@ class PaymentService
                 'payment_reference'         => $transaction->reference,
                 'payment_fee'               => $quote['fee'],
                 'payment_expired_at'        => Carbon::now()->addMinutes($minutes),
-                'payment_proof_path'        => null,
-                'payment_proof_uploaded_at' => null,
-                'transfer_sender_name'      => null,
-                'transfer_sender_bank'      => null,
-                'transfer_amount'           => null,
-                'transferred_at'            => null,
-                'transfer_note'             => null,
-                'payment_verified_by'       => null,
-                'payment_verified_at'       => null,
-                'payment_reject_reason'     => null,
                 'status'                    => VipTransaction::STATUS_UNPAID,
                 'meta'                      => array_merge($transaction->meta ?? [], $meta),
             ]
@@ -472,7 +482,7 @@ class PaymentService
             VipTransaction::GROUP_MANUAL_TRANSFER,
             $account->id,
             (int) $transaction->sell_price,
-            [
+            self::MANUAL_PROOF_RESET + [
                 'payment_status'             => VipTransaction::PAY_UNPAID,
                 'payment_gateway'            => 'manual_transfer',
                 'payment_group'              => VipTransaction::GROUP_MANUAL_TRANSFER,
@@ -481,16 +491,6 @@ class PaymentService
                 'payment_fee'                => 0,
                 'manual_transfer_account_id' => $account->id,
                 'payment_expired_at'         => Carbon::now()->addMinutes($minutes),
-                'payment_proof_path'         => null,
-                'payment_proof_uploaded_at'  => null,
-                'transfer_sender_name'       => null,
-                'transfer_sender_bank'       => null,
-                'transfer_amount'            => null,
-                'transferred_at'             => null,
-                'transfer_note'              => null,
-                'payment_verified_by'        => null,
-                'payment_verified_at'        => null,
-                'payment_reject_reason'      => null,
                 'status'                     => VipTransaction::STATUS_UNPAID,
             ]
         );
@@ -810,7 +810,7 @@ class PaymentService
             // atau penutupan otomatis bisa mendahului klik ini. Tanpa cek ulang,
             // transaksi yang sudah dibatalkan dan diberitahukan ke pelanggan
             // malah dilunasi dan diteruskan ke provider.
-            if (in_array($fresh->payment_status, [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED], true)) {
+            if (in_array($fresh->payment_status, self::CLOSED_STATUSES, true)) {
                 throw new RuntimeException('Transaksi ini sudah ditolak atau ditutup, tidak bisa disetujui.');
             }
 
@@ -853,7 +853,7 @@ class PaymentService
 
             if ($fresh === null
                 || $fresh->is_settled
-                || in_array($fresh->payment_status, [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED], true)) {
+                || in_array($fresh->payment_status, self::CLOSED_STATUSES, true)) {
                 throw new RuntimeException('Transaksi ini sudah lunas atau sudah ditutup, tidak bisa ditolak.');
             }
 
@@ -1130,7 +1130,7 @@ class PaymentService
             // tidak disentuh; hanya dicatat untuk pengecekan kuota di bawah.
             if ($status === VipTransaction::PAY_PAID
                 && $fresh->flash_sale_item_id !== null
-                && in_array($fresh->payment_status, [VipTransaction::PAY_EXPIRED, VipTransaction::PAY_FAILED], true)) {
+                && in_array($fresh->payment_status, self::CLOSED_STATUSES, true)) {
                 $lateFlashItem = $fresh->flash_sale_item_id;
             }
 
@@ -1147,7 +1147,7 @@ class PaymentService
                 $shouldFulfill  = $fresh->trx_id === null;
             }
 
-            if (in_array($status, [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED], true)
+            if (in_array($status, self::CLOSED_STATUSES, true)
                 && $fresh->trx_id === null) {
                 $fresh->status = VipTransaction::STATUS_CANCELED;
                 $fresh->note   = 'Pembayaran ' . $status . '.';

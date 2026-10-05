@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         \App\Models\User::observe(\App\Observers\ActivityObserver::class);
-        View::composer('*', function ($view) {
+        View::composer(['users.index', 'users.modals', 'roles.index'], function ($view) {
             if (Auth::check()) {
                 $roles = Role::all();
                 $view->with('roles', $roles);

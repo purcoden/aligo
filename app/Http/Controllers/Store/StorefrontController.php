@@ -833,30 +833,6 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Halaman placeholder "segera hadir".
-     *
-     * Sebagian tautan di header/footer/bottom-bar (lihat config('storefront'))
-     * menunjuk ke fitur yang layout-nya sudah ada di desain aligo-statuc-new
-     * tapi backend-nya belum dibangun: cek transaksi, leaderboard, kalkulator,
-     * dashboard pelanggan, halaman legal. Daripada menyembunyikan link-nya
-     * (yang membuat header/footer terpotong dan tidak sesuai desain), semua
-     * mengarah ke sini — halaman nyata, bukan 404, yang jujur bilang fiturnya
-     * belum tersedia.
-     *
-     * $title dan $description dikirim per-route lewat parameter closure di
-     * routes/web.php supaya satu view ini terasa spesifik untuk tiap halaman,
-     * bukan pesan generik yang sama di mana-mana.
-     */
-    public function comingSoon(string $title, string $description, string $page = ''): View
-    {
-        return view('store.coming-soon', [
-            'title'       => $title,
-            'description' => $description,
-            'page'        => $page,
-        ]);
-    }
-
-    /**
      * Papan peringkat pembeli teraktif.
      *
      * Data untuk sekarang berasal dari App\Support\LeaderboardBoard (deterministik

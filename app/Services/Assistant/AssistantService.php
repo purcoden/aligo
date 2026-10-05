@@ -35,6 +35,14 @@ class AssistantService
     /** Hasil tool dipotong: data, bukan wadah teks panjang. */
     private const MAX_TOOL_RESULT_CHARS = 3000;
 
+    public function __construct(
+        private readonly CatalogContext $catalog,
+        private readonly OrderContext $orders,
+        private readonly PaymentMethodContext $payments,
+        private readonly ScopeGuard $guard = new ScopeGuard(),
+    ) {
+    }
+
     /**
      * Tool terkontrol: model hanya memilih data apa yang dibutuhkan; server yang membaca katalog aktual
      * (CatalogContext). Model tidak punya akses database mentah, order, atau pelanggan.
@@ -149,15 +157,6 @@ class AssistantService
     private function clean(string $text): string
     {
         return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $text) ?? '';
-    }
-
-    public function __construct(
-        private readonly CatalogContext $catalog,
-        private readonly OrderContext $orders,
-        private readonly PaymentMethodContext $payments,
-        private readonly ScopeGuard $guard = new ScopeGuard(),
-    )
-    {
     }
 
     /**
@@ -275,7 +274,7 @@ class AssistantService
 
                 return ['reply' => ScopeGuard::INTERNAL_REPLY, 'fallback' => false];
             }
-            if (str_starts_with($text, 'Informasi tersebut merupakan bagian dari sistem internal')) {
+            if (str_starts_with($text, ScopeGuard::INTERNAL_REPLY_PREFIX)) {
                 // Model memilih balasan internal sendiri untuk pesan yang lolos ScopeGuard: dicatat untuk evaluasi.
                 Log::info('Asisten ALIGO: model memakai balasan sistem-internal (alasan: keputusan model).');
             }
@@ -439,8 +438,11 @@ class AssistantService
         ];
     }
 
-    /** Buang emoji, sisa markdown, dan apa pun yang menyerupai kunci API; potong sesuai batas. */
-    /** @param array<int, string> $keys */
+    /**
+     * Buang emoji, sisa markdown, dan apa pun yang menyerupai kunci API; potong sesuai batas.
+     *
+     * @param array<int, string> $keys
+     */
     private function sanitize(string $text, array $keys): string
     {
         $text = str_replace($keys, '', $text);

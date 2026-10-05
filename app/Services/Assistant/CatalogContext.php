@@ -90,7 +90,7 @@ class CatalogContext
         $rows = $services->map(function (VipService $service) use ($flash) {
             $name = ServiceLabel::formatNominalName($service->name);
 
-            if ($service->status !== 'available') {
+            if ($service->is_sold_out) {
                 return "- {$name} | STOK HABIS (tidak bisa dipesan sekarang)";
             }
 
@@ -110,36 +110,31 @@ class CatalogContext
      * Cari produk berdasarkan nama yang diberikan model lewat tool lookup_product (pencarian nama,
      * bukan penentu maksud pengguna).
      *
-     * @param  array<int, string> $texts
      * @return Collection<int, ServiceCategory>
      */
-    private function match(array $texts, int $limit): Collection
+    private function match(string $text, int $limit): Collection
     {
         $index = $this->index();
-        if ($index === [] || $texts === []) {
+        if ($index === [] || $text === '') {
             return collect();
         }
 
         $scores = [];
-        $texts  = array_values($texts);
-        foreach ($texts as $i => $text) {
-            $weight = $i === count($texts) - 1 ? 3 : 1;
-            $tokens = $this->tokens($text);
-            $phrase = ' ' . implode(' ', $this->words($text)) . ' ';
+        $tokens = $this->tokens($text);
+        $phrase = ' ' . implode(' ', $this->words($text)) . ' ';
 
-            foreach ($index as $row) {
-                $hit = 0;
-                if ($row['norm'] !== '' && str_contains($phrase, ' ' . $row['norm'] . ' ')) {
-                    $hit += 3;
+        foreach ($index as $row) {
+            $hit = 0;
+            if ($row['norm'] !== '' && str_contains($phrase, ' ' . $row['norm'] . ' ')) {
+                $hit += 3;
+            }
+            foreach ($tokens as $token) {
+                if (in_array($token, $row['tokens'], true) || ($row['alias'] !== '' && $token === $row['alias'])) {
+                    $hit += 1;
                 }
-                foreach ($tokens as $token) {
-                    if (in_array($token, $row['tokens'], true) || ($row['alias'] !== '' && $token === $row['alias'])) {
-                        $hit += 1;
-                    }
-                }
-                if ($hit > 0) {
-                    $scores[$row['id']] = ($scores[$row['id']] ?? 0) + $hit * $weight;
-                }
+            }
+            if ($hit > 0) {
+                $scores[$row['id']] = $hit;
             }
         }
 
@@ -220,7 +215,7 @@ class CatalogContext
     /** Rincian nominal & harga aktual produk yang namanya disebut ($query), untuk tool `lookup_product`. */
     public function lookup(string $query, ?string $ipHash = null): string
     {
-        $matched = $this->match([$query], (int) config('assistant.catalog.matched'));
+        $matched = $this->match($query, (int) config('assistant.catalog.matched'));
         if ($matched->isEmpty()) {
             return 'Produk tidak ditemukan di katalog aktif ALIGO.';
         }

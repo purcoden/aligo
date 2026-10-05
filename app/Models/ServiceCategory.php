@@ -220,11 +220,6 @@ class ServiceCategory extends Model
         return collect($candidates)->map(fn($url, $width) => "{$url} {$width}w")->implode(', ');
     }
 
-    public function getKindLabelAttribute(): string
-    {
-        return (string) config("vipayment.storefront.{$this->kind}.label", $this->kind);
-    }
-
     /**
      * Kunci grup fungsional LAMA (config('catalog_groups.groups')).
      *

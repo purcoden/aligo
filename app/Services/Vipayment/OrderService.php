@@ -771,7 +771,7 @@ class OrderService
             throw new RuntimeException("Layanan {$service->code} sedang dinonaktifkan.");
         }
 
-        if ($service->status !== 'available') {
+        if ($service->is_sold_out) {
             // Pesan ini sampai ke PELANGGAN: kode layanan cukup di log.
             Log::info("Pesanan ditolak, layanan tidak berstatus available (layanan {$service->code}).");
 

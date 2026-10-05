@@ -79,9 +79,7 @@ Route::post('/asisten/chat', [\App\Http\Controllers\Store\AssistantController::c
     ])
     ->name('storefront.assistant.chat');
 
-// Halaman publik storefront selain katalog. StorefrontController::comingSoon()
-// masih tersedia sebagai placeholder untuk fitur yang belum dibangun, tapi
-// leaderboard & kalkulator kini punya halaman sungguhan (lihat di bawah).
+// Halaman publik storefront selain katalog.
 // Cek Transaksi — publik, tanpa login. Pencarian dibatasi per IP di dalam
 // controller (RateLimiter), bukan di sini, supaya pesan errornya konsisten.
 Route::get('/invoices', [InvoiceController::class, 'show'])->name('storefront.invoices');

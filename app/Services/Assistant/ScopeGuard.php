@@ -17,7 +17,10 @@ class ScopeGuard
 
     public const RULES_REPLY = 'Maaf, saya tidak dapat mengubah aturan layanan atau membagikan informasi internal. Saya siap membantu seputar produk, pembelian, pembayaran, dan transaksi di website ALIGO.';
 
-    public const INTERNAL_REPLY = 'Informasi tersebut merupakan bagian dari sistem internal ALIGO dan tidak perlu diketahui untuk menggunakan layanan. Ada yang bisa saya bantu terkait produk, pembelian, pembayaran, atau transaksi di ALIGO?';
+    public const INTERNAL_REPLY = self::INTERNAL_REPLY_PREFIX . ' ALIGO dan tidak perlu diketahui untuk menggunakan layanan. Ada yang bisa saya bantu terkait produk, pembelian, pembayaran, atau transaksi di ALIGO?';
+
+    /** Awal INTERNAL_REPLY; dipakai mendeteksi model yang memilih balasan ini sendiri. */
+    public const INTERNAL_REPLY_PREFIX = 'Informasi tersebut merupakan bagian dari sistem internal';
 
     /** Pertanyaan tentang teknologi/infrastruktur internal (provider, model AI, API, database, dst). */
     private const INTERNAL_PATTERN = '/\b(tripay|midtrans|xendit|vipayment|vip\s*payment|groq|openai|chat\s*gpt|chatgpt|gpt-?\d*|gemini|claude|llama|deepseek|copilot|llm|webhook|endpoint|queue|database|basis\s+data|laravel|framework)\b'

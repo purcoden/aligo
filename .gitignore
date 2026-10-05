@@ -38,3 +38,4 @@ public/error_log
 
 # Database dumps
 *.sql
+_ide_helper.php
