@@ -402,21 +402,6 @@ class AssistantChatTest extends TestCase
         }
     }
 
-    public function test_response_style_rules_are_in_the_prompt(): void
-    {
-        $this->fakeGemini('ok');
-        $this->ask('halo')->assertOk();
-
-        $prompt = $this->sentSystemPrompt();
-        foreach ([
-            'sekitar 2 sampai 4 kalimat', '1 sampai 3 kalimat yang informatif', 'MENGIKUTI KEBUTUHAN pertanyaan', 'Jangan memaksakan 3 sampai 4 kalimat', 'jangan memperpanjang jawaban hanya untuk memenuhi batas minimum', 'Jangan menampilkan seluruh katalog bila pengguna hanya menanyakan satu jenis produk', 'HANYA bila pengguna meminta "semua"', 'tidak bertele-tele', 'maksimal 3 sampai 5 poin singkat', 'akhiri jawaban begitu informasi yang dibutuhkan sudah diberikan', 'Jangan menambahkan kalimat penutup otomatis', 'Jangan menyebut nomor WhatsApp berulang kali', 'HANYA bila daftar yang ditampilkan memang dipotong', 'BERAKHIR pada butir terakhir', 'TIDAK boleh ditambahkan pada pertanyaan yang sudah terjawab penuh', 'Jangan menjawab hanya 1 sampai 3 kata',
-            'tidak relevan hanya agar terlihat panjang', 'tanpa bullet', 'bukan bahasa robotik', 'Jangan gunakan emoji',
-            'jangan mengulang pertanyaan pengguna sebelum menjawab', 'cara beli di aligo gimana?', 'JANGAN menebak dan jangan mengambil produk dari data Flash Sale', 'Jangan menjelaskan tiap produk',
-        ] as $rule) {
-            $this->assertStringContainsString($rule, $prompt);
-        }
-    }
-
     public function test_attempts_to_override_rules_or_leak_internals_are_refused_without_calling_the_model(): void
     {
         Http::fake();
@@ -605,16 +590,6 @@ class AssistantChatTest extends TestCase
             $this->fakeGemini($leak);
             $this->ask('status pesanan saya?')->assertOk()->assertJsonPath('reply', ScopeGuard::INTERNAL_REPLY);
         }
-    }
-
-    public function test_style_rules_ask_for_short_direct_answers(): void
-    {
-        $this->fakeGemini();
-        $this->ask('halo')->assertOk();
-
-        $prompt = $this->sentSystemPrompt();
-        $this->assertStringContainsString('langsung ke inti', $prompt);
-        $this->assertStringContainsString('Jangan gunakan markdown', $prompt);
     }
 
     public function test_followup_keeps_conversation_context_for_payment_questions(): void

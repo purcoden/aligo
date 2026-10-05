@@ -220,7 +220,7 @@ Route::prefix('admin')->group(function () {
         return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
     });
 
-    Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
+    Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::prefix('users')->name('users.')->group(function () {

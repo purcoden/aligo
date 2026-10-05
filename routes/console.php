@@ -31,6 +31,13 @@ Schedule::command('vipayment:sync-services')
     ->withoutOverlapping(10)
     ->runInBackground();
 
+// Stok game berstok (akun premium, voucher) disegarkan bergilir; checkout tetap
+// mengecek stok langsung ke provider (OrderService::assertStock).
+Schedule::command('vipayment:sync-stock')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->runInBackground();
+
 // Jaring pengaman STATUS PESANAN di sisi provider: callback VIP Reseller yang
 // hilang atau mendahului response order tidak boleh membuat pesanan
 // menggantung selamanya. Ini juga titik yang memicu email hasil akhir berikut

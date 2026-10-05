@@ -10,14 +10,10 @@
 | `php artisan config:cache` dan bisa diubah tanpa menyunting Blade.
 |
 | Soal 'enabled': dulu sebagian tautan (invoices, leaderboard, dashboard,
-| kalkulator, halaman legal) dimatikan karena belum punya halaman —
-| konsekuensinya header/footer/bottom bar tampil terpotong dan tidak sesuai
-| desain aligo-statuc-new. Sekarang semuanya 'enabled' => true dan mengarah ke
-| halaman placeholder "segera hadir" (lihat StorefrontController::comingSoon
-| dan resources/views/store/coming-soon.blade.php) supaya link-nya nyata dan
-| tidak 404, sambil menunggu halaman aslinya dibangun. Ganti hanya 'href'-nya
-| ke route yang sesungguhnya begitu halaman itu jadi — struktur nav/footer
-| tidak perlu disentuh lagi.
+| kalkulator, halaman legal) dimatikan karena belum punya halaman. Sekarang
+| semuanya 'enabled' => true dan mengarah ke halaman sungguhan (lihat
+| routes/web.php), jadi header/footer/bottom bar tampil sesuai desain
+| aligo-statuc-new.
 |
 */
 

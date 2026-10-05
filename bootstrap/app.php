@@ -64,7 +64,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // MASUKKAN KE GRUP WEB SEPERTI INI
         $middleware->web(append: [
-            \App\Http\Middleware\ForceRememberMe::class,
             // Global (bukan hanya rute dashboard) supaya sidik jari sandi tersimpan
             // sejak request pertama setelah login, termasuk sesi yang belum pernah
             // membuka dashboard.
