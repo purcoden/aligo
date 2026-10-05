@@ -16,7 +16,7 @@
   var endpoint = win.getAttribute('data-endpoint');
   var maxChars = parseInt(win.getAttribute('data-max'), 10) || 500;
   var wa = win.getAttribute('data-wa') || '';
-  var HISTORY_SENT = 6;
+  var HISTORY_SENT = 4;   // selaras dengan assistant.limits.history_items
   var REQUEST_TIMEOUT_MS = 60000;
   // Jeda minimum agar indikator mengetik terasa natural. Hanya MENUTUPI respons yang terlalu cepat;
   // respons yang memang lambat tidak pernah ditambah delay buatan.
@@ -25,13 +25,6 @@
   var history = [];   // {role:'user'|'assistant', content}
   var busy = false;
   var typingEl = null;
-
-  var SUGGESTIONS = [
-    'Cek harga top up',
-    'Ada Flash Sale hari ini?',
-    'Metode pembayaran apa saja?',
-    'Hubungi CS WhatsApp'
-  ];
 
   function csrf() {
     var m = document.querySelector('meta[name="csrf-token"]');
@@ -92,25 +85,6 @@
     win.setAttribute('aria-busy', v ? 'true' : 'false');
   }
 
-  function renderChips() {
-    var wrap = document.createElement('div');
-    wrap.className = 'ag-as-chips';
-    wrap.id = 'ag-as-chips';
-    SUGGESTIONS.forEach(function (label) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ag-as-chip';
-      b.textContent = label;
-      b.addEventListener('click', function () { send(label); });
-      wrap.appendChild(b);
-    });
-    log.appendChild(wrap);
-  }
-  function removeChips() {
-    var c = document.getElementById('ag-as-chips');
-    if (c && c.parentNode) c.parentNode.removeChild(c);
-  }
-
   function renderHero() {
     var hero = document.createElement('div');
     hero.className = 'ag-as-hero';
@@ -123,7 +97,7 @@
     hero.appendChild(logo);
     var txt = document.createElement('p');
     txt.className = 'ag-as-hero__text';
-    txt.textContent = 'Halo, saya ALIGO. Saya siap membantu seputar produk, harga, Flash Sale, checkout, dan pembayaran.';
+    txt.textContent = 'Selamat datang di Live Chat ALIGO. Ada yang dapat kami bantu?';
     hero.appendChild(txt);
     log.appendChild(hero);
   }
@@ -131,11 +105,7 @@
   function renderInitial() {
     log.innerHTML = '';
     renderHero();
-    if (history.length === 0) {
-      renderChips();
-    } else {
-      history.forEach(function (m) { addMessage(m.role, m.content); });
-    }
+    history.forEach(function (m) { addMessage(m.role, m.content); });
   }
 
   function autosize() {
@@ -148,7 +118,6 @@
     if (busy || !text.trim()) return;
     if (text.length > maxChars) text = text.slice(0, maxChars);
 
-    removeChips();
     addMessage('user', text);
     var prior = history.slice(-HISTORY_SENT);
     history.push({ role: 'user', content: text });

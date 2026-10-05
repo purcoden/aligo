@@ -313,18 +313,6 @@ body.ag-as-open .ag-as-menu {
   30% { transform: translateY(-4px); opacity: 1; }
 }
 
-.ag-as-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 10px; }
-.ag-as-chip {
-  padding: 8px 13px;
-  border: 1px solid var(--ag-as-line);
-  border-radius: 999px;
-  background: var(--ag-as-navy-2);
-  color: var(--ag-as-sky-deep);
-  font: 600 13px/1.2 var(--ag-font-body, inherit);
-  cursor: pointer;
-}
-.ag-as-chip:hover { background: var(--ag-as-sky-soft); border-color: var(--ag-as-sky); }
-.ag-as-chip:focus-visible { outline: 2px solid var(--ag-as-sky); outline-offset: 2px; }
 
 /* ---------- input: pil dengan tombol kirim di dalamnya ---------- */
 .ag-as-form { padding: 10px 14px 6px; background: var(--ag-as-sky-bg); }
