@@ -21,6 +21,11 @@ class AssistantController extends Controller
     {
         $limits = config('assistant.limits');
 
+        // Batas ukuran body sebelum diproses lebih jauh (frontend bukan batas keamanan).
+        if (strlen($request->getContent()) > (int) $limits['request_bytes']) {
+            return response()->json(['reply' => 'Permintaan terlalu besar. Mohon persingkat pesan Anda.', 'fallback' => true], 413);
+        }
+
         $validator = Validator::make($request->all(), [
             'message'           => ['required', 'string', 'max:' . $limits['message_chars']],
             'history'           => ['nullable', 'array', 'max:' . $limits['history_items']],
