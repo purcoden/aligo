@@ -69,6 +69,13 @@
 @endpush
 
 @section('content')
+    @php
+        $months = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $dateLabel = fn ($d) => $d->format('j') . ' ' . $months[(int) $d->format('n')] . ' ' . $d->format('Y');
+        $shareUrl = route('storefront.articles.show', $article->slug);
+        $shareText = rawurlencode($article->title);
+        $shareLink = rawurlencode($shareUrl);
+    @endphp
     <main class="ag-main">
         <article class="ag-section ag-article">
             <div class="ag-shell ag-article__shell">
@@ -83,26 +90,73 @@
                 </nav>
 
                 <header class="ag-article__head">
-                    <span class="ag-badge ag-badge--info">{{ $article->category }}</span>
+                    <a href="{{ route('storefront.articles.index') }}" class="ag-badge ag-badge--info ag-article__cat">{{ $article->category }}</a>
                     <h1>{{ $article->title }}</h1>
-                    <time class="ag-article__date" datetime="{{ $article->published_at->toDateString() }}">
-                        Dipublikasikan {{ $article->published_at->format('d') }}
-                        {{ ['','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][(int) $article->published_at->format('n')] }}
-                        {{ $article->published_at->format('Y') }}
-                    </time>
+                    @if ($article->excerpt)
+                        <p class="ag-article__lead">{{ $article->excerpt }}</p>
+                    @endif
+                    <div class="ag-article__meta">
+                        <span class="ag-article__author">
+                            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
+                            <span>Oleh <strong>Tim {{ config('storefront.brand') }}</strong></span>
+                        </span>
+                        <span aria-hidden="true">•</span>
+                        <time class="ag-article__date" datetime="{{ $article->published_at->toIso8601String() }}">
+                            {{ $dateLabel($article->published_at) }}
+                        </time>
+                    </div>
+
+                    <div class="ag-share" role="group" aria-label="Bagikan artikel">
+                        <a class="ag-share__btn ag-share__btn--wa" target="_blank" rel="noopener noreferrer"
+                           href="https://wa.me/?text={{ $shareText }}%20{{ $shareLink }}">WhatsApp</a>
+                        <a class="ag-share__btn ag-share__btn--fb" target="_blank" rel="noopener noreferrer"
+                           href="https://www.facebook.com/sharer/sharer.php?u={{ $shareLink }}">Facebook</a>
+                        <a class="ag-share__btn ag-share__btn--x" target="_blank" rel="noopener noreferrer"
+                           href="https://twitter.com/intent/tweet?text={{ $shareText }}&amp;url={{ $shareLink }}">X</a>
+                        <a class="ag-share__btn ag-share__btn--tg" target="_blank" rel="noopener noreferrer"
+                           href="https://t.me/share/url?url={{ $shareLink }}&amp;text={{ $shareText }}">Telegram</a>
+                        <button type="button" class="ag-share__btn" data-copy-link="{{ $shareUrl }}">Salin Link</button>
+                    </div>
                 </header>
 
-                <img src="{{ $article->image_url }}" alt="{{ $article->title }}" class="ag-article__cover"
-                     width="1280" height="800" fetchpriority="high">
+                <div class="ag-article__layout">
+                    <div class="ag-article__main">
+                        @if ($article->image_url)
+                            <figure class="ag-article__figure">
+                                <img src="{{ $article->image_url }}" alt="{{ $article->title }}" class="ag-article__cover"
+                                     width="1280" height="720" fetchpriority="high">
+                            </figure>
+                        @endif
 
-                {{-- $article->body adalah HTML yang admin tulis lewat editor WYSIWYG
-                     di panel admin (lihat resources/views/articles/partials/modals.blade.php)
-                     — tetap disanitasi (App\Support\HtmlSanitizer) sebelum dirender,
-                     karena halaman ini satu origin dengan panel admin.
-                     Kelas .ag-legal dipakai kembali di sini: sudah menata h2/p/ul/strong
-                     dengan baik untuk isi artikel prosa, tidak perlu kelas baru. --}}
-                <div class="ag-article__body ag-legal">
-                    {!! $article->safe_body !!}
+                    {{-- $article->body adalah HTML yang admin tulis lewat editor WYSIWYG
+                         di panel admin (lihat resources/views/articles/partials/modals.blade.php)
+                         — tetap disanitasi (App\Support\HtmlSanitizer) sebelum dirender,
+                         karena halaman ini satu origin dengan panel admin.
+                         Kelas .ag-legal dipakai kembali di sini: sudah menata h2/p/ul/strong. --}}
+                    <div class="ag-article__body ag-legal">
+                        {!! $article->safe_body !!}
+                    </div>
+                    </div>
+
+                    @if ($latest->isNotEmpty())
+                        <aside class="ag-article__side" aria-labelledby="ag-latest-title">
+                            <h2 id="ag-latest-title">Berita Terbaru</h2>
+                            <ol class="ag-article__latest">
+                                @foreach ($latest as $item)
+                                    <li>
+                                        <a href="{{ route('storefront.articles.show', $item->slug) }}">
+                                            <img src="{{ $item->thumb_url }}" alt="" loading="lazy" width="96" height="64">
+                                            <span>
+                                                <em class="ag-article__latest-cat">{{ $item->category }}</em>
+                                                <strong>{{ $item->title }}</strong>
+                                                <small>{{ $dateLabel($item->published_at) }}</small>
+                                            </span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        </aside>
+                    @endif
                 </div>
             </div>
         </article>
@@ -112,7 +166,7 @@
                 <div class="ag-shell">
                     <div class="ag-sechead">
                         <div>
-                            <h2>Artikel Lainnya</h2>
+                            <h2>Artikel Terkait</h2>
                         </div>
                     </div>
 
@@ -124,6 +178,7 @@
                                     <span class="ag-news__cat">{{ $item->category }}</span>
                                 </a>
                                 <div class="ag-news__body">
+                                    <time class="ag-article__date" datetime="{{ $item->published_at->toIso8601String() }}">{{ $dateLabel($item->published_at) }}</time>
                                     <h3><a href="{{ route('storefront.articles.show', $item->slug) }}">{{ $item->title }}</a></h3>
                                     <p>{{ $item->excerpt }}</p>
                                 </div>
@@ -134,4 +189,25 @@
             </section>
         @endif
     </main>
+
+    <script>
+        document.querySelectorAll('[data-copy-link]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var url = btn.getAttribute('data-copy-link');
+                var done = function () {
+                    var old = btn.textContent;
+                    btn.textContent = 'Tersalin!';
+                    setTimeout(function () { btn.textContent = old; }, 1800);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(done);
+                } else {
+                    var t = document.createElement('textarea');
+                    t.value = url; document.body.appendChild(t); t.select();
+                    try { document.execCommand('copy'); done(); } catch (e) {}
+                    document.body.removeChild(t);
+                }
+            });
+        });
+    </script>
 @endsection

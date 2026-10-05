@@ -71,7 +71,7 @@ class StorefrontController extends Controller
             'flashByCategory' => $pricing->bestByCategory($flashItems),
             'tabs'        => $this->catalogTabs(),
             'perPage'     => self::CATALOG_PAGE_SIZE,
-            'articles'    => Article::published()->ordered()->limit(self::HOME_ARTICLES_LIMIT)->get(),
+            'articles'    => Article::published()->latestPublished()->limit(self::HOME_ARTICLES_LIMIT)->get(),
             'socialProof' => $this->socialProofPool(),
         ]);
     }
@@ -85,7 +85,7 @@ class StorefrontController extends Controller
     {
         return view('store.articles.index', [
             'page'     => 'articles',
-            'articles' => Article::published()->ordered()->paginate(12),
+            'articles' => Article::published()->latestPublished()->paginate(12),
         ]);
     }
 
@@ -102,16 +102,36 @@ class StorefrontController extends Controller
         // draft.
         abort_unless($article->is_active && $article->published_at <= now(), 404);
 
+        // Terkait: kategori sama dulu, lalu dilengkapi artikel terbaru lainnya.
         $related = Article::published()
             ->whereKeyNot($article->id)
-            ->ordered()
+            ->where('category', $article->category)
+            ->latestPublished()
             ->limit(3)
             ->get();
+
+        if ($related->count() < 3) {
+            $related = $related->concat(
+                Article::published()
+                    ->whereKeyNot($article->id)
+                    ->whereNotIn('id', $related->pluck('id'))
+                    ->latestPublished()
+                    ->limit(3 - $related->count())
+                    ->get()
+            );
+        }
+
+        $latest = Article::published()
+            ->whereKeyNot($article->id)
+            ->latestPublished()
+            ->limit(4)
+            ->get(['id', 'title', 'slug', 'category', 'published_at', 'image_path', 'image_thumb']);
 
         return view('store.articles.show', [
             'page'    => 'articles',
             'article' => $article,
             'related' => $related,
+            'latest'  => $latest,
         ]);
     }
 

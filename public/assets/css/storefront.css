@@ -488,33 +488,109 @@ a.ag-news__thumb { display: block; }
 .ag-breadcrumb a:hover { color: var(--ag-lime); }
 .ag-breadcrumb [aria-current="page"] { color: var(--ag-text); }
 
-.ag-article__shell { max-width: 780px; margin: 0 auto; }
+.ag-article__shell { max-width: 1120px; margin: 0 auto; }
 
-.ag-article__head { margin-bottom: 18px; }
+.ag-article__head { margin-bottom: 24px; max-width: 860px; }
+
+.ag-article__cat { text-decoration: none; }
 
 .ag-article__head h1 {
     font-family: var(--ag-font-display);
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 700;
-    margin: 10px 0 8px;
-    line-height: 1.3;
+    margin: 12px 0 10px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
 }
 
 @media (min-width: 640px) {
-    .ag-article__head h1 { font-size: 32px; }
+    .ag-article__head h1 { font-size: 38px; }
 }
+
+@media (min-width: 1024px) {
+    .ag-article__head h1 { font-size: 44px; }
+}
+
+.ag-article__lead {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ag-muted);
+    margin: 0 0 16px;
+}
+
+.ag-article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ag-muted);
+    padding-top: 14px;
+    border-top: 1px solid var(--ag-line);
+}
+
+.ag-article__author { display: inline-flex; align-items: center; gap: 8px; }
+.ag-article__author strong { color: var(--ag-text); }
+.ag-article__avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: contain; background: var(--ag-panel); border: 1px solid var(--ag-line); }
 
 .ag-article__date { font-size: 12.5px; color: var(--ag-muted); }
 
+.ag-article__figure { margin: 0 0 28px; }
+
 .ag-article__cover {
+    display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 1280 / 800;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: var(--ag-r);
     border: 1px solid var(--ag-line);
-    margin-bottom: 24px;
 }
+
+/* Dua kolom di desktop (artikel + sidebar sticky), satu kolom di mobile —
+   sidebar turun ke bawah isi artikel. */
+.ag-article__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.ag-article__main { min-width: 0; }
+.ag-article__layout .ag-article__body { font-size: 16.5px; line-height: 1.8; }
+
+@media (min-width: 960px) {
+    .ag-article__layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+    .ag-article__side { position: sticky; top: 90px; }
+}
+
+.ag-article__side h2 { font-family: var(--ag-font-display); font-size: 18px; margin: 0 0 14px; }
+
+.ag-share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ag-share__btn {
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #fff;
+    background: #4b5563;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: filter .15s, transform .15s;
+}
+.ag-share__btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.ag-share__btn--wa { background: #1fa855; }
+.ag-share__btn--fb { background: #2f6fe4; }
+.ag-share__btn--x { background: #1d9bf0; }
+.ag-share__btn--tg { background: #2a9bd6; }
+
+.ag-article__latest { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ag-article__latest a {
+    display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--ag-text);
+    background: var(--ag-panel); border: 1px solid var(--ag-line); border-radius: var(--ag-r); padding: 10px;
+}
+.ag-article__latest a:hover { border-color: var(--ag-lime); }
+.ag-article__latest img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+.ag-article__latest span { min-width: 0; }
+.ag-article__latest strong { display: block; font-size: 14px; line-height: 1.35; margin: 2px 0; }
+.ag-article__latest small { color: var(--ag-muted); font-size: 12px; }
+.ag-article__latest-cat { font-style: normal; font-size: 11px; font-weight: 600; color: var(--ag-lime); }
 
 /* Isi artikel memakai .ag-legal (sudah menata h2/p/ul/strong) — di sini
    cuma menambah gaya yang khusus dibutuhkan konten artikel: gambar inline

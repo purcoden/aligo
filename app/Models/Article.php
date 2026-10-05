@@ -127,6 +127,16 @@ class Article extends Model
         return $query->orderBy('priority')->orderByDesc('published_at');
     }
 
+    /**
+     * Urutan storefront: tanggal terbit terbaru di atas. Tidak memakai
+     * priority/ID — artikel baru otomatis paling atas; id hanya tie-breaker
+     * untuk published_at yang persis sama.
+     */
+    public function scopeLatestPublished(Builder $query): Builder
+    {
+        return $query->orderByDesc('published_at')->orderByDesc('id');
+    }
+
     /** Dipakai storefront: aktif DAN tanggal terbit sudah lewat (menjadwalkan publikasi ke masa depan). */
     public function scopePublished(Builder $query): Builder
     {

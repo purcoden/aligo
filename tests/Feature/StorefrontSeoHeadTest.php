@@ -229,4 +229,36 @@ class StorefrontSeoHeadTest extends TestCase
             Schema::dropIfExists('articles');
         }
     }
+
+    public function test_articles_are_listed_newest_published_first_regardless_of_priority_or_id(): void
+    {
+        Schema::dropIfExists('articles');
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', fn ($t) => $t->id());
+        }
+        (require database_path('migrations/2026_09_04_000100_create_articles_table.php'))->up();
+
+        try {
+            $make = fn (string $slug, int $priority, $at) => \App\Models\Article::query()->forceCreate([
+                'title' => "Judul $slug", 'slug' => $slug, 'category' => 'Berita', 'excerpt' => 'x',
+                'body' => '<p>Isi</p>', 'priority' => $priority, 'image_path' => 'articles/x.webp',
+                'is_active' => true, 'published_at' => $at,
+            ]);
+
+            // ID besar + priority 1 tapi terbit paling lama; yang baru punya priority 99.
+            $make('lama', 1, now()->subDays(5));
+            $make('tengah', 50, now()->subDays(2));
+            $make('baru', 99, now()->subHour());
+
+            $html = $this->get('/informasi')->assertOk()->getContent();
+            $this->assertLessThan(strpos($html, 'Judul tengah'), strpos($html, 'Judul baru'));
+            $this->assertLessThan(strpos($html, 'Judul lama'), strpos($html, 'Judul tengah'));
+
+            $show = $this->get('/informasi/lama')->assertOk()->getContent();
+            $this->assertStringContainsString('Artikel Terkait', $show);
+            $this->assertStringContainsString('data-copy-link', $show);
+        } finally {
+            Schema::dropIfExists('articles');
+        }
+    }
 }
