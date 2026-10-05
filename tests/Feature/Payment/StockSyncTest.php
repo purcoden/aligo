@@ -64,6 +64,62 @@ class StockSyncTest extends TestCase
         $this->assertFalse((bool) VipService::where('code', 'MIX2')->value('stock_supported'));
     }
 
+    public function test_a_long_block_of_services_that_do_not_support_stock_does_not_stop_the_rotation(): void
+    {
+        // Kasus produksi: 12+ layanan pertama (urut id) dijawab "tidak support".
+        $answers = [];
+        foreach (range(1, 70) as $i) {
+            $code = sprintf('SVC%02d', $i);
+            $this->stockService($code);
+            $answers[$code] = 'unsupported';
+        }
+        $answers['SVC63'] = ['stock' => 9];
+
+        $this->fakeStock($answers);
+
+        $first = app(StockSync::class)->sync(60, 0);
+
+        $this->assertSame(60, $first['checked']);
+        $this->assertSame(60, $first['unsupported']);
+        // Jawaban spesifik-layanan dicatat: layanan itu keluar dari antrean penemuan.
+        $this->assertSame(60, VipService::where('stock_supported', false)->whereNotNull('stock_checked_at')->count());
+
+        // Putaran berikutnya melanjutkan ke kandidat berikutnya, bukan mengulang kepala antrean.
+        $second = app(StockSync::class)->sync(60, 0);
+
+        $this->assertSame(10, $second['checked']);
+        $this->assertSame(1, $second['supported']);
+        $this->assertSame(9, VipService::where('code', 'SVC63')->value('stock'));
+        $this->assertSame(0, VipService::whereNull('stock_supported')->count());
+    }
+
+    public function test_unsupported_answers_do_not_mask_a_global_rejection(): void
+    {
+        foreach (range(1, 6) as $i) {
+            $this->stockService(sprintf('A%02d', $i));
+        }
+        foreach (range(1, 15) as $i) {
+            $this->stockService(sprintf('B%02d', $i));
+        }
+
+        $answers = [];
+        foreach (range(1, 6) as $i) {
+            $answers[sprintf('A%02d', $i)] = 'unsupported';
+        }
+        $this->fakeStock($answers, 'reject'); // sisanya: penolakan yang tidak dikenal (mis. IP/kunci)
+
+        try {
+            app(StockSync::class)->sync(60, 0);
+            $this->fail('Penolakan tak dikenal beruntun tetap harus membatalkan jalan.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('dibatalkan', $e->getMessage());
+        }
+
+        // 6 "tidak support" + 12 penolakan tak dikenal; tidak ada baris yang berubah.
+        $this->assertCount(18, $this->stockRequests);
+        $this->assertSame(0, VipService::whereNotNull('stock_supported')->count());
+        $this->assertSame(0, VipService::whereNotNull('stock_checked_at')->count());
+    }
     public function test_queue_takes_supported_then_discovery_then_stale_unsupported(): void
     {
         $this->stockService('SUP_OLD', ['stock_supported' => true, 'stock' => 4, 'stock_checked_at' => now()->subHours(3)]);

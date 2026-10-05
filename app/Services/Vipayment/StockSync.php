@@ -53,6 +53,14 @@ class StockSync
     /** Kegagalan jaringan beruntun: provider sedang tidak sehat, sudahi saja. */
     private const FAILURE_STREAK_ABORT = 5;
 
+    /**
+     * Penolakan yang menyebut layanan ini sendiri tidak mendukung cek stok
+     * (mis. "Layanan tidak support untuk cek stock."). Jawaban spesifik per layanan
+     * membuktikan kredensial dan IP diterima provider, jadi BUKAN gejala salah
+     * konfigurasi global dan tidak dihitung ke REJECTION_STREAK_ABORT.
+     */
+    private const SERVICE_UNSUPPORTED_MARKER = 'tidak support';
+
     /** Kolom yang dibaca antrean — cukup untuk deteksi perubahan tanpa hydrate penuh. */
     private const COLUMNS = ['id', 'code', 'status', 'stock', 'stock_supported'];
 
@@ -88,7 +96,16 @@ class StockSync
             } catch (VipaymentRejectedException $e) {
                 // Provider MENJAWAB, jawabannya saja negatif. Untuk layanan
                 // topup biasa ini normal: tidak ada stok yang dilacak.
-                $rejectionStreak++;
+                // Jawaban "layanan ini tidak support" adalah bukti provider
+                // menerima kredensial kita: deretan seperti ini tidak boleh
+                // menghentikan rotasi. Hanya penolakan yang tidak dikenal
+                // (whitelist IP, kunci/signature salah, dst.) yang dihitung
+                // sebagai tanda masalah global.
+                if (stripos($e->getMessage(), self::SERVICE_UNSUPPORTED_MARKER) !== false) {
+                    $rejectionStreak = 0;
+                } else {
+                    $rejectionStreak++;
+                }
 
                 if ($supported === 0 && $rejectionStreak >= self::REJECTION_STREAK_ABORT) {
                     throw new RuntimeException(

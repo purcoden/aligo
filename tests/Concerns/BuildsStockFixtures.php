@@ -52,7 +52,7 @@ trait BuildsStockFixtures
 
     /**
      * Palsukan endpoint service-stock. $answers: kode => ['stock' => int] |
-     * 'reject' | 'down'. Kode yang tidak terdaftar memakai $default.
+     * 'reject' | 'unsupported' | 'down'. Kode yang tidak terdaftar memakai $default.
      *
      * @param array<string, array<string, mixed>|string> $answers
      * @param array<string, mixed>|string                $default
@@ -72,6 +72,11 @@ trait BuildsStockFixtures
 
             if ($answer === 'down') {
                 throw new ConnectionException('cURL error 28: Operation timed out');
+            }
+
+            if ($answer === 'unsupported') {
+                // Kalimat nyata dari provider untuk layanan yang tidak punya cek stok.
+                return Http::response(['result' => false, 'message' => 'Layanan tidak support untuk cek stock.'], 200);
             }
 
             if ($answer === 'reject') {
