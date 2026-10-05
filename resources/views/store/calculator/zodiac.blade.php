@@ -1,12 +1,12 @@
 @extends('store.layouts.app', ['page' => 'calculator'])
 
-@section('title', 'Kalkulator Zodiac — ALIGO')
+@section('title', 'Kalkulator Zodiac Mobile Legends (Diamond) — ALIGO')
 @section('description', 'Perkirakan total diamond yang dibutuhkan untuk mendapatkan skin event Zodiac Mobile Legends.')
 @section('canonical', route('storefront.calculator.zodiac'))
 
 @section('content')
     @include('store.calculator._star-point', [
-        'heading'     => 'Kalkulator Zodiac',
+        'heading'     => 'Kalkulator Zodiac Mobile Legends',
         'lead'        => 'Digunakan untuk mengetahui total estimasi diamond yang dibutuhkan untuk mendapatkan skin Zodiac.',
         'sliderLabel' => 'Geser sesuai dengan Titik Zodiac Kamu',
         'computeFn'   => 'zodiacDiamond',

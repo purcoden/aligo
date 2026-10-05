@@ -3,27 +3,20 @@
 @section('title', $article->seo_title . ' — ALIGO')
 @section('description', $article->seo_description)
 @section('canonical', route('storefront.articles.show', $article->slug))
+@section('og_type', 'article')
+@if ($article->og_image_url)
+    @section('og_image', $article->og_image_url)
+@endif
 
 @push('head')
-    {{-- Open Graph & Twitter Card — dipisah dari <title>/<meta description>
-         bawaan supaya preview link di WhatsApp/Facebook/Twitter memakai teks
-         yang sama dengan yang muncul di hasil pencarian Google, bukan
-         konten artikel mentah. --}}
-    <meta property="og:type" content="article">
-    <meta property="og:title" content="{{ $article->seo_title }}">
-    <meta property="og:description" content="{{ $article->seo_description }}">
-    <meta property="og:url" content="{{ route('storefront.articles.show', $article->slug) }}">
-    <meta property="og:image" content="{{ $article->og_image_url }}">
+    {{-- og:title/description/url/image + Twitter Card dibuat partials/seo-meta dari
+         section di atas (teks sama dengan hasil pencarian). Di sini hanya tag
+         khusus artikel. --}}
     <meta property="article:published_time" content="{{ $article->published_at->toIso8601String() }}">
     @if ($article->updated_at->gt($article->published_at))
         <meta property="article:modified_time" content="{{ $article->updated_at->toIso8601String() }}">
     @endif
     <meta property="article:section" content="{{ $article->category }}">
-
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $article->seo_title }}">
-    <meta name="twitter:description" content="{{ $article->seo_description }}">
-    <meta name="twitter:image" content="{{ $article->og_image_url }}">
 
     {{-- JSON-LD Article schema — membantu Google menampilkan hasil pencarian
          yang lebih kaya (tanggal terbit, gambar) untuk halaman ini. Dibangun
@@ -33,18 +26,21 @@
     <script type="application/ld+json">
         {!! json_encode([
             '@context' => 'https://schema.org',
-            '@type' => 'NewsArticle',
+            '@type' => 'Article',
             'headline' => $article->title,
             'description' => $article->excerpt,
-            'image' => [$article->og_image_url],
+            'image' => array_values(array_filter([$article->og_image_url])),
             'datePublished' => $article->published_at->toIso8601String(),
             'dateModified' => $article->updated_at->toIso8601String(),
             'author' => [
                 '@type' => 'Organization',
+                '@id' => route('storefront.home') . '#organization',
                 'name' => config('storefront.brand'),
+                'url' => route('storefront.home'),
             ],
             'publisher' => [
                 '@type' => 'Organization',
+                '@id' => route('storefront.home') . '#organization',
                 'name' => config('storefront.brand'),
                 'logo' => [
                     '@type' => 'ImageObject',
@@ -54,6 +50,19 @@
             'mainEntityOfPage' => [
                 '@type' => 'WebPage',
                 '@id' => route('storefront.articles.show', $article->slug),
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+
+    {{-- BreadcrumbList — cermin persis breadcrumb yang tampil di halaman. --}}
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Informasi & Berita', 'item' => route('storefront.articles.index')],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $article->title],
             ],
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
     </script>

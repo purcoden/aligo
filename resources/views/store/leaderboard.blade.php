@@ -3,6 +3,8 @@
 @section('title', 'Leaderboard — Top 10 Pembelian Terbanyak di ALIGO')
 @section('description', 'Peringkat 10 pembelian terbanyak pelanggan ALIGO untuk periode hari ini, minggu ini, dan bulan ini.')
 @section('canonical', route('storefront.leaderboard'))
+{{-- Data papan peringkat masih dummy (lihat App\Support\LeaderboardBoard): tidak diindeks dan tidak masuk sitemap sampai memakai transaksi nyata. --}}
+@section('robots', 'noindex,follow')
 
 @section('content')
     <main class="ag-page">

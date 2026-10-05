@@ -11,11 +11,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://aligo.id/leaderboard</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://aligo.id/calculator/winrate</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -41,482 +36,417 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://aligo.id/refund-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://aligo.id/faq</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://aligo.id/kontak</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://aligo.id/produk/game-ace-racer</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-afk-journey</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-age-of-empires-mobile</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-amazon-prime-video</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-arena-breakout</loc>
-    <lastmod>2026-09-18T04:36:37+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-arena-breakout-infinite-pc</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-arena-of-valor</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-astral-guardians-cyber-fantasy</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-be-the-king</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-blood-strike</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-call-of-duty-mobile-indonesia</loc>
-    <lastmod>2026-09-18T04:36:43+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-canva-pro</loc>
-    <lastmod>2026-09-18T03:25:15+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-capcut-pro</loc>
-    <lastmod>2026-09-18T03:26:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-dragon-raja</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-dragonheir-silent-gods</loc>
-    <lastmod>2026-09-18T04:36:58+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-ea-sports-fc-mobile</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-eggy-party</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-farlight-84</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-football-master-2</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-free-fire</loc>
-    <lastmod>2026-09-18T04:33:02+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-free-fire-max</loc>
-    <lastmod>2026-09-18T04:33:11+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-garena-undawn</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-genshin-impact</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-growtopia</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-honkai-impact-3</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-honor-of-kings-global</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-identity-v</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-infinite-borders</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-king-of-avalon</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-league-of-legends</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-lifeafter</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-light-of-thel-new-era</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-lords-mobile</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-love-and-deepspace</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-magic-chess-go-go</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-marvel-rivals</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-metal-slug-awakening</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-netflix-premium</loc>
-    <lastmod>2026-09-18T03:38:40+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-one-punch-man</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-point-blank-id</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-pubg-mobile-global</loc>
-    <lastmod>2026-09-18T04:33:29+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-pubg-mobile-id</loc>
-    <lastmod>2026-09-18T04:34:38+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-pubg-new-state-mobile</loc>
-    <lastmod>2026-09-18T04:35:10+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-ragnarok-m-eternal-love-sea</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-revelation-infinite-journey</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-sausage-man</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-state-of-survival-zombie-war</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-steam-wallet-code</loc>
-    <lastmod>2026-09-18T03:14:33+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-super-sus</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-tom-and-jerry-chase</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-valorant</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-voucher-garena-shell</loc>
-    <lastmod>2026-09-18T03:14:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-voucher-psn</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-voucher-razer-gold</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-voucher-roblox</loc>
-    <lastmod>2026-09-18T04:33:40+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-voucher-valorant</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/game-zenless-zone-zero-zzz</loc>
-    <lastmod>2026-09-18T03:14:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/mobile-legends-a</loc>
-    <lastmod>2026-09-20T03:36:41+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/mobile-legends-b</loc>
-    <lastmod>2026-09-20T03:36:58+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-alfamart-voucher</loc>
-    <lastmod>2026-09-18T05:30:31+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-axis</loc>
-    <lastmod>2026-09-18T05:54:32+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-byu</loc>
-    <lastmod>2026-09-18T06:01:21+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-dana</loc>
-    <lastmod>2026-09-18T05:50:13+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-go-pay</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-indomaret</loc>
-    <lastmod>2026-09-18T05:34:11+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-indosat</loc>
-    <lastmod>2026-09-18T05:56:11+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-k-vision-dan-gol</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-likee</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-linkaja</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-nex-parabola</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-orange-tv</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-ovo</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-pln</loc>
-    <lastmod>2026-09-18T05:23:17+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-razer-gold</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-shopee-pay</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-smart</loc>
-    <lastmod>2026-09-18T03:14:34+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-smartfren</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-telkomsel</loc>
-    <lastmod>2026-09-18T05:56:05+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-tri</loc>
-    <lastmod>2026-09-18T05:56:20+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://aligo.id/produk/prepaid-xl</loc>
-    <lastmod>2026-09-18T03:14:35+07:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>

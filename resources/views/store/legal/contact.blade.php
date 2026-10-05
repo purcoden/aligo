@@ -1,6 +1,6 @@
 @extends('store.layouts.bare')
 
-@section('title', 'Kontak — ALIGO')
+@section('title', 'Kontak & Bantuan Pelanggan 24 Jam — ALIGO')
 @section('description', 'Hubungi tim ALIGO lewat WhatsApp atau Instagram untuk bantuan pesanan, pembayaran, dan pertanyaan lainnya.')
 
 @php

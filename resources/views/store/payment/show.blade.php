@@ -1,6 +1,7 @@
 @extends('store.layouts.app', ['page' => 'payment'])
 
 @section('title', 'Pembayaran ' . $transaction->reference . ' — ALIGO')
+@section('robots', 'noindex,nofollow')
 @section('description', 'Selesaikan pembayaran pesanan ' . $transaction->reference . ' di ALIGO.')
 
 @push('head')

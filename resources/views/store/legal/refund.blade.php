@@ -1,6 +1,6 @@
 @extends('store.layouts.bare')
 
-@section('title', 'Refund Policy — ALIGO')
+@section('title', 'Refund Policy: Kebijakan Pengembalian Dana — ALIGO')
 @section('description', 'Kebijakan pengembalian dana dan pembatalan pesanan di ALIGO.')
 
 @php

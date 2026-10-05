@@ -1,26 +1,66 @@
 @extends('store.layouts.app', ['page' => 'home', 'bodyClass' => 'pp-has-sticky-cta'])
 
-@section('title', $category->label . ' — ' . $detail['kindLabel'] . ' Termurah | ALIGO')
-@section('description', 'Beli ' . $category->label . ' di ALIGO. Proses otomatis, harga bersaing, buka 24 jam dengan metode pembayaran terlengkap di Indonesia.')
+@php
+    // Intent halaman ini transaksional ("top up/beli X"). Kata kerja mengikuti jenis
+    // produk; tidak diulang bila nama produk sudah memuatnya. Semua angka di
+    // description berasal dari payload server (jumlah nominal tersedia & harga terendah).
+    $seoLabel = $category->label;
+    $seoIsGame = str_contains(mb_strtolower((string) $detail['kindLabel']), 'game');
+    $seoVerb = preg_match('/^(top ?up|beli|voucher)/i', $seoLabel) ? '' : ($seoIsGame ? 'Top Up ' : 'Beli ');
+    $seoName = $seoVerb . $seoLabel;
+
+    $seoItems = collect($detail['categories'] ?? [])
+        ->flatMap(fn ($group) => $group['items'] ?? [])
+        ->reject(fn ($item) => ! empty($item['soldOut']));
+    $seoPrices = $seoItems->pluck('price')->filter(fn ($v) => is_numeric($v) && $v > 0);
+    $seoMin = $seoPrices->min();
+    $seoMax = $seoPrices->max();
+
+    // Tanpa klaim "murah/termurah": tidak ada data banding harga yang bisa dibuktikan.
+    // "Harga" menjawab intent (cek harga nominal), "Otomatis" fakta layanan.
+    $seoTitle = Str::limit($seoName, 34, '') . ' — Harga & Pembelian Otomatis | ALIGO';
+    $seoDescription = $seoName . ' di ALIGO'
+        . ($seoItems->count() > 0 && $seoMin ? ': ' . $seoItems->count() . ' pilihan nominal mulai Rp' . number_format($seoMin, 0, ',', '.') . '.' : '.')
+        . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';
+@endphp
+
+@section('title', $seoTitle)
+@section('description', Str::limit($seoDescription, 158))
 @section('canonical', route('storefront.product', $category->slug))
+@section('og_image', $detail['image'])
 
 @php
-    // ?v=mtime supaya deploy baru langsung kepakai di browser/CDN pengunjung
-    // — dua berkas ini paling sering berubah (metode pembayaran) tapi
-    // sebelumnya TANPA cache-busting sama sekali, beda dari bundle dist di
-    // layouts/app.blade.php yang sudah pakai pola ini. Tanpa versi, browser
-    // yang sudah menyimpan salinan lama bisa terus memakainya walau server
-    // sudah punya berkas baru — kartu metode pembayaran jadi statis karena
-    // JS-nya masih versi sebelum accordion ini ada.
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
 @endphp
 
 @push('head')
+    {{-- Product + AggregateOffer dari data server yang sama dengan panel pembelian.
+         Tanpa rating/ulasan (tidak ada datanya). Availability hanya InStock bila
+         ada nominal tersedia; selain itu blok ini tidak dirender. --}}
+    @if ($seoItems->isNotEmpty() && $seoMin)
+        <script type="application/ld+json">
+            {!! json_encode(array_filter([
+                '@context' => 'https://schema.org',
+                '@type' => 'Product',
+                '@id' => route('storefront.product', $category->slug) . '#product',
+                'name' => $seoName,
+                'description' => Str::limit($seoDescription, 300),
+                'image' => $detail['image'],
+                'url' => route('storefront.product', $category->slug),
+                'category' => $detail['kindLabel'],
+                'offers' => [
+                    '@type' => 'AggregateOffer',
+                    'priceCurrency' => 'IDR',
+                    'lowPrice' => (string) (int) $seoMin,
+                    'highPrice' => (string) (int) $seoMax,
+                    'offerCount' => $seoItems->count(),
+                    'availability' => 'https://schema.org/InStock',
+                    'seller' => ['@type' => 'Organization', '@id' => route('storefront.home') . '#organization', 'name' => config('storefront.brand')],
+                ],
+            ]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        </script>
+    @endif
     <link rel="stylesheet" href="{{ asset('assets/css/flash-sale.css') }}?v={{ @filemtime(public_path('assets/css/flash-sale.css')) }}">
-    <meta property="og:title" content="{{ $category->label }} — {{ $detail['kindLabel'] }} Termurah | ALIGO">
-    <meta property="og:url" content="{{ route('storefront.product', $category->slug) }}">
-    <meta property="og:image" content="{{ $detail['image'] }}">
-    <meta property="og:type" content="product">
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}{{ $assetVer('assets/css/payment.css') }}">
 @endpush
 

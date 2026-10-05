@@ -1,0 +1,232 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ServiceCategory;
+use App\Models\VipService;
+use App\Services\FlashSale\FlashSalePricing;
+use App\Support\StorefrontTicker;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Metadata SEO storefront: satu title/description/canonical/og per halaman,
+ * robots hanya di halaman yang memang tidak boleh diindeks, JSON-LD valid.
+ */
+class StorefrontSeoHeadTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Header memanggil ticker (query vip_transactions); migrasi penuh tidak
+        // berjalan di sqlite, jadi ticker diganti kosong.
+        $this->app->instance(StorefrontTicker::class, new class extends StorefrontTicker {
+            public function items(): array
+            {
+                return [];
+            }
+        });
+        Schema::dropIfExists('vip_services');
+        Schema::dropIfExists('service_categories');
+        Schema::dropIfExists('catalog_filters');
+        Schema::create('catalog_filters', function (Blueprint $table) {
+            $table->id();
+            $table->string('key')->nullable();
+            $table->string('label')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('service_categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('kind', 16)->default('game');
+            $table->string('name', 120);
+            $table->string('label', 120)->nullable();
+            $table->text('server_options')->nullable();
+            $table->string('input_type', 64)->nullable();
+            $table->string('slug', 190)->nullable();
+            $table->unsignedBigInteger('catalog_filter_id')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
+        Schema::create('vip_services', function (Blueprint $table) {
+            $table->id();
+            $table->string('kind', 16)->default('game');
+            $table->unsignedBigInteger('service_category_id')->nullable();
+            $table->string('code', 64);
+            $table->string('category', 120)->default('-');
+            $table->string('name', 255);
+            $table->text('note')->nullable();
+            $table->string('server', 32)->nullable();
+            $table->longText('meta')->nullable();
+            $table->string('input_type', 64)->nullable();
+            $table->integer('price_basic')->default(0);
+            $table->integer('price_premium')->default(0);
+            $table->integer('price_special')->default(0);
+            $table->integer('sell_price')->default(0);
+            $table->string('status', 16)->default('available');
+            $table->boolean('is_active')->default(true);
+            $table->string('margin_type', 8)->default('flat');
+            $table->decimal('margin_value', 12, 2)->default(0);
+            $table->timestamps();
+        });
+
+        $this->app->instance(FlashSalePricing::class, new class extends FlashSalePricing {
+            public function itemsFor(\Illuminate\Support\Collection $services, ?string $ipHash = null): \Illuminate\Support\Collection
+            {
+                return collect();
+            }
+        });
+    }
+
+    protected function tearDown(): void
+    {
+        Schema::dropIfExists('vip_services');
+        Schema::dropIfExists('service_categories');
+        Schema::dropIfExists('catalog_filters');
+        Schema::dropIfExists('payment_settings');
+        Schema::dropIfExists('manual_transfer_accounts');
+        parent::tearDown();
+    }
+
+    private function headOf(string $html): string
+    {
+        return substr($html, 0, strpos($html, '</head>'));
+    }
+
+    public function test_static_pages_have_single_canonical_og_and_no_robots_by_default(): void
+    {
+        foreach (['/faq', '/kontak', '/refund-policy', '/syarat-ketentuan', '/calculator/winrate', '/calculator/zodiac'] as $uri) {
+            $html = $this->get($uri)->assertOk()->getContent();
+            $head = $this->headOf($html);
+
+            $this->assertSame(1, substr_count($head, 'rel="canonical"'), "canonical {$uri}");
+            $this->assertSame(1, substr_count($head, 'property="og:title"'), "og:title {$uri}");
+            $this->assertSame(1, substr_count($head, 'property="og:url"'), "og:url {$uri}");
+            $this->assertSame(1, substr_count($head, '<title>'), "title {$uri}");
+            $this->assertStringNotContainsString('name="robots"', $head, "robots {$uri}");
+            $this->assertSame(1, substr_count($html, '<h1'), "h1 {$uri}");
+        }
+    }
+
+    public function test_noindex_pages_emit_exactly_one_robots_meta(): void
+    {
+        foreach (['/masuk', '/daftar', '/invoices', '/konfirmasi-pembayaran', '/leaderboard', '/pembayaran/gagal', '/pembayaran/selesai'] as $uri) {
+            $head = $this->headOf($this->get($uri)->getContent());
+            $this->assertSame(1, substr_count($head, 'name="robots"'), "robots {$uri}");
+            $this->assertStringContainsString('noindex', $head, $uri);
+        }
+    }
+
+    public function test_robots_txt_does_not_block_noindex_pages(): void
+    {
+        $robots = file_get_contents(public_path('robots.txt'));
+
+        foreach (['/masuk', '/daftar', '/lupa-password', '/invoices', '/konfirmasi-pembayaran', '/produk', '/informasi', '/faq'] as $path) {
+            $this->assertDoesNotMatchRegularExpression('#^Disallow: ' . preg_quote($path, '#') . '$#m', $robots, $path);
+        }
+    }
+
+    public function test_product_page_has_unique_metadata_and_valid_product_schema(): void
+    {
+        Schema::dropIfExists('payment_settings');
+        Schema::dropIfExists('manual_transfer_accounts');
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', fn ($t) => $t->id());
+        }
+        foreach ([
+            '2026_09_04_000200_create_payment_settings_table.php', '2026_09_05_000100_add_credit_card_fields_to_payment_settings_table.php',
+            '2026_09_08_000100_add_active_flags_to_payment_settings_table.php', '2026_09_19_000100_add_qris_manual_to_payment_settings_table.php',
+            '2026_09_22_000200_split_tripay_fees_in_payment_settings.php', '2026_09_30_000100_add_per_channel_fees_to_payment_settings_table.php',
+            '2026_09_30_000200_add_per_channel_visibility_to_payment_settings_table.php',
+        ] as $file) {
+            (require database_path("migrations/{$file}"))->up();
+        }
+        Schema::create('manual_transfer_accounts', function ($t) {
+            $t->id();
+            $t->boolean('is_active')->default(true);
+            $t->unsignedInteger('priority')->default(0);
+            $t->string('bank_name')->nullable();
+            $t->string('account_number')->nullable();
+            $t->string('account_holder')->nullable();
+            $t->string('bank_code')->nullable();
+            $t->string('note')->nullable();
+            $t->timestamps();
+        });
+
+        try {
+            ServiceCategory::query()->forceCreate([
+                'id' => 1, 'kind' => 'game', 'name' => 'Mobile Legends', 'label' => 'Mobile Legends',
+                'slug' => 'mobile-legends', 'is_active' => true,
+            ]);
+            foreach ([['86 Diamonds', 20000], ['172 Diamonds', 40000]] as $i => [$name, $price]) {
+                VipService::query()->forceCreate([
+                    'kind' => 'game', 'service_category_id' => 1, 'code' => "ML{$i}", 'name' => $name,
+                    'price_basic' => $price, 'sell_price' => $price, 'status' => 'available', 'is_active' => true,
+                ]);
+            }
+
+            $html = $this->get('/produk/mobile-legends')->assertOk()->getContent();
+            $head = $this->headOf($html);
+
+            $this->assertSame(1, substr_count($head, '<title>'));
+            $this->assertSame(1, substr_count($head, 'property="og:title"'));
+            $this->assertSame(1, substr_count($head, 'property="og:image"'));
+            $this->assertSame(1, substr_count($head, 'rel="canonical"'));
+            $this->assertStringContainsString('href="' . url('/produk/mobile-legends') . '"', $head);
+            $this->assertStringNotContainsString('Termurah', $head);
+            $this->assertStringNotContainsString('Murah', $head);
+            $this->assertStringContainsString('Harga &amp; Pembelian Otomatis | ALIGO', $head);
+            $this->assertStringContainsString('mulai Rp20.000', $head);
+
+            $this->assertSame(1, substr_count($html, 'application/ld+json'), 'tepat satu blok JSON-LD di halaman produk');
+            preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $head, $m);
+            $json = json_decode($m[1] ?? '', true);
+            $this->assertIsArray($json);
+            $this->assertSame('Product', $json['@type']);
+            $this->assertSame('20000', $json['offers']['lowPrice']);
+            $this->assertSame('40000', $json['offers']['highPrice']);
+            $this->assertSame(2, $json['offers']['offerCount']);
+        } finally {
+        }
+    }
+
+    public function test_article_pages_emit_valid_json_ld_without_duplicate_og(): void
+    {
+        Schema::dropIfExists('articles');
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', fn ($t) => $t->id());
+        }
+        (require database_path('migrations/2026_09_04_000100_create_articles_table.php'))->up();
+
+        try {
+            \App\Models\Article::query()->forceCreate([
+                'title' => 'Cara Top Up Diamond', 'slug' => 'cara-top-up-diamond', 'category' => 'Panduan',
+                'excerpt' => 'Langkah singkat.', 'body' => '<p>Isi</p>', 'priority' => 1, 'image_path' => 'articles/x.webp',
+                'is_active' => true, 'published_at' => now()->subDay(),
+            ]);
+
+            $index = $this->get('/informasi')->assertOk()->getContent();
+            $show = $this->get('/informasi/cara-top-up-diamond')->assertOk()->getContent();
+
+            foreach ([$index, $show] as $html) {
+                $head = $this->headOf($html);
+                $this->assertSame(1, substr_count($head, 'property="og:title"'));
+                $this->assertSame(1, substr_count($head, 'name="twitter:card"'));
+                $this->assertSame(1, substr_count($html, '<h1'));
+                preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $head, $m);
+                $this->assertNotEmpty($m[1]);
+                foreach ($m[1] as $raw) {
+                    $this->assertIsArray(json_decode($raw, true), 'JSON-LD harus valid');
+                }
+            }
+
+            $this->assertStringContainsString('"@type":"CollectionPage"', $index);
+            $this->assertStringContainsString('"@type":"Article"', $show);
+            $this->assertStringContainsString('"@type":"BreadcrumbList"', $show);
+            $this->assertStringContainsString('og:type" content="article"', $show);
+        } finally {
+            Schema::dropIfExists('articles');
+        }
+    }
+}

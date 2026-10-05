@@ -35,9 +35,10 @@
     <meta name="theme-color" content="#0b1622">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'ALIGO — Top Up Game & Voucher Otomatis 24 Jam')</title>
+    <title>@yield('title', 'ALIGO — Top Up Game & Voucher Digital Otomatis 24 Jam')</title>
     <meta name="description" content="@yield('description', 'Top up diamond, UC, dan voucher game dengan harga bersaing. Proses otomatis, buka 24 jam, dan metode pembayaran terlengkap di Indonesia.')">
     <link rel="canonical" href="@yield('canonical', url()->current())">
+    @include('store.partials.seo-meta')
 
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/seo/favicon-32x32.png') }}">

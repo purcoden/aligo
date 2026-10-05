@@ -1,7 +1,7 @@
 @extends('store.layouts.app', ['page' => 'calculator'])
 
-@section('title', 'Kalkulator Win Rate — ALIGO')
-@section('description', 'Hitung total pertandingan yang harus dimenangkan untuk mencapai target win rate di Mobile Legends.')
+@section('title', 'Kalkulator Win Rate Mobile Legends (WR ML) — ALIGO')
+@section('description', 'Hitung berapa pertandingan yang harus dimenangkan untuk mencapai target win rate Mobile Legends. Masukkan total match dan WR saat ini, hasil langsung muncul.')
 @section('canonical', route('storefront.calculator.winrate'))
 
 @section('content')
@@ -10,7 +10,7 @@
             <div class="ag-calcpage__intro">
                 <img class="ag-calcpage__logo" src="{{ asset('assets/images/general/logo.webp') }}"
                      alt="{{ config('storefront.brand') }}" width="360" height="324">
-                <h1 class="ag-calcpage__title">Kalkulator Win Rate</h1>
+                <h1 class="ag-calcpage__title">Kalkulator Win Rate Mobile Legends</h1>
                 <p class="ag-calcpage__lead">
                     Digunakan untuk menghitung total jumlah pertandingan yang harus diambil untuk mencapai target tingkat kemenangan yang diinginkan.
                 </p>

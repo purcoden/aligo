@@ -1,6 +1,7 @@
 @extends('store.layouts.app', ['page' => 'invoices'])
 
 @section('title', 'Cek Transaksi — ALIGO')
+@section('robots', 'noindex,nofollow')
 @section('description', 'Lacak status pesanan Anda di ALIGO menggunakan nomor invoice.')
 
 @push('head')

@@ -1,26 +1,13 @@
 @extends('store.layouts.app', ['page' => 'home'])
 
-@section('title', 'ALIGO — Top Up Game & Voucher Otomatis 24 Jam')
-@section('description', 'Top up diamond, UC, dan voucher game dengan proses otomatis. Buka 24 jam, harga bersaing, dan metode pembayaran terlengkap di Indonesia.')
+@section('title', 'Top Up Game & Voucher Digital Otomatis 24 Jam — ALIGO')
+@section('description', 'Top up diamond, UC, dan voucher game di ALIGO. Pesanan diproses otomatis, buka 24 jam, bayar lewat QRIS, e-wallet, virtual account, atau minimarket.')
 @section('canonical', route('storefront.home'))
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('assets/css/flash-sale.css') }}?v={{ @filemtime(public_path('assets/css/flash-sale.css')) }}">
-    {{-- Open Graph & Twitter Card — dipisah dari <title>/<meta description>
-         supaya preview link beranda di WhatsApp/Facebook/Twitter terkontrol,
-         bukan mengambil <h1>/paragraf pertama secara acak seperti kalau
-         tidak diisi sama sekali. --}}
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ config('storefront.brand') }}">
-    <meta property="og:title" content="ALIGO — Top Up Game & Voucher Otomatis 24 Jam">
-    <meta property="og:description" content="Top up diamond, UC, dan voucher game dengan proses otomatis. Buka 24 jam, harga bersaing, dan metode pembayaran terlengkap di Indonesia.">
-    <meta property="og:url" content="{{ route('storefront.home') }}">
-    <meta property="og:image" content="{{ asset('assets/images/general/hero-banner.webp') }}">
-
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="ALIGO — Top Up Game & Voucher Otomatis 24 Jam">
-    <meta name="twitter:description" content="Top up diamond, UC, dan voucher game dengan proses otomatis. Buka 24 jam, harga bersaing.">
-    <meta name="twitter:image" content="{{ asset('assets/images/general/hero-banner.webp') }}">
+    {{-- Open Graph & Twitter Card dibuat otomatis oleh partials/seo-meta dari
+         section title/description di atas. --}}
 
     {{-- JSON-LD Organization — membantu Google memahami identitas brand.
          Tidak ada input pengguna yang masuk ke sini (semua nilai berasal
@@ -37,28 +24,53 @@
     <script type="application/ld+json">
         {!! json_encode([
             '@context' => 'https://schema.org',
-            '@type' => 'Organization',
-            'name' => config('storefront.brand'),
-            'url' => route('storefront.home'),
-            'logo' => asset('assets/images/general/logo.webp'),
-            'sameAs' => array_values(array_filter([
-                config('storefront.instagram'),
-                config('storefront.tiktok'),
-                config('storefront.facebook'),
-            ])),
-            'contactPoint' => [
-                '@type' => 'ContactPoint',
-                'contactType' => 'customer service',
-                'url' => config('storefront.whatsapp.link'),
-                'availableLanguage' => ['Indonesian'],
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => route('storefront.home') . '#organization',
+                    'name' => config('storefront.brand'),
+                    'url' => route('storefront.home'),
+                    'logo' => asset('assets/images/general/logo.webp'),
+                    'sameAs' => array_values(array_filter([
+                        config('storefront.instagram'),
+                        config('storefront.tiktok'),
+                        config('storefront.facebook'),
+                    ])),
+                    'contactPoint' => [
+                        '@type' => 'ContactPoint',
+                        'contactType' => 'customer service',
+                        'url' => config('storefront.whatsapp.link'),
+                        'availableLanguage' => ['Indonesian'],
+                    ],
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => route('storefront.home') . '#website',
+                    'name' => config('storefront.brand'),
+                    'url' => route('storefront.home'),
+                    'inLanguage' => 'id-ID',
+                    'publisher' => ['@id' => route('storefront.home') . '#organization'],
+                ],
+                // Cermin section "Paling Laris" yang tampil; memakai $popular yang
+                // sudah dimuat controller (tanpa query tambahan).
+                ...($popular->isNotEmpty() ? [[
+                    '@type' => 'ItemList',
+                    'name' => 'Paling Laris Bulan Ini',
+                    'itemListElement' => $popular->values()->map(fn ($c, $i) => [
+                        '@type' => 'ListItem',
+                        'position' => $i + 1,
+                        'name' => $c->label,
+                        'url' => route('storefront.product', $c->slug),
+                    ])->all(),
+                ]] : []),
             ],
-        ]) !!}
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
     </script>
 @endpush
 
 @section('content')
     <main class="ag-main">
-        <h1 class="ag-sr">ALIGO — Top Up Game Online Termurah</h1>
+        <h1 class="ag-sr">Top Up Game &amp; Voucher Digital Otomatis di ALIGO</h1>
 
 
         {{-- ======================= BANNER ======================= --}}
@@ -134,7 +146,7 @@
                     <div class="ag-shell">
                         <div class="ag-sechead">
                             <div>
-                                <h2>&#128293; Paling Laris Bulan Ini</h2>
+                                <h2><span aria-hidden="true">&#128293;</span> Paling Laris Bulan Ini</h2>
                                 <p>Produk dengan transaksi tersukses terbanyak. Harga hemat, otomatis masuk dalam hitungan detik.</p>
                             </div>
                         </div>
@@ -155,7 +167,7 @@
                 <div class="ag-shell">
                     <div class="ag-sechead">
                         <div>
-                            <h2>&#128722; Pilih & Transaksi Sekali Klik</h2>
+                            <h2><span aria-hidden="true">&#128722;</span> Pilih Game &amp; Voucher untuk Top Up</h2>
                             <p>Masukkan data tujuan, bayar, dan pesanan langsung diproses otomatis.</p>
                         </div>
                     </div>
@@ -238,7 +250,7 @@
                     <div class="ag-shell">
                         <div class="ag-sechead">
                             <div>
-                                <h2>&#128226; Informasi &amp; Berita</h2>
+                                <h2><span aria-hidden="true">&#128226;</span> Informasi &amp; Berita</h2>
                                 <p>Pantau update produk, pilihan pembayaran terbaru, dan informasi penting lainnya di sini.</p>
                             </div>
                             <a href="{{ route('storefront.articles.index') }}">Lihat semua</a>
@@ -271,7 +283,7 @@
                 <div class="ag-shell">
                     <div class="ag-sechead">
                         <div>
-                            <h2>&#9889; Alasan Memilih ALIGO</h2>
+                            <h2><span aria-hidden="true">&#9889;</span> Alasan Memilih ALIGO</h2>
                             <p>Komitmen kami memberikan kenyamanan dan kecepatan di setiap transaksimu.</p>
                         </div>
                     </div>

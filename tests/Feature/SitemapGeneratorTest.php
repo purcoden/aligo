@@ -91,7 +91,10 @@ class SitemapGeneratorTest extends TestCase
 
         $this->assertStringContainsString('<loc>https://aligo.test/</loc>', $xml);
         $this->assertStringContainsString('<loc>https://aligo.test/informasi</loc>', $xml);
-        $this->assertStringContainsString('<loc>https://aligo.test/leaderboard</loc>', $xml);
+        $this->assertStringNotContainsString('/leaderboard', $xml);
+        $this->assertStringContainsString('<loc>https://aligo.test/faq</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://aligo.test/kontak</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://aligo.test/refund-policy</loc>', $xml);
         $this->assertStringContainsString('<loc>https://aligo.test/calculator/winrate</loc>', $xml);
         $this->assertStringContainsString('<loc>https://aligo.test/syarat-ketentuan</loc>', $xml);
         $this->assertStringContainsString('<loc>https://aligo.test/kebijakan-privasi</loc>', $xml);
@@ -147,6 +150,11 @@ class SitemapGeneratorTest extends TestCase
         $this->assertStringContainsString('Disallow: /admin', $robots);
         $this->assertStringContainsString('Disallow: /dashboard', $robots);
         $this->assertStringContainsString('Disallow: /checkout', $robots);
+        // Halaman ber-noindex harus tetap bisa dirayapi agar noindex terbaca.
+        $this->assertStringNotContainsString("Disallow: /masuk
+", $robots);
+        $this->assertStringNotContainsString("Disallow: /invoices
+", $robots);
         $this->assertStringContainsString('Sitemap: https://aligo.test/sitemap.xml', $robots);
     }
 

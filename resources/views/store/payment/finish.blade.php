@@ -1,6 +1,7 @@
 @extends('store.layouts.app', ['page' => 'payment'])
 
 @section('title', 'Pembayaran Selesai — ALIGO')
+@section('robots', 'noindex,nofollow')
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}">

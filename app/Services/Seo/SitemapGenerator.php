@@ -15,18 +15,36 @@ class SitemapGenerator
     private const STATIC_PAGES = [
         ['/', 'daily', '1.0'],
         ['/informasi', 'daily', '0.7'],
-        ['/leaderboard', 'daily', '0.5'],
         ['/calculator/winrate', 'monthly', '0.5'],
         ['/calculator/magic-wheel', 'monthly', '0.5'],
         ['/calculator/zodiac', 'monthly', '0.5'],
         ['/syarat-ketentuan', 'yearly', '0.3'],
         ['/kebijakan-privasi', 'yearly', '0.3'],
+        ['/refund-policy', 'yearly', '0.3'],
+        ['/faq', 'monthly', '0.4'],
+        ['/kontak', 'yearly', '0.4'],
     ];
 
+    /*
+     * Sengaja TIDAK masuk sitemap (dan alasannya):
+     *   /leaderboard  noindex — datanya dummy (LeaderboardBoard), bukan transaksi nyata
+     *   /invoices, /konfirmasi-pembayaran, /masuk, /daftar, /lupa-password
+     *                 utilitas/auth: meta noindex, tidak punya nilai pencarian
+     *   /pembayaran/*, /dashboard/*, /admin/*  privat per pengguna
+     *   /?page=N di /informasi  halaman paginasi: bisa dirayapi lewat tautan, tidak perlu di sitemap
+     */
+
+    /*
+     * robots.txt hanya menutup area privat/teknis. Halaman yang memakai meta
+     * noindex (/masuk, /daftar, /lupa-password, /invoices, /konfirmasi-pembayaran)
+     * SENGAJA tidak di-Disallow: crawler harus bisa membaca noindex-nya, kalau
+     * tidak URL yang sudah terlanjur terindeks tetap muncul tanpa bisa dikeluarkan.
+     * robots.txt BUKAN mekanisme keamanan; akses dijaga auth/signed URL di aplikasi.
+     */
     private const DISALLOW = [
-        '/admin', '/dashboard', '/checkout', '/pembayaran', '/invoices',
-        '/konfirmasi-pembayaran', '/masuk', '/daftar', '/lupa-password',
-        '/reset-password', '/keluar', '/katalog/cari', '/webhooks', '/*/cek-id',
+        '/admin', '/dashboard', '/checkout', '/pembayaran', '/pesanan',
+        '/reset-password', '/keluar', '/katalog/cari', '/invoices/cari',
+        '/asisten', '/webhooks', '/*/cek-id',
     ];
 
     private string $base;
@@ -83,10 +101,12 @@ class SitemapGenerator
         // Syarat yang sama dengan halaman produk bisa dibuka — tidak ada URL 404.
         $products = $this->productQuery()
             ->orderBy('slug')
-            ->get(['service_categories.id', 'slug', 'updated_at'])
+            ->get(['service_categories.id', 'slug'])
             ->map(fn ($c) => [
+                // Tanpa lastmod: updated_at kategori ikut berubah oleh sinkronisasi
+                // provider (bukan perubahan konten yang bermakna bagi pengguna).
                 'loc' => "{$this->base}/produk/{$c->slug}",
-                'lastmod' => $c->updated_at, 'changefreq' => 'daily', 'priority' => '0.9',
+                'lastmod' => null, 'changefreq' => 'daily', 'priority' => '0.9',
             ]);
 
         $articles = $this->articleQuery()

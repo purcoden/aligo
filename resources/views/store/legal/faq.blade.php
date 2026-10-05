@@ -1,6 +1,6 @@
 @extends('store.layouts.bare')
 
-@section('title', 'FAQ — Pertanyaan yang Sering Diajukan — ALIGO')
+@section('title', 'FAQ Top Up: Pembayaran, Pesanan & Status Transaksi — ALIGO')
 @section('description', 'Jawaban atas pertanyaan seputar akun, pemesanan, pembayaran, dan status transaksi di ALIGO.')
 
 @section('content')
