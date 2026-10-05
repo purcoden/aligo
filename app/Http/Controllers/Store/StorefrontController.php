@@ -132,7 +132,6 @@ class StorefrontController extends Controller
             'article' => $article,
             'related' => $related,
             'latest'  => $latest,
-            'topup'   => $this->popularCategories()->take(5),
         ]);
     }
 

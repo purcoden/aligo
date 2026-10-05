@@ -158,25 +158,6 @@
                                 </ol>
                             </section>
                         @endif
-
-                        @if (!empty($topup) && $topup->isNotEmpty())
-                            <section class="ag-article__widget" aria-labelledby="ag-topup-title">
-                                <h2 id="ag-topup-title">Top Up Game</h2>
-                                <ul class="ag-article__latest ag-article__topup">
-                                    @foreach ($topup as $category)
-                                        <li>
-                                            <a href="{{ route('storefront.product', $category->slug) }}">
-                                                <img src="{{ $category->display_image }}" alt="" loading="lazy" width="56" height="56">
-                                                <span>
-                                                    <strong>{{ $category->label }}</strong>
-                                                    <small>{{ $category->subtitle }}</small>
-                                                </span>
-                                            </a>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </section>
-                        @endif
                     </aside>
                 </div>
             </div>

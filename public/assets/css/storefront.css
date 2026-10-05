@@ -569,7 +569,6 @@ a.ag-news__thumb { display: block; }
 
 .ag-article__side { min-width: 0; display: grid; gap: 28px; }
 .ag-article__side h2 { font-family: var(--ag-font-display); font-size: 18px; margin: 0 0 14px; }
-.ag-article__topup img { width: 56px; height: 56px; }
 
 .ag-share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .ag-share__btn {
