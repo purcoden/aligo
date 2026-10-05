@@ -138,25 +138,46 @@
                     </div>
                     </div>
 
-                    @if ($latest->isNotEmpty())
-                        <aside class="ag-article__side" aria-labelledby="ag-latest-title">
-                            <h2 id="ag-latest-title">Berita Terbaru</h2>
-                            <ol class="ag-article__latest">
-                                @foreach ($latest as $item)
-                                    <li>
-                                        <a href="{{ route('storefront.articles.show', $item->slug) }}">
-                                            <img src="{{ $item->thumb_url }}" alt="" loading="lazy" width="96" height="64">
-                                            <span>
-                                                <em class="ag-article__latest-cat">{{ $item->category }}</em>
-                                                <strong>{{ $item->title }}</strong>
-                                                <small>{{ $dateLabel($item->published_at) }}</small>
-                                            </span>
-                                        </a>
-                                    </li>
-                                @endforeach
-                            </ol>
-                        </aside>
-                    @endif
+                    <aside class="ag-article__side" aria-label="Sidebar artikel">
+                        @if ($latest->isNotEmpty())
+                            <section class="ag-article__widget" aria-labelledby="ag-latest-title">
+                                <h2 id="ag-latest-title">Berita Terbaru</h2>
+                                <ol class="ag-article__latest">
+                                    @foreach ($latest as $item)
+                                        <li>
+                                            <a href="{{ route('storefront.articles.show', $item->slug) }}">
+                                                <img src="{{ $item->thumb_url }}" alt="" loading="lazy" width="96" height="64">
+                                                <span>
+                                                    <em class="ag-article__latest-cat">{{ $item->category }}</em>
+                                                    <strong>{{ $item->title }}</strong>
+                                                    <small>{{ $dateLabel($item->published_at) }}</small>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            </section>
+                        @endif
+
+                        @if (!empty($topup) && $topup->isNotEmpty())
+                            <section class="ag-article__widget" aria-labelledby="ag-topup-title">
+                                <h2 id="ag-topup-title">Top Up Game</h2>
+                                <ul class="ag-article__latest ag-article__topup">
+                                    @foreach ($topup as $category)
+                                        <li>
+                                            <a href="{{ route('storefront.product', $category->slug) }}">
+                                                <img src="{{ $category->display_image }}" alt="" loading="lazy" width="56" height="56">
+                                                <span>
+                                                    <strong>{{ $category->label }}</strong>
+                                                    <small>{{ $category->subtitle }}</small>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </section>
+                        @endif
+                    </aside>
                 </div>
             </div>
         </article>

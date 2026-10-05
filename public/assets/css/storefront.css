@@ -488,9 +488,9 @@ a.ag-news__thumb { display: block; }
 .ag-breadcrumb a:hover { color: var(--ag-lime); }
 .ag-breadcrumb [aria-current="page"] { color: var(--ag-text); }
 
-.ag-article__shell { max-width: 1120px; margin: 0 auto; }
+.ag-article__shell { max-width: 1320px; margin: 0 auto; }
 
-.ag-article__head { margin-bottom: 24px; max-width: 860px; }
+.ag-article__head { margin-bottom: 24px; }
 
 .ag-article__cat { text-decoration: none; }
 
@@ -553,12 +553,23 @@ a.ag-news__thumb { display: block; }
 .ag-article__main { min-width: 0; }
 .ag-article__layout .ag-article__body { font-size: 16.5px; line-height: 1.8; }
 
-@media (min-width: 960px) {
-    .ag-article__layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
-    .ag-article__side { position: sticky; top: 90px; }
+@media (min-width: 1024px) {
+    .ag-article__layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
+    /* Header sticky tingginya ~142px (bar + padding + ticker) — offset sama
+       dengan .pp-sidebar supaya sidebar tidak pernah tertutup navbar. */
+    .ag-article__side {
+        position: sticky;
+        top: calc(var(--ag-header) + 88px);
+        max-height: calc(100vh - var(--ag-header) - 104px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
 }
 
+.ag-article__side { min-width: 0; display: grid; gap: 28px; }
 .ag-article__side h2 { font-family: var(--ag-font-display); font-size: 18px; margin: 0 0 14px; }
+.ag-article__topup img { width: 56px; height: 56px; }
 
 .ag-share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .ag-share__btn {

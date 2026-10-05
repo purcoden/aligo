@@ -28,6 +28,7 @@ class StorefrontSeoHeadTest extends TestCase
                 return [];
             }
         });
+        Schema::dropIfExists('vip_transactions');
         Schema::dropIfExists('vip_services');
         Schema::dropIfExists('service_categories');
         Schema::dropIfExists('catalog_filters');
@@ -47,6 +48,13 @@ class StorefrontSeoHeadTest extends TestCase
             $table->string('slug', 190)->nullable();
             $table->unsignedBigInteger('catalog_filter_id')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
+        // Sidebar "Top Up Game" artikel menghitung penjualan lewat vip_transactions.
+        Schema::create('vip_transactions', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('vip_service_id')->nullable();
+            $table->string('status')->nullable();
             $table->timestamps();
         });
         Schema::create('vip_services', function (Blueprint $table) {
@@ -81,6 +89,7 @@ class StorefrontSeoHeadTest extends TestCase
 
     protected function tearDown(): void
     {
+        Schema::dropIfExists('vip_transactions');
         Schema::dropIfExists('vip_services');
         Schema::dropIfExists('service_categories');
         Schema::dropIfExists('catalog_filters');

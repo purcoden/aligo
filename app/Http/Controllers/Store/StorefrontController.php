@@ -107,16 +107,16 @@ class StorefrontController extends Controller
             ->whereKeyNot($article->id)
             ->where('category', $article->category)
             ->latestPublished()
-            ->limit(3)
+            ->limit(4)
             ->get();
 
-        if ($related->count() < 3) {
+        if ($related->count() < 4) {
             $related = $related->concat(
                 Article::published()
                     ->whereKeyNot($article->id)
                     ->whereNotIn('id', $related->pluck('id'))
                     ->latestPublished()
-                    ->limit(3 - $related->count())
+                    ->limit(4 - $related->count())
                     ->get()
             );
         }
@@ -132,6 +132,7 @@ class StorefrontController extends Controller
             'article' => $article,
             'related' => $related,
             'latest'  => $latest,
+            'topup'   => $this->popularCategories()->take(5),
         ]);
     }
 
