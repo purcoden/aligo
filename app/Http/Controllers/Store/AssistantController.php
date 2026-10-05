@@ -32,7 +32,7 @@ class AssistantController extends Controller
 
         if ($validator->errors()->has('message')) {
             return response()->json([
-                'reply'    => 'Pesan tidak dapat diproses. Mohon tulis pertanyaan singkat (maksimal ' . $limits['message_chars'] . ' karakter).',
+                'reply'    => 'Pesan terlalu panjang. Mohon persingkat pesan Anda (maksimal ' . $limits['message_chars'] . ' karakter).',
                 'fallback' => true,
             ], 422);
         }

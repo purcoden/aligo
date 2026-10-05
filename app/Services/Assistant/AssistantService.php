@@ -3,6 +3,8 @@
 namespace App\Services\Assistant;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -110,9 +112,9 @@ class AssistantService
             return ['reply' => $refusal, 'fallback' => false];
         }
 
-        $key   = (string) config('assistant.gemini.key');
+        $keys  = $this->keys();
         $model = trim((string) config('assistant.gemini.model'));
-        if ($key === '' || $model === '' || !config('assistant.enabled')) {
+        if ($keys === [] || $model === '' || !config('assistant.enabled')) {
             return $this->fallback();
         }
 
@@ -132,6 +134,7 @@ class AssistantService
             $tools       = [['functionDeclarations' => $this->tools()]];
             $toolResults = [];
             $text        = '';
+            $start       = $this->startIndex(count($keys));
             $url         = rtrim((string) config('assistant.gemini.base_url'), '/') . '/models/' . rawurlencode($model) . ':generateContent';
 
             for ($round = 0; $round <= self::MAX_TOOL_ROUNDS; $round++) {
@@ -142,17 +145,9 @@ class AssistantService
                 }
                 $body['contents'] = $contents;
 
-                // Kunci lewat header (bukan query string) agar tidak pernah muncul di URL/log.
-                $response = Http::withHeaders(['x-goog-api-key' => $key])
-                    ->acceptJson()
-                    ->connectTimeout((int) config('assistant.gemini.connect_timeout'))
-                    ->timeout((int) config('assistant.gemini.timeout'))
-                    ->post($url, $body);
+                $response = $this->send($url, $body, $keys, $start);
 
-                if (!$response->successful()) {
-                    // Hanya status — badan respons provider bisa memuat detail internal.
-                    Log::warning('Asisten ALIGO: model mengembalikan HTTP ' . $response->status());
-
+                if ($response === null) {
                     return $this->fallback();
                 }
 
@@ -162,7 +157,7 @@ class AssistantService
 
                 if ($calls === [] || $round === self::MAX_TOOL_ROUNDS) {
                     $raw  = implode('', array_map(fn($p) => (string) ($p['text'] ?? ''), array_filter($parts, fn($p) => empty($p['thought']))));
-                    $text = $this->sanitize($raw, $key);
+                    $text = $this->sanitize($raw, $keys);
                     break;
                 }
 
@@ -215,6 +210,72 @@ class AssistantService
         }
     }
 
+    /** @return array<int, string> kunci Gemini yang terisi (maks. 10), tanpa duplikat. */
+    private function keys(): array
+    {
+        $keys = array_filter(array_map(fn($k) => trim((string) $k), (array) config('assistant.gemini.keys')), fn($k) => $k !== '');
+
+        return array_slice(array_values(array_unique($keys)), 0, 10);
+    }
+
+    /** Titik awal round-robin: penghitung atomik di cache, sehingga beban tersebar antar request. */
+    private function startIndex(int $count): int
+    {
+        if ($count <= 1) {
+            return 0;
+        }
+        try {
+            Cache::add('assistant:gemini:rr', 0, now()->addDay());
+
+            return ((int) Cache::increment('assistant:gemini:rr') - 1) % $count;
+        } catch (Throwable) {
+            return random_int(0, $count - 1);
+        }
+    }
+
+    /**
+     * Kirim ke model memakai kunci bergiliran; bila kunci gagal dengan alasan yang aman untuk failover
+     * (rate limit, kunci ditolak, 5xx, timeout/koneksi) lanjut ke kunci berikutnya. Error lain (mis. 400
+     * permintaan buruk) sama untuk semua kunci, jadi berhenti. $start diperbarui ke kunci yang berhasil.
+     *
+     * @param  array<int, string> $keys
+     */
+    private function send(string $url, array $body, array $keys, int &$start): ?Response
+    {
+        $count = count($keys);
+        for ($i = 0; $i < $count; $i++) {
+            $idx = ($start + $i) % $count;
+            try {
+                // Kunci lewat header (bukan query string) agar tidak pernah muncul di URL/log.
+                $response = Http::withHeaders(['x-goog-api-key' => $keys[$idx]])
+                    ->acceptJson()
+                    ->connectTimeout((int) config('assistant.gemini.connect_timeout'))
+                    ->timeout((int) config('assistant.gemini.timeout'))
+                    ->post($url, $body);
+            } catch (ConnectionException) {
+                Log::warning('Asisten ALIGO: koneksi/timeout ke model (kunci #' . ($idx + 1) . ').');
+                continue;
+            }
+
+            if ($response->successful()) {
+                $start = $idx;
+
+                return $response;
+            }
+
+            // Hanya status — badan respons provider bisa memuat detail internal.
+            Log::warning('Asisten ALIGO: model mengembalikan HTTP ' . $response->status() . ' (kunci #' . ($idx + 1) . ').');
+
+            $status = $response->status();
+            $badKey = $status === 400 && str_contains($response->body(), 'API_KEY_INVALID');
+            if (!($badKey || in_array($status, [401, 403, 408, 429], true) || $status >= 500)) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     /** Nama provider/infrastruktur tidak boleh sampai ke pelanggan, apa pun yang dikatakan model. */
     private function mentionsInternals(string $text): bool
     {
@@ -260,9 +321,10 @@ class AssistantService
     }
 
     /** Buang emoji, sisa markdown, dan apa pun yang menyerupai kunci API; potong sesuai batas. */
-    private function sanitize(string $text, string $key): string
+    /** @param array<int, string> $keys */
+    private function sanitize(string $text, array $keys): string
     {
-        $text = str_replace($key, '', $text);
+        $text = str_replace($keys, '', $text);
         $text = preg_replace('/AIza[0-9A-Za-z_\-]{20,}/', '', $text) ?? $text;
         $text = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}\x{2B50}\x{2B55}]/u', '', $text) ?? $text;
         $text = preg_replace('/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/mu', '', $text) ?? $text; // baris pemisah tabel
