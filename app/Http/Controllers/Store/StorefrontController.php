@@ -351,7 +351,7 @@ class StorefrontController extends Controller
      * tidak tersedia otomatis tidak ditampilkan dan tidak ada tautan palsu.
      */
     private const ARTICLE_TOPUP_SLUGS = [
-        'mobile-legends',
+        'mobile-legends-b',
         'game-pubg-mobile-id',
         'game-free-fire',
         'game-honor-of-kings-global',

@@ -258,7 +258,7 @@ class StorefrontSeoHeadTest extends TestCase
             // tetapi tidak boleh tampil di widget.
             $rows = [
                 [5, 'Valorant', 'game-valorant'], [3, 'Free Fire', 'game-free-fire'], [7, 'Genshin Impact', 'game-genshin-impact'],
-                [1, 'Mobile Legends', 'mobile-legends'], [4, 'Honor of Kings Global', 'game-honor-of-kings-global'], [8, 'PLN', 'prepaid-pln'], [6, 'Lainnya', 'game-lain'],
+                [1, 'Mobile Legends B', 'mobile-legends-b'], [9, 'Mobile Legends', 'mobile-legends'], [4, 'Honor of Kings Global', 'game-honor-of-kings-global'], [8, 'PLN', 'prepaid-pln'], [6, 'Lainnya', 'game-lain'],
                 [2, 'PUBG Mobile (ID)', 'game-pubg-mobile-id'],
             ];
             foreach ($rows as [$id, $name, $slug]) {
@@ -275,11 +275,12 @@ class StorefrontSeoHeadTest extends TestCase
 
             $this->assertStringContainsString('Top Up Game', $html);
             preg_match_all('#<strong>(.*?)</strong>#', $list, $names);
-            $this->assertSame(['Mobile Legends', 'PUBG Mobile (ID)', 'Free Fire', 'Honor of Kings Global', 'Valorant'], $names[1]);
-            foreach (['mobile-legends', 'game-pubg-mobile-id', 'game-free-fire', 'game-honor-of-kings-global', 'game-valorant'] as $slug) {
+            $this->assertSame(['Mobile Legends B', 'PUBG Mobile (ID)', 'Free Fire', 'Honor of Kings Global', 'Valorant'], $names[1]);
+            foreach (['mobile-legends-b', 'game-pubg-mobile-id', 'game-free-fire', 'game-honor-of-kings-global', 'game-valorant'] as $slug) {
                 $this->assertStringContainsString(route('storefront.product', $slug), $list);
             }
             $this->assertCount(5, $names[1]);
+            $this->assertStringNotContainsString('/produk/mobile-legends"', $list);
             $this->assertStringNotContainsString('PLN', $list);
             $this->assertStringNotContainsString('prepaid-pln', $list);
             $this->assertStringNotContainsString('Genshin', $list);
