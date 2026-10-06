@@ -354,7 +354,7 @@ class StorefrontController extends Controller
         'mobile-legends',
         'game-pubg-mobile-id',
         'game-free-fire',
-        'prepaid-pln',
+        'game-honor-of-kings-global',
         'game-valorant',
     ];
 
