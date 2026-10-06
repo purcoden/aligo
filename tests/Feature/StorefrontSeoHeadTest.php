@@ -239,6 +239,45 @@ class StorefrontSeoHeadTest extends TestCase
         }
     }
 
+    public function test_article_sidebar_lists_only_available_topup_games_in_fixed_order(): void
+    {
+        Schema::dropIfExists('articles');
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', fn ($t) => $t->id());
+        }
+        (require database_path('migrations/2026_09_04_000100_create_articles_table.php'))->up();
+
+        try {
+            \App\Models\Article::query()->forceCreate([
+                'title' => 'Cara Top Up Diamond', 'slug' => 'cara-top-up-diamond', 'category' => 'Panduan',
+                'excerpt' => 'Langkah singkat.', 'body' => '<p>Isi</p>', 'priority' => 1, 'image_path' => 'articles/x.webp',
+                'is_active' => true, 'published_at' => now()->subDay(),
+            ]);
+
+            // Urutan insert sengaja dibalik; Honor of Kings tidak dibuat (tidak tersedia).
+            foreach ([[2, 'Free Fire', 'game-free-fire'], [1, 'Mobile Legends', 'mobile-legends'], [3, 'Lainnya', 'game-lain']] as [$id, $name, $slug]) {
+                ServiceCategory::query()->forceCreate(['id' => $id, 'kind' => 'game', 'name' => $name, 'label' => $name, 'slug' => $slug, 'is_active' => true]);
+                VipService::query()->forceCreate([
+                    'kind' => 'game', 'service_category_id' => $id, 'code' => "T{$id}", 'name' => 'Paket',
+                    'price_basic' => 1000, 'sell_price' => 1000, 'status' => 'available', 'is_active' => true,
+                ]);
+            }
+
+            $html = $this->get('/informasi/cara-top-up-diamond')->assertOk()->getContent();
+            preg_match('#<ul class="ag-article__topup">(.*?)</ul>#s', $html, $m);
+            $list = $m[1] ?? '';
+
+            $this->assertStringContainsString('Top Up Game', $html);
+            $this->assertStringContainsString(route('storefront.product', 'mobile-legends'), $list);
+            $this->assertStringContainsString(route('storefront.product', 'game-free-fire'), $list);
+            $this->assertLessThan(strpos($list, 'Free Fire'), strpos($list, 'Mobile Legends'));
+            $this->assertStringNotContainsString('Lainnya', $list);
+            $this->assertStringNotContainsString('Honor of Kings', $list);
+        } finally {
+            Schema::dropIfExists('articles');
+        }
+    }
+
     public function test_articles_are_listed_newest_published_first_regardless_of_priority_or_id(): void
     {
         Schema::dropIfExists('articles');

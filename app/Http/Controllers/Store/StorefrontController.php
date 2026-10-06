@@ -132,6 +132,7 @@ class StorefrontController extends Controller
             'article' => $article,
             'related' => $related,
             'latest'  => $latest,
+            'topup'   => $this->articleTopupGames(),
         ]);
     }
 
@@ -344,6 +345,29 @@ class StorefrontController extends Controller
      * pesanan 10.000 followers Instagram tidak boleh mengalahkan ratusan topup
      * diamond hanya karena kolom quantity-nya besar.
      */
+    /**
+     * Lima game untuk widget "Top Up Game" di sidebar artikel. Memakai slug kategori
+     * katalog yang nyata (scope storefront: aktif & punya layanan), jadi game yang
+     * tidak tersedia otomatis tidak ditampilkan dan tidak ada tautan palsu.
+     */
+    private const ARTICLE_TOPUP_SLUGS = [
+        'mobile-legends',
+        'game-free-fire',
+        'game-pubg-mobile-id',
+        'game-honor-of-kings-global',
+        'game-genshin-impact',
+    ];
+
+    private function articleTopupGames(): Collection
+    {
+        return ServiceCategory::query()
+            ->storefront()
+            ->whereIn('service_categories.slug', self::ARTICLE_TOPUP_SLUGS)
+            ->get()
+            ->sortBy(fn (ServiceCategory $c) => array_search($c->slug, self::ARTICLE_TOPUP_SLUGS, true))
+            ->values();
+    }
+
     private function popularCategories(): Collection
     {
         $sales = VipTransaction::query()
