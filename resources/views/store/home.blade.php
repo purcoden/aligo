@@ -253,7 +253,6 @@
                                 <h2><span aria-hidden="true">&#128226;</span> Informasi &amp; Berita</h2>
                                 <p>Pantau update produk, pilihan pembayaran terbaru, dan informasi penting lainnya di sini.</p>
                             </div>
-                            <a href="{{ route('storefront.articles.index') }}">Lihat semua</a>
                         </div>
 
                         <div class="ag-news">
@@ -274,6 +273,8 @@
                                 </article>
                             @endforeach
                         </div>
+
+                        <a href="{{ route('storefront.articles.index') }}" class="ag-btn ag-btn--ghost ag-btn--block ag-btn--lg" style="margin-top: 18px">Lihat semua berita</a>
                     </div>
                 </section>
             @endif
