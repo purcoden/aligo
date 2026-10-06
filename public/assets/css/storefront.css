@@ -516,11 +516,7 @@ a.ag-news__thumb { display: block; }
     line-height: 1.6;
     color: var(--ag-muted);
     margin: 0 0 16px;
-    text-decoration: none;
 }
-
-.ag-article__lead,
-.ag-article__lead * { text-decoration: none; text-decoration-line: none; }
 
 .ag-article__meta {
     display: flex;
@@ -529,8 +525,6 @@ a.ag-news__thumb { display: block; }
     gap: 8px;
     font-size: 13px;
     color: var(--ag-muted);
-    padding-top: 14px;
-    border-top: 1px solid var(--ag-line);
 }
 
 .ag-article__author { display: inline-flex; align-items: center; gap: 8px; }
