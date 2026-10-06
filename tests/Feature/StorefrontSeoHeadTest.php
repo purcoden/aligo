@@ -239,7 +239,7 @@ class StorefrontSeoHeadTest extends TestCase
         }
     }
 
-    public function test_article_sidebar_lists_only_available_topup_games_in_fixed_order(): void
+    public function test_article_sidebar_lists_final_topup_games_in_fixed_order(): void
     {
         Schema::dropIfExists('articles');
         if (!Schema::hasTable('users')) {
@@ -254,8 +254,14 @@ class StorefrontSeoHeadTest extends TestCase
                 'is_active' => true, 'published_at' => now()->subDay(),
             ]);
 
-            // Urutan insert sengaja dibalik; Honor of Kings tidak dibuat (tidak tersedia).
-            foreach ([[2, 'Free Fire', 'game-free-fire'], [1, 'Mobile Legends', 'mobile-legends'], [3, 'Lainnya', 'game-lain']] as [$id, $name, $slug]) {
+            // Urutan insert sengaja diacak; Genshin Impact dan "Lainnya" ada di katalog
+            // tetapi tidak boleh tampil di widget.
+            $rows = [
+                [5, 'Valorant', 'game-valorant'], [3, 'Free Fire', 'game-free-fire'], [7, 'Genshin Impact', 'game-genshin-impact'],
+                [1, 'Mobile Legends', 'mobile-legends'], [4, 'PLN', 'prepaid-pln'], [6, 'Lainnya', 'game-lain'],
+                [2, 'PUBG Mobile (ID)', 'game-pubg-mobile-id'],
+            ];
+            foreach ($rows as [$id, $name, $slug]) {
                 ServiceCategory::query()->forceCreate(['id' => $id, 'kind' => 'game', 'name' => $name, 'label' => $name, 'slug' => $slug, 'is_active' => true]);
                 VipService::query()->forceCreate([
                     'kind' => 'game', 'service_category_id' => $id, 'code' => "T{$id}", 'name' => 'Paket',
@@ -268,11 +274,13 @@ class StorefrontSeoHeadTest extends TestCase
             $list = $m[1] ?? '';
 
             $this->assertStringContainsString('Top Up Game', $html);
-            $this->assertStringContainsString(route('storefront.product', 'mobile-legends'), $list);
-            $this->assertStringContainsString(route('storefront.product', 'game-free-fire'), $list);
-            $this->assertLessThan(strpos($list, 'Free Fire'), strpos($list, 'Mobile Legends'));
+            preg_match_all('#<strong>(.*?)</strong>#', $list, $names);
+            $this->assertSame(['Mobile Legends', 'PUBG Mobile (ID)', 'Free Fire', 'PLN', 'Valorant'], $names[1]);
+            foreach (['mobile-legends', 'game-pubg-mobile-id', 'game-free-fire', 'prepaid-pln', 'game-valorant'] as $slug) {
+                $this->assertStringContainsString(route('storefront.product', $slug), $list);
+            }
+            $this->assertStringNotContainsString('Genshin', $list);
             $this->assertStringNotContainsString('Lainnya', $list);
-            $this->assertStringNotContainsString('Honor of Kings', $list);
         } finally {
             Schema::dropIfExists('articles');
         }

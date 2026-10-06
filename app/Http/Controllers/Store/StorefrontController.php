@@ -352,10 +352,10 @@ class StorefrontController extends Controller
      */
     private const ARTICLE_TOPUP_SLUGS = [
         'mobile-legends',
-        'game-free-fire',
         'game-pubg-mobile-id',
-        'game-honor-of-kings-global',
-        'game-genshin-impact',
+        'game-free-fire',
+        'prepaid-pln',
+        'game-valorant',
     ];
 
     private function articleTopupGames(): Collection
