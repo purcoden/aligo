@@ -98,7 +98,7 @@
                     <div class="ag-article__meta">
                         <span class="ag-article__author">
                             <img src="{{ asset('assets/images/general/logo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
-                            <span>Oleh <strong>Tim {{ config('storefront.brand') }}</strong></span>
+                            <span>Ditulis oleh <strong>Tim {{ config('storefront.brand') }}</strong></span>
                         </span>
                         <span aria-hidden="true">•</span>
                         <time class="ag-article__date" datetime="{{ $article->published_at->toIso8601String() }}">

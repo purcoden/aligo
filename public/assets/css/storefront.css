@@ -516,7 +516,11 @@ a.ag-news__thumb { display: block; }
     line-height: 1.6;
     color: var(--ag-muted);
     margin: 0 0 16px;
+    text-decoration: none;
 }
+
+.ag-article__lead,
+.ag-article__lead * { text-decoration: none; text-decoration-line: none; }
 
 .ag-article__meta {
     display: flex;
@@ -991,6 +995,13 @@ html {
         align-items: flex-start;
         gap: 6px;
     }
+}
+
+/* Tautan "Lihat semua" selalu utuh di mobile: tidak terpotong, boleh turun baris. */
+@media (max-width: 560px) {
+    .ag-scope .ag-sechead { max-width: 100%; }
+    .ag-scope .ag-sechead > div { min-width: 0; max-width: 100%; }
+    .ag-scope .ag-sechead a { align-self: flex-start; white-space: nowrap; padding: 4px 0; }
 }
 
 /* --- F. Grid produk beranda ("Pilih & Transaksi Sekali Klik") ---------
