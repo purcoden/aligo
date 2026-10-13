@@ -63,17 +63,9 @@ class AdminCustomerDeleteTest extends TestCase
             $t->timestamps();
         });
 
+        // Tabel token dibuat oleh migration sungguhan, bukan skema tiruan.
         Schema::dropIfExists('personal_access_tokens');
-        Schema::create('personal_access_tokens', function (Blueprint $t) {
-            $t->id();
-            $t->morphs('tokenable');
-            $t->string('name');
-            $t->string('token', 64)->unique();
-            $t->text('abilities')->nullable();
-            $t->timestamp('last_used_at')->nullable();
-            $t->timestamp('expires_at')->nullable();
-            $t->timestamps();
-        });
+        (include base_path('database/migrations/2026_10_15_000100_create_personal_access_tokens_table.php'))->up();
 
         DB::table('modules')->insert(['id' => 1, 'name' => 'Customers', 'slug' => 'customers']);
         // role 1 boleh hapus, role 2 hanya lihat
@@ -165,5 +157,53 @@ class AdminCustomerDeleteTest extends TestCase
 
         $this->deleteJson(route('customers.destroy', $c->id))->assertStatus(401);
         $this->assertNotSoftDeleted('customers', ['id' => $c->id]);
+    }
+
+    public function test_delete_revokes_only_the_target_customers_tokens(): void
+    {
+        $target = $this->customer('1');
+        $other  = $this->customer('2');
+        $target->createToken('t1');
+        $target->createToken('t2');
+        $other->createToken('o1');
+
+        $this->actingAs($this->admin())
+            ->deleteJson(route('customers.destroy', $target->id))
+            ->assertOk();
+
+        $this->assertSame(0, DB::table('personal_access_tokens')->where('tokenable_id', $target->id)->count());
+        $this->assertSame(1, DB::table('personal_access_tokens')->where('tokenable_id', $other->id)->count());
+        $this->assertSoftDeleted('customers', ['id' => $target->id]);
+    }
+
+    public function test_deactivating_a_customer_revokes_its_tokens(): void
+    {
+        $c = $this->customer('1');
+        $c->createToken('t1');
+
+        $this->actingAs($this->admin())
+            ->patchJson(route('customers.toggle', $c->id))
+            ->assertOk()
+            ->assertJsonPath('is_active', false);
+
+        $this->assertSame(0, DB::table('personal_access_tokens')->count());
+    }
+
+    public function test_personal_access_tokens_migration_matches_sanctum_and_is_rerunnable(): void
+    {
+        Schema::dropIfExists('personal_access_tokens');
+        $migration = include base_path('database/migrations/2026_10_15_000100_create_personal_access_tokens_table.php');
+
+        $migration->up();
+        $migration->up(); // idempoten: tidak error bila tabel sudah ada
+
+        $this->assertEqualsCanonicalizing(
+            ['id', 'tokenable_type', 'tokenable_id', 'name', 'token', 'abilities', 'last_used_at', 'expires_at', 'created_at', 'updated_at'],
+            Schema::getColumnListing('personal_access_tokens'),
+        );
+
+        DB::table('personal_access_tokens')->insert(['tokenable_type' => 'x', 'tokenable_id' => 1, 'name' => 'a', 'token' => 'dup']);
+        $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
+        DB::table('personal_access_tokens')->insert(['tokenable_type' => 'x', 'tokenable_id' => 2, 'name' => 'b', 'token' => 'dup']);
     }
 }
