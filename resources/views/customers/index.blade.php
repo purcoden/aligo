@@ -123,7 +123,7 @@
             const routes = {
                 index: "{{ route('customers.index') }}",
                 store: "{{ route('customers.store') }}",
-                item: "{{ url('/customers') }}",
+                item: "{{ route('customers.index') }}",
             };
 
             const canEdit = {{ $perms->can_edit ?? false ? 'true' : 'false' }};

@@ -37,7 +37,7 @@
             showLoadingIos('Mengirim ulang ke provider...');
 
             $.ajax({
-                url: `${window.vipRoutes ? window.vipRoutes.item : '/transactions'}/${id}/retry`,
+                url: `${window.vipRoutes ? window.vipRoutes.item : '{{ route('transactions.index') }}'}/${id}/retry`,
                 type: 'POST',
                 data: { _token: csrfToken },
                 timeout: 120000,
@@ -77,7 +77,7 @@
 
     const routes = {
         ...,
-        item: "{{ url('/transactions') }}",
+        item: "{{ route('transactions.index') }}",
     };
 
     Lalu panggilan AJAX di atas diganti: `${routes.item}/${id}/retry`

@@ -64,7 +64,7 @@
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
         <tr>
             <td align="center" style="border-radius:8px;background:#6366f1;">
-                <a href="{{ url('/transactions') }}" target="_blank">Buka Panel Transaksi</a>
+                <a href="{{ route('transactions.index') }}" target="_blank">Buka Panel Transaksi</a>
             </td>
         </tr>
     </table>

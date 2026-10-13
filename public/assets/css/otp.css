@@ -3,11 +3,16 @@
 
 .ag-otp {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+}
+
+.ag-otp .ag-btn {
+  min-height: 48px;
 }
 
 .ag-otp__lead {
   margin: 0;
+  text-align: center;
   font-size: 14px;
   line-height: 1.6;
   color: var(--ag-muted);
@@ -42,10 +47,10 @@
 .ag-otp__input {
   text-align: center;
   font-family: var(--ag-font-display);
-  font-size: 26px;
-  letter-spacing: .5em;
+  font-size: 28px;
+  letter-spacing: .4em;
   padding-inline: 12px;
-  min-height: 56px;
+  min-height: 60px;
 }
 
 .ag-otp__timer {
@@ -69,23 +74,25 @@
 }
 
 .ag-otp__tips {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .04);
-  border: 1px solid var(--ag-line);
+  border-top: 1px solid var(--ag-line);
+  padding-top: 12px;
   font-size: 13px;
   line-height: 1.55;
   color: var(--ag-muted);
 }
 
-.ag-otp__tips-title {
-  margin: 0 0 6px;
-  font-weight: 700;
+.ag-otp__tips summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
   color: var(--ag-text);
+  cursor: pointer;
 }
 
 .ag-otp__tips ul {
-  margin: 0;
+  margin: 4px 0 0;
   padding-left: 18px;
   display: grid;
   gap: 4px;

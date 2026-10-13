@@ -27,9 +27,8 @@
     @endif
 
     <p class="ag-otp__lead">
-        Kami mengirim kode {{ $length }} digit ke
+        Masukkan kode {{ $length }} digit yang kami kirim ke
         <strong class="ag-otp__email">{{ $email }}</strong>.
-        Kode berlaku {{ $ttl }} menit.
     </p>
 
     <form method="POST" action="{{ $verifyUrl }}" class="ag-auth__form" data-loading-title="Memeriksa kode...">
@@ -52,7 +51,7 @@
 
         <p class="ag-otp__timer" id="otp-help" aria-live="polite">
             @if ($expiresIn > 0)
-                Kode berlaku <span data-role="otp-expires" data-seconds="{{ $expiresIn }}">{{ gmdate('i:s', $expiresIn) }}</span> lagi.
+                Berlaku <span data-role="otp-expires" data-seconds="{{ $expiresIn }}">{{ gmdate('i:s', $expiresIn) }}</span> lagi
             @elseif ($status['has_code'] ?? false)
                 Kode sudah kedaluwarsa. Kirim ulang untuk mendapatkan kode baru.
             @else
@@ -75,15 +74,15 @@
         </button>
     </form>
 
-    <div class="ag-otp__tips">
-        <p class="ag-otp__tips-title">Belum menerima kode?</p>
+    <details class="ag-otp__tips">
+        <summary>Belum menerima kode?</summary>
         <ul>
-            <li>Periksa folder <strong>Spam/Junk</strong> dan tab <strong>Promotions</strong> di emailmu.</li>
-            <li>Pastikan alamat email di atas benar. Jika salah, <strong>ubah email</strong> di bawah.</li>
-            <li>Email bisa tertunda beberapa menit. Tunggu hitung mundur selesai sebelum meminta kode baru.</li>
-            <li>Masih belum sampai? Hubungi kami di {{ $replyTo }} atau lewat WhatsApp admin.</li>
+            <li>Cek folder <strong>Spam/Junk</strong> dan tab <strong>Promotions</strong>.</li>
+            <li>Pastikan alamat email di atas benar. Jika salah, ubah email di bawah.</li>
+            <li>Email bisa tertunda beberapa menit; tunggu hitung mundur selesai sebelum meminta kode baru.</li>
+            <li>Masih belum sampai? Hubungi {{ $replyTo }} atau WhatsApp admin.</li>
         </ul>
-    </div>
+    </details>
 
     <form method="POST" action="{{ $changeUrl }}" class="ag-otp__change">
         @csrf

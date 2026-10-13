@@ -325,7 +325,7 @@
                 }
 
                 $('#modalTitle').text('Edit User');
-                $('#userForm').attr('action', `/users/${user.id}`);
+                $('#userForm').attr('action', `{{ url('/admin/users') }}/${user.id}`);
                 $('#methodPlaceholder').html('@method("PUT")');
 
                 $('#in_name').val(user.name || '');
@@ -368,7 +368,7 @@
                     cancelText: 'Batal'
                 }, () => {
                     showLoadingIos('Menghapus data...');
-                    submitActionForm(`/users/${id}`, 'DELETE', {
+                    submitActionForm(`{{ url('/admin/users') }}/${id}`, 'DELETE', {
                         _token: "{{ csrf_token() }}"
                     });
                 });
