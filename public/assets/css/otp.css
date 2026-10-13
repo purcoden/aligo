@@ -1,0 +1,114 @@
+/* ALIGO — halaman verifikasi kode OTP (daftar/login dan ganti email).
+   Memakai token --ag-* dari bundel storefront; hanya melengkapi elemen khusus OTP. */
+
+.ag-otp {
+  display: grid;
+  gap: 16px;
+}
+
+.ag-otp__lead {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ag-muted);
+}
+
+.ag-otp__email {
+  color: var(--ag-text);
+  overflow-wrap: anywhere;
+}
+
+.ag-otp__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(77, 157, 255, .1);
+  border: 1px solid rgba(77, 157, 255, .25);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ag-otp__notice svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #4d9dff;
+}
+
+.ag-otp__input {
+  text-align: center;
+  font-family: var(--ag-font-display);
+  font-size: 26px;
+  letter-spacing: .5em;
+  padding-inline: 12px;
+  min-height: 56px;
+}
+
+.ag-otp__timer {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ag-muted);
+  text-align: center;
+}
+
+.ag-otp__resend {
+  margin: 0;
+}
+
+.ag-otp__resend .ag-btn {
+  min-height: 44px;
+}
+
+.ag-otp__resend .ag-btn[disabled] {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.ag-otp__tips {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--ag-line);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ag-muted);
+}
+
+.ag-otp__tips-title {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--ag-text);
+}
+
+.ag-otp__tips ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.ag-otp__change {
+  margin: 0;
+  text-align: center;
+}
+
+.ag-otp__link {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #7bb8ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ag-otp-card {
+  max-width: 520px;
+}

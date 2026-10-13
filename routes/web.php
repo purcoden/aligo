@@ -11,6 +11,8 @@ use App\Http\Controllers\BannerController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\Store\DashboardController as StoreDashboardController;
+use App\Http\Controllers\Store\DashboardOrderController;
+use App\Http\Controllers\Store\EmailVerificationController;
 use App\Http\Controllers\Webhooks\VipaymentWebhookController;
 use App\Http\Controllers\Webhooks\TripayWebhookController;
 use App\Http\Controllers\Store\StorefrontController;
@@ -123,6 +125,20 @@ Route::middleware('guest:customer')->group(function () {
     // dalam PasswordResetController; endpoint di sini sengaja TIDAK diberi
     // throttle middleware terpisah supaya pesan errornya konsisten (satu
     // tempat, bukan dua lapis pembatas dengan pesan berbeda).
+    // Verifikasi email (OTP). Halaman ini untuk akun yang BELUM punya sesi login
+    // (sesi "menunggu verifikasi"); dibuka tidak pernah mengirim kode. Pengiriman dan
+    // percobaan dibatasi lagi di EmailOtpService (per akun, email, IP, perangkat, global).
+    Route::get('/verifikasi-email', [EmailVerificationController::class, 'show'])->name('storefront.verify-email');
+    Route::post('/verifikasi-email', [EmailVerificationController::class, 'verify'])
+        ->middleware('throttle:30,1,storefront-otp-verify:')
+        ->name('storefront.verify-email.submit');
+    Route::post('/verifikasi-email/kirim-ulang', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:10,1,storefront-otp-resend:')
+        ->name('storefront.verify-email.resend');
+    Route::post('/verifikasi-email/ubah', [EmailVerificationController::class, 'change'])
+        ->middleware('throttle:5,1,storefront-otp-change:')
+        ->name('storefront.verify-email.change');
+
     Route::get('/lupa-password', [PasswordResetController::class, 'showRequest'])->name('storefront.password.request');
     Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])->name('storefront.password.email');
     Route::get('/lupa-password/terkirim', [PasswordResetController::class, 'showSent'])->name('storefront.password.sent');
@@ -201,7 +217,28 @@ Route::prefix('dashboard')
         Route::get('/history', [StoreDashboardController::class, 'history'])->name('history');
         Route::get('/report', [StoreDashboardController::class, 'report'])->name('report');
 
+        // Order dari dashboard: katalog per kategori + form beli. Hanya halaman;
+        // checkout tetap POST /checkout (storefront.checkout) dan pembayaran tetap
+        // /pembayaran/* — tidak diubah. {filterKey} = key CatalogFilter aktif.
+        Route::get('/order', [DashboardOrderController::class, 'index'])->name('order');
+        Route::get('/order/{filterKey}', [DashboardOrderController::class, 'catalog'])
+            ->where('filterKey', '[a-z0-9\-]+')
+            ->name('order.catalog');
+        Route::get('/order/{filterKey}/{category:slug}', [DashboardOrderController::class, 'form'])
+            ->where('filterKey', '[a-z0-9\-]+')
+            ->name('order.product');
+
         Route::get('/profile', [StoreDashboardController::class, 'profile'])->name('profile');
+
+        // Ganti email: email baru baru berlaku setelah kode OTP ke email BARU benar.
+        Route::get('/profile/email', [EmailVerificationController::class, 'showEmailChange'])->name('profile.email');
+        Route::post('/profile/email', [EmailVerificationController::class, 'verifyEmailChange'])
+            ->middleware('throttle:30,1,dashboard-otp-verify:')
+            ->name('profile.email.submit');
+        Route::post('/profile/email/kirim-ulang', [EmailVerificationController::class, 'resendEmailChange'])
+            ->middleware('throttle:10,1,dashboard-otp-resend:')
+            ->name('profile.email.resend');
+        Route::post('/profile/email/batal', [EmailVerificationController::class, 'cancelEmailChange'])->name('profile.email.cancel');
         Route::put('/profile', [StoreDashboardController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [StoreDashboardController::class, 'updatePassword'])->name('password.update');
     });

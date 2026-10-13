@@ -75,12 +75,10 @@ return [
     // tidak ketemu, CTA jatuh ke beranda (tidak pernah link mati).
     'calculator_topup_slug' => 'mobile-legends',
 
-    'account_menu' => [
-        ['href' => '/dashboard',           'label' => 'Dashboard',     'icon' => 'grid',    'enabled' => true],
-        ['href' => '/dashboard/history',   'label' => 'Riwayat Order', 'icon' => 'receipt', 'enabled' => true],
-        ['href' => '/dashboard/mutation',  'label' => 'Mutasi Saldo',  'icon' => 'wallet',  'enabled' => true],
-        ['href' => '/dashboard/affiliate', 'label' => 'Affiliate',     'icon' => 'users',   'enabled' => true],
-    ],
+    // Menu akun (dropdown navbar untuk user login) sekarang berasal dari
+    // config/dashboard.php lewat App\Support\DashboardNav::accountMenu() —
+    // satu sumber dengan sidebar dashboard, jadi tidak ada lagi tautan ke
+    // halaman yang tidak ada (dulu "Mutasi Saldo" dan "Affiliate" → 404).
 
     'legal' => [
         ['href' => '/faq',               'label' => 'FAQ',                'icon' => 'info',   'enabled' => true],
@@ -224,6 +222,10 @@ return [
     | Dipindah dari ag_icon() di partials/config.php.
     */
     'icons' => [
+        'gamepad' => '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".7"/><circle cx="18" cy="13.7" r=".7"/>',
+        'ticket' => '<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5V14a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/>',
+        'signal' => '<path d="M4.5 10.5a10.5 10.5 0 0 1 15 0M7.7 13.7a6 6 0 0 1 8.6 0"/><circle cx="12" cy="17.6" r="1.1"/>',
+        'check' => '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/>',
         'bolt' => '<path d="M13 2 4.5 13.2c-.4.5 0 1.3.7 1.3H11l-1 8.5 8.5-11.2c.4-.5 0-1.3-.7-1.3H12z"/>',
         'news' => '<path d="M4 5.5h11a1 1 0 0 1 1 1v12H5.5A1.5 1.5 0 0 1 4 17z"/><path d="M16 9h2.5A1.5 1.5 0 0 1 20 10.5V17a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M7 9h5M7 12.5h5M7 16h3"/>',
         'tag' => '<path d="M20.6 12.4 12.4 20.6a2 2 0 0 1-2.8 0l-6.2-6.2a2 2 0 0 1-.6-1.4V4.5A1.5 1.5 0 0 1 4.3 3h8.5a2 2 0 0 1 1.4.6l6.4 6.4a1.4 1.4 0 0 1 0 2.4z"/><circle cx="7.5" cy="7.5" r="1.3"/>',

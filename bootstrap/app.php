@@ -68,6 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // sejak request pertama setelah login, termasuk sesi yang belum pernah
             // membuka dashboard.
             \App\Http\Middleware\AuthenticateCustomerSession::class,
+            \App\Http\Middleware\EnsureCustomerEmailVerified::class,
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
     })

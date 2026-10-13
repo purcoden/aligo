@@ -2,7 +2,14 @@
 
 namespace App\Http\Controllers\Store;
 
-use App\Http\Controllers\Controller;
+use App\Models\Banner;
+use App\Services\Auth\EmailOtpService;
+use App\Support\Phone\RegistrationPhone;
+use App\Support\Registration\EmailPolicy;
+use App\Support\CustomerOrderSummary;
+use App\Support\DashboardCategoryTiles;
+use App\Support\DashboardInfoFeed;
+use App\Support\FlashSaleIp;
 use App\Models\Customer;
 use App\Models\VipTransaction;
 use App\Support\CustomerOrderStatus;
@@ -31,56 +38,30 @@ use App\Support\CustomerValidation;
  * yang menerima id transaksi dari request — pelanggan hanya bisa melihat
  * miliknya sendiri.
  */
-class DashboardController extends Controller
+class DashboardController extends StorefrontController
 {
-    public function index(): View
+    /**
+     * Beranda dashboard: banner + ringkasan akun (kiri), panel informasi
+     * (kanan), kategori produk aktif, lalu transaksi terbaru.
+     *
+     * Mewarisi StorefrontController hanya untuk memakai ulang katalog aktif
+     * (catalogTabs()) — aturan produk yang tampil SAMA dengan beranda publik.
+     */
+    public function index(Request $request): View
     {
         $customer = $this->customer();
-        $today    = Carbon::today();
-
-        $todayQuery = VipTransaction::where('customer_id', $customer->id)
-            ->whereDate('created_at', $today);
-
-        // Satu query agregat, bukan lima count() terpisah.
-        //
-        // Pengelompokan di sini mengikuti bahasa yang dilihat pelanggan
-        // (CustomerOrderStatus), bukan status internal apa adanya:
-        // "unpaid" = belum bayar sama sekali; "pending" + "waiting" sama-sama
-        // tampil sebagai "diproses" karena keduanya berarti pembayaran SUDAH
-        // diterima, cuma beda tahap internal (baru lunas vs sudah di tangan
-        // provider) — bedanya tidak relevan bagi pelanggan.
-        $stats = (clone $todayQuery)
-            ->selectRaw('COUNT(*) as total')
-            // Hanya yang benar-benar lunas yang dihitung sebagai penjualan —
-            // transaksi yang belum dibayar bukan uang masuk.
-            ->selectRaw('COALESCE(SUM(CASE WHEN payment_status IN (?, ?) THEN sell_price ELSE 0 END), 0) as revenue', [
-                VipTransaction::PAY_PAID,
-                VipTransaction::PAY_MANUAL,
-            ])
-            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as unpaid', [
-                VipTransaction::STATUS_UNPAID,
-            ])
-            ->selectRaw('SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) as processing', [
-                VipTransaction::STATUS_PENDING,
-                VipTransaction::STATUS_WAITING,
-            ])
-            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as working', [
-                VipTransaction::STATUS_PROCESSING,
-            ])
-            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as success', [
-                VipTransaction::STATUS_SUCCESS,
-            ])
-            ->selectRaw('SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) as failed', [
-                VipTransaction::STATUS_ERROR,
-                VipTransaction::STATUS_CANCELED,
-            ])
-            ->first();
+        $tabs     = $this->catalogTabs();
+        $summary  = CustomerOrderSummary::for($customer);
 
         return view('store.dashboard.index', [
             'page'         => 'akun',
             'customer'     => $customer,
-            'stats'        => $stats,
-            'transactions' => (clone $todayQuery)->latest('id')->limit(10)->get(),
+            // Sumber & urutan yang sama dengan beranda publik (Banner aktif, priority).
+            'banners'      => Banner::where('is_active', true)->orderBy('priority')->get(),
+            'summary'      => $summary,
+            'categoryTiles' => DashboardCategoryTiles::make($tabs),
+            'feed'         => DashboardInfoFeed::build($customer, $summary, $tabs, FlashSaleIp::hashFor($request->ip())),
+            'transactions' => VipTransaction::where('customer_id', $customer->id)->latest('id')->limit(5)->get(),
         ]);
     }
 
@@ -178,31 +159,52 @@ class DashboardController extends Controller
     {
         $customer = $this->customer();
 
+        $request->merge(['email' => EmailPolicy::normalize(is_string($request->input('email')) ? $request->input('email') : '')]);
+
+        $emailChanged = $request->input('email') !== EmailPolicy::normalize((string) $customer->email);
+
         // Aturan disamakan dengan AuthController::register supaya akun yang
         // sama tidak bisa lolos lewat satu jalur tapi ditolak di jalur lain.
         // validateWithBag('profile'): halaman profil punya DUA form. Tanpa
         // bag terpisah, gagal validasi di form sandi ikut memunculkan pesan
         // error di form profil, dan sebaliknya.
+        // Kebijakan email (disposable/MX) hanya diterapkan bila email DIGANTI: email
+        // lama yang sudah ada tidak diperiksa ulang.
         $data = Validator::make($request->all(), [
-            'name'     => ['required', 'string', 'max:120'],
+            'name'     => ['required', 'string', 'max:120', 'regex:/^[^\x00-\x1F\x7F<>]+$/u'],
             'username' => [
                 'required', 'string', 'min:3', 'max:40', 'regex:/^[a-zA-Z0-9._]+$/',
                 Rule::unique('customers', 'username')->ignore($customer->id),
             ],
             'email'    => [
-                'required', 'email', 'max:190',
+                'required', 'string', 'max:190',
                 Rule::unique('customers', 'email')->ignore($customer->id),
             ],
-            'phone'    => ['required', 'string', 'max:24'],
+            'phone'    => ['required', 'string', 'max:32'],
         ], CustomerValidation::messages([
+            'name.regex'     => 'Nama mengandung karakter yang tidak diizinkan.',
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
         ]), CustomerValidation::attributes())->validateWithBag('profile');
 
-        $phone = Customer::normalizePhone($data['phone']);
+        // Kebijakan email hanya untuk email yang DIGANTI (lihat catatan di AuthController::register).
+        if ($emailChanged && ($emailError = app(EmailPolicy::class)->check($data['email'])) !== null) {
+            throw ValidationException::withMessages(['email' => $emailError])->errorBag('profile');
+        }
 
-        if ($phone === null || strlen($phone) < 10) {
-            throw ValidationException::withMessages(['phone' => 'Nomor WhatsApp tidak valid.'])
-                ->errorBag('profile');
+        // Nomor: bila TIDAK berubah dari yang tersimpan, dibiarkan apa adanya (akun lama
+        // mungkin punya format lama); bila berubah wajib seluler Indonesia yang valid.
+        $unchangedPhone = Customer::normalizePhone($data['phone']) === (string) $customer->phone;
+
+        if ($unchangedPhone) {
+            $phone = (string) $customer->phone;
+        } else {
+            $parsed = RegistrationPhone::parse($data['phone']);
+
+            if (! $parsed['ok']) {
+                throw ValidationException::withMessages(['phone' => $parsed['error']])->errorBag('profile');
+            }
+
+            $phone = $parsed['number'];
         }
 
         // withTrashed: nomor milik akun yang di-soft-delete masih memblokir,
@@ -219,14 +221,32 @@ class DashboardController extends Controller
 
         // Mengganti email = mengganti tujuan reset sandi, jadi wajib membuktikan
         // sandi saat ini (sesi yang dicuri tidak cukup untuk mengambil alih akun).
-        if (mb_strtolower($data['email']) !== mb_strtolower((string) $customer->email)) {
-            $given = (string) $request->input('current_password_profile', '');
+        if ($emailChanged) {
+            $given = is_string($request->input('current_password_profile')) ? $request->input('current_password_profile') : '';
 
             if ($given === '' || !Hash::check($given, $customer->password)) {
                 throw ValidationException::withMessages([
                     'current_password_profile' => 'Masukkan kata sandi saat ini yang benar untuk mengganti email.',
                 ])->errorBag('profile');
             }
+        }
+
+        // OTP aktif: email baru TIDAK langsung berlaku. Data lain disimpan; email lama tetap
+        // dipakai sampai kode yang dikirim ke email BARU dibuktikan benar.
+        if ($emailChanged && config('registration.otp_enabled')) {
+            $customer->update([
+                'name'     => $data['name'],
+                'username' => $data['username'],
+                'phone'    => $phone,
+            ]);
+
+            $result = app(EmailOtpService::class)->issue($customer, 'email_change', $data['email'], $request);
+
+            $redirect = redirect()->route('storefront.dashboard.profile.email');
+
+            return $result->ok()
+                ? $redirect->with('otp_notice', 'Kami mengirim kode ke email barumu. Email baru berlaku setelah diverifikasi.')
+                : $redirect->withErrors(['resend' => $result->message()]);
         }
 
         $customer->update([

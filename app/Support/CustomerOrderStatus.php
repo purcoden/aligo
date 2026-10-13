@@ -120,6 +120,39 @@ class CustomerOrderStatus
         };
     }
 
+    /** Nama ikon (config('storefront.icons')) untuk nada status — dipakai dashboard. */
+    public static function iconFor(string $tone): string
+    {
+        return match ($tone) {
+            self::TONE_SUCCESS => 'check',
+            self::TONE_WARNING => 'clock',
+            self::TONE_DANGER  => 'ban',
+            default            => 'refresh',
+        };
+    }
+
+    /**
+     * Apakah pelanggan masih bisa/perlu membayar pesanan ini? Dipakai dashboard
+     * untuk memilih tombol "Bayar" vs "Detail" di daftar transaksi.
+     *
+     * Hanya pesanan yang belum dibayar sama sekali, belum kedaluwarsa, dan belum
+     * ada bukti transfer yang menunggu verifikasi. Aturan kedaluwarsa sama dengan
+     * PaymentController::show() (`localExpired`); halaman tujuannya (/pembayaran/{ref})
+     * tetap yang memutuskan apa yang ditampilkan.
+     */
+    public static function needsPayment(VipTransaction $transaction): bool
+    {
+        if ($transaction->status !== VipTransaction::STATUS_UNPAID) {
+            return false;
+        }
+
+        if ($transaction->payment_status !== null && $transaction->payment_status !== VipTransaction::PAY_UNPAID) {
+            return false;
+        }
+
+        return $transaction->payment_expired_at === null || $transaction->payment_expired_at->isFuture();
+    }
+
     /**
      * Grup filter untuk halaman riwayat. Key adalah nilai yang dikirim form,
      * value adalah daftar status internal yang diwakilinya — 'diproses'

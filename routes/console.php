@@ -105,3 +105,17 @@ Schedule::command('ops:watchdog')
     ->everyTenMinutes()
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// Registrasi: daftar domain disposable (paket propaganistas/laravel-disposable-email)
+// diperbarui harian; penyaringan tetap aman bila gagal (daftar cadangan di
+// config/registration.php). Pembersihan akun belum terverifikasi hanya menyentuh akun
+// yang dibuat setelah REGISTRATION_OTP_SINCE (kosong = tidak menghapus apa pun).
+Schedule::command('disposable:update')
+    ->dailyAt('03:10')
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
+Schedule::command('customers:purge-unverified')
+    ->dailyAt('03:30')
+    ->withoutOverlapping(10)
+    ->runInBackground();

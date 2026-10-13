@@ -2134,3 +2134,33 @@ html {
         transform: none;
     }
 }
+
+
+/* --- Target sentuh di HP (audit responsif) ---------------------------------
+   Hanya <=767px; desktop tidak berubah. Tautan footer, ikon sosial, tab dan
+   kolom isian panel beli dinaikkan ke ukuran sentuh yang nyaman (>=44px). */
+@media (max-width: 767px) {
+    .ag-scope .ag-footer__legal-links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .ag-scope .ag-social a {
+        width: 44px;
+        height: 44px;
+    }
+
+    .ag-scope .ag-iconbtn--mobile {
+        width: 44px;
+        height: 44px;
+    }
+
+    .ag-scope .pp-tab {
+        min-height: 44px;
+    }
+
+    .ag-scope .pp-input {
+        min-height: 44px;
+    }
+}

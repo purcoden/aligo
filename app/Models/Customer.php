@@ -40,6 +40,7 @@ class Customer extends Authenticatable
             'password'      => 'hashed',
             'is_active'     => 'boolean',
             'last_login_at' => 'datetime',
+            'email_verified_at' => 'datetime',
         ];
     }
 
@@ -57,6 +58,30 @@ class Customer extends Authenticatable
      * bawaan) supaya emailnya berbahasa Indonesia dan bermerek ALIGO,
      * konsisten dengan email transaksi lain (lihat app/Mail).
      */
+    public function emailVerifications(): HasMany
+    {
+        return $this->hasMany(CustomerEmailVerification::class, 'customer_id');
+    }
+
+    /**
+     * Email sudah terbukti dikuasai pemilik akun (OTP, reset sandi, atau ditandai
+     * operator/admin). `email_verified_at` sengaja TIDAK ada di $fillable: hanya
+     * kode di server yang boleh mengisinya, tidak pernah dari input request.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    public function markEmailAsVerified(): bool
+    {
+        if ($this->hasVerifiedEmail()) {
+            return false;
+        }
+
+        return $this->forceFill(['email_verified_at' => now()])->save();
+    }
+
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new \App\Notifications\CustomerResetPassword($token));

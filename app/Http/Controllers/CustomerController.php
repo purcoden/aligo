@@ -89,6 +89,9 @@ class CustomerController extends Controller
             'is_active' => (bool) $data['is_active'],
         ]);
 
+        // Dibuat langsung oleh admin = tepercaya; tidak perlu OTP.
+        $customer->markEmailAsVerified();
+
         LogHelper::storeLog('Create Customer', "Menambah pelanggan {$customer->name} ({$customer->username}).");
 
         return response()->json(['message' => 'Pelanggan berhasil ditambahkan.'], 201);

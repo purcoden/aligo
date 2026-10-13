@@ -31,24 +31,24 @@
         $totalAmount = $rows->sum('amount');
     @endphp
 
-    <div class="ag-stat-grid ag-stat-grid--2">
-        <div class="ag-stat-card">
-            <p class="ag-stat-card__label">Total Transaksi</p>
-            <p class="ag-stat-card__value">{{ number_format((int) $totalTrx, 0, ',', '.') }}</p>
-        </div>
-        <div class="ag-stat-card">
-            <p class="ag-stat-card__label">Total Belanja</p>
-            <p class="ag-stat-card__value">Rp {{ number_format((int) $totalAmount, 0, ',', '.') }}</p>
-        </div>
+    <div class="ag-stat-row ag-stat-row--2">
+        @include('store.dashboard.partials.stat', [
+            'icon' => 'receipt', 'tone' => 'neutral', 'label' => 'Total Transaksi',
+            'value' => number_format((int) $totalTrx, 0, ',', '.'),
+        ])
+        @include('store.dashboard.partials.stat', [
+            'icon' => 'coins', 'tone' => 'neutral', 'label' => 'Total Belanja',
+            'value' => 'Rp ' . number_format((int) $totalAmount, 0, ',', '.'),
+        ])
     </div>
 
-    <div class="ag-table-wrap">
+    <div class="ag-table-wrap ag-report-table">
         <table class="ag-table">
             <thead>
                 <tr>
-                    <th>Tanggal</th>
-                    <th>Total Transaksi</th>
-                    <th>Total Jumlah</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Total Transaksi</th>
+                    <th scope="col">Total Jumlah</th>
                 </tr>
             </thead>
             <tbody>
@@ -61,7 +61,10 @@
                 @empty
                     <tr>
                         <td colspan="3">
-                            <p class="ag-empty-state">Belum ada transaksi berbayar pada periode ini.</p>
+                            <div class="ag-empty ag-empty--inline">
+                                <span class="ag-empty__icon" aria-hidden="true"><x-ag-icon name="chart" /></span>
+                                <p class="ag-empty__text">Belum ada transaksi berbayar pada periode ini.</p>
+                            </div>
                         </td>
                     </tr>
                 @endforelse

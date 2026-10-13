@@ -1,0 +1,36 @@
+/* ==========================================================================
+   AVATAR MASKOT "ALIBOT" (komponen <x-ag-avatar>)
+   Dimuat di dashboard dan di navbar publik untuk pelanggan yang login.
+   Gambar = sprite SVG original; huruf inisial ada di bawahnya sebagai fallback
+   bila sprite gagal dimuat (svg transparan -> inisial tampak di atas gradient).
+   ========================================================================== */
+
+.ag-avatar--mascot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 25%;
+  font-family: var(--ag-font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ag-avatar--sm { width: 30px; height: 30px; font-size: 13px; }
+.ag-avatar--md { width: 36px; height: 36px; font-size: 15px; }
+.ag-avatar--lg { width: 48px; height: 48px; font-size: 19px; }
+.ag-avatar--xl { width: 88px; height: 88px; font-size: 34px; }
+
+.ag-avatar__initial {
+  position: relative;
+  z-index: 0;
+}
+
+.ag-avatar__art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}

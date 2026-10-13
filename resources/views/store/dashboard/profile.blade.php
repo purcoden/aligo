@@ -3,9 +3,12 @@
 @section('title', 'Profil — ALIGO')
 
 @section('dashboard')
-    <div class="ag-page__head">
-        <h1>Profil</h1>
-        <p>Ubah data akun dan kata sandimu.</p>
+    <div class="ag-page__head ag-profile-head">
+        <x-ag-avatar :customer="$customer" size="xl" />
+        <div>
+            <h1>Profil</h1>
+            <p>{{ $customer->name }} · {{ '@' . $customer->username }}</p>
+        </div>
     </div>
 
     {{-- Dua form terpisah dengan error bag masing-masing. Tanpa ini, gagal

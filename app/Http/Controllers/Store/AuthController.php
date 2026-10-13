@@ -4,6 +4,14 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Services\Auth\EmailOtpService;
+use App\Services\Auth\StaleUnverifiedCustomers;
+use App\Support\Phone\RegistrationPhone;
+use App\Support\Registration\ClientKey;
+use App\Support\Registration\EmailPolicy;
+use App\Support\Registration\PendingVerification;
+use App\Support\Registration\RegistrationGuard;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +44,8 @@ class AuthController extends Controller
         if (Auth::guard('customer')->check()) {
             return redirect()->route('storefront.home');
         }
+
+        ClientKey::ensureDevice(request());
 
         return view('store.auth.login');
     }
@@ -77,6 +87,13 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
 
+        // OTP aktif: akun yang emailnya belum terbukti TIDAK mendapat sesi login (jadi
+        // checkout memperlakukannya sebagai tamu). Kredensial sudah benar di titik ini,
+        // sehingga mengarahkan ke halaman kode tidak membocorkan informasi baru.
+        if (config('registration.otp_enabled') && ! $customer->hasVerifiedEmail()) {
+            return $this->startVerification($request, $customer, 'Verifikasi emailmu untuk melanjutkan.');
+        }
+
         $customer->forceFill([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
@@ -85,7 +102,8 @@ class AuthController extends Controller
         Auth::guard('customer')->login($customer, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('storefront.home'));
+        // Setelah login: kembali ke tujuan semula (intended) bila ada, kalau tidak ke dashboard.
+        return redirect()->intended(route('storefront.dashboard.index'));
     }
 
     public function showRegister()
@@ -94,44 +112,113 @@ class AuthController extends Controller
             return redirect()->route('storefront.home');
         }
 
+        ClientKey::ensureDevice(request());
+
         return view('store.auth.register');
     }
 
     public function register(Request $request): RedirectResponse
     {
+        $guard = app(RegistrationGuard::class);
+
+        // Tahap 1: setiap upaya (termasuk yang gagal validasi) dihitung per IP/perangkat.
+        $guard->assertCanAttempt($request);
+
+        $request->merge([
+            'email'    => EmailPolicy::normalize(is_string($request->input('email')) ? $request->input('email') : ''),
+            'username' => trim(is_string($request->input('username')) ? $request->input('username') : ''),
+        ]);
+
         $data = $request->validate([
-            'name'     => 'required|string|max:120',
-            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-zA-Z0-9._]+$/', 'unique:customers,username'],
-            'email'    => 'required|email|max:190|unique:customers,email',
-            'phone'    => 'required|string|max:24',
-            'password' => 'required|string|min:8|confirmed',
+            'name'     => ['required', 'string', 'max:120', 'regex:/^[^\x00-\x1F\x7F<>]+$/u'],
+            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-zA-Z0-9._]+$/'],
+            'email'    => ['required', 'string', 'max:190'],
+            'phone'    => ['required', 'string', 'max:32'],
+            'password' => 'required|string|min:8|max:200|confirmed',
         ], CustomerValidation::messages([
+            'name.regex'         => 'Nama mengandung karakter yang tidak diizinkan.',
             'username.regex'     => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]), CustomerValidation::attributes());
 
-        $phone = Customer::normalizePhone($data['phone']);
-
-        if ($phone === null || strlen($phone) < 10) {
-            throw ValidationException::withMessages(['phone' => 'Nomor WhatsApp tidak valid.']);
+        // Kebijakan email (disposable/MX/domain). Diperiksa di sini, BUKAN sebagai objek aturan:
+        // pesan aturan kustom bentrok dengan pesan generik 'email' di CustomerValidation::messages()
+        // (kunci pesan Laravel juga mencocokkan nama atribut "email").
+        if (($emailError = app(EmailPolicy::class)->check($data['email'])) !== null) {
+            throw ValidationException::withMessages(['email' => $emailError]);
         }
 
+        // Nomor: hanya seluler Indonesia (libphonenumber). Customer::normalizePhone()
+        // tidak dipakai di sini karena perilakunya dipakai checkout/fulfillment.
+        $parsed = RegistrationPhone::parse($data['phone']);
+
+        if (! $parsed['ok']) {
+            throw ValidationException::withMessages(['phone' => $parsed['error']]);
+        }
+
+        $phone = $parsed['number'];
+
+        // Tahap 2: batas pendaftaran per IP/perangkat/email/nomor.
+        $guard->assertCanRegister($request, $data['email'], $phone);
+
+        // Akun lama yang tak pernah diverifikasi tidak boleh "menduduki" email/nomor orang lain.
+        app(StaleUnverifiedCustomers::class)->release($data['email'], $phone, $data['username']);
+
+        $errors = [];
+        if (Customer::withTrashed()->where('username', $data['username'])->exists()) {
+            $errors['username'] = 'Username sudah dipakai.';
+        }
+        if (Customer::withTrashed()->where('email', $data['email'])->exists()) {
+            $errors['email'] = 'Email sudah dipakai.';
+        }
         if (Customer::withTrashed()->where('phone', $phone)->exists()) {
-            throw ValidationException::withMessages(['phone' => 'Nomor WhatsApp sudah terdaftar.']);
+            $errors['phone'] = 'Nomor WhatsApp sudah terdaftar.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
 
-        $customer = Customer::create([
-            'name'     => $data['name'],
-            'username' => $data['username'],
-            'email'    => $data['email'],
-            'phone'    => $phone,
-            'password' => $data['password'],
-        ]);
+        try {
+            $customer = Customer::create([
+                'name'     => $data['name'],
+                'username' => $data['username'],
+                'email'    => $data['email'],
+                'phone'    => $phone,
+                'password' => $data['password'],
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Dua pendaftaran serentak dengan data yang sama: indeks unik yang menentukan.
+            throw ValidationException::withMessages(['email' => 'Email, username, atau nomor WhatsApp sudah dipakai.']);
+        }
 
+        $guard->recordRegistration($request, $data['email'], $phone);
+
+        if (config('registration.otp_enabled')) {
+            return $this->startVerification($request, $customer, 'Pendaftaran berhasil. Verifikasi emailmu untuk mulai memakai akun.');
+        }
+
+        // OTP belum diaktifkan (saklar rilis bertahap): perilaku lama.
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
-        return redirect()->route('storefront.home')->with('status', 'Pendaftaran berhasil. Selamat datang!');
+        return redirect()->route('storefront.dashboard.index')->with('status', 'Pendaftaran berhasil. Selamat datang!');
+    }
+
+    /**
+     * Akun belum terverifikasi: simpan sesi "menunggu verifikasi" (BUKAN sesi login),
+     * kirim kode bila jedanya sudah lewat, lalu arahkan ke halaman kode. Halaman itu
+     * sendiri tidak pernah mengirim kode saat dibuka.
+     */
+    private function startVerification(Request $request, Customer $customer, string $notice): RedirectResponse
+    {
+        $request->session()->regenerate();
+        PendingVerification::set($request, $customer);
+
+        $result = app(EmailOtpService::class)->issue($customer, 'register', $customer->email, $request);
+
+        $redirect = redirect()->route('storefront.verify-email')->with('otp_notice', $notice);
+
+        return $result->ok() ? $redirect : $redirect->withErrors(['resend' => $result->message()]);
     }
 
     public function logout(Request $request): RedirectResponse

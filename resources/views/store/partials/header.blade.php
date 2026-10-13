@@ -5,7 +5,7 @@
 
     $navItems  = collect(config('storefront.nav'))->where('enabled', true);
     $calcItems = collect(config('storefront.calculators'))->where('enabled', true);
-    $accItems  = collect(config('storefront.account_menu'))->where('enabled', true);
+    $accItems  = collect(\App\Support\DashboardNav::accountMenu());
     $legalItems = collect(config('storefront.legal'))->where('enabled', true);
 
     $wa = config('storefront.whatsapp.link');
@@ -118,9 +118,10 @@
 
             @auth('customer')
                 <div class="ag-auth-desktop">
+                    <a href="{{ route('storefront.dashboard.index') }}" class="ag-btn ag-btn--ghost">Dashboard</a>
                     <div class="ag-nav__group" data-role="account-dropdown">
                         <button type="button" class="ag-account" data-role="account-dropdown-trigger" aria-expanded="false">
-                            <span class="ag-avatar">{{ Str::upper(Str::substr($customer->name, 0, 1)) }}</span>
+                            <x-ag-avatar :customer="$customer" size="sm" />
                             <span>{{ Str::limit(Str::before($customer->name, ' '), 12) }}</span>
                             <x-ag-icon name="caret" class="ag-nav__caret" />
                         </button>

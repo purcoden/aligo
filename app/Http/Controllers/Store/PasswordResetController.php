@@ -121,6 +121,10 @@ class PasswordResetController extends Controller
             function (Customer $customer, string $password) {
                 $customer->forceFill(['password' => $password])->save();
 
+                // Token reset hanya terkirim ke emailnya: reset yang sukses membuktikan
+                // pemilik menguasai alamat itu, jadi email ditandai terverifikasi.
+                $customer->markEmailAsVerified();
+
                 // Login otomatis setelah reset berhasil: pelanggan baru saja
                 // membuktikan kepemilikan email lewat token, memaksanya
                 // mengetik ulang sandi baru di halaman /masuk cuma menambah

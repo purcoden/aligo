@@ -62,6 +62,11 @@
 
     <link rel="stylesheet" href="{{ asset('assets/css/assistant.css') }}?v={{ @filemtime(public_path('assets/css/assistant.css')) }}">
 
+    {{-- Avatar maskot akun di navbar: hanya dimuat untuk pelanggan yang login. --}}
+    @auth('customer')
+        <link rel="stylesheet" href="{{ asset('assets/css/avatar.css') }}?v={{ @filemtime(public_path('assets/css/avatar.css')) }}">
+    @endauth
+
     @stack('head')
 </head>
 

@@ -316,6 +316,24 @@ class StorefrontController extends Controller
 
     public function product(Request $request, ServiceCategory $category): View
     {
+        $services = $this->sellableServices($category);
+
+        return view('store.product', [
+            'category' => $category,
+            'detail'   => $this->purchasePayload($category, $services, FlashSaleIp::hashFor($request->ip())),
+        ]);
+    }
+
+    /**
+     * Aturan "boleh dijual" satu kategori: 404 bila nonaktif, diblokir dari
+     * penjualan, atau tak punya layanan listable. Dipakai halaman produk publik
+     * dan halaman order di dashboard (App\Http\Controllers\Store\DashboardOrderController)
+     * supaya keduanya TIDAK PERNAH berbeda soal produk mana yang tampil.
+     *
+     * @return Collection<int, VipService>
+     */
+    protected function sellableServices(ServiceCategory $category): Collection
+    {
         abort_unless($category->is_active, 404);
 
         // Topup via login / kategori uji — belum dibuka untuk dijual. Deteksi
@@ -334,10 +352,7 @@ class StorefrontController extends Controller
         // untuk ditawarkan; 404 lebih jujur daripada halaman pesan tanpa nominal.
         abort_if($services->isEmpty(), 404);
 
-        return view('store.product', [
-            'category' => $category,
-            'detail'   => $this->purchasePayload($category, $services, FlashSaleIp::hashFor($request->ip())),
-        ]);
+        return $services;
     }
 
     /**
@@ -368,7 +383,7 @@ class StorefrontController extends Controller
             ->values();
     }
 
-    private function popularCategories(): Collection
+    protected function popularCategories(): Collection
     {
         $sales = VipTransaction::query()
             ->selectRaw('COUNT(*)')
@@ -409,7 +424,7 @@ class StorefrontController extends Controller
      *
      * @return array<string, array{label: string, categories: Collection}>
      */
-    private function catalogTabs(): array
+    protected function catalogTabs(): array
     {
         CatalogFilter::ensureDefaults();
 
@@ -493,7 +508,7 @@ class StorefrontController extends Controller
      * @param  Collection<int, VipService> $services
      * @return array<string, mixed>
      */
-    private function purchasePayload(ServiceCategory $category, Collection $services, ?string $flashIpHash = null): array
+    protected function purchasePayload(ServiceCategory $category, Collection $services, ?string $flashIpHash = null): array
     {
         $pricing = app(FlashSalePricing::class);
 
