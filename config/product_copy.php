@@ -35,7 +35,6 @@ return [
                 'Status pesanan bisa dicek kapan saja di menu Cek Transaksi.',
                 'Admin siap membantu lewat WhatsApp, aktif 24 jam, kalau ada kendala.',
             ]],
-            ['p' => 'Sebelum membayar, cek sekali lagi User ID dan Zone ID. Satu angka salah bisa membuat diamond masuk ke akun yang bukan milikmu.'],
         ],
         'faq' => [
             ['Berapa lama diamond Mobile Legends masuk setelah bayar?', 'Pesanan diproses otomatis setelah pembayaran terkonfirmasi. Biasanya diamond masuk dalam hitungan menit; kalau belum masuk, cek statusnya di menu Cek Transaksi atau hubungi admin.'],
@@ -78,6 +77,7 @@ return [
         'body'             => [
             ['p' => 'Season baru, Royale Pass baru, dan UC tinggal sedikit? Top up UC PUBG Mobile di ALIGO dibuat ringkas: masukkan Character ID, pilih nominal UC, bayar, lalu pesanan diproses otomatis. Tidak ada antrean chat dan tidak ada jam tutup.'],
             ['p' => 'Kamu cukup memberikan Character ID. Password dan data login tidak pernah diminta, jadi akun PUBG Mobile-mu tetap aman di tanganmu sendiri.'],
+            ['p' => 'UC dipakai untuk membeli Royale Pass, skin senjata, dan item kosmetik lain di dalam game. Top up sesuai kebutuhanmu, tidak harus langsung besar, dan total bayar terlihat jelas sebelum checkout.'],
             ['h3' => 'Cara melihat Character ID'],
             ['p' => 'Buka PUBG Mobile, ketuk foto profil di lobi. Character ID tampil di dekat nama karakter. Salin angkanya dan isi di kolom data tujuan. Periksa lagi sebelum bayar, karena UC akan masuk ke ID yang kamu isi.'],
             ['h3' => 'Kenapa pemain top up di sini'],
@@ -91,6 +91,7 @@ return [
         ],
         'faq' => [
             ['Berapa lama UC PUBG Mobile masuk?', 'Setelah pembayaran terkonfirmasi, pesanan diproses otomatis. Pantau statusnya di menu Cek Transaksi.'],
+            ['Apa itu UC di PUBG Mobile?', 'UC (Unknown Cash) adalah mata uang premium di PUBG Mobile untuk membeli Royale Pass, skin, dan item kosmetik.'],
             ['Apakah perlu login akun PUBG Mobile?', 'Tidak. Hanya Character ID yang dibutuhkan untuk top up.'],
             ['Salah memasukkan Character ID, bagaimana?', 'Hubungi admin lewat WhatsApp secepatnya dengan nomor invoice agar bisa dicek.'],
             ['Bisa bayar pakai minimarket?', 'Bisa, lewat Alfamart atau Indomaret. Pilih metode tersebut saat memilih pembayaran.'],
@@ -104,6 +105,7 @@ return [
         'body'             => [
             ['p' => 'Skin senjata baru, battle pass, atau bundle terbatas sedang tayang? Beli Valorant Points (VP) lewat ALIGO tanpa repot: pilih nominal, isi data yang diminta di form, bayar, dan pesanan diproses otomatis.'],
             ['p' => 'Semua dilakukan mandiri di halaman ini. Tidak perlu menunggu admin membalas, dan layanan tetap buka 24 jam, termasuk malam hari dan hari libur.'],
+            ['p' => 'VP dipakai untuk membeli skin senjata, battle pass, dan bundle di dalam game. Pilih nominal sesuai kebutuhanmu, lihat total bayar sebelum checkout, lalu lanjutkan pembayaran dengan metode yang paling nyaman.'],
             ['h3' => 'Sebelum memesan'],
             ['ul' => [
                 'Isi data tujuan persis seperti yang diminta di form, lalu periksa lagi sebelum membayar.',
@@ -117,6 +119,8 @@ return [
         'faq' => [
             ['Apa itu VP di Valorant?', 'Valorant Points (VP) adalah mata uang dalam game yang dipakai untuk membeli skin, battle pass, dan item kosmetik lainnya.'],
             ['Apakah pesanan VP diproses otomatis?', 'Ya. Setelah pembayaran terkonfirmasi, pesanan diproses otomatis oleh sistem.'],
+            ['Apakah saya perlu membagikan password akun Riot?', 'Jangan pernah membagikan password akun Riot ke siapa pun, termasuk admin. Isi hanya data tujuan yang diminta di form.'],
+            ['Berapa lama VP masuk setelah bayar?', 'Pesanan diproses otomatis setelah pembayaran terkonfirmasi. Pantau statusnya lewat menu Cek Transaksi.'],
             ['Bagaimana cek status pesanan?', 'Buka menu Cek Transaksi dan masukkan nomor invoice-mu.'],
             ['Metode pembayaran apa yang tersedia?', 'QRIS, e-wallet, virtual account bank, serta Alfamart dan Indomaret.'],
         ],
@@ -129,6 +133,7 @@ return [
         'body'             => [
             ['p' => 'Mau beli skin hero atau ikut event terbaru di Honor of Kings? Top up Token di ALIGO bisa dilakukan sendiri dalam beberapa menit: isi Player ID, pilih nominal, bayar, dan sistem memproses pesananmu secara otomatis.'],
             ['p' => 'Tidak ada permintaan password. Kamu hanya mengisi data tujuan yang diminta di form, dan layanan tersedia 24 jam, jadi tidak perlu menyesuaikan jam admin.'],
+            ['p' => 'Token dipakai untuk membeli skin hero dan item kosmetik lain di Honor of Kings. Pilih nominal sesuai kebutuhanmu dan lihat total bayar sebelum checkout, jadi tidak ada biaya yang mengejutkan di akhir.'],
             ['h3' => 'Cara melihat Player ID'],
             ['p' => 'Buka Honor of Kings, ketuk foto profil. Player ID tampil di halaman profil. Salin dan tempel di kolom data tujuan, lalu cek sekali lagi sebelum membayar agar Token masuk ke akun yang benar.'],
             ['h3' => 'Keuntungan top up di ALIGO'],
@@ -138,8 +143,10 @@ return [
                 'Pesanan bisa dilacak kapan saja lewat Cek Transaksi.',
                 'Admin siap membantu lewat WhatsApp 24 jam.',
             ]],
+            ['p' => 'Kalau pesanan belum masuk, jangan panik: cek status di menu Cek Transaksi, lalu hubungi admin dengan nomor invoice. Kami bantu telusuri sampai jelas.'],
         ],
         'faq' => [
+            ['Apa itu Token di Honor of Kings?', 'Token adalah mata uang premium di game yang dipakai untuk membeli skin hero dan item kosmetik.'],
             ['Apakah top up Honor of Kings butuh password?', 'Tidak. Hanya Player ID yang dibutuhkan.'],
             ['Berapa lama Token masuk?', 'Pesanan diproses otomatis setelah pembayaran terkonfirmasi. Cek statusnya di menu Cek Transaksi.'],
             ['Salah mengisi Player ID, apa yang harus dilakukan?', 'Hubungi admin lewat WhatsApp dengan nomor invoice secepatnya.'],
