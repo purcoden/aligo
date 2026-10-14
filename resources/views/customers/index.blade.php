@@ -127,6 +127,54 @@
         </div>
     </div>
 
+    <style>
+        .cp-popup { padding: 1.25rem 1rem 1rem !important; max-height: 92vh; display: flex; flex-direction: column; }
+        .cp-popup .swal2-html-container { margin: 0 !important; padding: 0 .25rem !important; overflow-y: auto; overflow-x: hidden; text-align: left; flex: 1 1 auto; }
+        .cp-wrap { display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: #1c1c1e; text-align: left; }
+        .cp-wrap * { box-sizing: border-box; min-width: 0; }
+        .cp-head { display: flex; align-items: center; gap: 12px; padding-right: 28px; }
+        .cp-avatar { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 14px; background: #fdeaf5; color: #ec008c; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+        .cp-name { font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+        .cp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        .cp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .cp-stat { background: #f7f7fa; border: 1px solid #ececf1; border-radius: 12px; padding: 10px 12px; }
+        .cp-stat span { display: block; font-size: 11px; color: #8e8e93; font-weight: 600; }
+        .cp-stat b { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+        .cp-cols { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; align-items: start; }
+        .cp-card { background: #fff; border: 1px solid #ececf1; border-radius: 14px; padding: 14px; }
+        .cp-card h6 { font-size: 13px; font-weight: 700; margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .cp-card h6 i { color: #ec008c; }
+        .cp-card h6 small { font-weight: 500; color: #8e8e93; }
+        .cp-dl { display: grid; grid-template-columns: 82px 1fr; gap: 8px 10px; margin: 0; }
+        .cp-dl dt { color: #8e8e93; font-weight: 600; font-size: 12px; }
+        .cp-dl dd { margin: 0; overflow-wrap: anywhere; }
+        .cp-list { display: flex; flex-direction: column; gap: 8px; }
+        .cp-trx-list { max-height: 300px; overflow-y: auto; padding-right: 2px; }
+        .cp-item, .cp-trx { background: #f7f7fa; border-radius: 10px; padding: 10px 12px; }
+        .cp-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .cp-item-title { font-weight: 700; overflow-wrap: anywhere; }
+        .cp-item-sub { color: #636366; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+        .cp-item-meta { font-size: 11.5px; color: #8e8e93; margin-top: 4px; }
+        .cp-item-act { margin-top: 8px; }
+        .cp-trx { display: grid; grid-template-columns: 1.4fr 1.2fr auto; gap: 10px; align-items: center; }
+        .cp-trx-ref { display: block; font-weight: 700; overflow-wrap: anywhere; }
+        .cp-trx-date { font-size: 11.5px; color: #8e8e93; }
+        .cp-trx-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+        .cp-trx-price { font-weight: 700; text-align: right; white-space: nowrap; }
+        .cp-empty { color: #8e8e93; text-align: center; padding: 14px 0; }
+        @media (max-width: 767.98px) {
+            .cp-cols { grid-template-columns: 1fr; }
+            .cp-trx { grid-template-columns: 1fr auto; }
+            .cp-trx-pills { grid-column: 1 / -1; order: 3; }
+        }
+        @media (max-width: 480px) {
+            .cp-stats { grid-template-columns: 1fr 1fr; }
+            .cp-stat-wide { grid-column: 1 / -1; }
+            .cp-dl { grid-template-columns: 1fr; gap: 0; }
+            .cp-dl dd { margin-bottom: 8px; }
+        }
+    </style>
+
     @include('customers.partials.modals')
 
     @push('js')
@@ -330,11 +378,24 @@
                     onclick="rowDetail(${i})"><i class="fa-solid fa-eye"></i></button>`;
             }
 
+            // Badge status transaksi: hijau = selesai/lunas, kuning = menunggu, merah = gagal, biru = proses.
+            function trxPill(text) {
+                const t = String(text || '').toLowerCase();
+                let cls = 'empty';
+                if (/(success|sukses|paid|lunas|settle|manual|selesai|done)/.test(t)) cls = 'available';
+                else if (/(fail|gagal|reject|tolak|cancel|batal|expire|error)/.test(t)) cls = 'failed';
+                else if (/(pending|wait|unpaid|menunggu|draft)/.test(t)) cls = 'waiting';
+                else if (/(process|proses)/.test(t)) cls = 'processing';
+                return `<span class="stage-pill ${cls}">${esc(text || '-')}</span>`;
+            }
+
             // Detail: ringkasan, kandidat identitas yang berbagi kontak, dan riwayat transaksi.
             function openProfile(params) {
                 $.getJSON(routes.index + '/profile', params).done(res => {
                     const p = res.data;
                     profileCandidates = p.candidates;
+                    const display = p.name || p.email || 'Identitas';
+                    const initial = esc(String(display).trim().charAt(0).toUpperCase() || '?');
                     const cands = p.candidates.map((c, i) => {
                         let act = '';
                         if (canEdit && p.status === 'registered' && c.status === 'guest') {
@@ -342,26 +403,70 @@
                         } else if (canEdit && p.status === 'registered' && c.id !== null) {
                             act = `<button class="btn btn-sm btn-ios-secondary" onclick="mergeInto(${p.id}, ${c.id})">Gabungkan ke akun ini</button>`;
                         }
-                        return `<tr><td>${esc(c.name)}<br><small>${esc(c.email)} / ${esc(c.phone)}</small></td>
-                            <td>${esc(c.status)} &middot; sama: ${esc(c.shared.join(' & '))}</td><td>${c.transactions_count}</td><td>${act}</td></tr>`;
-                    }).join('') || '<tr><td colspan="4" class="text-muted">Tidak ada kandidat.</td></tr>';
-                    const trx = p.transactions.map(t => `<tr><td>${esc(t.reference)}</td><td>${esc(t.created_at)}</td>
-                        <td>${esc(t.status)} / ${esc(t.payment_status)}</td><td class="text-end">${rupiah(t.sell_price)}</td></tr>`).join('') ||
-                        '<tr><td colspan="4" class="text-muted">Belum ada transaksi.</td></tr>';
+                        const [kc, kl] = kindLabels[c.status] || ['empty', esc(c.status)];
+                        return `<div class="cp-item">
+                            <div class="cp-item-top">
+                                <span class="cp-item-title">${esc(c.name) || '-'}</span>
+                                <span class="stage-pill ${kc}">${kl}</span>
+                            </div>
+                            <div class="cp-item-sub">${esc(c.email) || '-'}<br>${esc(c.phone) || '-'}</div>
+                            <div class="cp-item-meta">Kontak sama: <b>${esc(c.shared.join(' & '))}</b> &middot; ${c.transactions_count} transaksi</div>
+                            ${act ? `<div class="cp-item-act">${act}</div>` : ''}
+                        </div>`;
+                    }).join('') || '<div class="cp-empty">Tidak ada kandidat.</div>';
+                    const trx = p.transactions.map(t => `<div class="cp-trx">
+                            <div>
+                                <span class="cp-trx-ref">${esc(t.reference)}</span>
+                                <span class="cp-trx-date">${esc(t.created_at) || '-'}</span>
+                            </div>
+                            <div class="cp-trx-pills">${trxPill(t.status)}${trxPill(t.payment_status)}</div>
+                            <div class="cp-trx-price">${rupiah(t.sell_price)}</div>
+                        </div>`).join('') || '<div class="cp-empty">Belum ada transaksi.</div>';
+
+                    const [kcls, klabel] = kindLabels[p.status] || ['empty', esc(p.status)];
+                    const badges = `<span class="stage-pill ${kcls}">${klabel}</span>` +
+                        (p.needs_review ? ' <span class="stage-pill waiting">Perlu Ditinjau</span>' : '') +
+                        (p.status === 'registered' && p.is_active !== undefined ? ' ' + statusPill(p.is_active) : '');
+
                     Swal.fire({
                         ...iosConfig,
-                        width: 820,
-                        title: esc(p.name || p.email || 'Identitas'),
-                        html: `<div class="text-start small">
-                            <p class="mb-2">${esc(p.email)} &middot; ${esc(p.phone)}<br>
-                            Jenis: <b>${esc(p.status)}</b> &middot; Transaksi: <b>${p.transactions_count}</b> &middot;
-                            Lunas: <b>${p.paid_count}</b> &middot; Total bayar: <b>${rupiah(p.paid_total)}</b></p>
-                            <h6>Kandidat identitas sama (belum terverifikasi)</h6>
-                            <table class="table table-sm"><tbody>${cands}</tbody></table>
-                            <h6>Riwayat transaksi</h6>
-                            <div style="max-height:260px;overflow:auto"><table class="table table-sm"><tbody>${trx}</tbody></table></div></div>`,
+                        customClass: {...iosConfig.customClass, popup: 'ios-alert-popup cp-popup'},
+                        width: 'min(960px, 94vw)',
                         showConfirmButton: false,
                         showCloseButton: true,
+                        html: `<div class="cp-wrap">
+                            <div class="cp-head">
+                                <div class="cp-avatar">${initial}</div>
+                                <div>
+                                    <div class="cp-name">${esc(display)}</div>
+                                    <div class="cp-badges">${badges}</div>
+                                </div>
+                            </div>
+                            <div class="cp-stats">
+                                <div class="cp-stat"><span>Transaksi</span><b>${p.transactions_count}</b></div>
+                                <div class="cp-stat"><span>Lunas</span><b>${p.paid_count}</b></div>
+                                <div class="cp-stat cp-stat-wide"><span>Total Bayar</span><b>${rupiah(p.paid_total)}</b></div>
+                            </div>
+                            <div class="cp-cols">
+                                <section class="cp-card">
+                                    <h6><i class="fa-solid fa-address-card"></i> Kontak &amp; Identitas</h6>
+                                    <dl class="cp-dl">
+                                        <dt>Nama</dt><dd>${esc(p.name) || '-'}</dd>
+                                        <dt>Email</dt><dd>${esc(p.email) || '-'}</dd>
+                                        <dt>WhatsApp</dt><dd>${esc(p.phone) || '-'}</dd>
+                                        <dt>Jenis</dt><dd>${badges}</dd>
+                                    </dl>
+                                </section>
+                                <section class="cp-card">
+                                    <h6><i class="fa-solid fa-link"></i> Kandidat identitas sama <small>(belum terverifikasi)</small></h6>
+                                    <div class="cp-list">${cands}</div>
+                                </section>
+                            </div>
+                            <section class="cp-card">
+                                <h6><i class="fa-solid fa-receipt"></i> Riwayat transaksi</h6>
+                                <div class="cp-list cp-trx-list">${trx}</div>
+                            </section>
+                        </div>`,
                     });
                 }).fail(swalError);
             }
