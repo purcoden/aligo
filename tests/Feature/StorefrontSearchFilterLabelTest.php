@@ -165,4 +165,17 @@ class StorefrontSearchFilterLabelTest extends TestCase
             'eager-load catalogFilter harus menghasilkan query flat, bukan satu per kategori (11 kategori di sini)'
         );
     }
+
+    public function test_search_index_exposes_keywords_without_touching_price_or_sku_fields(): void
+    {
+        $this->category(1, ['name' => 'Mobile Legends A', 'label' => 'Mobile Legends A', 'slug' => 'mobile-legends-a']);
+        $this->sellableService(1);
+
+        $item = collect($this->getJson(route('storefront.search'))->json())->firstWhere('slug', 'mobile-legends-a');
+
+        $this->assertNotNull($item);
+        $this->assertContains('mlbb', $item['keywords']);
+        $this->assertContains('diamond ml', $item['keywords']);
+        $this->assertSame(['name', 'slug', 'kind', 'image', 'url', 'keywords', 'flash'], array_keys($item));
+    }
 }

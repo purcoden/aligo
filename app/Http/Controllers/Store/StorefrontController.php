@@ -17,6 +17,7 @@ use App\Support\DataTujuanField;
 use App\Support\FlashSaleIp;
 use App\Support\LeaderboardBoard;
 use App\Support\PaymentChannelCatalog;
+use App\Support\SearchKeywords;
 use App\Support\ServiceLabel;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -204,6 +205,8 @@ class StorefrontController extends Controller
                     'kind'  => $category->filter_label,
                     'image' => $category->display_image,
                     'url'   => route('storefront.product', $category->slug),
+                    // Alias pencarian (singkatan, typo, mata uang in-game); lihat config/search_keywords.php.
+                    'keywords' => SearchKeywords::for([$category->name, $category->label]),
                 ])
                 ->all();
         });

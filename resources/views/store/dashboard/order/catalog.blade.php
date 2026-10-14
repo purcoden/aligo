@@ -55,7 +55,8 @@
 
         <ul class="ag-pgrid" id="catalogGrid">
             @foreach ($categories as $c)
-                <li data-role="catalog-item" data-name="{{ \Illuminate\Support\Str::lower($c->label) }}">
+                <li data-role="catalog-item" data-name="{{ \Illuminate\Support\Str::lower($c->label) }}"
+                    data-keywords="{{ implode(' | ', \App\Support\SearchKeywords::for([$c->name, $c->label])) }}">
                     @include('store.dashboard.partials.catalog-card', $card($c))
                 </li>
             @endforeach

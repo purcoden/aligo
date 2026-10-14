@@ -40,16 +40,89 @@
       .toLowerCase();
   }
 
-  /** items: [{name, slug, image}], returns matches limited to `limit`. */
+  /** Huruf kecil, tanda baca -> spasi ("By.U" -> "by u", "Free-Fire" -> "free fire"). */
+  function normalize(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9À-ɏ]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /**
+   * Skor kecocokan satu token kueri terhadap satu item (0 = tidak cocok).
+   * name   = nama tampil (dinormalkan); words = kata-kata nama;
+   * keys   = alias dari server (config/search_keywords.php), dinormalkan.
+   * Token <=2 huruf ("ml", "ff", "vp") hanya cocok sebagai KATA UTUH atau awal
+   * kata nama, supaya tidak menyeret ratusan hasil lewat substring.
+   */
+  function scoreToken(token, name, words, keys) {
+    var short = token.length <= 2;
+    var i;
+    if (name === token) return 100;
+    for (i = 0; i < keys.length; i++) {
+      if (keys[i] === token) return 90;
+    }
+    if (name.indexOf(token) === 0) return 80;
+    for (i = 0; i < words.length; i++) {
+      if (words[i].indexOf(token) === 0) return 70;
+    }
+    for (i = 0; i < keys.length; i++) {
+      if (keys[i].split(' ').indexOf(token) !== -1) return 60;
+    }
+    if (short) return 0;
+    for (i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf(token) === 0) return 55;
+    }
+    if (name.indexOf(token) !== -1) return 50;
+    // "freefire" -> "free fire": cocokkan tanpa spasi.
+    if (token.length >= 4 && name.replace(/ /g, '').indexOf(token) !== -1) return 45;
+    for (i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf(token) !== -1) return 40;
+    }
+    return 0;
+  }
+
+  /**
+   * items: [{name, slug, image, keywords?}] -> hasil terurut skor, maks `limit`.
+   * Semua token kueri harus cocok (AND) sehingga "top up ml" tidak menyeret game lain.
+   * Kueri yang sama sekali tidak cocok dicoba lagi tanpa spasi ("mobile legends" ->
+   * "mobilelegends") dan lewat singkatan nama ("ml").
+   */
   function searchGames(query, items, limit) {
     limit = limit || 8;
-    var q = query.trim().toLowerCase();
+    var q = normalize(query);
     if (!q) return [];
-    var matches = items.filter(function (item) {
-      var name = item.name.toLowerCase();
-      return name.indexOf(q) !== -1 || initials(item.name).indexOf(q) === 0;
+    var tokens = q.split(' ');
+    var compact = q.replace(/ /g, '');
+
+    var scored = [];
+    items.forEach(function (item, index) {
+      var name = normalize(item.name);
+      var words = name.split(' ');
+      var keys = (item.keywords || []).map(normalize);
+      var total = 0;
+      var ok = true;
+      for (var t = 0; t < tokens.length; t++) {
+        var s = scoreToken(tokens[t], name, words, keys);
+        if (!s) { ok = false; break; }
+        total += s;
+      }
+      if (ok) {
+        total = total / tokens.length;
+      } else {
+        // Variasi tulis tanpa spasi/ejaan gabung, dan inisial nama ("ml").
+        total = 0;
+        if (compact.length >= 3 && name.replace(/ /g, '').indexOf(compact) !== -1) total = 45;
+        else if (initials(item.name).indexOf(compact) === 0 && compact.length >= 2) total = 35;
+      }
+      if (total > 0) scored.push({ item: item, score: total, index: index });
     });
-    return matches.slice(0, limit);
+
+    scored.sort(function (a, b) {
+      return b.score - a.score || a.index - b.index;
+    });
+    return scored.slice(0, limit).map(function (entry) { return entry.item; });
   }
 
   // Exposed for reuse/testing by other scripts if needed.
