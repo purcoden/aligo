@@ -139,6 +139,20 @@ class AdminCustomerStatusTest extends TestCase
         $this->assertSame(4, DB::table('vip_transactions')->count(), 'riwayat transaksi tidak diubah');
     }
 
+    public function test_detail_eye_uses_the_same_ios_modal_shell_and_icon_as_services(): void
+    {
+        $modal = view('customers.partials.modals')->render();
+        $this->assertStringContainsString('id="customerDetailModal"', $modal);
+        $this->assertStringContainsString('modal fade modal-ios', $modal);
+        $this->assertStringContainsString('class="ios-group-title"', $modal);
+
+        $page = file_get_contents(resource_path('views/customers/index.blade.php'));
+        $services = file_get_contents(resource_path('views/services/index.blade.php'));
+        $this->assertStringContainsString('class="icon-action text-primary" title="Detail"', $page);
+        $this->assertStringContainsString('class="icon-action text-primary" title="Detail &amp; Harga"', $services);
+        $this->assertStringNotContainsString('cp-popup', $page, 'popup SweetAlert lama sudah diganti modal iOS');
+    }
+
     public function test_status_filter_narrows_rows(): void
     {
         $a = $this->make('1');

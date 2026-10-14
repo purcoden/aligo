@@ -81,3 +81,46 @@
         </div>
     </div>
 </div>
+
+{{-- Modal detail pelanggan (ikon mata) — cangkang yang sama dengan modal detail Layanan. --}}
+<div class="modal fade modal-ios" id="customerDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:460px;">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h6 class="modal-title" id="cdTitle">Detail Pelanggan</h6>
+                <span class="modal-subtitle" id="cdSub">-</span>
+                <button type="button" class="btn-close-ios" data-bs-dismiss="modal" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="ios-group-title">Informasi Pelanggan</div>
+                <div class="ios-group">
+                    <div class="ios-row"><span class="label">Email</span><span class="value" id="cdEmail">-</span></div>
+                    <div class="ios-row"><span class="label">WhatsApp</span><span class="value" id="cdPhone">-</span></div>
+                    <div class="ios-row"><span class="label">Jenis</span><span class="value" id="cdKind">-</span></div>
+                </div>
+
+                <div class="ios-group-title">Ringkasan</div>
+                <div class="ios-group">
+                    <div class="ios-row"><span class="label">Transaksi</span><span class="value" id="cdTrxCount">0</span></div>
+                    <div class="ios-row"><span class="label">Lunas</span><span class="value" id="cdPaidCount">0</span></div>
+                    <div class="ios-row"><span class="label">Total Bayar</span><span class="value text-pink-brand" id="cdPaidTotal">-</span></div>
+                </div>
+
+                <div class="ios-group-title">Kandidat Identitas Sama <span class="text-lowercase fw-normal">(belum terverifikasi)</span></div>
+                <div class="ios-group" id="cdCandidates"></div>
+
+                <div class="ios-group-title">Riwayat Transaksi</div>
+                <div class="ios-group" id="cdTrx"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ios-cancel" data-bs-dismiss="modal">Tutup</button>
+            </div>
+
+        </div>
+    </div>
+</div>
