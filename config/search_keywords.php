@@ -60,6 +60,7 @@ return [
     ],
     [
         'match' => ['pubg'],
+        'exclude' => ['new state'],
         'keywords' => ['pubgm', 'pubg mobile', 'pubg m', 'uc pubg', 'unknown cash', 'top up pubg', 'topup pubg', 'pabji'],
     ],
     [
@@ -70,7 +71,7 @@ return [
         'match' => ['valorant'],
         'keywords' => [
             'valo', 'valoran', 'valorent', 'vp', 'valorant points', 'vp valorant', 'riot', 'riot cash',
-            'riot points', 'top up valorant', 'topup valorant', 'voucher valorant',
+            'top up valorant', 'topup valorant', 'voucher valorant',
         ],
     ],
     [
@@ -114,7 +115,39 @@ return [
     ],
     [
         'match' => ['arena breakout'],
-        'keywords' => ['ab', 'arena breakout infinite', 'abi', 'bonds', 'bond ab'],
+        'keywords' => ['ab', 'bonds', 'bond ab'],
+    ],
+    [
+        'match' => ['arena breakout infinite'],
+        'keywords' => ['abi', 'ab infinite', 'arena breakout pc'],
+    ],
+    [
+        'match' => ['league of legends'],
+        'keywords' => ['lol', 'riot points', 'rp lol', 'wild rift'],
+    ],
+    [
+        'match' => ['arena of valor'],
+        'keywords' => ['aov', 'arena of valour', 'voucher aov'],
+    ],
+    [
+        'match' => ['age of empires'],
+        'keywords' => ['aoe', 'aoem', 'age of empire'],
+    ],
+    [
+        'match' => ['ragnarok'],
+        'keywords' => ['rom', 'ro', 'ragnarok m', 'ragnarok mobile', 'zeny'],
+    ],
+    [
+        'match' => ['lords mobile'],
+        'keywords' => ['lm', 'lordsmobile', 'lord mobile'],
+    ],
+    [
+        'match' => ['state of survival'],
+        'keywords' => ['sos', 'stateofsurvival'],
+    ],
+    [
+        'match' => ['love and deepspace'],
+        'keywords' => ['deepspace', 'love deepspace'],
     ],
     [
         'match' => ['blood strike'],

@@ -43,6 +43,18 @@ class SearchKeywordsTest extends TestCase
         $this->assertContains('hsr', $this->keywords('Honkai: Star Rail'));
     }
 
+    public function test_aliases_do_not_leak_between_related_products(): void
+    {
+        // Audit produksi: PUBG: New State memakai NC, bukan UC; Riot Points milik LoL, bukan Valorant.
+        $newState = $this->keywords('PUBG : New State Mobile');
+        $this->assertContains('nc', $newState);
+        $this->assertNotContains('uc pubg', $newState);
+        $this->assertNotContains('riot points', $this->keywords('Valorant'));
+        $this->assertContains('riot points', $this->keywords('League of Legends'));
+        $this->assertNotContains('abi', $this->keywords('Arena Breakout'));
+        $this->assertContains('abi', $this->keywords('Arena Breakout: Infinite (PC)'));
+    }
+
     public function test_ppob_services_are_mapped_by_intent(): void
     {
         $this->assertContains('token listrik', $this->keywords('Token PLN'));

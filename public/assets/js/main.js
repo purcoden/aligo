@@ -56,7 +56,7 @@
    * Token <=2 huruf ("ml", "ff", "vp") hanya cocok sebagai KATA UTUH atau awal
    * kata nama, supaya tidak menyeret ratusan hasil lewat substring.
    */
-  function scoreToken(token, name, words, keys) {
+  function scoreToken(token, name, words, keys, kind) {
     var short = token.length <= 2;
     var i;
     if (name === token) return 100;
@@ -74,14 +74,48 @@
     for (i = 0; i < keys.length; i++) {
       if (keys[i].indexOf(token) === 0) return 55;
     }
-    if (name.indexOf(token) !== -1) return 50;
+    if (token.length >= 4 && name.indexOf(token) !== -1) return 50;
     // "freefire" -> "free fire": cocokkan tanpa spasi.
     if (token.length >= 4 && name.replace(/ /g, '').indexOf(token) !== -1) return 45;
-    for (i = 0; i < keys.length; i++) {
-      if (keys[i].indexOf(token) !== -1) return 40;
+    if (token.length >= 4) {
+      for (i = 0; i < keys.length; i++) {
+        if (keys[i].indexOf(token) !== -1) return 40;
+      }
+    }
+    // Jenis produk ("game", "voucher", "e wallet", "paket internet"): urutan rendah,
+    // supaya nama produk selalu menang atas sekadar kecocokan jenis.
+    if (token.length >= 3 && kind.indexOf(token) !== -1) return 30;
+    // Salah ketik satu huruf ("gensin", "telkomsl"); hanya kata >=5 huruf agar tidak ngawur.
+    if (token.length >= 5) {
+      for (i = 0; i < words.length; i++) {
+        if (withinOneEdit(token, words[i])) return 25;
+      }
+      for (i = 0; i < keys.length; i++) {
+        var kw = keys[i].split(' ');
+        for (var j = 0; j < kw.length; j++) {
+          if (withinOneEdit(token, kw[j])) return 25;
+        }
+      }
     }
     return 0;
   }
+
+  /** Jarak edit <= 1 (sisip, hapus, ganti, atau tukar dua huruf bersebelahan). */
+  function withinOneEdit(a, b) {
+    if (a === b) return true;
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    var i = 0;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) {
+      if (a.slice(i + 1) === b.slice(i + 1)) return true; // ganti
+      return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2); // tukar
+    }
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+
+  /** Kata pengantar intent transaksi: tidak membedakan produk, jadi dibuang dari kueri. */
+  var STOP_TOKENS = ['top', 'up', 'topup', 'beli', 'isi', 'murah', 'termurah', 'harga', 'cara', 'di', 'dan', 'untuk'];
 
   /**
    * items: [{name, slug, image, keywords?}] -> hasil terurut skor, maks `limit`.
@@ -94,33 +128,59 @@
     var q = normalize(query);
     if (!q) return [];
     var tokens = q.split(' ');
-    var compact = q.replace(/ /g, '');
+    var content = tokens.filter(function (t) { return STOP_TOKENS.indexOf(t) === -1; });
+    // "top up ml" -> "ml"; kueri yang seluruhnya kata pengantar dipakai apa adanya.
+    if (content.length) tokens = content;
+    var compact = tokens.join('');
 
     var scored = [];
+    var rest = [];
     items.forEach(function (item, index) {
       var name = normalize(item.name);
       var words = name.split(' ');
       var keys = (item.keywords || []).map(normalize);
+      var kind = normalize(item.kind);
       var total = 0;
       var ok = true;
+      // Seluruh kueri sama persis dengan satu alias ("riot points", "diamond ml"):
+      // paling kuat, tidak perlu dicocokkan kata per kata.
+      if (tokens.length > 1 && keys.indexOf(tokens.join(' ')) !== -1) {
+        scored.push({ item: item, score: 95, index: index, len: name.length });
+        return;
+      }
       for (var t = 0; t < tokens.length; t++) {
-        var s = scoreToken(tokens[t], name, words, keys);
+        var s = scoreToken(tokens[t], name, words, keys, kind);
         if (!s) { ok = false; break; }
         total += s;
       }
       if (ok) {
-        total = total / tokens.length;
+        scored.push({ item: item, score: total / tokens.length, index: index, len: name.length });
       } else {
-        // Variasi tulis tanpa spasi/ejaan gabung, dan inisial nama ("ml").
-        total = 0;
-        if (compact.length >= 3 && name.replace(/ /g, '').indexOf(compact) !== -1) total = 45;
-        else if (initials(item.name).indexOf(compact) === 0 && compact.length >= 2) total = 35;
+        rest.push({ item: item, name: name, index: index });
       }
-      if (total > 0) scored.push({ item: item, score: total, index: index });
     });
 
+    // Cadangan hanya bila TIDAK ada kecocokan utama, supaya "vp" tidak menyeret
+    // "Voucher PSN" lewat inisial padahal Valorant sudah cocok:
+    // ejaan gabung ("mobilelegends") dan inisial nama ("ml").
+    if (!scored.length) {
+      rest.forEach(function (r) {
+        var total = 0;
+        if (compact.length >= 3 && r.name.replace(/ /g, '').indexOf(compact) !== -1) total = 45;
+        else if (compact.length >= 2 && initials(r.item.name).indexOf(compact) === 0) total = 35;
+        if (total > 0) scored.push({ item: r.item, score: total, index: r.index, len: r.name.length });
+      });
+    }
+
+    // Tebakan salah-ketik (skor 25) hanya dipakai bila tidak ada hasil yang lebih kuat:
+    // "garena" tidak boleh menyeret "Arena Breakout".
+    var best = scored.reduce(function (m, e) { return Math.max(m, e.score); }, 0);
+    if (best > 25) {
+      scored = scored.filter(function (e) { return e.score > 25; });
+    }
+
     scored.sort(function (a, b) {
-      return b.score - a.score || a.index - b.index;
+      return b.score - a.score || a.len - b.len || a.index - b.index;
     });
     return scored.slice(0, limit).map(function (entry) { return entry.item; });
   }

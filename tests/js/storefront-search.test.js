@@ -16,7 +16,7 @@ const search = sandbox.window.searchGames;
 const items = [
   { name: 'Mobile Legends A', slug: 'ml-a', keywords: ['ml', 'mlbb', 'diamond ml', 'mobile legend', 'top up ml'] },
   { name: 'Mobile Legends B', slug: 'ml-b', keywords: ['ml', 'mlbb', 'diamond ml', 'mobile legend', 'top up ml'] },
-  { name: 'Free Fire', slug: 'ff', keywords: ['ff', 'freefire', 'diamond ff', 'top up ff'] },
+  { name: 'Free Fire', slug: 'ff', kind: 'Game', keywords: ['ff', 'freefire', 'diamond ff', 'top up ff'] },
   { name: 'Free Fire Max', slug: 'ffmax', keywords: ['ff', 'ff max', 'ffmax', 'freefire max'] },
   { name: 'PUBG Mobile', slug: 'pubg', keywords: ['pubgm', 'uc pubg', 'unknown cash'] },
   { name: 'Valorant', slug: 'valo', keywords: ['valo', 'vp', 'valoran', 'valorant points', 'riot'] },
@@ -30,6 +30,16 @@ const items = [
   { name: 'By.U', slug: 'byu', keywords: ['byu', 'by u', 'kuota by u'] },
   { name: 'Roblox', slug: 'rbx', keywords: ['robux', 'roblok'] },
   { name: 'Call of Duty Mobile', slug: 'cod', keywords: ['codm', 'cod mobile', 'cp'] },
+  { name: 'PUBG : New State Mobile', slug: 'pubgns', keywords: ['nc', 'new state mobile'] },
+  { name: 'Arena Breakout', slug: 'ab', keywords: ['ab', 'bonds'] },
+  { name: 'Garena Undawn', slug: 'undawn', keywords: [] },
+  { name: 'Blood Strike', slug: 'bs', keywords: ['bloodstrike'] },
+  { name: 'INDOSAT', slug: 'isat', keywords: ['isat', 'matrix', 'pulsa indosat'] },
+  { name: 'TRI', slug: 'tri', keywords: ['3', 'three', 'pulsa tri'] },
+  { name: 'League of Legends', slug: 'lol', keywords: ['lol', 'riot points'] },
+  { name: 'Voucher PSN', slug: 'psn', keywords: ['ps', 'ps5'] },
+  { name: 'Ace Racer', slug: 'racer', keywords: [] },
+  { name: 'Razer Gold', slug: 'razer', keywords: ['razer', 'zgold'] },
 ];
 const slugs = (q) => Array.from(search(q, items), (i) => i.slug);
 const first = (q) => slugs(q)[0];
@@ -81,5 +91,25 @@ assert.deepEqual(slugs('   '), []);
 assert.deepEqual(Array.from(search("mobile", [{ name: "Mobile Legends", slug: "m" }]), (i) => i.slug), ["m"]);
 assert.equal(search('ml', [{ name: 'Mobile Legends', slug: 'm' }])[0].slug, 'm');
 assert.equal(search('a', items, 3).length <= 3, true);
+
+// kata pengantar transaksi dibuang; jenis produk dicari; salah ketik 1 huruf
+assert.deepEqual(slugs('top up ml'), slugs('ml'));
+assert.equal(first('beli token listrik'), 'pln');
+assert.equal(first('isi dana'), 'dana');
+assert.ok(slugs('game').includes('ff'));
+assert.equal(first('telkomsl'), 'tsel');
+assert.equal(first('mobile legen'), 'ml-a');
+
+// tebakan salah-ketik tidak menimpa hasil yang benar, dan inisial tidak menyeret produk lain
+assert.deepEqual(slugs('garena'), ['undawn']);                 // bukan "Arena Breakout"
+assert.ok(!slugs('razer').includes('racer'));
+assert.ok(!slugs('vp').includes('psn'));                       // inisial "Voucher PSN" = vp
+assert.deepEqual(slugs('tri'), ['tri']);                       // bukan Blood Strike / Indosat (matrix)
+assert.equal(first('3'), 'tri');
+
+// alias milik produknya sendiri; frasa alias persis diprioritaskan
+assert.equal(first('riot points'), 'lol');
+assert.deepEqual(slugs('nc'), ['pubgns']);
+assert.ok(!slugs('uc pubg').includes('pubgns') || first('uc pubg') === 'pubg');
 
 console.log('storefront-search: OK');
