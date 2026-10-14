@@ -79,6 +79,7 @@
             <div class="ag-shell">
                 <h1>{{ config('storefront.home_intro.h1') }}</h1>
                 <p>{{ config('storefront.home_intro.lead') }}</p>
+                <p>{{ config('storefront.home_intro.detail') }}</p>
             </div>
         </section>
 
@@ -179,12 +180,6 @@
                     @empty
                         <p class="ag-empty-state">Belum ada produk yang tersedia saat ini.</p>
                     @endforelse
-                </div>
-            </section>
-
-            <section class="ag-intro ag-intro--detail">
-                <div class="ag-shell">
-                    <p>{{ config('storefront.home_intro.detail') }}</p>
                 </div>
             </section>
 

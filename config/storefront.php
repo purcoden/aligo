@@ -46,8 +46,8 @@ return [
 
     'tagline' => 'Top up game dan voucher digital dengan proses otomatis. Pesanan masuk kapan pun, diproses saat itu juga.',
 
-    // Teks pengantar beranda (H1 + dua paragraf). 'lead' tampil di bawah banner,
-    // 'detail' di bawah katalog. Isi hanya produk/metode bayar yang memang ada.
+    // Teks pengantar beranda (H1 + dua paragraf) di bawah banner. Isi hanya
+    // produk/metode bayar yang memang ada.
     'home_intro' => [
         'h1'     => 'Top Up Game & Voucher Otomatis 24 Jam',
         'lead'   => 'ALIGO adalah tempat top up game dan voucher digital dengan proses otomatis. Pilih produk, masukkan ID tujuan, bayar, dan pesanan langsung diproses tanpa menunggu admin. Layanan buka 24 jam, termasuk malam hari dan hari libur.',
