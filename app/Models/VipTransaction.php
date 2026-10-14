@@ -119,6 +119,8 @@ class VipTransaction extends Model
         'last_status_at',
         'created_by',
         'customer_id',
+        'identity_flag',
+        'matched_customer_id',
         'customer_name',
         'customer_email',
         'customer_phone',

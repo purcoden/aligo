@@ -73,6 +73,11 @@ class CheckoutController extends Controller
         /** @var Customer|null $customer */
         $customer = auth('customer')->user() ?? $this->bearerCustomer($request);
 
+        // Akun yang dinonaktifkan admin tidak boleh memesan atas namanya (sesi lama masih hidup).
+        if ($customer !== null && !$customer->is_active) {
+            return response()->json(['message' => 'Akunmu sedang dinonaktifkan. Hubungi admin untuk bantuan.'], 403);
+        }
+
         // Aturan validasi "target"/"zone" mengikuti input_type layanan — satu
         // sumber dengan UI storefront (App\Support\DataTujuanField). Layanan
         // diambil lebih dulu; Rule::exists tetap menjaga id valid.
@@ -147,7 +152,7 @@ class CheckoutController extends Controller
         $contact = [
             'customer_id'    => $customer?->id,
             'customer_name'  => $customer?->name ?? $data['name'],
-            'customer_email' => $customer?->email ?? $data['email'],
+            'customer_email' => Customer::normalizeEmail($customer?->email ?? $data['email']),
             'customer_phone' => Customer::normalizePhone($customer?->phone ?? $data['phone']),
         ];
 
@@ -268,7 +273,12 @@ class CheckoutController extends Controller
         }
 
         try {
-            $transaction = $this->orders->draft($service, $data, $contact + [
+            // Kolom penanda baru ada setelah migration dijalankan; sebelum itu checkout tetap normal.
+            $match = $customer === null && \Illuminate\Support\Facades\Schema::hasColumn('vip_transactions', 'identity_flag')
+                ? app(\App\Services\Customers\CheckoutIdentityResolver::class)->resolve($contact['customer_email'], $contact['customer_phone'])
+                : [];
+
+            $transaction = $this->orders->draft($service, $data, $contact + $match + [
                 'channel'        => VipTransaction::CHANNEL_WEB,
                 'status'         => VipTransaction::STATUS_UNPAID,
                 'payment_status' => VipTransaction::PAY_UNPAID,

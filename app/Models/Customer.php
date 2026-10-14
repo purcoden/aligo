@@ -79,7 +79,32 @@ class Customer extends Authenticatable
             return false;
         }
 
-        return $this->forceFill(['email_verified_at' => now()])->save();
+        $saved = $this->forceFill(['email_verified_at' => now()])->save();
+
+        // Kepemilikan email baru saja terbukti: riwayat pesanan tamu dengan email yang
+        // SAMA PERSIS ikut ditautkan. Nomor saja tidak pernah cukup (lihat GuestHistoryLinker).
+        if ($saved) {
+            try {
+                app(\App\Services\Customers\GuestHistoryLinker::class)->linkVerifiedEmail($this);
+            } catch (\Throwable $e) {
+                report($e); // gagal menaut tidak boleh menggagalkan verifikasi
+            }
+        }
+
+        return $saved;
+    }
+
+    /** Email selalu disimpan huruf kecil tanpa spasi: "A@x.com" dan "a@x.com" satu identitas. */
+    protected function email(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::set(fn ($v) => self::normalizeEmail($v));
+    }
+
+    public static function normalizeEmail(?string $email): ?string
+    {
+        $email = mb_strtolower(trim((string) $email));
+
+        return $email === '' ? null : $email;
     }
 
     public function sendPasswordResetNotification($token): void

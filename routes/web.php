@@ -357,6 +357,9 @@ Route::prefix('admin')->group(function () {
             Route::get('/', [CustomerController::class, 'index'])->name('index')->middleware('checkAccess:customers,view');
             Route::get('/search', [CustomerController::class, 'search'])->name('search')->middleware('checkAccess:transactions,create');
             Route::post('/', [CustomerController::class, 'store'])->name('store')->middleware('checkAccess:customers,create');
+            Route::get('/profile', [CustomerController::class, 'profile'])->name('profile')->middleware('checkAccess:customers,view');
+            Route::post('/{customer}/link-guest', [CustomerController::class, 'linkGuest'])->name('link-guest')->middleware('checkAccess:customers,edit');
+            Route::post('/{customer}/merge', [CustomerController::class, 'merge'])->name('merge')->middleware('checkAccess:customers,edit');
             Route::get('/{customer}', [CustomerController::class, 'show'])->name('show')->middleware('checkAccess:customers,view');
             Route::put('/{customer}', [CustomerController::class, 'update'])->name('update')->middleware('checkAccess:customers,edit');
             Route::patch('/{customer}/toggle', [CustomerController::class, 'toggle'])->name('toggle')->middleware('checkAccess:customers,edit');

@@ -60,6 +60,7 @@
                                     <option value="registered">Terdaftar</option>
                                     <option value="guest">Tamu</option>
                                     <option value="deleted">Dihapus</option>
+                                    <option value="review">Perlu Ditinjau</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -108,6 +109,7 @@
                                 <th data-field="phone">WhatsApp</th>
                                 <th class="text-center">Jenis</th>
                                 <th class="text-center">Transaksi</th>
+                                <th class="text-end">Total Bayar</th>
                                 <th class="text-center">Status</th>
                                 <th class="text-center">Aksi</th>
                             </tr>
@@ -169,8 +171,8 @@
 
             function kindPills(row) {
                 const [cls, label] = kindLabels[row.status] || ['empty', '-'];
-                const dup = row.is_duplicate ?
-                    ` <span class="stage-pill waiting" title="Dipakai identitas lain: ${esc(row.duplicate_on.join(' & '))}">Duplikat</span>` :
+                const dup = row.needs_review ?
+                    ` <span class="stage-pill waiting" title="Dipakai identitas lain: ${esc(row.duplicate_on.join(' & '))}">Perlu Ditinjau</span>` :
                     '';
                 return `<span class="stage-pill ${cls}">${label}</span>${dup}`;
             }
@@ -267,6 +269,11 @@
                                 '<span class="text-muted">0</span>'
                         },
                         {
+                            data: 'paid_total',
+                            className: 'text-end',
+                            render: (d) => rupiah(d)
+                        },
+                        {
                             data: 'is_active',
                             className: 'text-center',
                             orderable: false,
@@ -276,7 +283,7 @@
                             data: null,
                             className: 'text-center',
                             orderable: false,
-                            render: (d, t, row) => actionsHtml(row)
+                            render: (d, t, row, m) => actionsHtml(row, m.row)
                         },
                     ],
                     language: {
@@ -307,8 +314,91 @@
                         </div>`;
             }
 
-            function actionsHtml(row) {
-                if (row.status !== 'registered') return '<span class="text-muted">-</span>';
+            function rupiah(v) {
+                return 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+            }
+
+            let profileCandidates = [];
+
+            function rowDetail(i) {
+                const r = customerTable.rows({page: 'current'}).data().toArray()[i];
+                openProfile(r.id !== null ? {customer_id: r.id} : {email: r.email || '', phone: r.phone || ''});
+            }
+
+            function detailBtn(i) {
+                return `<button type="button" class="icon-action text-secondary" title="Detail"
+                    onclick="rowDetail(${i})"><i class="fa-solid fa-eye"></i></button>`;
+            }
+
+            // Detail: ringkasan, kandidat identitas yang berbagi kontak, dan riwayat transaksi.
+            function openProfile(params) {
+                $.getJSON(routes.index + '/profile', params).done(res => {
+                    const p = res.data;
+                    profileCandidates = p.candidates;
+                    const cands = p.candidates.map((c, i) => {
+                        let act = '';
+                        if (canEdit && p.status === 'registered' && c.status === 'guest') {
+                            act = `<button class="btn btn-sm btn-ios-pink-shadow" onclick="linkGuest(${p.id}, ${i})">Tautkan ke akun ini</button>`;
+                        } else if (canEdit && p.status === 'registered' && c.id !== null) {
+                            act = `<button class="btn btn-sm btn-ios-secondary" onclick="mergeInto(${p.id}, ${c.id})">Gabungkan ke akun ini</button>`;
+                        }
+                        return `<tr><td>${esc(c.name)}<br><small>${esc(c.email)} / ${esc(c.phone)}</small></td>
+                            <td>${esc(c.status)} &middot; sama: ${esc(c.shared.join(' & '))}</td><td>${c.transactions_count}</td><td>${act}</td></tr>`;
+                    }).join('') || '<tr><td colspan="4" class="text-muted">Tidak ada kandidat.</td></tr>';
+                    const trx = p.transactions.map(t => `<tr><td>${esc(t.reference)}</td><td>${esc(t.created_at)}</td>
+                        <td>${esc(t.status)} / ${esc(t.payment_status)}</td><td class="text-end">${rupiah(t.sell_price)}</td></tr>`).join('') ||
+                        '<tr><td colspan="4" class="text-muted">Belum ada transaksi.</td></tr>';
+                    Swal.fire({
+                        ...iosConfig,
+                        width: 820,
+                        title: esc(p.name || p.email || 'Identitas'),
+                        html: `<div class="text-start small">
+                            <p class="mb-2">${esc(p.email)} &middot; ${esc(p.phone)}<br>
+                            Jenis: <b>${esc(p.status)}</b> &middot; Transaksi: <b>${p.transactions_count}</b> &middot;
+                            Lunas: <b>${p.paid_count}</b> &middot; Total bayar: <b>${rupiah(p.paid_total)}</b></p>
+                            <h6>Kandidat identitas sama (belum terverifikasi)</h6>
+                            <table class="table table-sm"><tbody>${cands}</tbody></table>
+                            <h6>Riwayat transaksi</h6>
+                            <div style="max-height:260px;overflow:auto"><table class="table table-sm"><tbody>${trx}</tbody></table></div></div>`,
+                        showConfirmButton: false,
+                        showCloseButton: true,
+                    });
+                }).fail(swalError);
+            }
+
+            function postAction(url, data) {
+                $.ajax({
+                    url,
+                    type: 'POST',
+                    data: Object.assign({_token: csrfToken}, data),
+                    success: res => {
+                        Swal.close();
+                        if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                        reloadTable();
+                    },
+                    error: swalError
+                });
+            }
+
+            function linkGuest(id, idx) {
+                const c = profileCandidates[idx];
+                confirmAction({
+                    title: 'Tautkan riwayat tamu?',
+                    text: 'Hanya lakukan jika Anda yakin pemilik kontak ini adalah pemilik akun. Transaksi tidak dihapus.',
+                    confirmText: 'Ya, Tautkan'
+                }, () => postAction(`${routes.item}/${id}/link-guest`, {email: c.email || '', phone: c.phone || ''}));
+            }
+
+            function mergeInto(id, sourceId) {
+                confirmAction({
+                    title: 'Gabungkan akun?',
+                    text: 'Semua transaksi akun sumber dipindah ke akun ini; akun sumber di-soft-delete (bisa dipulihkan).',
+                    confirmText: 'Ya, Gabungkan'
+                }, () => postAction(`${routes.item}/${id}/merge`, {source_id: sourceId}));
+            }
+
+            function actionsHtml(row, i) {
+                if (row.status !== 'registered') return detailBtn(i);
                 const edit = canEdit ?
                     `<button type="button" class="icon-action text-primary" title="Ubah"
                         onclick="openCustomerForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
@@ -317,7 +407,7 @@
                     `<button type="button" class="icon-action text-danger" title="Hapus"
                         onclick="deleteCustomer(${row.id})"><i class="fa-solid fa-trash"></i></button>` : '';
 
-                return `${edit}${remove}` || '<span class="text-muted">-</span>';
+                return `${detailBtn(i)}${edit}${remove}`;
             }
 
             function renderMobileCards(api) {
@@ -333,7 +423,7 @@
                     return;
                 }
 
-                data.each(function(r) {
+                data.each(function(r, i) {
                     container.append(`
                         <div class="col-12">
                             <div class="card mobile-task-card">
@@ -348,7 +438,9 @@
                                     <div class="mtc-row"><span class="mtc-key">Email</span><span class="mtc-val">${esc(r.email)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">WhatsApp</span><span class="mtc-val">${esc(r.phone)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Transaksi</span><span class="mtc-val">${r.transactions_count}</span></div>
+                                    <div class="mtc-row"><span class="mtc-key">Total Bayar</span><span class="mtc-val">${rupiah(r.paid_total)}</span></div>
                                     <div class="mtc-actions">
+                                        <button type="button" class="btn btn-ios-secondary" onclick="rowDetail(${i})"><i class="fa-solid fa-eye me-1"></i> Detail</button>
                                         ${canEdit && r.status === 'registered' ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openCustomerForm(${r.id})">
                                                         <i class="fa-solid fa-pen me-1"></i> Ubah
                                                      </button>` : ''}

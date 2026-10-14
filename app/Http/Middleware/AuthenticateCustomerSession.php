@@ -30,6 +30,15 @@ class AuthenticateCustomerSession
             return $next($request);
         }
 
+        // Akun dinonaktifkan admin: sesi web yang sudah terbuka ikut diputus.
+        if (!$guard->user()->is_active) {
+            $guard->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('storefront.login');
+        }
+
         $current = $this->fingerprint($guard->user()->getAuthPassword());
         $stored  = $request->session()->get(self::KEY);
 

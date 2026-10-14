@@ -2135,7 +2135,8 @@ button.ag-menu__item {
 
 .ag-form-error {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  line-height: 1.4;
   gap: 6px;
   color: var(--ag-pink);
   font-size: 13px;
@@ -2147,6 +2148,7 @@ button.ag-menu__item {
   width: 16px;
   height: 16px;
   flex: none;
+  margin-top: 1px;
 }
 
 /* Pasangan .ag-form-error untuk pesan sukses (mis. flash "status" setelah
@@ -4036,26 +4038,65 @@ button.ag-menu__item {
   align-items: center;
 }
 
+/* Kotak galat/peringatan (daftar akun). Rata kiri supaya daftar pesan mudah dipindai;
+   ikon sejajar baris pertama. Merah lembut = galat, varian .is-warning = kuning. */
 .ag-notice-alert {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
   width: 100%;
-  justify-content: center;
+  margin: 0 0 16px;
+  padding: 12px 14px;
   background: rgba(255, 77, 141, .1);
-  border: 1px solid rgba(255, 77, 141, .25);
-  color: var(--ag-pink);
-  font-size: 12.5px;
-  font-weight: 600;
-  border-radius: 10px;
-  padding: 14px;
-  text-align: center;
+  border: 1px solid rgba(255, 77, 141, .28);
+  border-left-width: 3px;
+  border-radius: 12px;
+  color: #ffd3e3;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.ag-notice-alert.is-warning {
+  background: rgba(255, 176, 32, .1);
+  border-color: rgba(255, 176, 32, .3);
+  color: #ffe2a8;
 }
 
 .ag-notice-alert svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
+  margin-top: 1px;
+  color: var(--ag-pink);
+}
+
+.ag-notice-alert.is-warning svg {
+  color: var(--ag-amber);
+}
+
+.ag-notice-alert ul {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-notice-alert li + li {
+  margin-top: 4px;
+}
+
+.ag-notice-alert li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .ag-notice-alert {
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
 }
 
 .ag-notice-help {

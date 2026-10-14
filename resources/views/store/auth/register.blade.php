@@ -15,7 +15,7 @@
             <p class="ag-auth__subtitle">Buat akun untuk mulai top up game favoritmu.</p>
 
             @if ($errors->any())
-                <div class="ag-notice-alert">
+                <div class="ag-notice-alert" role="alert">
                     <x-ag-icon name="info" />
                     <ul>
                         @foreach ($errors->all() as $error)

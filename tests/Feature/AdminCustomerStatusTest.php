@@ -164,12 +164,14 @@ class AdminCustomerStatusTest extends TestCase
 
         $rows = collect($this->rows());
 
-        $this->assertTrue($rows->firstWhere('email', 'sama@mail.test')['is_duplicate']);
-        $this->assertTrue($rows->firstWhere('email', 'SAMA@mail.test')['is_duplicate']);
+        // email dinormalisasi huruf kecil: tamu "SAMA@" dan akun "sama@" memakai email yang sama
+        $same = $rows->where('email', 'sama@mail.test');
+        $this->assertCount(2, $same);
+        $this->assertTrue($same->every(fn($r) => $r['is_duplicate'] && $r['needs_review']));
         $other = $rows->firstWhere('email', 'lain@mail.test');
         $this->assertTrue($other['is_duplicate']);
         $this->assertSame(['nomor'], $other['duplicate_on']);
         $this->assertFalse($rows->firstWhere('email', 'unik@mail.test')['is_duplicate']);
-        $this->assertSame($reg->id, $rows->firstWhere('email', 'sama@mail.test')['id']);
+        $this->assertSame($reg->id, $same->firstWhere('status', 'registered')['id']);
     }
 }

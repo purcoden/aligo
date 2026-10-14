@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Helpers\LogHelper;
 use App\Models\Customer;
 use App\Services\CustomerDirectory;
+use App\Services\Customers\GuestHistoryLinker;
+use InvalidArgumentException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
 {
-    private const SORTABLE = ['name', 'username', 'email', 'phone', 'created_at', 'last_login_at'];
+    private const SORTABLE = ['name', 'username', 'email', 'phone', 'created_at', 'last_login_at', 'transactions_count', 'paid_total'];
 
     public function index(Request $request)
     {
@@ -30,7 +32,7 @@ class CustomerController extends Controller
             'length' => 'nullable|integer|min:1|max:500',
             'q'      => 'nullable|string|max:100',
             'active' => 'nullable|boolean',
-            'status' => 'nullable|in:registered,guest,deleted',
+            'status' => 'nullable|in:registered,guest,deleted,review',
         ]);
 
         $index  = $request->input('order.0.column');
@@ -65,6 +67,63 @@ class CustomerController extends Controller
             ->get(['id', 'name', 'username', 'email', 'phone']);
 
         return response()->json(['data' => $customers]);
+    }
+
+    /** Profil lengkap satu identitas (akun: ?customer_id=, tamu: ?email=&phone=). */
+    public function profile(Request $request): JsonResponse
+    {
+        $params = $request->validate([
+            'customer_id' => 'nullable|integer',
+            'email'       => 'nullable|string|max:190',
+            'phone'       => 'nullable|string|max:32',
+        ]);
+
+        $profile = app(CustomerDirectory::class)->profile(
+            isset($params['customer_id']) ? (int) $params['customer_id'] : null,
+            $params['email'] ?? null,
+            $params['phone'] ?? null,
+        );
+
+        abort_if($profile === null, 404, 'Identitas tidak ditemukan.');
+
+        return response()->json(['data' => $profile]);
+    }
+
+    /** Tautkan satu identitas tamu ke akun (wajib berbagi email/nomor; tidak ada transaksi dihapus). */
+    public function linkGuest(Request $request, Customer $customer, GuestHistoryLinker $linker): JsonResponse
+    {
+        $data = $request->validate(['email' => 'nullable|string|max:190', 'phone' => 'nullable|string|max:32']);
+
+        try {
+            $moved = $linker->linkGuest($customer, $data['email'] ?? null, $data['phone'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        LogHelper::storeLog('Link Guest Customer', "Menautkan {$moved} transaksi tamu ke pelanggan {$customer->name} (#{$customer->id}).");
+
+        return response()->json(['message' => "{$moved} transaksi tamu ditautkan ke {$customer->name}."]);
+    }
+
+    /** Gabungkan akun sumber ke akun ini: transaksi dipindah, akun sumber di-soft-delete. */
+    public function merge(Request $request, Customer $customer, GuestHistoryLinker $linker): JsonResponse
+    {
+        $data   = $request->validate(['source_id' => 'required|integer']);
+        $source = Customer::withTrashed()->find($data['source_id']);
+
+        if ($source === null) {
+            return response()->json(['message' => 'Akun sumber tidak ditemukan.'], 422);
+        }
+
+        try {
+            $moved = $linker->merge($customer, $source);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        LogHelper::storeLog('Merge Customer', "Menggabungkan pelanggan #{$source->id} ke #{$customer->id} ({$moved} transaksi dipindah).");
+
+        return response()->json(['message' => "{$moved} transaksi dipindahkan; akun sumber dinonaktifkan (soft delete)."]);
     }
 
     public function show(Customer $customer): JsonResponse

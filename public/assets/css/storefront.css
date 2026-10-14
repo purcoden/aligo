@@ -85,17 +85,6 @@
     .pp-desktop-only { display: block; }
 }
 
-/* --- Daftar galat di form daftar ------------------------------------------ */
-.ag-scope .ag-notice-alert ul {
-    margin: 0;
-    padding-left: 18px;
-}
-
-.ag-scope .ag-notice-alert li {
-    font-size: 13px;
-    line-height: 1.5;
-}
-
 /* --- Ticker ---------------------------------------------------------------
    Isinya transaksi sungguhan, jadi jumlahnya bisa sedikit di instalasi baru.
    Animasi dimatikan bagi yang meminta gerakan minimal. */

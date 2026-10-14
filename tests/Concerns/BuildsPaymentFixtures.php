@@ -102,6 +102,9 @@ trait BuildsPaymentFixtures
             $table->timestamps();
         });
 
+        // Kolom/indeks pencocokan identitas berasal dari migration sungguhan.
+        (include base_path('database/migrations/2026_10_16_000100_add_identity_matching_to_vip_transactions_table.php'))->up();
+
         Schema::create('vip_services', function (Blueprint $table) {
             $table->id();
             $table->string('kind', 16)->default('game');

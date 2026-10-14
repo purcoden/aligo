@@ -24,7 +24,7 @@ class AuthenticateCustomerSessionTest extends TestCase
     private function customer(string $hash): Customer
     {
         $customer = new Customer();
-        $customer->setRawAttributes(['id' => 7, 'password' => $hash], true);
+        $customer->setRawAttributes(['id' => 7, 'password' => $hash, 'is_active' => 1], true);
         $customer->exists = true;
 
         return $customer;
