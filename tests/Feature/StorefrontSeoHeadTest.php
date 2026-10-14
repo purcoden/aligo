@@ -121,7 +121,7 @@ class StorefrontSeoHeadTest extends TestCase
         }
     }
 
-    public function test_home_intro_sits_after_all_main_content_and_is_visible(): void
+    public function test_home_intro_sits_after_catalog_before_articles_and_is_visible(): void
     {
         $this->buildFlashSaleSchema();
         // Beranda membaca banner & artikel; cukup tabel kosong untuk menguji urutan blok.
@@ -148,13 +148,18 @@ class StorefrontSeoHeadTest extends TestCase
         $intro = strpos($html, 'class="ag-intro"');
         $this->assertGreaterThan(strpos($html, 'class="ag-banner"'), $intro);
         $this->assertGreaterThan(strpos($html, 'id="katalog"'), $intro);
-        $this->assertGreaterThan(strpos($html, 'id="keunggulan"'), $intro);
-        // Terakhir di dalam <main>: tidak ada <section> lain sesudahnya.
-        $this->assertLessThan(strpos($html, '</main>'), $intro);
-        $this->assertSame(0, preg_match_all('#<section#', substr($html, $intro, strpos($html, '</main>') - $intro)));
+        // Tepat setelah katalog, sebelum berita (jika ada) dan blok berikutnya.
+        $this->assertLessThan(strpos($html, 'id="keunggulan"'), $intro);
+        $this->assertLessThan(strpos($html, 'id="metode-bayar"') ?: PHP_INT_MAX, $intro);
+        if (str_contains($html, 'id="kabar"')) {
+            $this->assertLessThan(strpos($html, 'id="kabar"'), $intro);
+        }
+        $this->assertStringContainsString('</section>', substr($html, strpos($html, 'id="katalog"'), $intro - strpos($html, 'id="katalog"')));
+        // Blok intro tertutup rapi sebelum section berikutnya.
+        $end = strpos($html, '</section>', $intro);
+        $block = substr($html, $intro, $end - $intro);
 
         // Tidak disembunyikan.
-        $block = substr($html, $intro, strpos($html, '</main>') - $intro);
         $this->assertDoesNotMatchRegularExpression('#hidden|display:\s*none|visibility:\s*hidden|opacity:\s*0#i', $block);
         $this->assertStringContainsString(e(config('storefront.home_intro.h1')), $block);
 

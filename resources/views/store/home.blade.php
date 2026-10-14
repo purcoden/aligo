@@ -175,6 +175,20 @@
                 </div>
             </section>
 
+            {{-- ======================= PENGANTAR SEO =======================
+                 Tepat setelah katalog produk dan sebelum Informasi & Berita, di
+                 tengah halaman. Teks biasa yang terlihat penuh — bukan
+                 tersembunyi. Satu-satunya <h1> halaman ini. --}}
+            <section class="ag-intro" aria-labelledby="home-intro-title">
+                <div class="ag-shell">
+                    <div class="ag-intro__body">
+                        <h1 id="home-intro-title">{{ config('storefront.home_intro.h1') }}</h1>
+                        <p>{{ config('storefront.home_intro.lead') }}</p>
+                        <p>{{ config('storefront.home_intro.detail') }}</p>
+                    </div>
+                </div>
+            </section>
+
             {{-- ======================= INFORMASI & BERITA =======================
                  Sebelumnya konten tetap dari config('storefront.news'); sekarang
                  dari tabel articles (modul CRUD admin) — lihat
@@ -266,21 +280,6 @@
                     </div>
                 </section>
             @endif
-
-            {{-- ======================= PENGANTAR SEO =======================
-                 Sengaja di paling bawah konten utama (setelah katalog, berita,
-                 keunggulan, dan metode bayar) supaya bagian atas beranda fokus
-                 ke banner & katalog. Tetap teks biasa yang terlihat penuh —
-                 bukan tersembunyi. Satu-satunya <h1> halaman ini. --}}
-            <section class="ag-intro" aria-labelledby="home-intro-title">
-                <div class="ag-shell">
-                    <div class="ag-intro__body">
-                        <h1 id="home-intro-title">{{ config('storefront.home_intro.h1') }}</h1>
-                        <p>{{ config('storefront.home_intro.lead') }}</p>
-                        <p>{{ config('storefront.home_intro.detail') }}</p>
-                    </div>
-                </div>
-            </section>
         </div>
     </main>
 
