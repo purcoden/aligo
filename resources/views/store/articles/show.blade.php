@@ -25,7 +25,7 @@
          aman untuk disisipkan mentah ke dalam <script type="application/ld+json">. --}}
     <script type="application/ld+json">
         {!! json_encode([
-            '@context' => 'https://schema.org',
+            '@@context' => 'https://schema.org',
             '@type' => 'Article',
             'headline' => $article->title,
             'description' => $article->excerpt,
@@ -57,7 +57,7 @@
     {{-- BreadcrumbList — cermin persis breadcrumb yang tampil di halaman. --}}
     <script type="application/ld+json">
         {!! json_encode([
-            '@context' => 'https://schema.org',
+            '@@context' => 'https://schema.org',
             '@type' => 'BreadcrumbList',
             'itemListElement' => [
                 ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],

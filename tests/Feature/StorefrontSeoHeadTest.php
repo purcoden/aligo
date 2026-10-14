@@ -192,6 +192,7 @@ class StorefrontSeoHeadTest extends TestCase
             preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $head, $m);
             $json = json_decode($m[1] ?? '', true);
             $this->assertIsArray($json);
+            $this->assertSame('https://schema.org', $json['@context'] ?? null);
             $this->assertSame('Product', $json['@type']);
             $this->assertSame('20000', $json['offers']['lowPrice']);
             $this->assertSame('40000', $json['offers']['highPrice']);
@@ -226,7 +227,10 @@ class StorefrontSeoHeadTest extends TestCase
                 preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $head, $m);
                 $this->assertNotEmpty($m[1]);
                 foreach ($m[1] as $raw) {
-                    $this->assertIsArray(json_decode($raw, true), 'JSON-LD harus valid');
+                    $decoded = json_decode($raw, true);
+                    $this->assertIsArray($decoded, 'JSON-LD harus valid');
+                    // Blade punya directive @context; tanpa escape @@ kuncinya terkompilasi jadi kode PHP.
+                    $this->assertSame('https://schema.org', $decoded['@context'] ?? null, 'JSON-LD harus punya @context');
                 }
             }
 

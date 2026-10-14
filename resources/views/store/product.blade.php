@@ -40,7 +40,7 @@
     @if ($seoItems->isNotEmpty() && $seoMin)
         <script type="application/ld+json">
             {!! json_encode(array_filter([
-                '@context' => 'https://schema.org',
+                '@@context' => 'https://schema.org',
                 '@type' => 'Product',
                 '@id' => route('storefront.product', $category->slug) . '#product',
                 'name' => $seoName,

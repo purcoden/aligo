@@ -17,7 +17,7 @@
     {{-- CollectionPage + ItemList: cermin daftar artikel yang tampil pada halaman ini. --}}
     <script type="application/ld+json">
         {!! json_encode([
-            '@context' => 'https://schema.org',
+            '@@context' => 'https://schema.org',
             '@type' => 'CollectionPage',
             'name' => 'Informasi & Berita ALIGO',
             'url' => $indexCanonical,
