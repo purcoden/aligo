@@ -32,7 +32,7 @@
                 <img src="{{ asset('assets/images/general/hero-banner.webp') }}"
                      srcset="{{ asset('assets/images/general/hero-banner-960.webp') }} 960w, {{ asset('assets/images/general/hero-banner.webp') }} 1974w"
                      sizes="{{ $bannerSizes }}"
-                     alt="ALIGO — top up diamond game murah, proses otomatis 24 jam" width="1080" height="424" fetchpriority="high">
+                     alt="ALIGO — Top Up Games" width="1080" height="424" fetchpriority="high">
             </div>
         @endforelse
     </div>

@@ -37,9 +37,6 @@
 
     <title>@yield('title', 'ALIGO — Top Up Game & Voucher Digital Otomatis 24 Jam')</title>
     <meta name="description" content="@yield('description', 'Top up diamond, UC, dan voucher game dengan harga bersaing. Proses otomatis, buka 24 jam, dan metode pembayaran terlengkap di Indonesia.')">
-    @hasSection('keywords')
-    <meta name="keywords" content="@yield('keywords')">
-    @endif
     <link rel="canonical" href="@yield('canonical', url()->current())">
     @include('store.partials.seo-meta')
 
