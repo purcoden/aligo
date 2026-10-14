@@ -70,12 +70,16 @@
 
 @section('content')
     <main class="ag-main">
-        <h1 class="ag-sr">Top Up Game &amp; Voucher Digital Otomatis di ALIGO</h1>
-
-
         {{-- ======================= BANNER ======================= --}}
         <section class="ag-banner">
             @include('store.partials.hero-banner', ['banners' => $banners])
+        </section>
+
+        <section class="ag-intro">
+            <div class="ag-shell">
+                <h1>{{ config('storefront.home_intro.h1') }}</h1>
+                <p>{{ config('storefront.home_intro.lead') }}</p>
+            </div>
         </section>
 
         {{-- ======================= FLASH SALE =======================
@@ -175,6 +179,12 @@
                     @empty
                         <p class="ag-empty-state">Belum ada produk yang tersedia saat ini.</p>
                     @endforelse
+                </div>
+            </section>
+
+            <section class="ag-intro ag-intro--detail">
+                <div class="ag-shell">
+                    <p>{{ config('storefront.home_intro.detail') }}</p>
                 </div>
             </section>
 

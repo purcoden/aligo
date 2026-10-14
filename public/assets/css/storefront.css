@@ -2153,3 +2153,29 @@ html {
         min-height: 44px;
     }
 }
+
+
+/* --- Pengantar beranda (H1 + teks) -------------------------------------
+   Sengaja polos: teks biasa, bukan kartu, supaya tidak bersaing dengan
+   banner dan katalog. */
+.ag-scope .ag-intro { padding-block: 22px 0; }
+.ag-scope .ag-intro h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+}
+.ag-scope .ag-intro p {
+    margin: 0;
+    max-width: 72ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ag-muted);
+}
+.ag-scope .ag-intro--detail { padding-block: 8px 34px; }
+
+@media (min-width: 768px) {
+    .ag-scope .ag-intro h1 { font-size: 28px; }
+    .ag-scope .ag-intro p { font-size: 16px; }
+}
