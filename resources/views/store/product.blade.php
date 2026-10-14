@@ -67,7 +67,6 @@
 @section('content')
     <main class="ag-main">
         @include('store.partials.product-detail', ['category' => $category, 'detail' => $detail])
-        @include('store.partials.product-about', ['detail' => $detail])
     </main>
 @endsection
 
