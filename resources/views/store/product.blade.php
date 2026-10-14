@@ -18,8 +18,13 @@
     // Tanpa klaim "murah/termurah": tidak ada data banding harga yang bisa dibuktikan.
     // "Harga" menjawab intent (cek harga nominal), "Otomatis" fakta layanan.
     $seoTitle = \App\Support\SeoTitle::limit($seoName, 52) . ' — Daftar Harga | ALIGO';
+    $seoCurrency = \App\Support\SeoTitle::currency($category->name, $category->label);
+    $seoHasPrice = $seoItems->count() > 0 && $seoMin;
+    $seoPriceText = $seoHasPrice
+        ? $seoItems->count() . ' pilihan nominal mulai Rp' . number_format($seoMin, 0, ',', '.') . '.'
+        : '';
     $seoDescription = $seoName . ' di ALIGO'
-        . ($seoItems->count() > 0 && $seoMin ? ': ' . $seoItems->count() . ' pilihan nominal mulai Rp' . number_format($seoMin, 0, ',', '.') . '.' : '.')
+        . ($seoCurrency ? ': ' . $seoCurrency . '.' . ($seoHasPrice ? ' ' . $seoPriceText : '') : ($seoHasPrice ? ': ' . $seoPriceText : '.'))
         . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';
 @endphp
 

@@ -22,7 +22,7 @@ class SeoTitleTest extends TestCase
     public function test_provider_names_map_to_intent_titles(): void
     {
         $this->assertSame('Beli Pulsa & Paket Data Telkomsel', $this->seo('TELKOMSEL', 'TELKOMSEL'));
-        $this->assertSame('Beli Token Listrik PLN', $this->seo('Token Listrik', 'Token Listrik'));
+        $this->assertSame('Beli Token Listrik PLN Online', $this->seo('Token Listrik', 'Token Listrik'));
         $this->assertSame('Top Up Saldo DANA', $this->seo('DANA', 'DANA'));
         $this->assertSame('Top Up Saldo GoPay', $this->seo('GO PAY', 'GO PAY'));
         $this->assertSame('Beli Pulsa & Paket Data by.U', $this->seo('BY.U', 'BY.U'));
@@ -39,9 +39,28 @@ class SeoTitleTest extends TestCase
         $this->assertSame('Top Up Freefire Arena', $this->seo('x', 'Freefire Arena', true));
     }
 
+    public function test_serp_driven_titles_and_currency(): void
+    {
+        $this->assertSame('Top Up Valorant Points (VP)', $this->seo('Valorant', 'Valorant', true));
+        $this->assertSame('Voucher Valorant', $this->seo('Voucher Valorant', 'Voucher Valorant', true)); // voucher tidak ikut aturan VP
+        $this->assertSame('Top Up CODM (Call of Duty Mobile) Indonesia', $this->seo('Call of Duty Mobile (Indonesia)', 'Call of Duty Mobile (Indonesia)', true));
+        $this->assertSame('Top Up Call of Duty Mobile (CODM)', $this->seo('Call of Duty Mobile', 'Call of Duty Mobile', true));
+        $this->assertSame('Top Up PUBG Mobile (GLOBAL, UC)', $this->seo('PUBG Mobile (GLOBAL)', 'PUBG Mobile (GLOBAL)', true));
+        $this->assertSame('Top Up PUBGM Indo A (UC)', $this->seo('PUBGM INDO A', 'PUBGM INDO A', true));
+        $this->assertSame('Top Up PUBG Mobile ID (UC)', $this->seo('PUBG Mobile ID', 'PUBG Mobile ID', true));
+        $this->assertSame('Top Up PUBG : New State Mobile (NC)', $this->seo('PUBG : New State Mobile', 'PUBG : New State Mobile', true));
+        $this->assertSame('Beli Voucher Alfamart', $this->seo('ALFAMART VOUCHER', 'ALFAMART VOUCHER'));
+
+        $currency = $this->rules()['currency'];
+        $this->assertSame('Diamond & Weekly Diamond Pass', SeoTitle::currency('Mobile Legends B', 'Mobile Legends ID', $currency));
+        $this->assertSame('Valorant Points (VP)', SeoTitle::currency('Valorant', 'Valorant', $currency));
+        $this->assertNull(SeoTitle::currency('Voucher Valorant', 'Voucher Valorant', $currency));
+        $this->assertNull(SeoTitle::currency('Netflix Premium', 'Netflix Premium', $currency));
+    }
+
     public function test_default_verb_follows_product_kind_and_is_not_repeated(): void
     {
-        $this->assertSame('Top Up Valorant', $this->seo('Valorant', 'Valorant', true));
+        $this->assertSame('Top Up Genshin Impact', $this->seo('Genshin Impact', 'Genshin Impact', true));
         $this->assertSame('Voucher Valorant', $this->seo('Voucher Valorant', 'Voucher Valorant', true));
         $this->assertSame('Beli Netflix Premium', $this->seo('Netflix Premium', 'Netflix Premium', false));
     }
@@ -69,7 +88,7 @@ class SeoTitleTest extends TestCase
 
         foreach ($values as $title) {
             $this->assertDoesNotMatchRegularExpression('/murah|termurah|terbaik|nomor 1/i', $title);
-            $this->assertLessThanOrEqual(40, mb_strlen($title), $title);
+            $this->assertLessThanOrEqual(48, mb_strlen($title), $title);
         }
     }
 }

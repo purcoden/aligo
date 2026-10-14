@@ -61,18 +61,18 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 |---|---|---|---|---|---|
 | 1 | aktif | topup-game | Mobile Legends | Top Up Mobile Legends (ML) | 15 |
 | 3 | aktif | topup-game | Tower of Fantasy | Top Up Tower of Fantasy | 3 |
-| 4 | aktif | voucher | Voucher Roblox | Voucher Roblox | 6 |
-| 5 | aktif | topup-game | PUBG Mobile (GLOBAL) | Top Up PUBG Mobile (GLOBAL) | 7 |
-| 6 | aktif | topup-game | Call of Duty Mobile (Indonesia) | Top Up Call of Duty Mobile (Indonesia) | 6 |
+| 4 | aktif | voucher | Voucher Roblox | Beli Voucher Roblox (Robux) | 6 |
+| 5 | aktif | topup-game | PUBG Mobile (GLOBAL) | Top Up PUBG Mobile (GLOBAL, UC) | 7 |
+| 6 | aktif | topup-game | Call of Duty Mobile (Indonesia) | Top Up CODM (Call of Duty Mobile) Indonesia | 6 |
 | 7 | aktif | topup-game | Arena Breakout | Top Up Arena Breakout | 3 |
 | 8 | aktif | topup-game | Honkai: Star Rail | Top Up Honkai: Star Rail | 6 |
 | 9 | nonaktif | lainnya | Dragonheir Silent Gods | Beli Dragonheir Silent Gods | 0 |
-| 10 | aktif | topup-game | PUBG Mobile (ID) | Top Up PUBG Mobile (ID) | 7 |
-| 11 | aktif | topup-game | Honor of Kings Global | Top Up Honor of Kings Global | 6 |
+| 10 | aktif | topup-game | PUBG Mobile (ID) | Top Up PUBG Mobile (ID, UC) | 7 |
+| 11 | aktif | topup-game | Honor of Kings Global | Top Up Honor of Kings Global (HoK) | 6 |
 | 12 | aktif | topup-game | Tarisland (ASIA) | Top Up Tarisland (ASIA) | 0 |
 | 13 | aktif | topup-game | Zenless Zone Zero (ZZZ) | Top Up Zenless Zone Zero (ZZZ) | 4 |
 | 14 | aktif | topup-game | King of Avalon | Top Up King of Avalon | 1 |
-| 15 | aktif | topup-game | Magic Chess: Go Go | Top Up Magic Chess: Go Go | 4 |
+| 15 | aktif | topup-game | Magic Chess: Go Go | Top Up Magic Chess: Go Go (MCGG) | 4 |
 | 16 | aktif | topup-game | Marvel Rivals | Top Up Marvel Rivals | 2 |
 | 17 | aktif | topup-game | Arena Breakout: Infinite (PC) | Top Up Arena Breakout: Infinite (PC) | 6 |
 | 18 | aktif | topup-game | Ace Racer | Top Up Ace Racer | 0 |
@@ -92,7 +92,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 33 | aktif | topup-game | Castle Duels | Top Up Castle Duels | 0 |
 | 34 | aktif | apps | ChatGPT | Beli ChatGPT | 5 |
 | 35 | aktif | topup-game | Chimeraland | Top Up Chimeraland | 0 |
-| 36 | aktif | topup-game | Call of Duty Mobile | Top Up Call of Duty Mobile | 6 |
+| 36 | aktif | topup-game | Call of Duty Mobile | Top Up Call of Duty Mobile (CODM) | 6 |
 | 37 | aktif | topup-game | Conquer Online (Point Card) | Top Up Conquer Online (Point Card) | 0 |
 | 38 | aktif | topup-game | Delta Force (Garena) | Top Up Delta Force (Garena) | 3 |
 | 39 | aktif | topup-game | Delta Force | Top Up Delta Force | 3 |
@@ -135,7 +135,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 81 | aktif | topup-game | League of Legends | Top Up League of Legends | 4 |
 | 82 | aktif | topup-game | Light of Thel | Top Up Light of Thel | 0 |
 | 83 | aktif | topup-game | Light of Thel: New Era | Top Up Light of Thel: New Era | 0 |
-| 84 | aktif | topup-game | Magic Chess: Go Go (Global) | Top Up Magic Chess: Go Go (Global) | 4 |
+| 84 | aktif | topup-game | Magic Chess: Go Go (Global) | Top Up Magic Chess: Go Go (Global, MCGG) | 4 |
 | 85 | aktif | voucher | Voucher Megaxus | Voucher Megaxus | 3 |
 | 99 | aktif | voucher | Steam Wallet Code | Beli Steam Wallet Code | 5 |
 | 100 | aktif | topup-game | Marvel Duel | Top Up Marvel Duel | 0 |
@@ -143,7 +143,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 102 | aktif | topup-game | Metal Slug Awakening | Top Up Metal Slug Awakening | 0 |
 | 103 | aktif | topup-game | Marvel Super War | Top Up Marvel Super War | 0 |
 | 104 | aktif | topup-game | NBA Infinite (Europe) | Top Up NBA Infinite (Europe) | 0 |
-| 105 | aktif | topup-game | PUBG : New State Mobile | Top Up PUBG : New State Mobile | 1 |
+| 105 | aktif | topup-game | PUBG : New State Mobile | Top Up PUBG : New State Mobile (NC) | 1 |
 | 106 | aktif | streaming | Netflix Premium | Beli Netflix Premium | 3 |
 | 107 | aktif | topup-game | Omega Legends | Top Up Omega Legends | 0 |
 | 108 | aktif | topup-game | One Punch Man | Top Up One Punch Man | 1 |
@@ -151,7 +151,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 110 | aktif | apps | Perplexity AI | Beli Perplexity AI | 2 |
 | 111 | aktif | apps | PicsArt Pro | Beli PicsArt Pro | 2 |
 | 112 | aktif | voucher | PO Garena Shell | Beli PO Garena Shell | 2 |
-| 113 | aktif | topup-game | PUBGM GLOBAL | Top Up Pubgm Global | 7 |
+| 113 | aktif | topup-game | PUBGM GLOBAL | Top Up PUBGM Global (UC) | 7 |
 | 114 | aktif | lainnya | Generate QR Upi | Beli Generate QR Upi | 0 |
 | 115 | aktif | streaming | RCTI Plus | Beli RCTI Plus | 1 |
 | 116 | aktif | streaming | Resso Premium | Beli Resso Premium | 1 |
@@ -161,7 +161,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 120 | aktif | topup-game | Ragnarok Origin | Top Up Ragnarok Origin | 5 |
 | 121 | aktif | topup-game | RagnaroK X Next Generation | Top Up RagnaroK X Next Generation | 5 |
 | 122 | aktif | topup-game | RagnaroK X Razer Link | Top Up RagnaroK X Razer Link | 5 |
-| 123 | aktif | topup-game | PUBGM INDO A | Top Up Pubgm Indo A | 7 |
+| 123 | aktif | topup-game | PUBGM INDO A | Top Up PUBGM Indo A (UC) | 7 |
 | 124 | aktif | topup-game | Rush Royale | Top Up Rush Royale | 0 |
 | 125 | aktif | topup-game | Revelation Infinite Journey | Top Up Revelation Infinite Journey | 0 |
 | 126 | aktif | voucher | Voucher Razer Gold | Voucher Razer Gold | 2 |
@@ -175,14 +175,14 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 134 | aktif | streaming | TikTok Music | Beli TikTok Music | 5 |
 | 135 | aktif | topup-game | Tom and Jerry Chase | Top Up Tom and Jerry Chase | 0 |
 | 136 | aktif | topup-game | Tarisland (NA:EU) | Top Up Tarisland (NA:EU) | 0 |
-| 137 | aktif | topup-game | PUBGM INDO B | Top Up Pubgm Indo B | 7 |
-| 138 | aktif | topup-game | Valorant | Top Up Valorant | 11 |
+| 137 | aktif | topup-game | PUBGM INDO B | Top Up PUBGM Indo B (UC) | 7 |
+| 138 | aktif | topup-game | Valorant | Top Up Valorant Points (VP) | 11 |
 | 139 | aktif | voucher | Voucher PB Zepetto | Voucher PB Zepetto | 2 |
 | 140 | aktif | voucher | Garena Shell Murah | Beli Garena Shell | 2 |
 | 141 | aktif | streaming | Vidio Premier | Beli Vidio Premier | 2 |
 | 142 | aktif | streaming | Vision Plus | Beli Vision Plus | 6 |
 | 143 | aktif | streaming | Viu Premium | Beli Viu Premium | 1 |
-| 144 | aktif | voucher | Voucher PSN | Voucher PSN | 8 |
+| 144 | aktif | voucher | Voucher PSN | Beli Voucher PSN (PlayStation Network) | 8 |
 | 145 | aktif | voucher | PlayStation Network (PSN) | Beli PlayStation Network (PSN) | 6 |
 | 146 | aktif | voucher | Voucher Valorant | Voucher Valorant | 10 |
 | 147 | aktif | streaming | WeTV Premium | Beli WeTV Premium | 3 |
@@ -208,7 +208,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 167 | aktif | ewallet | GRAB | Top Up Saldo Grab | 5 |
 | 168 | aktif | ewallet | GRAB DRIVER | Top Up Saldo Grab Driver | 5 |
 | 169 | aktif | pulsa | INDOSAT | Beli Pulsa & Paket Data Indosat (IM3) | 11 |
-| 170 | aktif | voucher | ITUNES | Beli Itunes | 5 |
+| 170 | aktif | voucher | ITUNES | Beli Voucher iTunes | 5 |
 | 171 | aktif | tv | K-VISION DAN GOL | Beli K-Vision DAN GOL | 6 |
 | 172 | aktif | sosmed | LIKEE | Beli Likee ⚠ duplikat | 0 |
 | 173 | aktif | ewallet | LINKAJA | Top Up Saldo LinkAja | 6 |
@@ -220,7 +220,7 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 179 | aktif | tv | ORANGE TV | Beli Orange TV | 5 |
 | 180 | aktif | ewallet | OVO | Top Up Saldo OVO | 6 |
 | 181 | aktif | pulsa-intl | PHILIPPINES - SMART | Beli Philippines - Smart | 4 |
-| 182 | aktif | pln | PLN | Beli Token PLN Prabayar | 10 |
+| 182 | aktif | pln | PLN | Beli Token PLN Prabayar Online | 10 |
 | 183 | aktif | pln | PLN Promo | Beli Token PLN Prabayar Promo | 10 |
 | 184 | aktif | voucher | ROBLOX | Beli Roblox | 7 |
 | 185 | aktif | ewallet | SHOPEE PAY | Top Up Saldo ShopeePay | 6 |
@@ -234,11 +234,11 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 193 | aktif | ewallet | TIX ID | Beli TIX ID | 3 |
 | 194 | aktif | pulsa-intl | TUNETALK | Beli Tunetalk | 4 |
 | 195 | aktif | pulsa-intl | UMOBILE | Beli Umobile | 4 |
-| 196 | aktif | retail | ALFAMART VOUCHER | Beli Alfamart Voucher | 2 |
+| 196 | aktif | retail | ALFAMART VOUCHER | Beli Voucher Alfamart | 2 |
 | 197 | aktif | retail | CARREFOUR / TRANSMART | Beli Carrefour / Transmart | 2 |
 | 198 | aktif | streaming | VIDIO | Beli Vidio | 3 |
 | 199 | aktif | pulsa-intl | VIETNAM TOPUP | Beli Vietnam Topup | 3 |
-| 200 | aktif | retail | INDOMARET | Beli Indomaret | 3 |
+| 200 | aktif | retail | INDOMARET | Beli Voucher Indomaret | 3 |
 | 201 | aktif | retail | JUNGLELAND | Beli Jungleland | 2 |
 | 202 | aktif | voucher | RAZER GOLD | Beli Razer Gold | 3 |
 | 203 | aktif | voucher | SPOTIFY | Beli Spotify | 3 |
@@ -288,4 +288,4 @@ Kolom "Judul SEO (nama)" = bagian sebelum " — Daftar Harga | ALIGO". "Alias" =
 | 247 | aktif | sosmed | Instagram Followers Asing S3 [ Refill / Garansi ] | Beli Instagram Followers Asing S3 [ Refill / Garansi ] | 8 |
 | 248 | aktif | sosmed | Instagram Followers Indonesia | Beli Instagram Followers Indonesia | 8 |
 | 249 | aktif | sosmed | Shopee Followers | Beli Shopee Followers | 3 |
-| 252 | aktif | voucher | Google Play Us Region | Beli Google Play Us Region | 5 |
+| 252 | aktif | voucher | Google Play Us Region | Beli Kode Voucher Google Play (US Region) | 5 |

@@ -9,6 +9,9 @@ namespace App\Support;
  */
 class SeoTitle
 {
+    /** Akronim >3 huruf yang tetap HURUF BESAR saat label ALL-CAPS dirapikan. */
+    private const KEEP_CAPS = ['PUBG', 'PUBGM', 'GOPAY', 'OVO'];
+
     /**
      * @param  array<string, string>|null  $exact  default: config('seo_titles.exact')
      * @param  array<string, string>|null  $abbr   default: config('seo_titles.abbr')
@@ -34,6 +37,24 @@ class SeoTitle
         return $verb . $text;
     }
 
+    /** Mata uang utama game untuk meta description ("Diamond", "UC"); null bila tidak terdaftar. */
+    public static function currency(?string $providerName, ?string $label, ?array $map = null): ?string
+    {
+        $map ??= (array) config('seo_titles.currency', []);
+        uksort($map, fn (string $a, string $b) => strlen($b) <=> strlen($a));
+
+        foreach ([$label, $providerName] as $candidate) {
+            $norm = ' ' . SearchKeywords::normalize($candidate) . ' ';
+            foreach ($map as $brand => $currency) {
+                if (str_starts_with($norm, ' ' . $brand . ' ')) {
+                    return $currency;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** "Free Fire Max Global" -> "Free Fire Max Global (FF Max)"; merek dicocokkan sebagai kata utuh di awal. */
     private static function withAbbreviation(string $text, array $abbrs): string
     {
@@ -42,7 +63,14 @@ class SeoTitle
 
         foreach ($abbrs as $brand => $abbr) {
             if (str_starts_with($norm, ' ' . $brand . ' ')) {
-                return str_contains($norm, ' ' . SearchKeywords::normalize($abbr) . ' ') ? $text : $text . ' (' . $abbr . ')';
+                if (str_contains($norm, ' ' . SearchKeywords::normalize($abbr) . ' ')) {
+                    return $text;
+                }
+
+                // Label sudah berakhir kurung ("PUBG Mobile (GLOBAL)"): gabung, jangan dobel kurung.
+                return str_ends_with($text, ')')
+                    ? substr($text, 0, -1) . ', ' . $abbr . ')'
+                    : $text . ' (' . $abbr . ')';
             }
         }
 
@@ -70,7 +98,7 @@ class SeoTitle
 
         if ($text !== '' && $text === mb_strtoupper($text) && preg_match('/\p{Lu}/u', $text)) {
             $text = implode(' ', array_map(
-                fn (string $word) => mb_strlen(preg_replace('/[^\p{L}]/u', '', $word)) <= 3
+                fn (string $word) => mb_strlen(preg_replace('/[^\p{L}]/u', '', $word)) <= 3 || in_array(preg_replace('/[^\p{L}]/u', '', $word), self::KEEP_CAPS, true)
                     ? $word
                     : mb_convert_case($word, MB_CASE_TITLE),
                 explode(' ', $text)

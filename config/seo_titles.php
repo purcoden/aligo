@@ -31,9 +31,35 @@ return [
     | "Mobile Legends ID" -> "Mobile Legends ID (ML)". Tidak ditambahkan bila sudah ada.
     */
     'abbr' => [
-        'free fire max'  => 'FF Max',
-        'free fire'      => 'FF',
-        'mobile legends' => 'ML',
+        'free fire max'       => 'FF Max',
+        'free fire'           => 'FF',
+        'mobile legends'      => 'ML',
+        'call of duty mobile' => 'CODM',
+        'honor of kings'      => 'HoK',
+        'magic chess'         => 'MCGG',
+        'pubg new state'      => 'NC',
+        'pubg mobile'         => 'UC',
+        'pubg global'         => 'UC',
+        'pubgm'               => 'UC',
+    ],
+
+    /*
+    | Mata uang / barang utama game, disebut di META DESCRIPTION (bukan di title) agar
+    | kueri "diamond ml", "uc pubg", "cp codm" terjawab tanpa menyesakkan judul. Cocok
+    | merek di awal label (kata utuh, terpanjang dulu). Hanya isi yang benar-benar dijual
+    | kategori itu; kategori voucher ("Voucher Valorant") sengaja tidak dicakup.
+    */
+    'currency' => [
+        'mobile legends'      => 'Diamond & Weekly Diamond Pass',
+        'free fire'           => 'Diamond',
+        'pubg mobile'         => 'UC',
+        'pubg global'         => 'UC',
+        'pubgm'               => 'UC',
+        'pubg new state'      => 'NC',
+        'valorant'            => 'Valorant Points (VP)',
+        'call of duty mobile' => 'CP',
+        'genshin impact'      => 'Genesis Crystal',
+        'honor of kings'      => 'Token',
     ],
 
     'exact' => [
@@ -46,9 +72,9 @@ return [
         'smartfren' => 'Beli Pulsa & Paket Data Smartfren',
         'by u'      => 'Beli Pulsa & Paket Data by.U',
 
-        // PLN
-        'token listrik' => 'Beli Token Listrik PLN',
-        'pln'           => 'Beli Token PLN Prabayar',
+        // PLN ("beli token listrik pln online": pola judul hasil Google, lihat docs/riset-google-serp-2026-10-15.md)
+        'token listrik' => 'Beli Token Listrik PLN Online',
+        'pln'           => 'Beli Token PLN Prabayar Online',
         'pln promo'     => 'Beli Token PLN Prabayar Promo',
 
         // E-wallet & saldo
@@ -61,6 +87,18 @@ return [
         'grab'           => 'Top Up Saldo Grab',
         'grab driver'    => 'Top Up Saldo Grab Driver',
         'maxim'          => 'Top Up Saldo Maxim',
+
+        // Game dengan mata uang khas / nama panjang
+        'valorant'                     => 'Top Up Valorant Points (VP)',
+        'call of duty mobile indonesia' => 'Top Up CODM (Call of Duty Mobile) Indonesia',
+
+        // Voucher & kode digital
+        'voucher roblox'         => 'Beli Voucher Roblox (Robux)',
+        'voucher psn'            => 'Beli Voucher PSN (PlayStation Network)',
+        'alfamart voucher'       => 'Beli Voucher Alfamart',
+        'indomaret'              => 'Beli Voucher Indomaret',
+        'google play us region'  => 'Beli Kode Voucher Google Play (US Region)',
+        'itunes'                 => 'Beli Voucher iTunes',
     ],
 
 ];
