@@ -102,12 +102,15 @@ class CustomerDashboardOrderTest extends TestCase
         $this->get('/dashboard/order/Game')->assertNotFound();     // key harus huruf kecil
     }
 
-    public function test_a_filter_with_a_single_product_goes_straight_to_the_order_form(): void
+    public function test_a_filter_with_a_single_product_shows_its_catalog_card_first(): void
     {
         $this->login();
 
-        $this->get('/dashboard/order/voucher')
-            ->assertRedirect(route('storefront.dashboard.order.product', ['filterKey' => 'voucher', 'category' => 'voucher-x']));
+        $html = $this->get('/dashboard/order/voucher')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-role="catalog-item"'));
+        $this->assertStringContainsString('Voucher X', $html);
+        $this->assertStringContainsString('href="' . route('storefront.dashboard.order.product', ['filterKey' => 'voucher', 'category' => 'voucher-x']) . '"', $html);
     }
 
     public function test_product_form_renders_the_same_purchase_panel_and_data_as_the_public_page(): void

@@ -124,7 +124,8 @@ class CustomerDashboardHomeTest extends TestCase
         $this->assertStringNotContainsString('/game-a', $tiles['game']['href']);
 
         $this->assertSame(1, $tiles['voucher']['count']);
-        $this->assertStringEndsWith('/dashboard/order/voucher/voucher-x', $tiles['voucher']['href']);
+        // Filter berisi satu produk pun menuju katalog dulu (kartu sebelum detail).
+        $this->assertStringEndsWith('/dashboard/order/voucher', $tiles['voucher']['href']);
 
         // Filter nonaktif / kosong tidak punya tile sendiri.
         $this->assertArrayNotHasKey('mati', $tiles->all());
@@ -155,14 +156,12 @@ class CustomerDashboardHomeTest extends TestCase
         $this->dashService(2);
 
         $customer = $this->dashCustomer();
-        $tabs = (new \ReflectionMethod(\App\Http\Controllers\Store\StorefrontController::class, 'catalogTabs'))
-            ->invoke(app(\App\Http\Controllers\Store\StorefrontController::class));
 
-        $feed = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), $tabs);
+        $feed = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer));
         $keys = array_column($feed, 'key');
 
         $this->assertGreaterThanOrEqual(8, count($feed));
-        foreach (['catalog', 'guide-order', 'guide-check-id', 'security', 'paid-pending', 'refund', 'contact', 'announcement-none'] as $key) {
+        foreach (['guide-order', 'guide-check-id', 'security', 'paid-pending', 'refund', 'contact', 'announcement-none'] as $key) {
             $this->assertContains($key, $keys);
         }
 
@@ -179,9 +178,8 @@ class CustomerDashboardHomeTest extends TestCase
         $this->assertStringNotContainsString('legal 100', $text);
         $this->assertStringNotContainsString('hitungan detik', $text);
 
-        // Entri katalog memuat jumlah nyata.
-        $catalog = collect($feed)->firstWhere('key', 'catalog');
-        $this->assertStringContainsString('GAME (2)', $catalog['body'][0]);
+        // Katalog produk bukan bagian dari feed dashboard (itu tugas halaman Order).
+        $this->assertNotContains('catalog', $keys);
     }
 
     public function test_info_feed_unpaid_entry_appears_with_real_count_and_only_when_needed(): void
@@ -190,7 +188,7 @@ class CustomerDashboardHomeTest extends TestCase
         $this->dashTrx($customer, 'U1');
         $this->dashTrx($customer, 'U2');
 
-        $feed  = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []);
+        $feed  = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer));
         $entry = collect($feed)->firstWhere('key', 'unpaid');
 
         $this->assertNotNull($entry);
@@ -212,7 +210,7 @@ class CustomerDashboardHomeTest extends TestCase
         $this->dashArticle('panduan-6', 'Panduan');
 
         $customer = $this->dashCustomer();
-        $feed     = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []);
+        $feed     = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer));
         $keys     = array_column($feed, 'key');
         $articles = collect($feed)->filter(fn ($e) => str_starts_with($e['key'], 'article-') && $e['badge'] === 'Berita');
 
@@ -238,7 +236,7 @@ class CustomerDashboardHomeTest extends TestCase
         $this->dashArticle('bola-1', 'Sepak Bola');
 
         $customer = $this->dashCustomer();
-        $feed     = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []);
+        $feed     = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer));
 
         $this->assertEmpty(array_filter($feed, fn ($e) => str_starts_with($e['key'], 'article-')));
     }
@@ -267,9 +265,9 @@ class CustomerDashboardHomeTest extends TestCase
 
         $html = $this->get('/dashboard')->assertOk()->getContent();
 
-        // Urutan DOM (sama di desktop dan mobile): banner → ringkasan → kategori produk → informasi → transaksi terbaru.
+        // Urutan DOM (sama di desktop dan mobile): banner → ringkasan → akses cepat → transaksi terbaru → informasi.
         $positions = array_map(fn (string $needle) => strpos($html, $needle), [
-            'ag-home__banner', 'ag-home__summary', 'ag-home__cats', 'ag-home__info', 'ag-home__recent',
+            'ag-home__banner', 'ag-home__summary', 'ag-home__quick', 'ag-home__recent', 'ag-home__info',
         ]);
         $this->assertNotContains(false, $positions);
         $sorted = $positions;
@@ -279,9 +277,13 @@ class CustomerDashboardHomeTest extends TestCase
         $this->assertStringContainsString('Pesanan aktif', $html);
         $this->assertStringContainsString('Total belanja', $html);
         $this->assertStringContainsString('Informasi Terbaru', $html);
-        $this->assertStringContainsString('Kategori produk', $html);
-        $this->assertStringContainsString('GAME', $html);
-        $this->assertStringContainsString('2 produk', $html);
+        // Katalog produk tidak ditampilkan di dashboard (ada di halaman Order).
+        $this->assertStringNotContainsString('Kategori produk', $html);
+        $this->assertStringNotContainsString('ag-home__cats', $html);
+        $this->assertStringContainsString('Menunggu bayar', $html);
+        $this->assertStringContainsString('Sedang diproses', $html);
+        $this->assertStringContainsString('aria-label="Akses cepat"', $html);
+        $this->assertStringContainsString(route('storefront.dashboard.order'), $html);
         $this->assertStringContainsString('ALGHOME00001', $html);
         $this->assertStringContainsString('role="region" aria-label="Daftar informasi terbaru" tabindex="0"', $html);
 
@@ -300,7 +302,7 @@ class CustomerDashboardHomeTest extends TestCase
         $html = $this->get('/dashboard')->assertOk()->getContent();
 
         $this->assertStringContainsString('Tidak ada pesanan berjalan', $html);
-        $this->assertStringContainsString('Belum ada produk yang tersedia saat ini.', $html);
+        $this->assertStringNotContainsString('Belum ada produk yang tersedia', $html);
         $this->assertStringContainsString('Kamu belum punya transaksi.', $html);
     }
 
@@ -341,7 +343,7 @@ class CustomerDashboardHomeTest extends TestCase
         $this->dashTrx($customer, 'U1');
         $this->dashArticle('pengumuman-1', 'Pengumuman');
 
-        $feed = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []);
+        $feed = DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer));
         $tones = collect($feed)->mapWithKeys(fn ($e) => [$e['key'] => $e['tone']]);
 
         $this->assertSame('warning', $tones['unpaid']);                       // menunggu pembayaran = peringatan
@@ -367,7 +369,7 @@ class CustomerDashboardHomeTest extends TestCase
         $this->assertSame('https://wa.me/6285123607821', DashboardInfoFeed::whatsappLink());
 
         $customer = $this->dashCustomer();
-        $contact  = collect(DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []))->firstWhere('key', 'contact');
+        $contact  = collect(DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer)))->firstWhere('key', 'contact');
 
         $this->assertContains('WhatsApp admin: +62 851-2360-7821', $contact['body']);
         $this->assertContains('Email: halo@aligo.id', $contact['body']);
@@ -378,13 +380,13 @@ class CustomerDashboardHomeTest extends TestCase
 
         $this->assertNull(DashboardInfoFeed::whatsappNumber());
         $this->assertNull(DashboardInfoFeed::whatsappLink());
-        $this->assertNull(collect(DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []))->firstWhere('key', 'contact'));
+        $this->assertNull(collect(DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer)))->firstWhere('key', 'contact'));
     }
 
     public function test_static_guides_cover_the_requested_topics_and_link_to_real_pages(): void
     {
         $customer = $this->dashCustomer();
-        $feed = collect(DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer), []))->keyBy('key');
+        $feed = collect(DashboardInfoFeed::build($customer, CustomerOrderSummary::for($customer)))->keyBy('key');
 
         $this->assertStringContainsString('cara top up', mb_strtolower($feed['guide-order']['title']));
         $this->assertSame(route('storefront.refund'), $feed['refund']['link']['href']);

@@ -1031,24 +1031,49 @@
   border: 1px solid var(--ag-card-border);
 }
 
-/* Urutan (desktop DAN mobile): banner + ringkasan akun, kategori produk, lalu
-   Informasi Terbaru dan transaksi terbaru. Desktop: baris atas dua kolom
-   (banner | ringkasan setinggi banner), baris bawah dua kolom (informasi, dengan
-   scroll di dalam kartu | transaksi terbaru). Mobile: satu kolom urut DOM. */
+/* Urutan (desktop DAN mobile): banner, ringkasan pesanan, akses cepat, lalu
+   transaksi terbaru dan Informasi. Banner selebar konten, rata tengah, maks 1040px.
+   Desktop: baris bawah dua kolom (transaksi | informasi dengan scroll di dalam
+   kartu). Mobile: satu kolom urut DOM. */
+.ag-home__banner {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.ag-home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.ag-home-head .ag-btn {
+  flex: none;
+}
+
+@media (max-width: 479.98px) {
+  .ag-home-head .ag-btn {
+    width: 100%;
+  }
+}
+
 @container home (min-width: 820px) {
   .ag-home {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "banner  summary"
-      "cats    cats"
-      "info    recent";
+      "banner  banner"
+      "summary summary"
+      "quick   quick"
+      "recent  info";
     gap: 24px;
     align-items: start;
   }
 
-  .ag-home__banner  { grid-area: banner; }
-  .ag-home__summary { grid-area: summary; align-self: stretch; }
-  .ag-home__cats    { grid-area: cats; }
+  .ag-home__banner  { grid-area: banner; justify-self: center; }
+  .ag-home__summary { grid-area: summary; }
+  .ag-home__quick   { grid-area: quick; }
   .ag-home__recent  { grid-area: recent; }
 
   .ag-home__info {
@@ -1064,23 +1089,99 @@
   }
 }
 
+/* --- Akses cepat --------------------------------------------------------- */
+
+.ag-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@container home (min-width: 560px) {
+  .ag-quick {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ag-quick__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--ag-panel);
+  border: 1px solid var(--ag-card-border);
+  border-radius: var(--ag-r);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ag-quick__item:hover {
+  border-color: var(--ag-card-border-hover);
+}
+
+.ag-quick__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .07);
+}
+
+.ag-quick__icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.ag-quick__text {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.ag-quick__text strong {
+  font-size: 14px;
+}
+
+.ag-quick__text small {
+  font-size: 12px;
+  color: var(--ag-muted);
+}
+
 /* --- Ringkasan akun ------------------------------------------------------ */
 
 .ag-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  background: var(--ag-panel);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--ag-card-border);
   border: 1px solid var(--ag-card-border);
   border-radius: var(--ag-r);
   overflow: hidden;
 }
 
-@container home (min-width: 560px) {
+@container home (min-width: 820px) {
   .ag-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .ag-summary__cell + .ag-summary__cell {
+  /* Empat kolom: ikon di atas teks supaya nominal panjang tidak terpotong. */
+  .ag-summary__cell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+@container home (max-width: 380px) {
+  .ag-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ag-summary__cell {
     border-top: 0;
     border-left: 1px solid var(--ag-card-border);
   }
@@ -1108,8 +1209,8 @@
   text-decoration: none;
 }
 
-.ag-summary__cell + .ag-summary__cell {
-  border-top: 1px solid var(--ag-card-border);
+.ag-summary__cell {
+  background: var(--ag-panel);
 }
 
 .ag-summary__cell:hover {
@@ -1131,6 +1232,8 @@
 }
 
 .ag-summary__icon--info    { background: rgba(var(--st-info), .14); color: rgb(var(--st-info)); }
+.ag-summary__icon--warning { background: rgba(var(--st-warning), .15); color: rgb(var(--st-warning)); }
+.ag-summary__icon--success { background: rgba(var(--st-success), .14); color: rgb(var(--st-success)); }
 .ag-summary__icon--neutral { background: rgba(255, 255, 255, .07); color: var(--ag-text); }
 
 .ag-summary__text {
@@ -1347,85 +1450,6 @@
   white-space: normal;
   text-align: center;
   line-height: 1.25;
-}
-
-/* --- Kategori produk ----------------------------------------------------- */
-
-.ag-cats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .ag-cats {
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-    gap: 12px;
-  }
-}
-
-.ag-cat {
-  --tone: 207, 224, 243;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  height: 100%;
-  padding: 10px 12px;
-  background: var(--ag-panel);
-  border: 1px solid var(--ag-card-border);
-  border-radius: var(--ag-r);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-
-.ag-cat:hover {
-  border-color: var(--ag-card-border-hover);
-  background: var(--ag-panel-2);
-}
-
-
-.ag-cat__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .07);
-  color: rgb(var(--tone));
-}
-
-.ag-cat__icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.ag-cat__text {
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.ag-cat__label {
-  font-family: var(--ag-font-display);
-  font-size: 14px;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ag-cat__count {
-  font-size: 12px;
-  color: var(--ag-muted);
 }
 
 /* ==========================================================================
@@ -2282,7 +2306,6 @@ a.ag-pager__item:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .ag-filter-more > summary::after,
-  .ag-cat,
   .ag-pcard__media {
     transition: none;
   }
@@ -2293,5 +2316,63 @@ a.ag-pager__item:hover {
   .ag-dash-drawer__backdrop,
   .ag-dash-nav__link {
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   RIWAYAT TRANSAKSI — penyempurnaan responsif
+   Hanya selector riwayat/transaksi. Tablet: kartu 2 kolom (wadah 560-939px);
+   mobile: tombol filter selebar layar, footer & pager rata tengah, tanpa
+   overflow horizontal.
+   ========================================================================== */
+
+.ag-history,
+.ag-history .ag-trx-wrap,
+.ag-history .ag-trx-list > li {
+  min-width: 0;
+}
+
+.ag-history .ag-trx__facts {
+  min-width: 0;
+}
+
+.ag-history .ag-trx__ref {
+  max-width: 100%;
+}
+
+.ag-history .ag-pager {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.ag-filter-more > .ag-btn {
+  margin-top: 4px;
+}
+
+@container trx (min-width: 560px) and (max-width: 939.98px) {
+  .ag-trx-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .ag-filter-more > .ag-btn {
+    width: 100%;
+  }
+
+  .ag-history__show {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ag-history__search {
+    flex: 1 1 100%;
+  }
+
+  .ag-history__foot {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 }

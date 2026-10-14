@@ -44,7 +44,7 @@ class DashboardOrderController extends StorefrontController
         return redirect($tiles[0]['href']);
     }
 
-    public function catalog(Request $request, string $filterKey): View|RedirectResponse
+    public function catalog(Request $request, string $filterKey): View
     {
         $tabs = $this->catalogTabs();
 
@@ -52,13 +52,8 @@ class DashboardOrderController extends StorefrontController
 
         $tab = $tabs[$filterKey];
 
-        // Satu kategori saja: tidak ada gunanya halaman katalog berisi satu kartu.
-        if ($tab['categories']->count() === 1) {
-            return redirect()->route('storefront.dashboard.order.product', [
-                'filterKey' => $filterKey,
-                'category'  => $tab['categories']->first()->slug,
-            ]);
-        }
+        // Katalog SELALU tampil dulu (juga untuk filter berisi satu produk, mis. PLN):
+        // user melihat kartu + harga, lalu memilih untuk membuka detail/form beli.
 
         $pricing = app(FlashSalePricing::class);
         $flash   = $pricing->bestByCategory($pricing->homepageItems(ipHash: FlashSaleIp::hashFor($request->ip())));
@@ -119,7 +114,6 @@ class DashboardOrderController extends StorefrontController
             'detail'    => $this->purchasePayload($category, $services, FlashSaleIp::hashFor($request->ip())),
             'tab'       => $tabs[$ownerKey],
             'activeKey' => $ownerKey,
-            'tabCount'  => $tabs[$ownerKey]['categories']->count(),
         ]);
     }
 }

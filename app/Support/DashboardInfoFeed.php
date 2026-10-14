@@ -20,7 +20,6 @@ use Throwable;
  *   PROMO    Flash Sale berjalan                      ← FlashSalePricing (hanya bila ada)
  *   INFO     pengumuman layanan                       ← Article terbit berkategori "Pengumuman"
  *   INFO     metode pembayaran aktif                  ← PaymentChannelCatalog (pengaturan admin)
- *   INFO     katalog tersedia                         ← katalog aktif (CatalogFilter + storefront scope)
  *   INFO     bantuan & kontak                         ← config('storefront')
  *   INFO     cek status pesanan & ketentuan refund    ← tautan halaman yang sudah ada
  *   BERITA   artikel relevan untuk pelanggan top up   ← Article terbit, kategori di allowlist config
@@ -32,11 +31,10 @@ use Throwable;
 class DashboardInfoFeed
 {
     /**
-     * @param  array<string, array{label: string, categories: Collection}>  $tabs  hasil StorefrontController::catalogTabs()
      * @param  array<string, mixed>  $summary  hasil CustomerOrderSummary::for()
      * @return array<int, array<string, mixed>>
      */
-    public static function build(Customer $customer, array $summary, array $tabs, ?string $ipHash = null): array
+    public static function build(Customer $customer, array $summary, ?string $ipHash = null): array
     {
         $cfg = config('dashboard.info');
 
@@ -53,7 +51,6 @@ class DashboardInfoFeed
             self::paidButPending(),
             self::refund(),
             self::contact(),
-            self::catalog($tabs),
             self::articles($articles, (int) $cfg['articles_limit']),
         );
 
@@ -183,26 +180,6 @@ class DashboardInfoFeed
             date: null, dateLabel: 'Saat ini',
             title: 'Metode pembayaran',
             body: $body,
-        )];
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private static function catalog(array $tabs): array
-    {
-        if ($tabs === []) {
-            return [];
-        }
-
-        $parts = [];
-        foreach ($tabs as $tab) {
-            $parts[] = $tab['label'] . ' (' . count($tab['categories']) . ')';
-        }
-
-        return [self::entry(
-            key: 'catalog', badge: 'Info', tone: 'info', icon: 'grid',
-            date: null, dateLabel: 'Saat ini',
-            title: 'Katalog yang tersedia',
-            body: ['Kategori aktif dan jumlah produknya: ' . implode(', ', $parts) . '.'],
         )];
     }
 

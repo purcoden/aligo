@@ -23,11 +23,7 @@
     <nav class="ag-crumbs ag-dash-product__crumbs" aria-label="Posisi halaman">
         <a href="{{ route('storefront.dashboard.index') }}">Dashboard</a>
         <span aria-hidden="true">›</span>
-        @if ($tabCount > 1)
-            <a href="{{ route('storefront.dashboard.order.catalog', $activeKey) }}">{{ $tab['label'] }}</a>
-        @else
-            <span>{{ $tab['label'] }}</span>
-        @endif
+        <a href="{{ route('storefront.dashboard.order.catalog', $activeKey) }}">{{ $tab['label'] }}</a>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{{ $category->label }}</span>
     </nav>

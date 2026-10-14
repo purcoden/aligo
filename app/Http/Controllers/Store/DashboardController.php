@@ -7,7 +7,6 @@ use App\Services\Auth\EmailOtpService;
 use App\Support\Phone\RegistrationPhone;
 use App\Support\Registration\EmailPolicy;
 use App\Support\CustomerOrderSummary;
-use App\Support\DashboardCategoryTiles;
 use App\Support\DashboardInfoFeed;
 use App\Support\FlashSaleIp;
 use App\Models\Customer;
@@ -41,16 +40,14 @@ use App\Support\CustomerValidation;
 class DashboardController extends StorefrontController
 {
     /**
-     * Beranda dashboard: banner + ringkasan akun (kiri), panel informasi
-     * (kanan), kategori produk aktif, lalu transaksi terbaru.
-     *
-     * Mewarisi StorefrontController hanya untuk memakai ulang katalog aktif
-     * (catalogTabs()) — aturan produk yang tampil SAMA dengan beranda publik.
+     * Beranda dashboard: banner, ringkasan pesanan, akses cepat, transaksi
+     * terbaru, dan informasi/notifikasi. TIDAK memuat katalog produk — itu
+     * tugas halaman Order; riwayat lengkap, laporan, dan profil juga punya
+     * halaman sendiri.
      */
     public function index(Request $request): View
     {
         $customer = $this->customer();
-        $tabs     = $this->catalogTabs();
         $summary  = CustomerOrderSummary::for($customer);
 
         return view('store.dashboard.index', [
@@ -59,8 +56,7 @@ class DashboardController extends StorefrontController
             // Sumber & urutan yang sama dengan beranda publik (Banner aktif, priority).
             'banners'      => Banner::where('is_active', true)->orderBy('priority')->get(),
             'summary'      => $summary,
-            'categoryTiles' => DashboardCategoryTiles::make($tabs),
-            'feed'         => DashboardInfoFeed::build($customer, $summary, $tabs, FlashSaleIp::hashFor($request->ip())),
+            'feed'         => DashboardInfoFeed::build($customer, $summary, FlashSaleIp::hashFor($request->ip())),
             'transactions' => VipTransaction::where('customer_id', $customer->id)->latest('id')->limit(5)->get(),
         ]);
     }

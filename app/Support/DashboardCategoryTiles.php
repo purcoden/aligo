@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  * tidak ada di $tabs sehingga tidak punya tile; filter baru dari admin otomatis
  * muncul dengan ikon cadangan.
  *
- * Satu kategori saja di filter -> tile langsung menuju form beli (tanpa halaman
- * katalog berisi satu kartu).
+ * Tile selalu menuju halaman katalog filter (juga bila hanya berisi satu produk),
+ * supaya user melihat kartu produk dan harga sebelum masuk ke detail.
  */
 class DashboardCategoryTiles
 {
@@ -36,9 +36,7 @@ class DashboardCategoryTiles
 
             [$icon, $tone] = self::iconFor((string) $key, (string) $tab['label']);
 
-            $href = $count === 1
-                ? route('storefront.dashboard.order.product', ['filterKey' => $key, 'category' => $tab['categories']->first()->slug])
-                : route('storefront.dashboard.order.catalog', ['filterKey' => $key]);
+            $href = route('storefront.dashboard.order.catalog', ['filterKey' => $key]);
 
             $tiles[] = [
                 'key'   => (string) $key,
