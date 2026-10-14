@@ -13,6 +13,23 @@ return [
 
     'enabled' => (bool) env('ASSISTANT_ENABLED', true),
 
+    // Penyedia model: 'gemini' (langsung, default) atau 'router' (9Router, API kompatibel OpenAI).
+    'provider' => env('ASSISTANT_PROVIDER', 'gemini'),
+
+    // 9Router sebagai AI gateway: POST {base_url}/chat/completions dengan Authorization: Bearer.
+    // Model (ID model atau nama Combo di dashboard 9Router) WAJIB diisi lewat env, tanpa default.
+    'router' => [
+        'key'             => trim((string) env('NINE_ROUTER_API_KEY')),
+        'model'           => env('NINE_ROUTER_MODEL'),
+        'base_url'        => env('NINE_ROUTER_BASE_URL', 'https://ai.aligo.id/v1'),
+        'timeout'         => (int) env('NINE_ROUTER_TIMEOUT', 25),
+        'connect_timeout' => (int) env('NINE_ROUTER_CONNECT_TIMEOUT', 5),
+        'max_tokens'      => (int) env('NINE_ROUTER_MAX_TOKENS', 600),
+        'temperature'     => (float) env('NINE_ROUTER_TEMPERATURE', 0.2),
+        'max_attempts'    => (int) env('NINE_ROUTER_MAX_ATTEMPTS', 3),
+        'total_timeout'   => (int) env('NINE_ROUTER_TOTAL_TIMEOUT', 40),
+    ],
+
     'gemini' => [
         // Hingga 10 kunci (GEMINI_API_KEY_1..10) dipakai bergiliran (round-robin) dengan failover.
         // GEMINI_API_KEY (tunggal) tetap diterima sebagai kunci tambahan agar konfigurasi lama tidak putus.
@@ -40,6 +57,7 @@ return [
         'history_items' => 4,   // hemat token: hanya beberapa giliran terakhir yang dikirim ke model
         'history_chars' => 400,
         'reply_chars'   => 1800,
+        'reply_words'   => 35,   // batas kata jawaban final, diterapkan di server (limitWords)
         'request_bytes' => 24576,   // ukuran body maksimum endpoint chat
     ],
 

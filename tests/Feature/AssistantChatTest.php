@@ -40,6 +40,7 @@ class AssistantChatTest extends TestCase
 
         config([
             'assistant.enabled'    => true,
+            'assistant.provider'   => 'gemini',   // jangan ikut ASSISTANT_PROVIDER di .env
             'assistant.gemini.keys'  => [self::KEY],
             'assistant.gemini.model' => 'test-model-x',
         ]);
@@ -1320,7 +1321,7 @@ class AssistantChatTest extends TestCase
     public function test_unknown_tools_are_rejected_and_tool_calls_per_message_are_capped(): void
     {
         $this->seedFilters();
-        $calls = array_fill(0, 6, ['list_catalog', ['jenis' => []]]);
+        $calls = array_map(fn($i) => ['lookup_product', ['nama' => 'produk' . $i]], range(1, 6));   // beda argumen: tiap panggilan dihitung
         $calls[] = ['run_sql', ['query' => 'SELECT * FROM vip_transactions']];
         $this->fakeModelSequence([$calls, 'ok']);
 
@@ -1329,6 +1330,17 @@ class AssistantChatTest extends TestCase
         $tool = $this->toolMessageAt(1);
         $this->assertSame(4, substr_count($tool, 'Batas pemanggilan alat untuk pesan ini tercapai.'));   // 7 panggilan: 3 jalan, 4 ditolak
         $this->assertStringNotContainsString('vip_transactions', $tool);
+    }
+
+    public function test_identical_tool_calls_in_one_message_reuse_the_first_result(): void
+    {
+        $this->seedFilters();
+        $calls = array_fill(0, 6, ['lookup_product', ['nama' => 'Mobile Legends']]);
+        $this->fakeModelSequence([$calls, 'ok']);
+
+        $this->ask('halo')->assertOk()->assertJsonPath('fallback', false);
+
+        $this->assertStringNotContainsString('Batas pemanggilan alat', $this->toolMessageAt(1));   // 6 panggilan identik = 1 query, tidak menghabiskan jatah
     }
 
     // ---------------- metode pembayaran aktif ----------------
