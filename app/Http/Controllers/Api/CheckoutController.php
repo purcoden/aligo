@@ -321,6 +321,15 @@ class CheckoutController extends Controller
 
             return response()->json(['message' => self::IN_PROGRESS], 429);
         } catch (Throwable $e) {
+            // Kegagalan di sisi kami / provider (Tripay down, stok habis, harga berubah)
+            // tidak boleh menghabiskan jatah percobaan pelanggan. Pengecualian: tagihan
+            // yang belum bisa dipastikan tetap dihitung (mungkin sudah terbentuk).
+            if (!($e instanceof PaymentPendingVerificationException)) {
+                foreach ($limits as [$limitKey]) {
+                    RateLimiter::decrement($limitKey, 600);
+                }
+            }
+
             // Draft yang gagal diterbitkan tagihannya tidak boleh menggantung
             // sebagai pesanan tak berbayar di riwayat pelanggan. PENGECUALIAN:
             // tagihan Tripay yang belum bisa dipastikan (mungkin sudah terbentuk)

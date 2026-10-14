@@ -189,7 +189,7 @@ class PaymentService
         // disimpan tanpa zona — tanpa ini batas bayar mundur 7 jam (WIB).
         $expiredTime = (int) data_get($data, 'expired_time');
 
-        $transaction->update([
+        $attributes = [
             'payment_status'        => VipTransaction::PAY_UNPAID,
             'payment_gateway'       => VipTransaction::GATEWAY_TRIPAY,
             'payment_group'         => $group,
@@ -207,7 +207,47 @@ class PaymentService
                 array_diff_key($transaction->meta ?? [], array_flip(self::GATEWAY_META_KEYS)),
                 $meta
             ),
-        ]);
+        ];
+
+        // Tagihan Tripay SUDAH terbentuk di titik ini. Bila menyimpannya ke database
+        // gagal (deadlock, koneksi putus), pesanan TIDAK boleh dibuang: callback lunas
+        // hanya menemukan pesanan lewat payment_reference. Coba sekali lagi; kalau tetap
+        // gagal, simpan versi minimal bertanda "create pending" supaya tripay:reconcile
+        // bisa mengadopsi tagihannya, lalu hentikan checkout tanpa menghapus draft.
+        try {
+            $transaction->update($attributes);
+        } catch (Throwable $first) {
+            report($first);
+
+            try {
+                $transaction->update($attributes);
+            } catch (Throwable $second) {
+                report($second);
+
+                try {
+                    $transaction->update([
+                        'payment_status'       => VipTransaction::PAY_UNPAID,
+                        'payment_gateway'      => VipTransaction::GATEWAY_TRIPAY,
+                        'payment_group'        => $group,
+                        'payment_channel_code' => $methodCode,
+                        'payment_method'       => $channelCode,
+                        'payment_reference'    => $merchantRef,
+                        'payment_attempt'      => $attempt,
+                        'payment_fee'          => $quote['fee'],
+                        'payment_amount'       => $quote['total'],
+                        'payment_expired_at'   => $expiresAt,
+                        'status'               => VipTransaction::STATUS_UNPAID,
+                        'meta'                 => array_merge($transaction->meta ?? [], [self::CREATE_PENDING_KEY => Carbon::now()->toIso8601String()]),
+                    ]);
+                } catch (Throwable $third) {
+                    report($third);
+                }
+
+                Log::critical("Tagihan Tripay {$merchantRef} (ref " . data_get($data, 'reference') . ") terbentuk tetapi gagal disimpan ke pesanan {$transaction->reference}. Pesanan ditahan; periksa dengan tripay:reconcile.");
+
+                throw new PaymentPendingVerificationException($second);
+            }
+        }
 
         return $meta;
     }

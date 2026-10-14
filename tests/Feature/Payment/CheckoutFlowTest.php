@@ -476,4 +476,78 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(VipTransaction::PAY_PAID, $t->fresh()->payment_status);
         $this->assertSame(1, $this->orderCalls);
     }
+    // ---- tagihan terbentuk tetapi database gagal ----------------------------------
+
+    public function test_a_transient_db_failure_after_the_invoice_exists_is_retried_and_checkout_still_succeeds(): void
+    {
+        $failures = 1;
+        VipTransaction::updating(function (VipTransaction $t) use (&$failures) {
+            if ($failures > 0 && $t->isDirty('payment_reference')) {
+                $failures--;
+
+                throw new \RuntimeException('SQLSTATE[40001]: deadlock');
+            }
+        });
+
+        $this->postJson('/checkout', $this->body())->assertStatus(201);
+
+        $t = VipTransaction::first();
+        $this->assertSame(1, VipTransaction::count());
+        $this->assertSame(1, $this->createCalls);
+        $this->assertNotEmpty($t->payment_reference);
+        $this->assertNull(data_get($t->meta, 'gateway_create_pending'));
+    }
+
+    public function test_a_persistent_db_failure_after_the_invoice_exists_holds_the_order_instead_of_deleting_it(): void
+    {
+        // Dua update penuh gagal; update minimal bertanda "create pending" berhasil.
+        $failures = 2;
+        VipTransaction::updating(function (VipTransaction $t) use (&$failures) {
+            if ($failures > 0 && $t->isDirty('payment_reference')) {
+                $failures--;
+
+                throw new \RuntimeException('SQLSTATE[HY000]: connection lost');
+            }
+        });
+
+        $response = $this->postJson('/checkout', $this->body());
+
+        $response->assertStatus(422);
+        $this->assertSame('Pembayaran belum dapat disiapkan. Silakan coba lagi.', $response->json('message'));
+        $this->assertDoesNotMatchRegularExpression('~SQLSTATE|connection lost|Tripay~i', $response->getContent());
+
+        $t = VipTransaction::first();
+        $this->assertNotNull($t, 'pesanan tidak boleh dihapus: tagihan Tripay sudah terbentuk');
+        $this->assertSame(1, $this->createCalls);
+        $this->assertNotEmpty($t->payment_reference, 'callback harus bisa menemukan pesanan lewat payment_reference');
+        $this->assertNotNull(data_get($t->meta, 'gateway_create_pending'));
+        $this->assertNull($t->trx_id);
+        $this->assertSame(0, $this->providerOrderCalls());
+    }
+
+    // ---- jatah percobaan ----------------------------------------------------------
+
+    public function test_failed_checkouts_do_not_use_up_the_contact_attempt_limit(): void
+    {
+        $this->tripayCreate = 'rejected';
+
+        // Batas per kontak + IP adalah 6 per 10 menit; kegagalan di sisi gateway tidak dihitung.
+        for ($i = 0; $i < 8; $i++) {
+            $this->postJson('/checkout', $this->body())->assertStatus(422);
+        }
+
+        $this->assertSame(0, VipTransaction::count());
+
+        $this->tripayCreate = 'ok';
+        $this->postJson('/checkout', $this->body())->assertStatus(201);
+    }
+
+    public function test_successful_checkouts_still_count_against_the_contact_attempt_limit(): void
+    {
+        for ($i = 0; $i < 6; $i++) {
+            $this->postJson('/checkout', $this->body(['target' => (string) (12345670 + $i)]))->assertStatus(201);
+        }
+
+        $this->postJson('/checkout', $this->body(['target' => '99999999']))->assertStatus(429);
+    }
 }
