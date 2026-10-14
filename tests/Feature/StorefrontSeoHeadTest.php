@@ -165,13 +165,24 @@ class StorefrontSeoHeadTest extends TestCase
         }
         $this->assertDoesNotMatchRegularExpression('#PT\.?\s+ALIGO#i', $html);
 
-        // Logo instansi penerbit: berkas ada di disk, bertujuan identifikasi (bukan endorsement),
+        // Logo instansi penerbit: berkas ada di disk, catatan lama dihapus, aset lama diganti simbol BKPM saja,
         // dan logo OSS yang memuat Garuda tidak dipasang.
-        foreach (['komdigi.webp', 'bkpm-kementerian-investasi.svg'] as $file) {
+        foreach (['komdigi.webp', 'bkpm-simbol.webp'] as $file) {
             $this->assertFileExists(public_path('assets/images/legal/'.$file));
             $this->assertStringContainsString('assets/images/legal/'.$file, $html);
         }
-        $this->assertStringContainsString('bukan tanda kerja sama atau dukungan', $html);
+        $this->assertFileDoesNotExist(public_path('assets/images/legal/bkpm-kementerian-investasi.svg'));
+        $this->assertLessThan(15000, filesize(public_path('assets/images/legal/bkpm-simbol.webp')));
+        $this->assertStringNotContainsString('bukan tanda kerja sama', $html);
+        $this->assertStringNotContainsString('Logo ditampilkan hanya untuk', $html);
+
+        // Lima kartu legalitas: Nomor Kegiatan Usaha (KBLI 47901) tepat di tengah (urutan ke-3 dari 5, featured).
+        preg_match_all('#<div class="ag-bizlegal__item([^"]*)">\s*<dt>([^<]+)</dt>#', $html, $m);
+        $this->assertCount(5, $m[2]);
+        $this->assertSame('Nomor Kegiatan Usaha', $m[2][2]);
+        $this->assertStringContainsString('ag-bizlegal__item--featured', $m[1][2]);
+        $this->assertSame(1, substr_count($html, 'ag-bizlegal__item--featured'));
+        $this->assertStringContainsString('KBLI 47901', $html);
         $this->assertStringNotContainsString('OSS-LOGO', $html);
         $this->assertStringNotContainsString('garuda', strtolower($html));
         $this->assertStringNotContainsString('terverifikasi', strtolower($html));

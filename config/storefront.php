@@ -60,18 +60,17 @@ return [
         'items' => [
             ['label' => 'Nama Sistem Elektronik',     'value' => 'ALIGO DIGITAL'],
             ['label' => 'Nomor TDPSE',                'value' => '030148.01/DJAI.PSE/09/2026'],
+            // 'featured' = kartu tengah (tampil di tengah, lebar penuh baris sendiri).
+            ['label' => 'Nomor Kegiatan Usaha',       'value' => '202609-2918-1739-2039-780', 'note' => 'KBLI 47901 — Platform Digital Intermediasi Perdagangan Eceran', 'featured' => true],
             ['label' => 'PB UMKU',                    'value' => '280926009153600000003'],
             ['label' => 'Nomor Induk Berusaha (NIB)', 'value' => '2809260091536'],
-            ['label' => 'Nomor Kegiatan Usaha',       'value' => '202609-2918-1739-2039-780', 'note' => 'KBLI 47901 — Platform Digital Intermediasi Perdagangan Eceran'],
         ],
         /*
-        | Instansi penerbit dokumen. Logo diunduh apa adanya dari situs resmi
-        | (Komdigi: pse.komdigi.go.id/images/logo-komdigi.png; BKPM: berkas
-        | "BKPM-NEW-2024-ID-WHITE-ALT-1.svg" di s3.oss.go.id, dipakai di footer
-        | oss.go.id) — hanya diperkecil/dikonversi, bentuk tidak diubah. Belum
-        | ada pedoman/izin pemakaian logo tertulis; logo OSS (memuat Garuda
-        | Pancasila) sengaja TIDAK dipasang. Hanya penanda penerbit, bukan
-        | tanda kerja sama/dukungan.
+        | Instansi penerbit dokumen. Komdigi: pse.komdigi.go.id/images/logo-komdigi.png.
+        | BKPM: simbol saja (tanpa tulisan) dipotong dari berkas resmi "Logo BKPM
+        | (IDN Vers).zip" di bkpm.go.id/id/tentang-bkpm/logo-asset — hanya dipotong
+        | & diperkecil, bentuk/warna tidak diubah. Logo OSS (memuat Garuda
+        | Pancasila) sengaja TIDAK dipasang.
         */
         'issuers' => [
             [
@@ -84,12 +83,11 @@ return [
             [
                 'name'  => 'Kementerian Investasi dan Hilirisasi/BKPM',
                 'doc'   => 'Penerbitan NIB dan PB UMKU melalui sistem OSS',
-                'logo'  => 'assets/images/legal/bkpm-kementerian-investasi.svg',
-                'width' => 1386, 'height' => 237,
-                'tile'  => 'dark', // logo putih untuk latar gelap
+                'logo'  => 'assets/images/legal/bkpm-simbol.webp',
+                'width' => 142, 'height' => 112,
+                'tile'  => 'light', // simbol berwarna untuk latar terang
             ],
         ],
-        'issuers_note' => 'Logo ditampilkan hanya untuk mengidentifikasi instansi penerbit dokumen, bukan tanda kerja sama atau dukungan.',
         'note' => 'Sesuai dokumen perizinan berusaha yang diterbitkan melalui sistem OSS: NIB (28 September 2026) dan Pendaftaran Penyelenggara Sistem Elektronik Lingkup Privat (30 September 2026).',
     ],
 

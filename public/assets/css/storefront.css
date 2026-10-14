@@ -2205,8 +2205,8 @@ html {
 
 
 /* --- Legalitas & Informasi Usaha (footer) ------------------------------
-   Teks biasa dalam daftar definisi; sengaja tanpa logo instansi agar tidak
-   memberi kesan dukungan/endorsement. */
+   Lima kartu simetris: mobile 1 kolom; >=640px grid 6 kolom => 2 + 1 (tengah)
+   + 2, kartu 'featured' (Nomor Kegiatan Usaha) di baris tengah. */
 .ag-scope .ag-bizlegal {
     max-width: 760px;
     margin: 28px auto 0;
@@ -2313,6 +2313,8 @@ html {
 }
 
 @media (min-width: 640px) {
-    .ag-scope .ag-bizlegal__list,
     .ag-scope .ag-bizlegal__issuers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ag-scope .ag-bizlegal__list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .ag-scope .ag-bizlegal__item { grid-column: span 3; }
+    .ag-scope .ag-bizlegal__item--featured { grid-column: 2 / span 4; text-align: center; }
 }

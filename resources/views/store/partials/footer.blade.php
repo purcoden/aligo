@@ -74,7 +74,7 @@
                         </div>
                     @endif
                     @foreach ($bizLegal['items'] as $row)
-                        <div class="ag-bizlegal__item">
+                        <div class="ag-bizlegal__item{{ !empty($row['featured']) ? ' ag-bizlegal__item--featured' : '' }}">
                             <dt>{{ $row['label'] }}</dt>
                             <dd>{{ $row['value'] }}@if (!empty($row['note']))<small>{{ $row['note'] }}</small>@endif</dd>
                         </div>
@@ -96,9 +96,6 @@
                             </li>
                         @endforeach
                     </ul>
-                    @if (filled($bizLegal['issuers_note'] ?? null))
-                        <p class="ag-bizlegal__note">{{ $bizLegal['issuers_note'] }}</p>
-                    @endif
                 @endif
                 @if (filled($bizLegal['note'] ?? null))
                     <p class="ag-bizlegal__note">{{ $bizLegal['note'] }}</p>
