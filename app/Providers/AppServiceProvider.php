@@ -37,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
             URL::forceRootUrl(config('app.url'));
         }
 
+        // Sitemap ikut status admin tanpa edit XML manual (lihat SitemapSourceObserver).
+        foreach ([\App\Models\Article::class, \App\Models\ServiceCategory::class, \App\Models\VipService::class] as $model) {
+            $model::observe(\App\Observers\SitemapSourceObserver::class);
+        }
+
         \App\Models\User::observe(\App\Observers\ActivityObserver::class);
         View::composer(['users.index', 'users.modals', 'roles.index'], function ($view) {
             if (Auth::check()) {

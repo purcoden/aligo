@@ -80,12 +80,20 @@ Schedule::command('payments:expire-unpaid')
     ->withoutOverlapping(10)
     ->runInBackground();
 
-// Sitemap/robots publik (public/sitemap.xml, public/robots.txt) sebelumnya
-// hanya diperbarui manual lewat menu Config > SEO — produk/artikel baru
-// tidak otomatis masuk sitemap sampai admin ingat generate ulang. Harian
-// cukup, bukan data time-sensitive. Lihat App\Services\Seo\SitemapGenerator.
+// Sitemap/robots publik (public/sitemap.xml, public/robots.txt) dibangun dari
+// App\Services\Seo\SitemapGenerator — satu-satunya sumber; berkas adalah keluaran.
+// - Tiap menit: hanya jalan bila admin/sinkronisasi mengubah status produk atau
+//   artikel (penanda dari SitemapSourceObserver), jadi perubahan terlihat < 1 menit.
+// - Tiap jam: bangun penuh sebagai jaring pengaman (update massal tanpa event model,
+//   artikel terjadwal yang tanggal terbitnya baru lewat). Berkas hanya ditulis ulang
+//   bila isinya berbeda.
+Schedule::command('seo:generate --if-dirty')
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
 Schedule::command('seo:generate')
-    ->daily()
+    ->hourly()
     ->withoutOverlapping(10)
     ->runInBackground();
 

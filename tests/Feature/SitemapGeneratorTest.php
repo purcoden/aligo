@@ -8,7 +8,11 @@ use App\Models\VipService;
 use App\Services\Seo\SitemapGenerator;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -164,5 +168,249 @@ class SitemapGeneratorTest extends TestCase
 
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString('harus https', Artisan::output());
+    }
+
+    // ---------------------------------------------------------------------
+    // Status admin -> keanggotaan sitemap (aturan identik dengan storefront)
+    // ---------------------------------------------------------------------
+
+    private function locs(?SitemapGenerator $g = null): array
+    {
+        $xml = ($g ?? new SitemapGenerator('https://aligo.test'))->sitemap();
+        preg_match_all('#<loc>([^<]+)</loc>#', $xml, $m);
+
+        return $m[1];
+    }
+
+    public function test_product_membership_follows_admin_status_both_ways(): void
+    {
+        $cat = $this->sellableCategory(1, 'mobile-legends');
+        $url = 'https://aligo.test/produk/mobile-legends';
+        $this->assertContains($url, $this->locs());
+
+        // Kategori dinonaktifkan -> keluar; diaktifkan lagi -> masuk.
+        $cat->update(['is_active' => false]);
+        $this->assertNotContains($url, $this->locs());
+        $cat->update(['is_active' => true]);
+        $this->assertContains($url, $this->locs());
+
+        // Semua layanan dinonaktifkan (halaman 404) -> keluar.
+        VipService::query()->where('service_category_id', 1)->update(['is_active' => false]);
+        $this->assertNotContains($url, $this->locs());
+        VipService::query()->where('service_category_id', 1)->update(['is_active' => true]);
+        $this->assertContains($url, $this->locs());
+
+        // Hanya layanan joki -> halaman 404 -> keluar.
+        VipService::query()->where('service_category_id', 1)->update(['meta' => json_encode(['joki' => true])]);
+        $this->assertNotContains($url, $this->locs());
+        VipService::query()->where('service_category_id', 1)->update(['meta' => json_encode(['joki' => false])]);
+
+        // Stok habis di provider: halaman tetap terbuka (tampil "Habis") -> tetap ada.
+        VipService::query()->where('service_category_id', 1)->update(['status' => 'empty']);
+        $this->assertContains($url, $this->locs());
+
+        // Nama Vilog (topup via login belum dijual) -> halaman 404 -> keluar.
+        $cat->update(['name' => 'Mobile Legends Vilog']);
+        $this->assertNotContains($url, $this->locs());
+    }
+
+    public function test_category_without_slug_or_services_never_appears(): void
+    {
+        // Lewat query builder: model mengisi slug otomatis saat dibuat, jadi data lama tanpa slug hanya bisa ada begini.
+        \Illuminate\Support\Facades\DB::table('service_categories')->insert([
+            'id' => 5, 'kind' => 'game', 'name' => 'Tanpa Slug', 'slug' => null, 'is_active' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        VipService::query()->forceCreate([
+            'kind' => 'game', 'service_category_id' => 5, 'code' => 'S5', 'name' => 'SKU',
+            'meta' => ['joki' => false], 'status' => 'available', 'is_active' => true, 'sell_price' => 1,
+        ]);
+        ServiceCategory::query()->forceCreate(['id' => 6, 'kind' => 'game', 'name' => 'Tanpa Layanan', 'slug' => 'tanpa-layanan', 'is_active' => true]);
+
+        $locs = $this->locs();
+        $this->assertNotContains('https://aligo.test/produk/tanpa-layanan', $locs);
+        $this->assertSame([], array_values(array_filter($locs, fn ($l) => str_contains($l, '/produk/'))));
+    }
+
+    public function test_article_membership_follows_admin_status_both_ways(): void
+    {
+        $a = Article::query()->forceCreate(['title' => 'A', 'slug' => 'artikel-a', 'is_active' => true, 'published_at' => now()->subDay()]);
+        $url = 'https://aligo.test/informasi/artikel-a';
+        $this->assertContains($url, $this->locs());
+
+        $a->update(['is_active' => false]);
+        $this->assertNotContains($url, $this->locs());
+
+        $a->update(['is_active' => true, 'published_at' => now()->addHour()]); // dijadwalkan
+        $this->assertNotContains($url, $this->locs());
+
+        $a->update(['published_at' => now()->subMinute()]); // terbit
+        $this->assertContains($url, $this->locs());
+    }
+
+    // ---------------------------------------------------------------------
+    // Validitas XML & aturan URL
+    // ---------------------------------------------------------------------
+
+    public function test_sitemap_is_valid_xml_with_unique_absolute_https_public_urls_only(): void
+    {
+        $this->sellableCategory(1, 'mobile-legends');
+        Article::query()->forceCreate(['title' => 'A', 'slug' => 'artikel-a', 'is_active' => true, 'published_at' => now()->subDay()]);
+
+        $xml = (new SitemapGenerator('https://aligo.test'))->sitemap();
+
+        $dom = new \DOMDocument();
+        $this->assertTrue($dom->loadXML($xml), 'sitemap.xml harus XML valid');
+        $this->assertSame('urlset', $dom->documentElement->nodeName);
+        $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $dom->documentElement->namespaceURI);
+
+        $locs = $this->locs();
+        $this->assertSame(count($locs), count(array_unique($locs)), 'tidak boleh ada URL ganda');
+        $this->assertLessThanOrEqual(50000, count($locs));
+
+        foreach ($locs as $loc) {
+            $this->assertMatchesRegularExpression('#^https://aligo\.test/#', $loc);
+            $this->assertStringNotContainsString('?', $loc);
+            $this->assertStringNotContainsString('#', $loc);
+            $this->assertDoesNotMatchRegularExpression(
+                '#/(admin|dashboard|checkout|pembayaran|pesanan|masuk|daftar|lupa-password|reset-password|verifikasi-email|invoices|konfirmasi-pembayaran|katalog|asisten|webhooks|api|leaderboard)(/|$)#',
+                $loc,
+                "URL privat/noindex tidak boleh ada di sitemap: {$loc}"
+            );
+        }
+    }
+
+    public function test_every_sitemap_url_matches_a_real_public_get_route(): void
+    {
+        $this->sellableCategory(1, 'mobile-legends');
+        Article::query()->forceCreate(['title' => 'A', 'slug' => 'artikel-a', 'is_active' => true, 'published_at' => now()->subDay()]);
+
+        $routes = app('router')->getRoutes();
+
+        foreach ($this->locs() as $loc) {
+            $path = parse_url($loc, PHP_URL_PATH);
+            $route = $routes->match(Request::create($path, 'GET'));
+
+            $this->assertNotContains('auth', $route->gatherMiddleware(), "{$path} butuh login");
+            $this->assertNotContains('auth:sanctum', $route->gatherMiddleware(), "{$path} butuh login");
+            $this->assertFalse(str_starts_with(ltrim($route->uri(), '/'), 'admin'), "{$path} adalah rute admin");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // lastmod hanya untuk perubahan bermakna
+    // ---------------------------------------------------------------------
+
+    public function test_lastmod_uses_publish_date_and_ignores_unrelated_updated_at_churn(): void
+    {
+        $published = now()->subDays(3)->startOfSecond();
+        $a = Article::query()->forceCreate(['title' => 'A', 'slug' => 'artikel-a', 'is_active' => true, 'published_at' => $published]);
+        $this->sellableCategory(1, 'mobile-legends');
+
+        $before = (new SitemapGenerator('https://aligo.test'))->sitemap();
+        $this->assertStringContainsString('<lastmod>' . $published->toAtomString() . '</lastmod>', $before);
+
+        // Pekerjaan massal yang menyentuh updated_at (mis. optimasi gambar) tidak boleh mengubah sitemap.
+        Article::query()->whereKey($a->id)->update(['updated_at' => now()->addDay()]);
+        ServiceCategory::query()->update(['updated_at' => now()->addDay()]);
+        $this->assertSame($before, (new SitemapGenerator('https://aligo.test'))->sitemap());
+
+        // Halaman produk/statis tidak mengarang lastmod: hanya satu <lastmod> (artikel).
+        $this->assertSame(1, substr_count($before, '<lastmod>'));
+    }
+
+    // ---------------------------------------------------------------------
+    // Satu sumber, penulisan hanya bila berubah, penanda perubahan
+    // ---------------------------------------------------------------------
+
+    private function useTempPublicDir(): string
+    {
+        $dir = sys_get_temp_dir() . '/aligo-sitemap-' . uniqid();
+        File::makeDirectory($dir);
+        $this->app->usePublicPath($dir);
+
+        return $dir;
+    }
+
+    public function test_write_only_rewrites_files_when_content_changes(): void
+    {
+        $dir = $this->useTempPublicDir();
+        $g = new SitemapGenerator('https://aligo.test');
+
+        $this->assertSame(['sitemap' => true, 'robots' => true], $g->write());
+        $this->assertSame($g->sitemap(), File::get("{$dir}/sitemap.xml"));
+        $this->assertSame($g->robots(), File::get("{$dir}/robots.txt"));
+        $this->assertFileDoesNotExist("{$dir}/sitemap.xml.tmp");
+
+        touch("{$dir}/sitemap.xml", 1700000000);
+        clearstatcache();
+        $this->assertSame(['sitemap' => false, 'robots' => false], $g->write());
+        clearstatcache();
+        $this->assertSame(1700000000, filemtime("{$dir}/sitemap.xml"));
+
+        $this->sellableCategory(1, 'mobile-legends');
+        $this->assertSame(['sitemap' => true, 'robots' => false], $g->write());
+        $this->assertStringContainsString('/produk/mobile-legends', File::get("{$dir}/sitemap.xml"));
+
+        File::deleteDirectory($dir);
+    }
+
+    public function test_admin_status_change_marks_dirty_and_if_dirty_command_rebuilds_once(): void
+    {
+        $dir = $this->useTempPublicDir();
+        Config::set('app.url', 'https://aligo.test');
+        Cache::flush();
+        SitemapGenerator::clearDirty();
+
+        // Tanpa perubahan: --if-dirty tidak menulis apa pun.
+        $this->assertSame(0, Artisan::call('seo:generate', ['--if-dirty' => true]));
+        $this->assertFileDoesNotExist("{$dir}/sitemap.xml");
+
+        // Admin menerbitkan artikel -> penanda menyala -> sitemap dibangun, penanda padam.
+        $a = Article::query()->forceCreate(['title' => 'A', 'slug' => 'artikel-a', 'is_active' => true, 'published_at' => now()->subDay()]);
+        $this->assertTrue(SitemapGenerator::isDirty());
+        $this->assertSame(0, Artisan::call('seo:generate', ['--if-dirty' => true]));
+        $this->assertFalse(SitemapGenerator::isDirty());
+        $this->assertStringContainsString('/informasi/artikel-a', File::get("{$dir}/sitemap.xml"));
+
+        // Admin menonaktifkan artikel -> sitemap ikut berubah tanpa edit XML manual.
+        $a->update(['is_active' => false]);
+        $this->assertTrue(SitemapGenerator::isDirty());
+        Artisan::call('seo:generate', ['--if-dirty' => true]);
+        $this->assertStringNotContainsString('/informasi/artikel-a', File::get("{$dir}/sitemap.xml"));
+
+        // Perubahan yang tidak memengaruhi sitemap (hanya updated_at) tidak menyalakan penanda.
+        $a->touch();
+        $this->assertFalse(SitemapGenerator::isDirty());
+
+        // Ganti judul = slug (URL) ikut berubah (hook Article::updating) -> sitemap harus ikut.
+        $a->update(['title' => 'Judul baru', 'is_active' => true]);
+        $this->assertSame('judul-baru', $a->slug);
+        $this->assertTrue(SitemapGenerator::isDirty());
+
+        File::deleteDirectory($dir);
+    }
+
+    public function test_full_generate_reports_unchanged_when_nothing_changed(): void
+    {
+        $dir = $this->useTempPublicDir();
+        Config::set('app.url', 'https://aligo.test');
+
+        Artisan::call('seo:generate');
+        Artisan::call('seo:generate');
+
+        $this->assertStringContainsString('tidak berubah', Artisan::output());
+
+        File::deleteDirectory($dir);
+    }
+
+    public function test_scheduler_runs_dirty_check_every_minute_and_full_build_hourly(): void
+    {
+        $events = collect(app(Schedule::class)->events())
+            ->filter(fn ($e) => str_contains($e->command, 'seo:generate'))
+            ->mapWithKeys(fn ($e) => [trim(explode('seo:generate', $e->command)[1]) => $e->expression]);
+
+        $this->assertSame('* * * * *', $events['--if-dirty']);
+        $this->assertSame('0 * * * *', $events['']);
     }
 }

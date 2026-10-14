@@ -75,14 +75,6 @@
             @include('store.partials.hero-banner', ['banners' => $banners])
         </section>
 
-        <section class="ag-intro">
-            <div class="ag-shell">
-                <h1>{{ config('storefront.home_intro.h1') }}</h1>
-                <p>{{ config('storefront.home_intro.lead') }}</p>
-                <p>{{ config('storefront.home_intro.detail') }}</p>
-            </div>
-        </section>
-
         {{-- ======================= FLASH SALE =======================
              Lihat partial flash-marquee (satu produk = satu kartu). --}}
         @include('store.partials.flash-marquee', ['flashItems' => $flashItems, 'flashMarquee' => $flashMarquee])
@@ -274,6 +266,21 @@
                     </div>
                 </section>
             @endif
+
+            {{-- ======================= PENGANTAR SEO =======================
+                 Sengaja di paling bawah konten utama (setelah katalog, berita,
+                 keunggulan, dan metode bayar) supaya bagian atas beranda fokus
+                 ke banner & katalog. Tetap teks biasa yang terlihat penuh —
+                 bukan tersembunyi. Satu-satunya <h1> halaman ini. --}}
+            <section class="ag-intro" aria-labelledby="home-intro-title">
+                <div class="ag-shell">
+                    <div class="ag-intro__body">
+                        <h1 id="home-intro-title">{{ config('storefront.home_intro.h1') }}</h1>
+                        <p>{{ config('storefront.home_intro.lead') }}</p>
+                        <p>{{ config('storefront.home_intro.detail') }}</p>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
 

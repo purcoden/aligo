@@ -46,6 +46,53 @@ return [
 
     'tagline' => 'Top up game dan voucher digital dengan proses otomatis. Pesanan masuk kapan pun, diproses saat itu juga.',
 
+    /*
+    | Legalitas & Informasi Usaha (footer). Angka & label disalin persis dari
+    | dokumen resmi OSS: NIB-ALIGO.pdf (terbit 28 Sep 2026) dan PSE-ALIGO.pdf /
+    | TDPSE-ALIGO.pdf (terbit 30 Sep 2026). Bukan badan hukum PT: jangan tambah
+    | "PT" atau logo instansi tanpa dasar resmi. 'penyelenggara' sengaja null
+    | (nama pemilik di dokumen belum dikonfirmasi untuk ditampilkan publik);
+    | isi untuk menampilkannya.
+    */
+    'business_legal' => [
+        'enabled'      => true,
+        'penyelenggara' => null,
+        'items' => [
+            ['label' => 'Nama Sistem Elektronik',     'value' => 'ALIGO DIGITAL'],
+            ['label' => 'Nomor TDPSE',                'value' => '030148.01/DJAI.PSE/09/2026'],
+            ['label' => 'PB UMKU',                    'value' => '280926009153600000003'],
+            ['label' => 'Nomor Induk Berusaha (NIB)', 'value' => '2809260091536'],
+            ['label' => 'Nomor Kegiatan Usaha',       'value' => '202609-2918-1739-2039-780', 'note' => 'KBLI 47901 — Platform Digital Intermediasi Perdagangan Eceran'],
+        ],
+        /*
+        | Instansi penerbit dokumen. Logo diunduh apa adanya dari situs resmi
+        | (Komdigi: pse.komdigi.go.id/images/logo-komdigi.png; BKPM: berkas
+        | "BKPM-NEW-2024-ID-WHITE-ALT-1.svg" di s3.oss.go.id, dipakai di footer
+        | oss.go.id) — hanya diperkecil/dikonversi, bentuk tidak diubah. Belum
+        | ada pedoman/izin pemakaian logo tertulis; logo OSS (memuat Garuda
+        | Pancasila) sengaja TIDAK dipasang. Hanya penanda penerbit, bukan
+        | tanda kerja sama/dukungan.
+        */
+        'issuers' => [
+            [
+                'name'  => 'Kementerian Komunikasi dan Digital',
+                'doc'   => 'Pendaftaran PSE Lingkup Privat (TDPSE)',
+                'logo'  => 'assets/images/legal/komdigi.webp',
+                'width' => 300, 'height' => 210,
+                'tile'  => 'light', // logo berwarna untuk latar terang
+            ],
+            [
+                'name'  => 'Kementerian Investasi dan Hilirisasi/BKPM',
+                'doc'   => 'Penerbitan NIB dan PB UMKU melalui sistem OSS',
+                'logo'  => 'assets/images/legal/bkpm-kementerian-investasi.svg',
+                'width' => 1386, 'height' => 237,
+                'tile'  => 'dark', // logo putih untuk latar gelap
+            ],
+        ],
+        'issuers_note' => 'Logo ditampilkan hanya untuk mengidentifikasi instansi penerbit dokumen, bukan tanda kerja sama atau dukungan.',
+        'note' => 'Sesuai dokumen perizinan berusaha yang diterbitkan melalui sistem OSS: NIB (28 September 2026) dan Pendaftaran Penyelenggara Sistem Elektronik Lingkup Privat (30 September 2026).',
+    ],
+
     // Teks pengantar beranda (H1 + dua paragraf) di bawah banner. Isi hanya
     // produk/metode bayar yang memang ada.
     'home_intro' => [

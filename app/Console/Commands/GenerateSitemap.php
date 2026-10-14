@@ -8,12 +8,18 @@ use Illuminate\Support\Facades\File;
 
 class GenerateSitemap extends Command
 {
-    protected $signature = 'seo:generate {--url= : Base URL, default APP_URL}';
+    protected $signature = 'seo:generate
+        {--url= : Base URL, default APP_URL}
+        {--if-dirty : Hanya jalan bila admin mengubah status produk/artikel sejak terakhir kali}';
 
-    protected $description = 'Tulis public/sitemap.xml dan public/robots.txt';
+    protected $description = 'Tulis public/sitemap.xml dan public/robots.txt (hanya bila isinya berubah)';
 
     public function handle(): int
     {
+        if ($this->option('if-dirty') && ! SitemapGenerator::isDirty()) {
+            return self::SUCCESS;
+        }
+
         $generator = new SitemapGenerator($this->option('url'));
 
         if (! $generator->isSecure()) {
@@ -21,13 +27,15 @@ class GenerateSitemap extends Command
             return self::FAILURE;
         }
 
-        foreach (['sitemap.xml' => $generator->sitemap(), 'robots.txt' => $generator->robots()] as $file => $content) {
-            $path = public_path($file);
-            File::put("{$path}.tmp", $content);
-            File::move("{$path}.tmp", $path);
-        }
+        // Dibersihkan SEBELUM menulis: perubahan yang masuk saat proses berjalan
+        // menyalakan penanda lagi dan ditangkap proses berikutnya.
+        SitemapGenerator::clearDirty();
+        $changed = $generator->write();
 
-        $this->info("{$generator->stats()['total']} URL ditulis ke public/sitemap.xml, robots.txt diperbarui");
+        $total = $generator->stats()['total'];
+        $this->info(($changed['sitemap'] || $changed['robots'])
+            ? "{$total} URL ditulis ke public/sitemap.xml, robots.txt " . ($changed['robots'] ? 'diperbarui' : 'tidak berubah')
+            : "{$total} URL, sitemap.xml dan robots.txt tidak berubah");
 
         return self::SUCCESS;
     }

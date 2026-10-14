@@ -8,6 +8,7 @@ use App\Services\FlashSale\FlashSalePricing;
 use App\Support\StorefrontTicker;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\BuildsFlashSaleSchema;
 use Tests\TestCase;
 
 /**
@@ -16,6 +17,8 @@ use Tests\TestCase;
  */
 class StorefrontSeoHeadTest extends TestCase
 {
+    use BuildsFlashSaleSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -116,6 +119,62 @@ class StorefrontSeoHeadTest extends TestCase
             $this->assertStringNotContainsString('name="robots"', $head, "robots {$uri}");
             $this->assertSame(1, substr_count($html, '<h1'), "h1 {$uri}");
         }
+    }
+
+    public function test_home_intro_sits_after_all_main_content_and_is_visible(): void
+    {
+        $this->buildFlashSaleSchema();
+        // Beranda membaca banner & artikel; cukup tabel kosong untuk menguji urutan blok.
+        foreach (['banners', 'articles'] as $table) {
+            Schema::dropIfExists($table);
+            Schema::create($table, function (Blueprint $t) {
+                $t->id();
+                $t->boolean('is_active')->default(true);
+                $t->unsignedInteger('priority')->default(1);
+                $t->dateTime('published_at')->nullable();
+                $t->timestamps();
+            });
+        }
+        Schema::table('catalog_filters', function (Blueprint $t) {
+            $t->boolean('is_active')->default(true);
+            $t->boolean('is_system')->default(false);
+            $t->unsignedInteger('sort_order')->default(0);
+        });
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertSame(1, substr_count($html, 'class="ag-intro"'));
+
+        $intro = strpos($html, 'class="ag-intro"');
+        $this->assertGreaterThan(strpos($html, 'class="ag-banner"'), $intro);
+        $this->assertGreaterThan(strpos($html, 'id="katalog"'), $intro);
+        $this->assertGreaterThan(strpos($html, 'id="keunggulan"'), $intro);
+        // Terakhir di dalam <main>: tidak ada <section> lain sesudahnya.
+        $this->assertLessThan(strpos($html, '</main>'), $intro);
+        $this->assertSame(0, preg_match_all('#<section#', substr($html, $intro, strpos($html, '</main>') - $intro)));
+
+        // Tidak disembunyikan.
+        $block = substr($html, $intro, strpos($html, '</main>') - $intro);
+        $this->assertDoesNotMatchRegularExpression('#hidden|display:\s*none|visibility:\s*hidden|opacity:\s*0#i', $block);
+        $this->assertStringContainsString(e(config('storefront.home_intro.h1')), $block);
+
+        // Legalitas usaha: tampil di footer persis seperti dokumen OSS; tanpa klaim "PT".
+        $this->assertStringContainsString('Legalitas &amp; Informasi Usaha', $html);
+        foreach (['030148.01/DJAI.PSE/09/2026', '280926009153600000003', '2809260091536', '202609-2918-1739-2039-780'] as $no) {
+            $this->assertStringContainsString($no, $html);
+        }
+        $this->assertDoesNotMatchRegularExpression('#PT\.?\s+ALIGO#i', $html);
+
+        // Logo instansi penerbit: berkas ada di disk, bertujuan identifikasi (bukan endorsement),
+        // dan logo OSS yang memuat Garuda tidak dipasang.
+        foreach (['komdigi.webp', 'bkpm-kementerian-investasi.svg'] as $file) {
+            $this->assertFileExists(public_path('assets/images/legal/'.$file));
+            $this->assertStringContainsString('assets/images/legal/'.$file, $html);
+        }
+        $this->assertStringContainsString('bukan tanda kerja sama atau dukungan', $html);
+        $this->assertStringNotContainsString('OSS-LOGO', $html);
+        $this->assertStringNotContainsString('garuda', strtolower($html));
+        $this->assertStringNotContainsString('terverifikasi', strtolower($html));
     }
 
     public function test_noindex_pages_emit_exactly_one_robots_meta(): void

@@ -5,13 +5,54 @@ namespace App\Services\Seo;
 use App\Models\Article;
 use App\Models\ServiceCategory;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 
 /**
  * Menyusun sitemap.xml dan robots.txt dari seluruh halaman publik storefront.
- * Dipakai oleh menu Config > SEO dan perintah `php artisan seo:generate`.
+ * SATU-SATUNYA sumber sitemap: menu Config > SEO (unduh), perintah
+ * `php artisan seo:generate`, dan observer status (App\Observers\SitemapSourceObserver)
+ * semuanya memakai kelas ini. public/sitemap.xml adalah KELUARAN, bukan berkas
+ * yang disunting tangan.
+ *
+ * Aturan produk/artikel sengaja identik dengan yang ditegakkan storefront:
+ *   produk  = ServiceCategory::storefront() (sama dengan 404 di StorefrontController::sellableServices)
+ *   artikel = Article::published()           (sama dengan 404 di StorefrontController::articleShow)
  */
 class SitemapGenerator
 {
+    /** Penanda "ada perubahan status di admin": dibaca `seo:generate --if-dirty` oleh scheduler. */
+    public const DIRTY_KEY = 'seo.sitemap.dirty';
+
+    /**
+     * Waktu terakhir penanda ditulis oleh proses ini. Sinkronisasi provider menyimpan
+     * ribuan VipService; jangan tulis cache tiap kali. Jeda 30 dtk (bukan permanen)
+     * agar worker berumur panjang tetap menyalakan ulang penanda yang sudah dihapus
+     * `seo:generate` di proses lain.
+     */
+    private static int $markedAt = 0;
+
+    public static function markDirty(): void
+    {
+        if (time() - self::$markedAt < 30) {
+            return;
+        }
+
+        self::$markedAt = time();
+        Cache::put(self::DIRTY_KEY, true, now()->addDay());
+    }
+
+    public static function isDirty(): bool
+    {
+        return (bool) Cache::get(self::DIRTY_KEY, false);
+    }
+
+    public static function clearDirty(): void
+    {
+        self::$markedAt = 0;
+        Cache::forget(self::DIRTY_KEY);
+    }
+
     private const STATIC_PAGES = [
         ['/', 'daily', '1.0'],
         ['/informasi', 'daily', '0.7'],
@@ -84,6 +125,30 @@ class SitemapGenerator
             . '</urlset>' . "\n";
     }
 
+    /**
+     * Tulis public/sitemap.xml dan public/robots.txt (atomik) HANYA bila isinya
+     * berbeda dari berkas yang ada, supaya mtime/ETag tidak berubah tanpa alasan.
+     *
+     * @return array{sitemap:bool, robots:bool} true = berkas ditulis ulang
+     */
+    public function write(?string $dir = null): array
+    {
+        $dir = rtrim($dir ?? public_path(), '/\\');
+        $changed = [];
+
+        foreach (['sitemap' => ['sitemap.xml', $this->sitemap()], 'robots' => ['robots.txt', $this->robots()]] as $key => [$file, $content]) {
+            $path = "{$dir}/{$file}";
+            $changed[$key] = ! is_file($path) || File::get($path) !== $content;
+
+            if ($changed[$key]) {
+                File::put("{$path}.tmp", $content);
+                File::move("{$path}.tmp", $path);
+            }
+        }
+
+        return $changed;
+    }
+
     public function robots(): string
     {
         return "User-agent: *\nAllow: /\n"
@@ -111,10 +176,13 @@ class SitemapGenerator
 
         $articles = $this->articleQuery()
             ->orderByDesc('published_at')
-            ->get(['slug', 'published_at', 'updated_at'])
+            ->get(['slug', 'published_at'])
             ->map(fn ($a) => [
                 'loc' => "{$this->base}/informasi/{$a->slug}",
-                'lastmod' => $a->updated_at ?? $a->published_at, 'changefreq' => 'weekly', 'priority' => '0.6',
+                // published_at, bukan updated_at: updated_at ikut berubah oleh
+                // pekerjaan massal (optimasi gambar, backfill) yang bukan
+                // perubahan konten. Tanggal terbit stabil dan jujur.
+                'lastmod' => $a->published_at, 'changefreq' => 'weekly', 'priority' => '0.6',
             ]);
 
         return $static->concat($products)->concat($articles);
