@@ -1657,7 +1657,7 @@ class AssistantChatTest extends TestCase
             $this->assertNull($guard->refusal($q), $q);
         }
 
-        $honest = 'Saya tidak dapat memverifikasi kabar tersebut. Anda bisa memantau pesanan lewat Cek Transaksi, membayar hanya lewat metode pembayaran resmi di checkout, dan menyimpan bukti pembayaran. Jika ada kendala, hubungi CS ALIGO di 0851 2360 7821.';
+        $honest = 'Wajar khawatir. Pesan lewat checkout resmi ALIGO, cek ulang ID tujuan, bayar lewat metode yang tampil saat checkout, lalu pantau status di Cek Transaksi.';
         foreach (self::REPUTATION_QUESTIONS as $q) {
             Cache::flush();
             $this->fakeGemini($honest);
@@ -1674,13 +1674,58 @@ class AssistantChatTest extends TestCase
 
         foreach ([
             'KEAMANAN/REPUTASI LAYANAN', 'katanya pernah ada yang ketipu', 'BUKAN pertanyaan tentang sistem internal',
-            'JANGAN pernah menjawabnya dengan kalimat pengalihan sistem internal', 'tidak punya data resmi untuk membenarkan atau membantah',
-            'jangan menyangkal', 'jangan menjamin ("100% aman")', 'Cek Transaksi', 'metode pembayaran resmi', 'simpan bukti pembayaran',
-            'SECARA EKSPLISIT menanyakan teknologi',
+            'JANGAN pernah menjawabnya dengan kalimat pengalihan sistem internal', 'MAKSIMAL 35 kata', 'reassurance wajar',
+            'checkout resmi ALIGO', 'periksa ulang ID tujuan', 'Cek Transaksi', 'metode pembayaran yang tampil saat checkout',
+            'JANGAN membuka jawaban dengan kalimat defensif', 'jaminan uang kembali', 'klaim "100% aman"', 'tunjukkan empati',
+            'melaporkan transaksi bermasalah', 'SECARA EKSPLISIT menanyakan teknologi',
         ] as $must) {
             $this->assertStringContainsString($must, $prompt);
         }
         $this->assertStringContainsString(ScopeGuard::INTERNAL_REPLY, $prompt);   // aturan sistem internal tetap ada
+        $this->assertStringNotContainsString('tidak punya data resmi untuk membenarkan', $prompt);
+    }
+
+    public function test_trust_and_problem_report_variations_reach_the_model_and_replies_stay_within_35_words(): void
+    {
+        $guard = new ScopeGuard();
+        $variations = [
+            'aman nggak top up di sini?', 'takut scam lagi nih', 'Aligo terpercaya nggak sih?', 'bang amanah gak? udah sering kena tipu',
+            'dulu pernah ketipu top up di tempat lain, di sini gimana?', 'legit ga ini? takut duit gue ilang', 'ini bukan penipuan kan?',
+            'aku udah bayar tapi diamkan aja, kok kayak ketipu', 'saya merasa ditipu, pesanan belum masuk', 'transaksi saya bermasalah, tolong',
+        ];
+        foreach ($variations as $q) {
+            $this->assertNull($guard->refusal($q), $q);
+        }
+
+        // Model terlalu panjang -> server memotong di batas 35 kata tanpa mengubah sifat jawaban.
+        $long = 'Tenang, kami paham kekhawatiran Anda. Pesan lewat checkout resmi ALIGO dan periksa ulang ID tujuan sebelum membayar. '
+            . 'Bayar lewat metode yang tampil saat checkout, lalu pantau status di Cek Transaksi. '
+            . 'Jika ada kendala, hubungi CS ALIGO di 0851 2360 7821 kapan saja agar segera dibantu dengan baik oleh tim kami.';
+        foreach ($variations as $q) {
+            Cache::flush();
+            $this->fakeGemini($long);
+            $reply = $this->ask($q)->assertOk()->assertJsonPath('fallback', false)->json('reply');
+            $this->assertLessThanOrEqual(35, preg_match_all('/\S+/u', $reply), $q);
+            $this->assertStringContainsString('Cek Transaksi', $reply);
+            $this->assertStringNotContainsString('tidak memiliki data', $reply);
+            Http::assertSentCount(1);
+        }
+    }
+
+    public function test_trust_replies_cannot_carry_false_claims_through_internal_filters_and_guard_is_unchanged(): void
+    {
+        // Jawaban yang membocorkan nama provider tetap diganti; ScopeGuard tidak melonggar.
+        $this->fakeGemini('Aman 100%, transaksi diproses lewat Midtrans.');
+        $this->ask('Aligo terpercaya nggak?')->assertOk()->assertJsonPath('reply', ScopeGuard::INTERNAL_REPLY);
+
+        $prompt = null;
+        $this->fakeGemini('ok');
+        $this->ask('takut scam lagi')->assertOk();
+        $prompt = $this->sentSystemPrompt();
+        foreach (['jumlah pelanggan', 'testimoni', 'sertifikasi', 'jaminan uang kembali', 'rekam jejak'] as $forbidden) {
+            $this->assertStringContainsString($forbidden, $prompt);   // disebut hanya sebagai larangan mengarang
+        }
+        $this->assertStringContainsString('JANGAN mengarang atau menjanjikan', $prompt);
     }
 
     public function test_real_internal_and_extraction_requests_are_still_refused_alongside_reputation_wording(): void
