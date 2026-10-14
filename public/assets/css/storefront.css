@@ -2158,7 +2158,7 @@ html {
 /* --- Pengantar beranda (H1 + teks) -------------------------------------
    Sengaja polos: teks biasa, bukan kartu, supaya tidak bersaing dengan
    banner dan katalog. */
-.ag-scope .ag-intro { padding-block: 22px 0; }
+.ag-scope .ag-intro { padding-block: 22px 0; text-align: center; }
 .ag-scope .ag-intro p:last-child { margin-bottom: 0; }
 .ag-scope .ag-intro h1 {
     margin: 0 0 8px;
@@ -2168,7 +2168,7 @@ html {
     letter-spacing: -.01em;
 }
 .ag-scope .ag-intro p {
-    margin: 0 0 10px;
+    margin: 0 auto 10px;
     max-width: 72ch;
     font-size: 15px;
     line-height: 1.6;
