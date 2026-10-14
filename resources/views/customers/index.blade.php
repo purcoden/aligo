@@ -44,7 +44,7 @@
                 <div id="collapseFilter" class="accordion-collapse collapse show" data-bs-parent="#accordionFilter">
                     <div class="accordion-body bg-white pt-2 px-4">
                         <div class="row g-3 mb-3">
-                            <div class="col-md-8">
+                            <div class="col-md-5">
                                 <label class="form-label small fw-bold text-secondary">Cari</label>
                                 <div class="input-group ios-input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i
@@ -54,6 +54,15 @@
                                 </div>
                             </div>
                             <div class="col-md-4">
+                                <label class="form-label small fw-bold text-secondary">Jenis</label>
+                                <select id="filterStatus" class="form-select ios-input">
+                                    <option value="">- Semua -</option>
+                                    <option value="registered">Terdaftar</option>
+                                    <option value="guest">Tamu</option>
+                                    <option value="deleted">Dihapus</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
                                 <label class="form-label small fw-bold text-secondary">Status Akun</label>
                                 <select id="filterActive" class="form-select ios-input">
                                     <option value="">- Semua -</option>
@@ -97,6 +106,7 @@
                                 <th data-field="username">Username</th>
                                 <th data-field="email">Email</th>
                                 <th data-field="phone">WhatsApp</th>
+                                <th class="text-center">Jenis</th>
                                 <th class="text-center">Transaksi</th>
                                 <th class="text-center">Status</th>
                                 <th class="text-center">Aksi</th>
@@ -149,8 +159,25 @@
                     '<span class="stage-pill empty">Nonaktif</span>';
             }
 
+            // Jenis identitas dari database: Terdaftar / Tamu (transaksi tanpa akun) / Dihapus (soft delete).
+            // "Duplikat" muncul bila email atau nomor yang sama dipakai oleh lebih dari satu identitas.
+            const kindLabels = {
+                registered: ['available', 'Terdaftar'],
+                guest: ['processing', 'Tamu'],
+                deleted: ['failed', 'Dihapus'],
+            };
+
+            function kindPills(row) {
+                const [cls, label] = kindLabels[row.status] || ['empty', '-'];
+                const dup = row.is_duplicate ?
+                    ` <span class="stage-pill waiting" title="Dipakai identitas lain: ${esc(row.duplicate_on.join(' & '))}">Duplikat</span>` :
+                    '';
+                return `<span class="stage-pill ${cls}">${label}</span>${dup}`;
+            }
+
             function currentFilters() {
                 return {
+                    status: $('#filterStatus').val(),
                     q: $('#filterSearch').val(),
                     active: $('#filterActive').val(),
                 };
@@ -227,6 +254,12 @@
                             render: (d) => esc(d)
                         },
                         {
+                            data: 'status',
+                            className: 'text-center',
+                            orderable: false,
+                            render: (d, t, row) => kindPills(row)
+                        },
+                        {
                             data: 'transactions_count',
                             className: 'text-center',
                             orderable: false,
@@ -248,7 +281,7 @@
                     ],
                     language: {
                         processing: '<i class="fa-solid fa-circle-notch fa-spin text-pink-brand"></i>',
-                        emptyTable: 'Belum ada pelanggan terdaftar.',
+                        emptyTable: 'Belum ada pelanggan.',
                         zeroRecords: 'Pelanggan tidak ditemukan',
                         info: 'Menampilkan _START_-_END_ dari _TOTAL_ pelanggan',
                         infoEmpty: 'Menampilkan 0 pelanggan',
@@ -266,6 +299,7 @@
             }
 
             function toggleHtml(row) {
+                if (row.status !== 'registered') return '<span class="text-muted">-</span>';
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
                             <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled}
@@ -274,6 +308,7 @@
             }
 
             function actionsHtml(row) {
+                if (row.status !== 'registered') return '<span class="text-muted">-</span>';
                 const edit = canEdit ?
                     `<button type="button" class="icon-action text-primary" title="Ubah"
                         onclick="openCustomerForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
@@ -308,16 +343,16 @@
                                             <div class="fw-semibold text-truncate" style="font-size:13px;">${esc(r.name)}</div>
                                             <div class="service-code text-pink-brand">${esc(r.username)}</div>
                                         </div>
-                                        ${statusPill(r.is_active)}
+                                        <div class="text-end">${kindPills(r)}${r.status === 'registered' ? '<div class="mt-1">' + statusPill(r.is_active) + '</div>' : ''}</div>
                                     </div>
                                     <div class="mtc-row"><span class="mtc-key">Email</span><span class="mtc-val">${esc(r.email)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">WhatsApp</span><span class="mtc-val">${esc(r.phone)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Transaksi</span><span class="mtc-val">${r.transactions_count}</span></div>
                                     <div class="mtc-actions">
-                                        ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openCustomerForm(${r.id})">
+                                        ${canEdit && r.status === 'registered' ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openCustomerForm(${r.id})">
                                                         <i class="fa-solid fa-pen me-1"></i> Ubah
                                                      </button>` : ''}
-                                        ${canDelete ? `<button type="button" class="btn btn-ios-secondary" onclick="deleteCustomer(${r.id})">
+                                        ${canDelete && r.status === 'registered' ? `<button type="button" class="btn btn-ios-secondary" onclick="deleteCustomer(${r.id})">
                                                         <i class="fa-solid fa-trash me-1"></i> Hapus
                                                        </button>` : ''}
                                     </div>
@@ -450,11 +485,12 @@
                     searchTimer = setTimeout(() => reloadTable(false), 400);
                 });
 
-                $('#filterActive').on('change', () => reloadTable(false));
+                $('#filterActive, #filterStatus').on('change', () => reloadTable(false));
 
                 $('#btnResetFilter').on('click', function() {
                     $('#filterSearch').val('');
                     $('#filterActive').val('');
+                    $('#filterStatus').val('');
                     reloadTable(false);
                 });
 

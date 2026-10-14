@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\LogHelper;
 use App\Models\Customer;
+use App\Services\CustomerDirectory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,31 +30,26 @@ class CustomerController extends Controller
             'length' => 'nullable|integer|min:1|max:500',
             'q'      => 'nullable|string|max:100',
             'active' => 'nullable|boolean',
+            'status' => 'nullable|in:registered,guest,deleted',
         ]);
-
-        $total    = Customer::count();
-        $query    = Customer::filter($params);
-        $filtered = (clone $query)->count();
 
         $index  = $request->input('order.0.column');
         $column = $index === null ? null : $request->input("columns.{$index}.data");
         $dir    = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
 
-        in_array($column, self::SORTABLE, true)
-            ? $query->orderBy($column, $dir)
-            : $query->latest('id');
-
-        $rows = $query->withCount('transactions')
-            ->skip((int) ($params['start'] ?? 0))
-            ->take((int) ($params['length'] ?? 25))
-            ->get()
-            ->map(fn(Customer $c) => $this->row($c));
+        $result = app(CustomerDirectory::class)->paginate(
+            $params,
+            in_array($column, self::SORTABLE, true) ? $column : null,
+            $dir,
+            (int) ($params['start'] ?? 0),
+            (int) ($params['length'] ?? 25),
+        );
 
         return response()->json([
             'draw'            => (int) ($params['draw'] ?? 0),
-            'recordsTotal'    => $total,
-            'recordsFiltered' => $filtered,
-            'data'            => $rows,
+            'recordsTotal'    => $result['total'],
+            'recordsFiltered' => $result['filtered'],
+            'data'            => $result['rows'],
         ]);
     }
 
@@ -185,6 +181,7 @@ class CustomerController extends Controller
     {
         return [
             'id'                 => $customer->id,
+            'status'             => CustomerDirectory::STATUS_REGISTERED,
             'name'               => $customer->name,
             'username'           => $customer->username,
             'email'              => $customer->email,
