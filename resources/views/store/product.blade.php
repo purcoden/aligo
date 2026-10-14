@@ -4,10 +4,9 @@
     // Intent halaman ini transaksional ("top up/beli X"). Kata kerja mengikuti jenis
     // produk; tidak diulang bila nama produk sudah memuatnya. Semua angka di
     // description berasal dari payload server (jumlah nominal tersedia & harga terendah).
-    $seoLabel = $category->label;
     $seoIsGame = str_contains(mb_strtolower((string) $detail['kindLabel']), 'game');
-    $seoVerb = preg_match('/^(top ?up|beli|voucher)/i', $seoLabel) ? '' : ($seoIsGame ? 'Top Up ' : 'Beli ');
-    $seoName = $seoVerb . $seoLabel;
+    // Judul SEO = lapisan tampilan (config/seo_titles.php); nama provider, label katalog, slug, dan SKU tidak berubah.
+    $seoName = \App\Support\SeoTitle::name($category->name, $category->label, $seoIsGame);
 
     $seoItems = collect($detail['categories'] ?? [])
         ->flatMap(fn ($group) => $group['items'] ?? [])
@@ -18,7 +17,7 @@
 
     // Tanpa klaim "murah/termurah": tidak ada data banding harga yang bisa dibuktikan.
     // "Harga" menjawab intent (cek harga nominal), "Otomatis" fakta layanan.
-    $seoTitle = Str::limit($seoName, 34, '') . ' — Harga & Pembelian Otomatis | ALIGO';
+    $seoTitle = \App\Support\SeoTitle::limit($seoName, 52) . ' — Daftar Harga | ALIGO';
     $seoDescription = $seoName . ' di ALIGO'
         . ($seoItems->count() > 0 && $seoMin ? ': ' . $seoItems->count() . ' pilihan nominal mulai Rp' . number_format($seoMin, 0, ',', '.') . '.' : '.')
         . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';

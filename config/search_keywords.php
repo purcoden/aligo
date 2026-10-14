@@ -59,7 +59,7 @@ return [
         'keywords' => ['ff max', 'ffmax', 'freefire max', 'diamond ff max', 'top up ff max'],
     ],
     [
-        'match' => ['pubg'],
+        'match' => ['pubg', 'pubgm'],
         'exclude' => ['new state'],
         'keywords' => ['pubgm', 'pubg mobile', 'pubg m', 'uc pubg', 'unknown cash', 'top up pubg', 'topup pubg', 'pabji'],
     ],
@@ -382,5 +382,157 @@ return [
     [
         'match' => ['twitter', 'x twitter'],
         'keywords' => ['followers twitter', 'tweet'],
+    ],
+
+    // ------------------------------------------- KESIAPAN: produk di dump DB (belum tentu aktif)
+    // Alias dipetakan walau kategori nonaktif/belum tampil; kelayakan tampil tetap
+    // ditentukan ServiceCategory::storefront() (is_active + layanan listable + bukan via-login).
+    [
+        'match' => ['tower of fantasy'],
+        'keywords' => ['tof', 'tower fantasy', 'tof tanium'],
+    ],
+    [
+        'match' => ['apex legends'],
+        'keywords' => ['apex', 'alm', 'apex mobile'],
+    ],
+    [
+        'match' => ['blockman go'],
+        'keywords' => ['bmgo', 'blockmango', 'block man go', 'gcubes'],
+    ],
+    [
+        'match' => ['whiteout survival'],
+        'keywords' => ['wos', 'white out survival'],
+    ],
+    [
+        'match' => ['king of avalon'],
+        'keywords' => ['koa'],
+    ],
+    [
+        'match' => ['one punch man'],
+        'keywords' => ['opm'],
+    ],
+    [
+        'match' => ['dragon nest'],
+        'keywords' => ['dn2', 'dragon nest evolution'],
+    ],
+    [
+        'match' => ['garena undawn'],
+        'keywords' => ['undawn'],
+    ],
+    [
+        'match' => ['fortnite'],
+        'keywords' => ['vbucks', 'v bucks', 'fn', 'top up fortnite'],
+    ],
+    [
+        'match' => ['pb zepetto'],
+        'keywords' => ['pb', 'point blank', 'cash pb', 'zepetto'],
+    ],
+    [
+        'match' => ['bstation', 'bilibili'],
+        'keywords' => ['bilibili', 'bstation premium', 'bilibili premium', 'bstar'],
+    ],
+    [
+        'match' => ['amazon prime'],
+        'keywords' => ['prime video', 'amazon prime', 'prime'],
+    ],
+    [
+        'match' => ['iqiyi'],
+        'keywords' => ['iq', 'iqiyi vip', 'iqiyi premium'],
+    ],
+    [
+        'match' => ['wetv'],
+        'keywords' => ['we tv', 'wetv vip', 'tencent video'],
+    ],
+    [
+        'match' => ['viu'],
+        'keywords' => ['viu premium', 'viu vip'],
+    ],
+    [
+        'match' => ['rcti plus'],
+        'keywords' => ['rcti', 'rctiplus'],
+    ],
+    [
+        'match' => ['resso'],
+        'keywords' => ['resso premium', 'musik'],
+    ],
+    [
+        'match' => ['perplexity'],
+        'keywords' => ['pplx', 'perplexity pro', 'ai'],
+    ],
+    [
+        'match' => ['picsart'],
+        'keywords' => ['pics art', 'picsart pro', 'picsart gold'],
+    ],
+    [
+        'match' => ['warp plus', 'warp'],
+        'keywords' => ['warp', 'cloudflare warp', 'vpn'],
+    ],
+    [
+        'match' => ['getcontact'],
+        'keywords' => ['get contact', 'gcp', 'getcontact premium'],
+    ],
+    [
+        'match' => ['zepeto'],
+        'keywords' => ['zepeto coins', 'zem', 'zep'],
+    ],
+    [
+        'match' => ['mandiri e toll', 'e toll'],
+        'keywords' => ['etoll', 'e toll', 'emoney mandiri', 'kartu tol', 'saldo tol'],
+    ],
+    [
+        'match' => ['tix id'],
+        'keywords' => ['tix', 'tiket bioskop', 'voucher bioskop', 'nonton'],
+    ],
+    [
+        'match' => ['wifi id'],
+        'keywords' => ['wifi', 'wifi id voucher', 'internet wifi'],
+    ],
+    [
+        'match' => ['yoshinoya', 'bakmi gm', 'ancol', 'carrefour', 'transmart', 'jungleland'],
+        'keywords' => ['voucher', 'e voucher'],
+    ],
+    [
+        'match' => ['celcom', 'digi', 'maxis', 'umobile', 'xox', 'tunetalk'],
+        'keywords' => ['pulsa malaysia', 'topup malaysia', 'pulsa luar negeri', 'pulsa internasional'],
+    ],
+    [
+        'match' => ['globe', 'smart pinoy', 'philippines', 'sun telecom'],
+        'keywords' => ['pulsa filipina', 'topup philippines', 'pulsa luar negeri', 'pulsa internasional'],
+    ],
+    [
+        'match' => ['singtel', 'starhub'],
+        'keywords' => ['pulsa singapura', 'topup singapore', 'pulsa luar negeri', 'pulsa internasional'],
+    ],
+    [
+        'match' => ['thailand topup'],
+        'keywords' => ['pulsa thailand', 'topup thailand', 'pulsa luar negeri', 'pulsa internasional'],
+    ],
+    [
+        'match' => ['vietnam topup'],
+        'keywords' => ['pulsa vietnam', 'topup vietnam', 'pulsa luar negeri', 'pulsa internasional'],
+    ],
+    [
+        'match' => ['china topup'],
+        'keywords' => ['pulsa china', 'topup china', 'pulsa luar negeri', 'pulsa internasional'],
+    ],
+    [
+        'match' => ['followers'],
+        'keywords' => ['follower', 'pengikut', 'tambah followers'],
+    ],
+    [
+        'match' => ['views', 'view', 'live stream'],
+        'keywords' => ['viewers', 'penonton', 'tambah views'],
+    ],
+    [
+        'match' => ['likes', 'like'],
+        'keywords' => ['tambah likes', 'suka'],
+    ],
+    [
+        'match' => ['threads'],
+        'keywords' => ['thread', 'meta threads'],
+    ],
+    [
+        'match' => ['twitch'],
+        'keywords' => ['twitch tv'],
     ],
 ];

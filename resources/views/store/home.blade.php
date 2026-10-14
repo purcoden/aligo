@@ -1,6 +1,6 @@
 @extends('store.layouts.app', ['page' => 'home'])
 
-@section('title', 'Top Up Game & Voucher Digital Otomatis 24 Jam — ALIGO')
+@section('title', 'Top Up Game, Voucher, Pulsa & Token PLN Otomatis — ALIGO')
 @section('description', 'Top up diamond, UC, dan voucher game, plus paket data, token PLN, dan saldo e-wallet di ALIGO. Diproses otomatis, buka 24 jam, bayar via QRIS atau e-wallet.')
 @section('canonical', route('storefront.home'))
 

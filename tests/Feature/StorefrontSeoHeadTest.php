@@ -185,8 +185,9 @@ class StorefrontSeoHeadTest extends TestCase
             $this->assertStringContainsString('href="' . url('/produk/mobile-legends') . '"', $head);
             $this->assertStringNotContainsString('Termurah', $head);
             $this->assertStringNotContainsString('Murah', $head);
-            $this->assertStringContainsString('Harga &amp; Pembelian Otomatis | ALIGO', $head);
+            $this->assertStringContainsString('Daftar Harga | ALIGO', $head);
             $this->assertStringContainsString('mulai Rp20.000', $head);
+            $this->assertStringContainsString('Mobile Legends (ML) — Daftar Harga | ALIGO', $head);
 
             $this->assertSame(1, substr_count($html, 'application/ld+json'), 'tepat satu blok JSON-LD di halaman produk');
             preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $head, $m);

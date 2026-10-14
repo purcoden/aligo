@@ -178,4 +178,34 @@ class StorefrontSearchFilterLabelTest extends TestCase
         $this->assertContains('diamond ml', $item['keywords']);
         $this->assertSame(['name', 'slug', 'kind', 'image', 'url', 'keywords', 'flash'], array_keys($item));
     }
+
+    public function test_aliases_never_make_ineligible_categories_searchable_or_purchasable(): void
+    {
+        // Alias dipetakan dari NAMA (kesiapan); kelayakan tampil ditentukan ServiceCategory::storefront().
+        $this->category(1, ['name' => 'Free Fire', 'label' => 'Free Fire', 'slug' => 'ff-aktif']);
+        $this->sellableService(1);
+
+        $this->category(2, ['name' => 'Mobile Legends Nonaktif', 'label' => 'Mobile Legends Nonaktif', 'slug' => 'ml-nonaktif', 'is_active' => false]);
+        $this->sellableService(2);
+
+        $this->category(3, ['name' => 'Free Fire Vilog', 'label' => 'Free Fire Vilog', 'slug' => 'ff-vilog']);
+        $this->sellableService(3);
+
+        $this->category(4, ['name' => 'Valorant Tanpa Layanan', 'label' => 'Valorant Tanpa Layanan', 'slug' => 'valo-kosong']); // tak ada layanan
+
+        $this->category(5, ['name' => 'PUBG Diblokir', 'label' => 'PUBG Diblokir', 'slug' => 'pubg-blokir']);
+        $this->sellableService(5);
+        Config::set('vipayment.not_sellable', [5]);
+        Cache::forget('storefront.search-index');
+
+        $slugs = collect($this->getJson(route('storefront.search'))->json())->pluck('slug')->all();
+
+        $this->assertSame(['ff-aktif'], $slugs);
+
+        // Alias tetap terhitung untuk produk aktif, dan halaman produk nonaktif/terblokir tidak bisa dibuka.
+        $item = collect($this->getJson(route('storefront.search'))->json())->firstWhere('slug', 'ff-aktif');
+        $this->assertContains('diamond ff', $item['keywords']);
+        $this->get('/produk/ml-nonaktif')->assertNotFound();
+        $this->get('/produk/pubg-blokir')->assertNotFound();
+    }
 }
