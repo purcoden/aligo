@@ -22,6 +22,11 @@
     $seoDescription = $seoName . ' di ALIGO'
         . ($seoItems->count() > 0 && $seoMin ? ': ' . $seoItems->count() . ' pilihan nominal mulai Rp' . number_format($seoMin, 0, ',', '.') . '.' : '.')
         . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';
+
+    // Override manual per produk (config/product_copy.php) menang atas teks otomatis.
+    $copy = config('product_copy.' . $category->slug);
+    $seoTitle = $copy['meta_title'] ?? $seoTitle;
+    $seoDescription = $copy['meta_description'] ?? $seoDescription;
 @endphp
 
 @section('title', $seoTitle)
@@ -60,6 +65,19 @@
             ]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
         </script>
     @endif
+    @if (! empty($copy['faq']))
+        <script type="application/ld+json">
+            {!! json_encode([
+                '@@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(fn ($qa) => [
+                    '@type' => 'Question',
+                    'name' => $qa[0],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
+                ], $copy['faq']),
+            ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        </script>
+    @endif
     <link rel="stylesheet" href="{{ asset('assets/css/flash-sale.css') }}?v={{ @filemtime(public_path('assets/css/flash-sale.css')) }}">
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}{{ $assetVer('assets/css/payment.css') }}">
 @endpush
@@ -67,6 +85,7 @@
 @section('content')
     <main class="ag-main">
         @include('store.partials.product-detail', ['category' => $category, 'detail' => $detail])
+        @includeWhen(! empty($copy), 'store.partials.product-about', ['copy' => $copy])
     </main>
 @endsection
 
