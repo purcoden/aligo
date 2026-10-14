@@ -1,7 +1,8 @@
 @extends('store.layouts.app', ['page' => 'home'])
 
-@section('title', 'Top Up Game & Voucher Digital Otomatis 24 Jam — ALIGO')
-@section('description', 'Top up diamond, UC, dan voucher game di ALIGO. Pesanan diproses otomatis, buka 24 jam, bayar lewat QRIS, e-wallet, virtual account, atau minimarket.')
+@section('title', 'Top Up Diamond ML, FF & UC PUBG Murah 24 Jam — ALIGO')
+@section('description', 'Top up diamond Mobile Legends, Free Fire, UC PUBG & VP Valorant murah. Proses otomatis 24 jam, bayar via QRIS, DANA, GoPay, OVO, VA, Alfamart & Indomaret.')
+@section('keywords', 'top up diamond mobile legends murah, top up diamond free fire otomatis, top up uc pubg mobile, top up vp valorant, top up game via dana, top up game via qris, top up game 24 jam, beli token listrik online, aligo')
 @section('canonical', route('storefront.home'))
 
 @push('head')
@@ -94,7 +95,7 @@
                     <div class="ag-shell">
                         <div class="ag-sechead">
                             <div>
-                                <h2><span aria-hidden="true">&#128293;</span> Paling Laris Bulan Ini</h2>
+                                <h2><span aria-hidden="true">&#128293;</span> Top Up Game Paling Laris Bulan Ini</h2>
                                 <p>Produk dengan transaksi tersukses terbanyak. Harga hemat, otomatis masuk dalam hitungan detik.</p>
                             </div>
                         </div>
@@ -115,7 +116,7 @@
                 <div class="ag-shell">
                     <div class="ag-sechead">
                         <div>
-                            <h2><span aria-hidden="true">&#128722;</span> Pilih Game &amp; Voucher untuk Top Up</h2>
+                            <h2><span aria-hidden="true">&#128722;</span> Pilih Game &amp; Voucher untuk Top Up Murah</h2>
                             <p>Masukkan data tujuan, bayar, dan pesanan langsung diproses otomatis.</p>
                         </div>
                     </div>
@@ -258,7 +259,7 @@
                     <div class="ag-shell">
                         <div class="ag-sechead">
                             <div>
-                                <h2>Metode pembayaran</h2>
+                                <h2>Top Up Bisa Bayar via QRIS, DANA, GoPay &amp; OVO</h2>
                                 <p>Bayar lewat QRIS, e-wallet, virtual account, transfer bank, atau gerai retail.</p>
                             </div>
                         </div>
@@ -267,7 +268,7 @@
                             @foreach ($paymentLogos as $logo)
                                 <li class="ag-paygrid__item">
                                     <img src="{{ asset('assets/images/payment/' . $logo['file']) }}"
-                                         alt="{{ $logo['name'] }}" loading="lazy">
+                                         alt="Bayar top up game via {{ $logo['name'] }}" loading="lazy">
                                 </li>
                             @endforeach
                         </ul>
