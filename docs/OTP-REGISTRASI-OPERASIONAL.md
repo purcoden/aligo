@@ -97,3 +97,23 @@ Batas per IP (IPv6 dikelompokkan /64; IP dari `$request->ip()` + trusted proxies
 ## 10. Ditunda
 
 Kanonikalisasi alias Gmail, Cloudflare Turnstile, webhook bounce/complaint.
+
+## Email/nomor akun yang sudah dihapus admin
+
+Hapus di panel admin = **soft delete**. Email, username, dan nomor akun itu **tetap dianggap terpakai**
+(indeks unik database ikut menghitung baris terhapus, dan kode registrasi sengaja memeriksa `withTrashed()`),
+sehingga pendaftaran ulang dijawab "Email sudah dipakai." Ini kebijakan yang disengaja.
+
+Untuk melepas email/nomor akun uji (atau permintaan hapus data yang sah), pakai perintah berikut di server
+(jalankan manual; tidak terjadwal):
+
+```
+php artisan customers:purge --email=demo@gmail.com --dry-run      # pratinjau: data akun, relasi, apa yang ikut terhapus
+php artisan customers:purge --email=demo@gmail.com                # minta ketik ulang email untuk konfirmasi
+php artisan customers:purge --id=12 --confirm=demo@gmail.com      # tanpa prompt (skrip)
+```
+
+Aturan: tepat satu dari `--id` / `--email`; **ditolak** bila ada transaksi dengan `customer_id` akun itu
+(FK `vip_transactions.customer_id` bersifat `ON DELETE SET NULL`, jadi hapus permanen akan memutus riwayat)
+atau transaksi tamu dengan email/nomor yang sama. Yang ikut terhapus hanya token API (Sanctum) dan riwayat kode
+OTP akun itu. Tanpa cascade; berjalan dalam satu transaksi database.
