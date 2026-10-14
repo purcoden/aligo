@@ -136,7 +136,7 @@ class StorefrontSeoHeadTest extends TestCase
         }
     }
 
-    public function test_product_page_has_unique_metadata_and_valid_product_schema(): void
+    private function createPaymentTables(): void
     {
         Schema::dropIfExists('payment_settings');
         Schema::dropIfExists('manual_transfer_accounts');
@@ -162,6 +162,11 @@ class StorefrontSeoHeadTest extends TestCase
             $t->string('note')->nullable();
             $t->timestamps();
         });
+    }
+
+    public function test_product_page_has_unique_metadata_and_valid_product_schema(): void
+    {
+        $this->createPaymentTables();
 
         try {
             ServiceCategory::query()->forceCreate([
@@ -201,6 +206,52 @@ class StorefrontSeoHeadTest extends TestCase
             $this->assertSame(2, $json['offers']['offerCount']);
         } finally {
         }
+    }
+
+    public function test_manual_product_copy_adds_narrative_and_faq_but_never_overrides_serp_based_meta(): void
+    {
+        $this->createPaymentTables();
+
+        ServiceCategory::query()->forceCreate([
+            'id' => 1, 'kind' => 'game', 'name' => 'Mobile Legends B', 'label' => 'Mobile Legends ID',
+            'slug' => 'mobile-legends-b', 'is_active' => true,
+        ]);
+        ServiceCategory::query()->forceCreate([
+            'id' => 2, 'kind' => 'game', 'name' => 'Tanpa Narasi', 'label' => 'Tanpa Narasi',
+            'slug' => 'tanpa-narasi', 'is_active' => true,
+        ]);
+        foreach ([1, 2] as $categoryId) {
+            VipService::query()->forceCreate([
+                'kind' => 'game', 'service_category_id' => $categoryId, 'code' => "C{$categoryId}", 'name' => '86 Diamonds',
+                'price_basic' => 20000, 'sell_price' => 20000, 'status' => 'available', 'is_active' => true,
+            ]);
+        }
+
+        $html = $this->get('/produk/mobile-legends-b')->assertOk()->getContent();
+        $head = $this->headOf($html);
+
+        // Title/description tetap dari SeoTitle (SERP), bukan dari config/product_copy.php.
+        $this->assertStringContainsString('Mobile Legends ID (ML) — Daftar Harga | ALIGO</title>', $head);
+        $this->assertStringContainsString('Daftar Harga | ALIGO', $head);
+        $this->assertStringNotContainsString('Otomatis 24 Jam | ALIGO', $head);
+        $this->assertStringContainsString('Diamond &amp; Weekly Diamond Pass.', $head);
+
+        // Narasi + FAQ tampil, dan FAQPage JSON-LD valid & identik dengan FAQ yang terlihat.
+        $this->assertStringContainsString('class="product-about"', $html);
+        $this->assertStringContainsString('Berapa lama diamond Mobile Legends masuk setelah bayar?', $html);
+        $this->assertSame(1, substr_count($html, '<h1'));
+        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $head, $m);
+        $types = array_map(fn ($raw) => json_decode($raw, true)['@type'] ?? null, $m[1]);
+        sort($types);
+        $this->assertSame(['FAQPage', 'Product'], $types);
+        $faq = collect($m[1])->map(fn ($raw) => json_decode($raw, true))->firstWhere('@type', 'FAQPage');
+        $this->assertSame('https://schema.org', $faq['@context']);
+        $this->assertCount(count(config('product_copy.mobile-legends-b.faq')), $faq['mainEntity']);
+
+        // Produk tanpa entri copy tidak mendapat blok narasi maupun FAQPage.
+        $other = $this->get('/produk/tanpa-narasi')->assertOk()->getContent();
+        $this->assertStringNotContainsString('class="product-about"', $other);
+        $this->assertStringNotContainsString('FAQPage', $other);
     }
 
     public function test_article_pages_emit_valid_json_ld_without_duplicate_og(): void

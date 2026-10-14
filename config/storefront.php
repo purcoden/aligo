@@ -46,6 +46,14 @@ return [
 
     'tagline' => 'Top up game dan voucher digital dengan proses otomatis. Pesanan masuk kapan pun, diproses saat itu juga.',
 
+    // Teks pengantar beranda (H1 + dua paragraf) di bawah banner. Isi hanya
+    // produk/metode bayar yang memang ada.
+    'home_intro' => [
+        'h1'     => 'Top Up Game & Voucher Otomatis 24 Jam',
+        'lead'   => 'ALIGO adalah tempat top up game dan voucher digital dengan proses otomatis. Pilih produk, masukkan ID tujuan, bayar, dan pesanan langsung diproses tanpa menunggu admin. Layanan buka 24 jam, termasuk malam hari dan hari libur.',
+        'detail' => 'Top up Mobile Legends, Free Fire, PUBG Mobile, Valorant, Genshin Impact, Honor of Kings, dan Call of Duty Mobile tersedia di satu tempat, lengkap dengan saldo DANA, GoPay, dan OVO, voucher Steam dan Roblox, token listrik PLN, serta paket data Telkomsel, XL, dan Axis. Bayar lewat QRIS, e-wallet, virtual account bank, atau Alfamart dan Indomaret.',
+    ],
+
     /*
     | Navigasi utama (header desktop + drawer mobile). 'key' menandai halaman
     | aktif: tiap view mengirim $page dengan nilai yang sama.

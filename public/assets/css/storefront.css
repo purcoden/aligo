@@ -2153,3 +2153,45 @@ html {
         min-height: 44px;
     }
 }
+
+
+/* --- Pengantar beranda (H1 + teks) -------------------------------------
+   Sengaja polos: teks biasa, bukan kartu, supaya tidak bersaing dengan
+   banner dan katalog. */
+.ag-scope .ag-intro { padding-block: 22px 0; text-align: left; }
+.ag-scope .ag-intro p:last-child { margin-bottom: 0; }
+.ag-scope .ag-intro h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+}
+.ag-scope .ag-intro p {
+    margin: 0 0 10px;
+    max-width: 72ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ag-muted);
+}
+
+@media (min-width: 768px) {
+    .ag-scope .ag-intro h1 { font-size: 28px; }
+    .ag-scope .ag-intro p { font-size: 16px; }
+}
+
+.ag-scope .product-about { padding-block: 8px 32px; }
+.ag-scope .product-about h2 { margin: 0 0 10px; font-size: 18px; line-height: 1.3; }
+.ag-scope .product-about h3 { margin: 18px 0 8px; font-size: 15px; }
+.ag-scope .product-about p,
+.ag-scope .product-about li {
+    max-width: 72ch;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ag-muted);
+}
+.ag-scope .product-about p { margin: 0 0 10px; }
+.ag-scope .product-about ul { margin: 0 0 10px; padding-left: 20px; }
+.ag-scope .product-about__faq details { max-width: 72ch; border-bottom: 1px solid var(--ag-line); padding-block: 10px; }
+.ag-scope .product-about__faq summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.ag-scope .product-about__faq details p { margin: 8px 0 0; }
