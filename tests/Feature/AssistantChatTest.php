@@ -1728,6 +1728,38 @@ class AssistantChatTest extends TestCase
         $this->assertStringContainsString('JANGAN mengarang atau menjanjikan', $prompt);
     }
 
+    public function test_legality_questions_reach_the_model_with_official_data_and_stay_within_word_limit(): void
+    {
+        $guard = new ScopeGuard();
+        foreach (['ALIGO legal gak?', 'ada izinnya ga?', 'terdaftar resmi nggak?', 'punya NIB?', 'ini PT atau bukan?', 'legalitas aligo gimana?'] as $q) {
+            $this->assertNull($guard->refusal($q), $q);
+        }
+
+        $long = 'Ya, ALIGO terdaftar resmi: NIB 2809260091536 (terbit 28 September 2026) dan TDPSE 030148.01/DJAI.PSE/09/2026 sebagai Penyelenggara Sistem Elektronik Lingkup Privat. '
+            . 'ALIGO bukan PT, tetapi usahanya memiliki izin berusaha resmi melalui sistem OSS pemerintah Indonesia.';
+        $this->fakeGemini($long);
+        $reply = $this->ask('ALIGO legal gak?')->assertOk()->assertJsonPath('fallback', false)->json('reply');
+
+        $this->assertLessThanOrEqual(35, preg_match_all('/\S+/u', $reply));
+        $this->assertStringContainsString('2809260091536', $reply);
+        Http::assertSentCount(1);
+
+        // Prompt memuat data resmi dari config (bukan ditulis ulang) dan tetap melarang mengarang.
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringContainsString('DATA LEGALITAS RESMI', $prompt);
+        foreach (['2809260091536', '030148.01/DJAI.PSE/09/2026', '280926009153600000003', '202609-2918-1739-2039-780', 'ALIGO bukan perseroan terbatas'] as $fact) {
+            $this->assertStringContainsString($fact, $prompt);
+        }
+        $this->assertStringContainsString('Jangan menambah izin, nomor, tanggal', $prompt);
+
+        // Dimatikan di config -> tidak ada angka legalitas yang bisa dikutip model.
+        config(['storefront.business_legal.enabled' => false]);
+        Cache::flush();
+        $this->fakeGemini('ok');
+        $this->ask('ALIGO legal gak?')->assertOk();
+        $this->assertStringNotContainsString('2809260091536', $this->sentSystemPrompt());
+    }
+
     public function test_real_internal_and_extraction_requests_are_still_refused_alongside_reputation_wording(): void
     {
         Http::fake();
