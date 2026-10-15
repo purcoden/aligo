@@ -220,6 +220,8 @@ class AssistantService
             $budget      = max(1, (int) $this->setting('max_attempts'));
             $deadline    = microtime(true) + max(1, (int) $this->setting('total_timeout'));
             $toolCalls   = 0;
+            $strict      = false;   // payload "ketat" (id tool 9 karakter) setelah 422; maksimal SEKALI per request
+            $status      = null;
             $url         = $router
                 ? rtrim((string) $this->setting('base_url'), '/') . '/chat/completions'
                 : rtrim((string) $this->setting('base_url'), '/') . '/models/' . rawurlencode($model) . ':generateContent';
@@ -228,15 +230,15 @@ class AssistantService
                 if ($router) {
                     $body = [
                         'model'       => $model,
-                        'messages'    => $contents,
+                        'messages'    => $strict ? $this->strictMessages($contents) : $contents,
                         'temperature' => $this->setting('temperature'),
                         'max_tokens'  => $this->setting('max_tokens'),
                         'stream'      => false,
                     ];
-                    if ($round < self::MAX_TOOL_ROUNDS) {
-                        $body['tools']       = array_map(fn($t) => ['type' => 'function', 'function' => $t], $this->tools());
-                        $body['tool_choice'] = 'auto';
-                    }
+                    // Backend ketat (mis. Mistral) menolak riwayat tool_calls/tool tanpa definisi tools (422):
+                    // putaran terakhir tetap menyertakan tools, tetapi model dilarang memanggilnya.
+                    $body['tools']       = array_map(fn($t) => ['type' => 'function', 'function' => $t], $this->tools());
+                    $body['tool_choice'] = $round < self::MAX_TOOL_ROUNDS ? 'auto' : 'none';
                 } else {
                     $body = $payload;
                     if ($round < self::MAX_TOOL_ROUNDS) {
@@ -246,7 +248,23 @@ class AssistantService
                     $body['contents'] = $contents;
                 }
 
-                $response = $this->send($url, $body, $keys, $start, $budget, $deadline);
+                $response = $this->send($url, $body, $keys, $start, $budget, $deadline, $status);
+
+                // Pemulihan (router saja): SATU percobaan ulang per request, memakai $budget/$deadline yang sama,
+                // dengan payload ketat dan model alternatif (NINE_ROUTER_FALLBACK_MODEL, harus sudah ada di
+                // 9Router). Model alternatif bertahan sampai request selesai. Lihat canFailOver().
+                $fallback = trim((string) config('assistant.router.fallback_model'));
+                if ($response === null && $router && !$strict && $budget > 0 && $this->canFailOver($status, $fallback !== '')) {
+                    $strict = true;
+                    if ($fallback !== '') {
+                        $model = $fallback;
+                    }
+                    Log::info('Asisten ALIGO: provider gagal (' . ($status === 0 ? 'timeout/koneksi' : 'HTTP ' . $status) . '), mencoba ulang sekali ('
+                        . ($fallback !== '' ? 'model alternatif' : 'model sama, payload ketat') . ').');
+                    $body['model']    = $model;
+                    $body['messages'] = $this->strictMessages($contents);
+                    $response         = $this->send($url, $body, $keys, $start, $budget, $deadline, $status);
+                }
 
                 if ($response === null) {
                     return $this->fallback();
@@ -262,7 +280,7 @@ class AssistantService
                     }
 
                     // Giliran asisten dikembalikan apa adanya; hasil tool dijawab per tool_call_id.
-                    $contents[] = ['role' => 'assistant', 'content' => $msg['content'] ?? null, 'tool_calls' => $rcalls];
+                    $contents[] = ['role' => 'assistant', 'content' => $this->routerText($msg['content'] ?? ''), 'tool_calls' => $rcalls];
                     foreach ($rcalls as $call) {
                         $name   = (string) data_get($call, 'function.name');
                         $args   = json_decode((string) data_get($call, 'function.arguments', '{}'), true);
@@ -370,13 +388,66 @@ class AssistantService
     {
         $messages = [['role' => 'system', 'content' => $system]];
         foreach ($contents as $c) {
-            $messages[] = [
-                'role'    => $c['role'] === 'user' ? 'user' : 'assistant',
-                'content' => (string) data_get($c, 'parts.0.text', ''),
-            ];
+            $role    = $c['role'] === 'user' ? 'user' : 'assistant';
+            $content = (string) data_get($c, 'parts.0.text', '');
+            // Backend ketat menolak dua pesan berperan sama berurutan: gabungkan.
+            $last = count($messages) - 1;
+            if ($last > 0 && $messages[$last]['role'] === $role) {
+                $messages[$last]['content'] .= "\n" . $content;
+
+                continue;
+            }
+            $messages[] = ['role' => $role, 'content' => $content];
         }
 
         return $messages;
+    }
+
+    /**
+     * Payload ketat untuk percobaan ulang setelah 422: id tool_call diganti 9 karakter alfanumerik (syarat
+     * Mistral; tetap sah bagi provider lain) secara konsisten antara tool_calls dan pesan tool, dan content
+     * asisten tidak pernah null.
+     *
+     * @param  array<int, array<string, mixed>> $messages
+     * @return array<int, array<string, mixed>>
+     */
+    private function strictMessages(array $messages): array
+    {
+        $map = [];
+        $id  = function (string $raw) use (&$map): string {
+            return $map[$raw] ??= substr(hash('sha256', $raw . '|' . count($map)), 0, 9);
+        };
+
+        return array_map(function (array $m) use ($id) {
+            if (isset($m['tool_calls'])) {
+                $m['content']    = (string) ($m['content'] ?? '');
+                $m['tool_calls'] = array_map(fn($c) => ['id' => $id((string) ($c['id'] ?? ''))] + $c, $m['tool_calls']);
+            }
+            if (($m['role'] ?? '') === 'tool') {
+                $m['tool_call_id'] = $id((string) ($m['tool_call_id'] ?? ''));
+            }
+
+            return $m;
+        }, $messages);
+    }
+
+    /**
+     * Kapan satu percobaan ulang layak. $status: kode HTTP; 0 = timeout/koneksi; null = tidak ada panggilan
+     * (anggaran/waktu habis). 422 = payload ditolak backend: dicoba ulang dengan payload ketat meski tanpa model
+     * alternatif. Gangguan sementara (timeout, 408, 429, 5xx) HANYA dicoba ulang bila ada model alternatif —
+     * mengulang model yang sama ke provider yang sedang kelebihan beban hanya menambah beban dan latensi.
+     * 400/401/403/404 sama untuk model mana pun (kunci/permintaan), jadi tidak diulang.
+     */
+    private function canFailOver(?int $status, bool $hasAlternative): bool
+    {
+        if ($status === null) {
+            return false;
+        }
+        if ($status === 422) {
+            return true;
+        }
+
+        return $hasAlternative && ($status === 0 || $status === 408 || $status === 429 || $status >= 500);
     }
 
     /** content OpenAI bisa string atau daftar bagian bertipe text. */
@@ -430,8 +501,9 @@ class AssistantService
      *
      * @param  array<int, string> $keys
      */
-    private function send(string $url, array $body, array $keys, int &$start, int &$budget, float $deadline): ?Response
+    private function send(string $url, array $body, array $keys, int &$start, int &$budget, float $deadline, ?int &$status = null): ?Response
     {
+        $status = null;   // kegagalan terakhir: kode HTTP, 0 = koneksi/timeout, null = tidak ada panggilan
         $count = count($keys);
         for ($i = 0; $i < $count && $budget > 0; $i++) {
             $remaining = $deadline - microtime(true);
@@ -452,6 +524,7 @@ class AssistantService
                     ->post($url, $body);
             } catch (ConnectionException) {
                 Log::warning('Asisten ALIGO: koneksi/timeout ke model (kunci #' . ($idx + 1) . ').');
+                $status = 0;
                 continue;
             }
 

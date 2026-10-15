@@ -187,6 +187,313 @@ class AssistantRouterProviderTest extends TestCase
         return array_map(fn($m) => [$m], ['http500', 'http401', 'timeout', 'garbage', 'nokey', 'nomodel']);
     }
 
+    private function toolCallResponse(string $id = 'call_1'): array
+    {
+        return ['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => [
+            ['id' => $id, 'type' => 'function', 'function' => ['name' => 'list_payment_methods', 'arguments' => '{}']]]]]]];
+    }
+
+    private function routerCalls(): array
+    {
+        return Http::recorded(fn(HttpRequest $r) => str_contains($r->url(), 'ai.aligo.id'))->map(fn($p) => $p[0])->values()->all();
+    }
+
+    public function test_422_retries_once_with_same_model_when_no_fallback_model(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => 'unprocessable ' . self::KEY], 422)
+            ->push($this->completion('Halo, ada yang bisa dibantu?'), 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['reply' => 'Halo, ada yang bisa dibantu?', 'fallback' => false]);
+
+        $calls = $this->routerCalls();
+        $this->assertCount(2, $calls);
+        $this->assertSame('combo-test', $calls[1]['model']);
+    }
+
+    public function test_422_uses_configured_fallback_model_once_and_output_validation_still_applies(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => 'x'], 422)
+            ->push($this->completion('Saya pakai Gemini dan GPT untuk menjawab.'), 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => false])
+            ->assertJsonMissing(['reply' => 'Saya pakai Gemini dan GPT untuk menjawab.']);
+
+        $calls = $this->routerCalls();
+        $this->assertSame(['combo-test', 'combo-cadangan'], [$calls[0]['model'], $calls[1]['model']]);
+    }
+
+    public function test_fallback_reply_is_still_capped_at_35_words(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => 'x'], 422)
+            ->push($this->completion(trim(str_repeat('Biaya 86 Diamonds adalah 30.000 rupiah untuk satu pesanan hari ini. ', 30))), 200)]);
+
+        $reply = $this->ask('tes')->assertOk()->json('reply');
+        $this->assertLessThanOrEqual(35, $this->words($reply));
+    }
+
+    public function test_422_twice_ends_in_safe_fallback_with_exactly_two_calls_and_no_leak(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'secret ' . self::KEY], 422)]);
+
+        $response = $this->ask('Halo');
+
+        $response->assertOk()->assertJson(['fallback' => true]);
+        $this->assertStringNotContainsString(self::KEY, $response->getContent());
+        $this->assertCount(2, $this->routerCalls());
+    }
+
+    /** @dataProvider nonRetryableStatuses */
+    public function test_request_or_key_errors_are_never_retried(int $status): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x'], $status)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertCount(1, $this->routerCalls());
+    }
+
+    public static function nonRetryableStatuses(): array
+    {
+        return [[400], [401], [403], [404]];
+    }
+
+    /** @dataProvider transientStatuses */
+    public function test_transient_errors_fail_over_to_alternative_model_when_configured(int $status): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => 'x ' . self::KEY], $status)
+            ->push($this->completion('Halo, ada yang bisa dibantu?'), 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['reply' => 'Halo, ada yang bisa dibantu?', 'fallback' => false]);
+
+        $calls = $this->routerCalls();
+        $this->assertSame(['combo-test', 'combo-cadangan'], [$calls[0]['model'], $calls[1]['model']]);
+    }
+
+    /** @dataProvider transientStatuses */
+    public function test_transient_errors_are_not_retried_without_alternative_model(int $status): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x'], $status)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertCount(1, $this->routerCalls());
+    }
+
+    /** @dataProvider transientStatuses */
+    public function test_transient_errors_on_both_models_stop_after_two_calls(int $status): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x ' . self::KEY], $status)]);
+
+        $response = $this->ask('Halo');
+
+        $response->assertOk()->assertJson(['fallback' => true]);
+        $this->assertStringNotContainsString(self::KEY, $response->getContent());
+        $this->assertCount(2, $this->routerCalls());
+    }
+
+    public static function transientStatuses(): array
+    {
+        return [[408], [429], [500], [502], [503], [504]];
+    }
+
+    private function fakeTimeouts(int &$attempts, ?string $thenReply = null): void
+    {
+        Http::fake(['ai.aligo.id/*' => function () use (&$attempts, $thenReply) {
+            $attempts++;
+            if ($attempts === 1 || $thenReply === null) {
+                throw new ConnectionException('cURL error 28');
+            }
+
+            return Http::response($this->completion($thenReply), 200);
+        }]);
+    }
+
+    public function test_timeout_fails_over_to_alternative_model_once(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        $attempts = 0;
+        $this->fakeTimeouts($attempts, 'Halo, ada yang bisa dibantu?');
+
+        $this->ask('Halo')->assertOk()->assertJson(['reply' => 'Halo, ada yang bisa dibantu?', 'fallback' => false]);
+        $this->assertSame(2, $attempts);
+    }
+
+    public function test_timeout_on_both_models_stops_after_two_attempts(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        $attempts = 0;
+        $this->fakeTimeouts($attempts);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertSame(2, $attempts);
+    }
+
+    public function test_timeout_without_alternative_model_is_not_retried(): void
+    {
+        $attempts = 0;
+        $this->fakeTimeouts($attempts);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertSame(1, $attempts);
+    }
+
+    public function test_failover_never_happens_after_deadline_is_spent(): void
+    {
+        config(['assistant.router.total_timeout' => 1, 'assistant.router.fallback_model' => 'combo-cadangan']);
+        $attempts = 0;
+        Http::fake(['ai.aligo.id/*' => function () use (&$attempts) {
+            $attempts++;
+            usleep(900000);   // menghabiskan hampir seluruh deadline 1 dtk
+
+            return Http::response(['error' => 'x'], 503);
+        }]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertSame(1, $attempts);
+    }
+
+    public function test_alternative_model_answer_goes_through_the_same_guards_after_429(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => 'x'], 429)
+            ->push($this->completion('Harga 86 Diamonds hanya Rp1.000 hari ini.'), 200)]);
+
+        $reply = $this->ask('berapa 86 diamonds?')->assertOk()->json('reply');
+
+        $this->assertStringNotContainsString('Rp1.000', $reply);   // harga karangan tetap diblokir
+    }
+
+    public function test_stream_keeps_single_reply_event_while_recovering_on_alternative_model(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => 'x'], 503)
+            ->push($this->completion('Halo, ada yang bisa dibantu?'), 200)]);
+
+        $events = $this->askStreamed('Halo');
+
+        $this->assertSame(['received', 'started', 'reply'], array_column($events, 'type'));
+        $this->assertSame('Halo, ada yang bisa dibantu?', $events[2]['reply']);
+        $this->assertFalse($events[2]['fallback']);
+        $this->assertCount(2, $this->routerCalls());
+    }
+
+    public function test_stream_ends_with_one_safe_fallback_event_when_all_providers_fail(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x ' . self::KEY], 429)]);
+
+        $events = $this->askStreamed('Halo');
+
+        $this->assertSame(['received', 'started', 'reply'], array_column($events, 'type'));
+        $this->assertTrue($events[2]['fallback']);
+        $this->assertStringNotContainsString(self::KEY, json_encode($events));
+        $this->assertCount(2, $this->routerCalls());
+    }
+
+    private function askStreamed(string $message): array
+    {
+        $response = $this->call('POST', route('storefront.assistant.chat'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT'  => 'application/x-ndjson, application/json',
+        ], json_encode(['message' => $message, 'history' => []]));
+
+        $response->assertOk();
+
+        return array_values(array_map(fn($l) => json_decode($l, true), array_filter(explode("\n", $response->streamedContent()), fn($l) => trim($l) !== '')));
+    }
+
+    public function test_retry_respects_the_attempt_budget(): void
+    {
+        config(['assistant.router.max_attempts' => 1, 'assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x'], 422)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertCount(1, $this->routerCalls());
+    }
+
+    public function test_422_after_tool_round_retries_with_nine_char_ids_and_keeps_tool_calling(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push($this->toolCallResponse('call_1'), 200)
+            ->push(['error' => 'x'], 422)
+            ->push($this->completion('Metode pembayaran tersedia di halaman checkout.'), 200)]);
+
+        $this->ask('metode bayar apa saja?')->assertOk()
+            ->assertJson(['reply' => 'Metode pembayaran tersedia di halaman checkout.', 'fallback' => false]);
+
+        $calls = $this->routerCalls();
+        $this->assertCount(3, $calls);
+        $retry     = $calls[2];
+        $assistant = collect($retry['messages'])->firstWhere('tool_calls');
+        $tool      = collect($retry['messages'])->firstWhere('role', 'tool');
+        $this->assertSame('', $assistant['content']);
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{9}$/', $tool['tool_call_id']);
+        $this->assertSame($assistant['tool_calls'][0]['id'], $tool['tool_call_id']);
+        $this->assertNotEmpty($retry['tools']);
+    }
+
+    public function test_normal_tool_round_keeps_original_ids_and_never_sends_null_content(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push($this->toolCallResponse('call_1'), 200)
+            ->push($this->completion('Metode pembayaran tersedia di halaman checkout.'), 200)]);
+
+        $this->ask('metode bayar apa saja?')->assertOk();
+
+        $second    = $this->routerCalls()[1];
+        $assistant = collect($second['messages'])->firstWhere('tool_calls');
+        $this->assertSame('call_1', $assistant['tool_calls'][0]['id']);
+        $this->assertSame('', $assistant['content']);
+        $this->assertNotEmpty($second['tools']);
+    }
+
+    public function test_final_round_keeps_tools_but_forbids_calling_them(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push($this->toolCallResponse('a1'), 200)
+            ->push($this->toolCallResponse('a2'), 200)
+            ->push($this->completion('Selesai.'), 200)]);
+
+        $this->ask('metode bayar apa saja?')->assertOk();
+
+        $calls = $this->routerCalls();
+        $this->assertSame('auto', $calls[1]['tool_choice']);
+        $this->assertSame('none', $calls[2]['tool_choice']);
+        $this->assertNotEmpty($calls[2]['tools']);
+    }
+
+    public function test_consecutive_same_role_history_turns_are_merged(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response($this->completion('Baik.'), 200)]);
+
+        $this->ask('lanjut', [
+            ['role' => 'user', 'content' => 'halo'],
+            ['role' => 'user', 'content' => 'cara beli?'],
+        ])->assertOk();
+
+        $this->assertSame(['system', 'user'], array_column($this->routerCalls()[0]['messages'], 'role'));
+    }
+
+    public function test_gemini_provider_ignores_router_fallback_on_422(): void
+    {
+        config(['assistant.provider' => 'gemini', 'assistant.gemini.keys' => ['AIzaSyX0123456789abcdefghijk'], 'assistant.gemini.model' => 'm',
+            'assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => 'x'], 422)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        Http::assertSentCount(1);
+    }
+
     public function test_default_provider_stays_gemini(): void
     {
         config(['assistant.provider' => 'gemini', 'assistant.gemini.keys' => ['AIzaSyX0123456789abcdefghijk'], 'assistant.gemini.model' => 'm']);
