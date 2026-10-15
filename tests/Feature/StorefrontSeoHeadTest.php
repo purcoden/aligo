@@ -121,7 +121,7 @@ class StorefrontSeoHeadTest extends TestCase
         }
     }
 
-    public function test_home_intro_sits_after_catalog_before_articles_and_is_visible(): void
+    public function test_home_intro_sits_right_below_the_banner_and_is_visible(): void
     {
         $this->buildFlashSaleSchema();
         // Beranda membaca banner & artikel; cukup tabel kosong untuk menguji urutan blok.
@@ -145,19 +145,25 @@ class StorefrontSeoHeadTest extends TestCase
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertSame(1, substr_count($html, 'class="ag-intro"'));
 
-        $intro = strpos($html, 'class="ag-intro"');
-        $this->assertGreaterThan(strpos($html, 'class="ag-banner"'), $intro);
-        $this->assertGreaterThan(strpos($html, 'id="katalog"'), $intro);
-        // Tepat setelah katalog, sebelum berita (jika ada) dan blok berikutnya.
+        $intro  = strpos($html, 'class="ag-intro"');
+        $banner = strpos($html, 'class="ag-banner"');
+        $this->assertGreaterThan($banner, $intro);
+        // Tepat di bawah banner: section pertama setelah banner ditutup adalah intro.
+        $bannerEnd = strpos($html, '</section>', $banner);
+        $this->assertSame($intro - strlen('<section '), strpos($html, '<section', $bannerEnd));
+        // Sebelum Flash Sale, katalog, berita, dan blok berikutnya.
+        $this->assertLessThan(strpos($html, 'id="katalog"'), $intro);
         $this->assertLessThan(strpos($html, 'id="keunggulan"'), $intro);
         $this->assertLessThan(strpos($html, 'id="metode-bayar"') ?: PHP_INT_MAX, $intro);
         if (str_contains($html, 'id="kabar"')) {
             $this->assertLessThan(strpos($html, 'id="kabar"'), $intro);
         }
-        $this->assertStringContainsString('</section>', substr($html, strpos($html, 'id="katalog"'), $intro - strpos($html, 'id="katalog"')));
         // Blok intro tertutup rapi sebelum section berikutnya.
-        $end = strpos($html, '</section>', $intro);
+        $end   = strpos($html, '</section>', $intro);
         $block = substr($html, $intro, $end - $intro);
+        // Teks persis dari config, tanpa duplikasi di tempat lain.
+        $this->assertSame(1, substr_count($html, e(config('storefront.home_intro.lead'))));
+        $this->assertSame(1, substr_count($html, e(config('storefront.home_intro.detail'))));
 
         // Tidak disembunyikan.
         $this->assertDoesNotMatchRegularExpression('#hidden|display:\s*none|visibility:\s*hidden|opacity:\s*0#i', $block);

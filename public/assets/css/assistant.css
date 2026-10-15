@@ -298,6 +298,23 @@ body.ag-as-open .ag-as-menu {
   color: #fff;
   border-top-right-radius: 5px;
 }
+.ag-as-col { display: flex; flex-direction: column; align-items: flex-end; max-width: 86%; min-width: 0; }
+.ag-as-col .ag-as-bubble { max-width: 100%; }
+
+/* Status pesan pengguna: Mengirim… / Terkirim / Dibaca (dari event server). Tinggi tetap lewat min-height. */
+.ag-as-status {
+  margin-top: 3px;
+  padding-right: 2px;
+  min-height: 14px;
+  color: var(--ag-as-muted);
+  font-size: 11px;
+  line-height: 14px;
+  animation: ag-as-fadein .18s ease-out;
+  transition: color .2s ease;
+}
+.ag-as-status[data-state="read"] { color: var(--ag-as-sky-deep); }
+.ag-as-status[data-state="failed"] { color: #b45309; }
+
 .ag-as-msg--error .ag-as-bubble { background: #fff7ed; border-color: #fed7aa; color: #7c2d12; }
 
 .ag-as-msg--bot:has(.ag-as-typing) { animation: ag-as-fadein .18s ease-out; }
@@ -378,5 +395,6 @@ body.ag-as-open .ag-as-menu {
   .ag-as-win, .ag-as-win.is-open, .ag-as-fab, .ag-as-fab__logo, .ag-as-fab__x, .ag-as-send, .ag-as-menu, .ag-as-opt__icon { transition: none; }
   .ag-as-typing i { animation: none; opacity: .7; }
   .ag-as-msg--bot:has(.ag-as-typing) { animation: none; }
+  .ag-as-status { animation: none; transition: none; }
   .ag-as-log { scroll-behavior: auto; }
 }

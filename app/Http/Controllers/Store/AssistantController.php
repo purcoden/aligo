@@ -7,6 +7,8 @@ use App\Services\Assistant\AssistantService;
 use App\Support\FlashSaleIp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -17,7 +19,7 @@ use Illuminate\Support\Str;
  */
 class AssistantController extends Controller
 {
-    public function chat(Request $request, AssistantService $assistant): JsonResponse
+    public function chat(Request $request, AssistantService $assistant): JsonResponse|StreamedResponse
     {
         $limits = config('assistant.limits');
 
@@ -61,6 +63,53 @@ class AssistantController extends Controller
             ->values()
             ->all();
 
-        return response()->json($assistant->reply($message, $history, FlashSaleIp::hashFor($request->ip())));
+        $ipHash = FlashSaleIp::hashFor($request->ip());
+
+        // Klien chat meminta aliran NDJSON agar status "Terkirim"/"Dibaca" berasal dari server, bukan timer.
+        if (str_contains((string) $request->header('Accept'), 'application/x-ndjson')) {
+            return $this->stream($assistant, $message, $history, $ipHash);
+        }
+
+        return response()->json($assistant->reply($message, $history, $ipHash));
+    }
+
+    /**
+     * Event berurutan, masing-masing di-flush saat terjadi:
+     *   received = pesan lolos validasi/rate limit dan diterima server;
+     *   started  = server mulai memproses (tepat sebelum ScopeGuard + panggilan model);
+     *   reply    = jawaban akhir (atau cadangan aman bila gagal/timeout di sisi server).
+     * Penolakan sebelum diproses (413/422/429) tetap JSON biasa tanpa event, sehingga tidak pernah "Dibaca".
+     */
+    private function stream(AssistantService $assistant, string $message, array $history, ?string $ipHash): StreamedResponse
+    {
+        return response()->stream(function () use ($assistant, $message, $history, $ipHash) {
+            $emit = function (array $event): void {
+                echo json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "
+";
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+                flush();
+            };
+
+            $emit(['type' => 'received']);
+            $emit(['type' => 'started']);
+
+            try {
+                $result = $assistant->reply($message, $history, $ipHash);
+            } catch (Throwable) {
+                $result = [
+                    'reply'    => 'Maaf, ALIGO sedang tidak dapat menjawab saat ini. Silakan coba lagi sebentar lagi, atau hubungi CS ALIGO lewat WhatsApp di '
+                        . config('assistant.whatsapp.display') . '.',
+                    'fallback' => true,
+                ];
+            }
+
+            $emit(['type' => 'reply', 'reply' => $result['reply'], 'fallback' => (bool) ($result['fallback'] ?? false)]);
+        }, 200, [
+            'Content-Type'      => 'application/x-ndjson; charset=utf-8',
+            'Cache-Control'     => 'no-store',
+            'X-Accel-Buffering' => 'no',
+        ]);
     }
 }

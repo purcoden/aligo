@@ -75,6 +75,19 @@
             @include('store.partials.hero-banner', ['banners' => $banners])
         </section>
 
+        {{-- ======================= PENGANTAR SEO =======================
+             Tepat di bawah banner utama dan sebelum Flash Sale/katalog. Teks biasa yang terlihat penuh — bukan
+             tersembunyi. Satu-satunya <h1> halaman ini. --}}
+        <section class="ag-intro" aria-labelledby="home-intro-title">
+            <div class="ag-shell">
+                <div class="ag-intro__body">
+                    <h1 id="home-intro-title">{{ config('storefront.home_intro.h1') }}</h1>
+                    <p>{{ config('storefront.home_intro.lead') }}</p>
+                    <p>{{ config('storefront.home_intro.detail') }}</p>
+                </div>
+            </div>
+        </section>
+
         {{-- ======================= FLASH SALE =======================
              Lihat partial flash-marquee (satu produk = satu kartu). --}}
         @include('store.partials.flash-marquee', ['flashItems' => $flashItems, 'flashMarquee' => $flashMarquee])
@@ -172,20 +185,6 @@
                     @empty
                         <p class="ag-empty-state">Belum ada produk yang tersedia saat ini.</p>
                     @endforelse
-                </div>
-            </section>
-
-            {{-- ======================= PENGANTAR SEO =======================
-                 Tepat setelah katalog produk dan sebelum Informasi & Berita, di
-                 tengah halaman. Teks biasa yang terlihat penuh — bukan
-                 tersembunyi. Satu-satunya <h1> halaman ini. --}}
-            <section class="ag-intro" aria-labelledby="home-intro-title">
-                <div class="ag-shell">
-                    <div class="ag-intro__body">
-                        <h1 id="home-intro-title">{{ config('storefront.home_intro.h1') }}</h1>
-                        <p>{{ config('storefront.home_intro.lead') }}</p>
-                        <p>{{ config('storefront.home_intro.detail') }}</p>
-                    </div>
                 </div>
             </section>
 
