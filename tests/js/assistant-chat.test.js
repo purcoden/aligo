@@ -118,7 +118,7 @@ function boot() {
   }
   const jsonResponse = (status, data) => ({ ok: status < 400, status, headers: { get: () => 'application/json' }, json: () => Promise.resolve(data) });
 
-  return { advance, flush, fetches, rows, userRows, dots, statusOf, type, ids, streamResponse: () => streamResponse(fetches.length - 1), jsonResponse };
+  return { advance, flush, fetches, rows, userRows, dots, statusOf, type, ids, dotsCount: () => log.find((e) => e.className === 'ag-as-typing').length, streamResponse: () => streamResponse(fetches.length - 1), jsonResponse };
 }
 
 let passed = 0;
@@ -129,7 +129,7 @@ await test('status mengikuti event server: Mengirim -> Terkirim -> Dibaca, lalu 
   await t.type('halo');
   const row = t.userRows()[0];
   assert.equal(t.statusOf(row), 'Mengirim…');
-  assert.ok(t.dots(), 'tiga titik tampil segera setelah kirim');
+  assert.equal(t.dots(), undefined, 'titik belum tampil sebelum "Dibaca"');
 
   const s = t.streamResponse();
   t.fetches[0].resolve(s.res); await t.flush();
@@ -139,7 +139,11 @@ await test('status mengikuti event server: Mengirim -> Terkirim -> Dibaca, lalu 
   s.push({ type: 'received' }); await t.flush();
   assert.equal(t.statusOf(row), 'Terkirim');
   s.push({ type: 'started' }); await t.flush();
+  assert.equal(t.statusOf(row), 'Terkirim', 'ada jeda singkat sebelum Dibaca');
+  assert.equal(t.dots(), undefined);
+  await t.advance(700);
   assert.equal(t.statusOf(row), 'Dibaca');
+  assert.ok(t.dots(), 'titik tiga muncul setelah Dibaca');
 
   s.push({ type: 'reply', reply: 'Halo juga', fallback: false }); s.close(); await t.flush();
   await t.advance(1000);
@@ -152,6 +156,10 @@ await test('status mengikuti event server: Mengirim -> Terkirim -> Dibaca, lalu 
 await test('indikator hanya tiga titik tanpa teks apa pun', async () => {
   const t = boot();
   await t.type('halo');
+  const s = t.streamResponse();
+  t.fetches[0].resolve(s.res);
+  s.push({ type: 'received' }); s.push({ type: 'started' }); await t.flush();
+  await t.advance(700);
   const d = t.dots();
   assert.equal(d.children.length, 3);
   assert.equal(d.textContent, '');
@@ -167,7 +175,9 @@ await test('status tidak pernah mundur dan event ganda tidak menduplikasi', asyn
   t.fetches[0].resolve(s.res);
   s.push({ type: 'started' }); s.push({ type: 'received' }); s.push({ type: 'received' });
   await t.flush();
+  await t.advance(700);
   assert.equal(t.statusOf(row), 'Dibaca');
+  assert.equal(t.dotsCount(), 1, 'hanya satu indikator titik');
   assert.equal(row.firstChild.find((e) => e.className === 'ag-as-status').length, 1);
 });
 
@@ -198,7 +208,9 @@ await test('timeout 60 dtk setelah Dibaca: status tetap Dibaca, titik hilang, er
   const s = t.streamResponse();
   t.fetches[0].resolve(s.res);
   s.push({ type: 'received' }); s.push({ type: 'started' }); await t.flush();
+  await t.advance(700);
   assert.equal(t.statusOf(t.userRows()[0]), 'Dibaca');
+  assert.ok(t.dots());
   await t.advance(60500);                      // AbortController menembak; fetch ditolak
   s.close();                                    // stream tidak pernah mengirim reply
   await t.advance(1000);
@@ -251,6 +263,42 @@ await test('balasan fallback dari server ditandai error dan tidak masuk riwayat 
   await t.type('dua');
   const sent = JSON.parse(t.fetches[1].opts.body);
   assert.deepEqual(sent.history, []);
+});
+
+await test('tanpa event started dari server, status tidak pernah Dibaca dan titik tidak muncul', async () => {
+  const t = boot();
+  await t.type('halo');
+  const s = t.streamResponse();
+  t.fetches[0].resolve(s.res);
+  s.push({ type: 'received' }); await t.flush();
+  await t.advance(30000);
+  assert.equal(t.statusOf(t.userRows()[0]), 'Terkirim');
+  assert.equal(t.dots(), undefined);
+});
+
+await test('balasan datang sebelum jeda Dibaca selesai: Dibaca tampil dulu, satu balasan, titik hilang', async () => {
+  const t = boot();
+  await t.type('halo');
+  const s = t.streamResponse();
+  t.fetches[0].resolve(s.res);
+  s.push({ type: 'received' }); s.push({ type: 'started' });
+  s.push({ type: 'reply', reply: 'cepat', fallback: false }); s.close();
+  await t.flush();
+  await t.advance(2000);
+  assert.equal(t.statusOf(t.userRows()[0]), 'Dibaca');
+  assert.equal(t.rows().filter((r) => r.textContent === 'cepat').length, 1);
+  assert.equal(t.dots(), undefined);
+  assert.equal(t.fetches.length, 1);
+});
+
+await test('gagal sebelum Dibaca: titik tidak pernah muncul', async () => {
+  const t = boot();
+  await t.type('halo');
+  t.fetches[0].reject(new Error('net')); await t.flush();
+  assert.equal(t.dots(), undefined);
+  await t.advance(2000);
+  assert.equal(t.dots(), undefined);
+  assert.equal(t.statusOf(t.userRows()[0]), 'Gagal terkirim');
 });
 
 console.log(`\n${passed} test lulus`);

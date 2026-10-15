@@ -2156,17 +2156,15 @@ html {
 
 
 /* --- Pengantar beranda (H1 + teks) -------------------------------------
-   Di tengah halaman, tepat setelah katalog produk dan sebelum berita. Teks
-   biasa yang terlihat penuh (bukan kartu, tidak disembunyikan), rata tengah
-   dengan lebar baca nyaman (~68ch) di desktop maupun mobile. */
+   Tepat di bawah banner utama, sebelum Flash Sale dan katalog. Teks biasa
+   yang terlihat penuh (bukan kartu, tidak disembunyikan), rata kiri sejajar
+   dengan tepi konten lain, lebar baca nyaman (~68ch) di desktop maupun mobile. */
 .ag-scope .ag-intro {
     padding-block: 32px 24px;
-    text-align: center;
+    text-align: left;
 }
 .ag-scope .ag-intro__body {
     max-width: 68ch;
-    margin-inline: auto;
-    padding-inline: 4px;
 }
 .ag-scope .ag-intro h1 {
     margin: 0 0 14px;

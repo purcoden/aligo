@@ -21,6 +21,9 @@
   // Jeda minimum agar indikator mengetik terasa natural. Hanya MENUTUPI respons yang terlalu cepat;
   // respons yang memang lambat tidak pernah ditambah delay buatan.
   var MIN_TYPING_MS = 700;
+  // Jeda tampilan antara "Terkirim" dan "Dibaca" agar tiap status sempat terbaca. Pacing saja: hanya
+  // berjalan SETELAH server mengirim event `started`; tanpa event itu status tidak pernah maju.
+  var READ_DELAY_MS = 600;
 
   var history = [];   // {role:'user'|'assistant', content}
   var busy = false;
@@ -196,10 +199,23 @@
     input.value = '';
     autosize();
     setBusy(true);
-    showTyping();
-    var startedAt = Date.now();
     var token = ++requestSeq;   // hasil request lama/terlambat tidak boleh menimpa request aktif
     var done = false;
+    var sentAt = 0;          // kapan "Terkirim" tampil
+    var startedSeen = false; // server sudah mengonfirmasi pemrosesan dimulai
+    var readShown = false;
+    var typingAt = 0;        // kapan titik tampil
+    var readTimer = null;
+
+    // "Dibaca" lalu titik tiga, dalam satu langkah, hanya bila server sudah mengirim `started`.
+    function revealRead() {
+      if (readShown || !startedSeen || token !== requestSeq) return;
+      readShown = true;
+      if (readTimer) { clearTimeout(readTimer); readTimer = null; }
+      setStatus(row, 'read');
+      showTyping();
+      typingAt = Date.now();
+    }
 
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT_MS) : null;
@@ -208,7 +224,10 @@
       if (done || token !== requestSeq) return;
       done = true;
       if (timer) clearTimeout(timer);
-      var wait = Math.max(0, MIN_TYPING_MS - (Date.now() - startedAt));
+      if (readTimer) { clearTimeout(readTimer); readTimer = null; }
+      revealRead();   // balasan datang sebelum jeda selesai: tampilkan "Dibaca" dulu (server memang sudah memproses)
+      // Titik hanya ada bila "Dibaca" sudah tampil; tanpa titik tidak ada yang perlu ditunggu.
+      var wait = typingAt ? Math.max(0, MIN_TYPING_MS - (Date.now() - typingAt)) : 0;
       // Indikator dan balasan diganti dalam satu langkah sinkron: tidak ada celah kosong/tumpang tindih.
       setTimeout(function () { finish(r, row); }, wait);
     }
@@ -216,8 +235,14 @@
     var reply = null;
     function onEvent(ev) {
       if (done || token !== requestSeq) return;
-      if (ev.type === 'received') setStatus(row, 'sent');
-      else if (ev.type === 'started') { setStatus(row, 'sent'); setStatus(row, 'read'); }
+      if (ev.type === 'received') { setStatus(row, 'sent'); if (!sentAt) sentAt = Date.now(); }
+      else if (ev.type === 'started') {
+        setStatus(row, 'sent');
+        if (!sentAt) sentAt = Date.now();
+        if (startedSeen) return;
+        startedSeen = true;
+        readTimer = setTimeout(revealRead, Math.max(0, READ_DELAY_MS - (Date.now() - sentAt)));
+      }
       else if (ev.type === 'reply' && typeof ev.reply === 'string') reply = { reply: ev.reply, error: !!ev.fallback };
     }
 
