@@ -14,6 +14,7 @@ use App\Services\FlashSale\FlashSalePricing;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
 use App\Support\DataTujuanField;
+use App\Support\ProductInputResolver;
 use App\Support\FlashSaleIp;
 use App\Support\LeaderboardBoard;
 use App\Support\PaymentChannelCatalog;
@@ -239,12 +240,7 @@ class StorefrontController extends Controller
      */
     private function configuredServers(?array $lookup): array
     {
-        return collect(data_get($lookup, 'servers', []))
-            ->map(fn($server) => is_array($server)
-                ? ['label' => (string) $server['label'], 'value' => (string) $server['value']]
-                : ['label' => (string) $server, 'value' => (string) $server])
-            ->values()
-            ->all();
+        return ProductInputResolver::configuredServers($lookup);
     }
 
     /**
@@ -613,107 +609,15 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Kunci preset "Data Tujuan" yang berlaku untuk kategori ini:
-     *   1. override per-layanan (vip_services.input_type) — hanya bila SEMUA
-     *      layanan sepakat pada satu nilai, supaya kategori campur tidak salah;
-     *   2. default kategori (service_categories.input_type);
-     *   3. resolver turunan dari data provider (daftar nickname game /
-     *      meta.type prepaid / kata kunci nama layanan social);
-     *   4. `generic` — netral, untuk kategori yang belum bisa dipastikan.
-     *
-     * Bentuk field-nya sendiri diambil DataTujuanField::spec($key).
+     * Kunci preset "Data Tujuan" yang berlaku untuk kategori ini. Aturannya ada di App\Support\ProductInputResolver
+     * (dipakai bersama asisten ALIGO supaya jawaban AI dan halaman produk tidak pernah berbeda).
      *
      * @param  Collection<int, VipService>          $services
      * @param  array{code: string, zone: bool}|null $lookup
      */
     private function accountPresetKey(ServiceCategory $category, Collection $services, ?array $lookup): string
     {
-        return $this->resolvedInputType($category, $services)
-            ?? $this->legacyPresetKey($category, $services, $lookup);
-    }
-
-    /** @param Collection<int, VipService> $services */
-    private function resolvedInputType(ServiceCategory $category, Collection $services): ?string
-    {
-        if (
-            $services->isNotEmpty()
-            && $services->every(fn(VipService $service): bool => $service->input_type !== null && $service->input_type !== '')
-            && $services->pluck('input_type')->unique()->count() === 1
-        ) {
-            return (string) $services->first()->input_type;
-        }
-
-        $type = $category->input_type;
-
-        return $type !== null && $type !== '' ? $type : null;
-    }
-
-    /**
-     * Fallback bila input_type kategori belum diisi. Bukan tebakan nama:
-     * hanya memakai data yang MEMANG dari provider (daftar nickname game,
-     * meta.type prepaid, nama layanan social). Tidak cocok -> `generic`.
-     *
-     * @param  Collection<int, VipService>          $services
-     * @param  array{code: string, zone: bool}|null $lookup
-     */
-    private function legacyPresetKey(ServiceCategory $category, Collection $services, ?array $lookup): string
-    {
-        return match ($category->kind) {
-            VipService::KIND_GAME    => $this->gamePresetKey($lookup),
-            VipService::KIND_PREPAID => $this->prepaidPresetKey($category, $services),
-            VipService::KIND_SOCIAL  => $this->socialPresetKey($category, $services),
-            default                  => DataTujuanField::FALLBACK_KEY,
-        };
-    }
-
-    /** @param array{code: string, zone: bool}|null $lookup */
-    private function gamePresetKey(?array $lookup): string
-    {
-        if ($lookup === null) {
-            return DataTujuanField::FALLBACK_KEY;
-        }
-
-        if (!$lookup['zone']) {
-            return 'game_id';
-        }
-
-        // Genshin/Honkai: server = daftar region (dropdown bila server_options
-        // terisi, teks bebas bila belum). Sisanya Zone ID numerik (MLBB).
-        return str_contains($lookup['code'], 'genshin') || str_contains($lookup['code'], 'honkai')
-            ? 'game_id_server'
-            : 'game_id_zone';
-    }
-
-    /** @param Collection<int, VipService> $services */
-    private function prepaidPresetKey(ServiceCategory $category, Collection $services): string
-    {
-        $bySlug = config('vipayment.account_fields.category_presets', []);
-
-        if (isset($bySlug[$category->slug])) {
-            return (string) $bySlug[$category->slug];
-        }
-
-        $type = (string) data_get($services->first()?->meta, 'type');
-
-        return (string) config(
-            "vipayment.account_fields.prepaid_types.{$type}",
-            DataTujuanField::FALLBACK_KEY,
-        );
-    }
-
-    /** @param Collection<int, VipService> $services */
-    private function socialPresetKey(ServiceCategory $category, Collection $services): string
-    {
-        $haystack = mb_strtolower($category->name . ' ' . (string) $services->first()?->category);
-
-        foreach (config('vipayment.account_fields.social_keywords', []) as $needle => $preset) {
-            if (str_contains($haystack, (string) $needle)) {
-                return (string) $preset;
-            }
-        }
-
-        // Semua produk sosmed butuh target; default paling aman = profil/username.
-        return 'social_profile';
+        return ProductInputResolver::presetKey($category, $services, $lookup);
     }
 
     /**
@@ -884,14 +788,7 @@ class StorefrontController extends Controller
      */
     private function purchaseSteps(array $spec): array
     {
-        return array_values(array_filter([
-            $spec['noTarget'] ? null : 'Isi ' . mb_strtolower($spec['label'] ?? 'data tujuan'),
-            $spec['hasZone'] ? 'Isi ' . ($spec['zoneLabel'] ?? 'Server') . ' sesuai akun' : null,
-            'Pilih nominal yang diinginkan',
-            'Isi email dan nomor WhatsApp aktif',
-            'Klik Pesan Sekarang, lalu selesaikan pembayaran',
-            'Pesanan diproses otomatis setelah pembayaran dikonfirmasi',
-        ]));
+        return DataTujuanField::steps($spec);
     }
 
     /**

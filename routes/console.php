@@ -127,3 +127,9 @@ Schedule::command('customers:purge-unverified')
     ->dailyAt('03:30')
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// Metrik asisten ALIGO (tanpa isi percakapan) dibersihkan sesuai assistant.metrics.retention_days.
+Schedule::command('assistant:prune-events')
+    ->dailyAt('03:50')
+    ->withoutOverlapping(10)
+    ->runInBackground();

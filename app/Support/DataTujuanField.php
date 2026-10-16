@@ -78,6 +78,24 @@ class DataTujuanField
     }
 
     /**
+     * Langkah pemesanan yang tampil di halaman produk dan dijelaskan asisten, mengikuti spec() produk.
+     *
+     * @param  array<string, mixed> $spec hasil spec()
+     * @return array<int, string>
+     */
+    public static function steps(array $spec): array
+    {
+        return array_values(array_filter([
+            $spec['noTarget'] ? null : 'Isi ' . mb_strtolower($spec['label'] ?? 'data tujuan'),
+            $spec['hasZone'] ? 'Isi ' . ($spec['zoneLabel'] ?? 'Server') . ' sesuai akun' : null,
+            'Pilih nominal yang diinginkan',
+            'Isi email dan nomor WhatsApp aktif',
+            'Klik Pesan Sekarang, lalu selesaikan pembayaran',
+            'Pesanan diproses otomatis setelah pembayaran dikonfirmasi',
+        ]));
+    }
+
+    /**
      * Aturan validasi Laravel untuk `target` + `zone` berdasarkan input_type.
      *
      * @return array{target: array<int, string>, zone: array<int, string>}

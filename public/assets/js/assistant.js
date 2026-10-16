@@ -16,7 +16,14 @@
   var endpoint = win.getAttribute('data-endpoint');
   var maxChars = parseInt(win.getAttribute('data-max'), 10) || 500;
   var wa = win.getAttribute('data-wa') || '';
-  var HISTORY_SENT = 4;   // selaras dengan assistant.limits.history_items
+  var HISTORY_SENT = 6;   // selaras dengan assistant.limits.history_items
+  // Konteks percakapan: disimpan di sessionStorage TAB ini (hilang saat tab ditutup), kedaluwarsa setelah
+  // CONTEXT_TTL_MS tanpa aktivitas, dan dibatasi MAX_STORED giliran. Tidak pernah dikirim/disimpan di server selain
+  // sebagai riwayat per pesan (yang dibuang setelah request).
+  var STORE_KEY = 'ag_as_ctx_v1';
+  var CONTEXT_TTL_MS = 30 * 60 * 1000;
+  var MAX_STORED = 12;
+  var MAX_CONTENT = 1800;
   var REQUEST_TIMEOUT_MS = 60000;
   // Jeda minimum agar indikator mengetik terasa natural. Hanya MENUTUPI respons yang terlalu cepat;
   // respons yang memang lambat tidak pernah ditambah delay buatan.
@@ -26,6 +33,7 @@
   var READ_DELAY_MS = 600;
 
   var history = [];   // {role:'user'|'assistant', content}
+  var lastActivity = null;   // ms epoch aktivitas terakhir; null = belum ada
   var busy = false;
   var typingEl = null;
   var requestSeq = 0;
@@ -35,10 +43,47 @@
     return m ? m.getAttribute('content') : '';
   }
 
-  /* Riwayat hanya hidup di memori halaman ini: tetap ada saat chat ditutup lalu dibuka lagi,
-     dan otomatis hilang saat halaman di-refresh. Tidak ada yang disimpan di server maupun storage. */
-  function save() { /* sengaja kosong: tidak ada persistensi lintas-refresh */ }
-  function load() { history = []; }
+  /* Riwayat bertahan saat chat ditutup-dibuka dan saat halaman di-refresh, selama tab sama dan belum kedaluwarsa.
+     Semua akses storage dibungkus try/catch: tanpa storage (mode privat, diblokir) chat tetap berjalan tanpa persistensi. */
+  function store() {
+    try { return typeof sessionStorage !== 'undefined' && sessionStorage ? sessionStorage : null; } catch (e) { return null; }
+  }
+  function validTurn(m) {
+    return m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length > 0 && m.content.length <= MAX_CONTENT;
+  }
+  function save() {
+    lastActivity = Date.now();
+    var s = store();
+    if (!s) return;
+    try {
+      if (!history.length) { s.removeItem(STORE_KEY); return; }
+      s.setItem(STORE_KEY, JSON.stringify({ t: lastActivity, h: history.slice(-MAX_STORED) }));
+    } catch (e) { /* kuota penuh/diblokir: abaikan */ }
+  }
+  function load() {
+    history = [];
+    var s = store();
+    if (!s) return;
+    try {
+      var raw = s.getItem(STORE_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || typeof d.t !== 'number' || !Array.isArray(d.h) || Date.now() - d.t > CONTEXT_TTL_MS) { s.removeItem(STORE_KEY); return; }
+      history = d.h.filter(validTurn).slice(-MAX_STORED);
+      lastActivity = d.t;
+    } catch (e) {
+      history = [];
+      try { s.removeItem(STORE_KEY); } catch (e2) { /* abaikan */ }
+    }
+  }
+  /* Konteks yang menganggur melewati masa berlaku tidak lagi dikirim ke model (pesan di layar tetap terlihat). */
+  function expireIfIdle() {
+    if (history.length && lastActivity !== null && Date.now() - lastActivity > CONTEXT_TTL_MS) {
+      history = [];
+      var s = store();
+      try { if (s) s.removeItem(STORE_KEY); } catch (e) { /* abaikan */ }
+    }
+  }
 
   function scrollDown() { log.scrollTop = log.scrollHeight; }
 
@@ -192,6 +237,7 @@
 
     var row = addMessage('user', text);
     setStatus(row, 'sending');
+    expireIfIdle();
     var prior = history.slice(-HISTORY_SENT);
     history.push({ role: 'user', content: text });
     save();

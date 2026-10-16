@@ -8,7 +8,7 @@
         <div class="ag-shell">
             <div class="ag-legal">
                 <h1>Kebijakan Privasi</h1>
-                <p class="ag-legal__updated">Terakhir diperbarui: 4 September 2026</p>
+                <p class="ag-legal__updated">Terakhir diperbarui: 17 Oktober 2026</p>
 
                 <p>
                     Kebijakan ini menjelaskan data apa saja yang ALIGO kumpulkan saat kamu menggunakan layanan
@@ -41,6 +41,7 @@
                     <li>Kata sandi akun disimpan dalam bentuk terenkripsi satu arah (hash) — bukan teks biasa, dan tidak dapat dibaca ulang oleh siapa pun termasuk tim kami.</li>
                     <li>Akses ke data pelanggan pada sistem internal kami dibatasi hanya untuk operator yang memerlukannya untuk memproses pesanan.</li>
                     <li>Data transaksi disimpan selama akun kamu aktif dan selama diperlukan untuk keperluan pembukuan serta kepatuhan terhadap ketentuan hukum yang berlaku.</li>
+                    <li>Isi percakapan live chat tidak disimpan di server kami; yang dicatat hanya statistik teknis tanpa isi pesan. Agar kamu tidak perlu mengulang informasi, riwayat chat bertahan sementara di tab browser kamu sendiri (maksimal 30 menit tanpa aktivitas, hilang saat tab ditutup). Pengecekan pesanan lewat chat hanya memakai kode transaksi.</li>
                 </ul>
 
                 <h2>4. Berbagi Data ke Pihak Ketiga</h2>
@@ -48,6 +49,7 @@
                 <ul>
                     <li><strong>Penyedia layanan game dan voucher</strong> — hanya data tujuan yang kamu masukkan sendiri saat memesan (ID akun, Server, atau nomor tujuan), diperlukan agar pesanan dapat dikirimkan.</li>
                     <li><strong>Penyedia layanan pembayaran</strong> — untuk memproses pembayaranmu dengan aman. Data pembayaran yang kamu masukkan saat proses pembayaran mengikuti kebijakan privasi penyedia layanan tersebut.</li>
+                    <li><strong>Penyedia model bahasa untuk live chat</strong> — pesan yang kamu ketik di live chat diproses penyedia model agar dapat dijawab. Email, nomor telepon, dan angka panjang pada pesan disamarkan lebih dulu sebelum dikirim. Hindari mengirim data sensitif lain di chat.</li>
                     <li><strong>Pihak berwenang</strong> — hanya bila diwajibkan oleh hukum yang berlaku, misalnya dalam proses hukum yang sah.</li>
                 </ul>
 

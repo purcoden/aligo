@@ -6,6 +6,8 @@ use App\Models\FlashSaleItem;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Services\FlashSale\FlashSalePricing;
+use App\Support\DataTujuanField;
+use App\Support\ProductInputResolver;
 use App\Support\ServiceLabel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -30,6 +32,18 @@ class CatalogContext
         'kak', 'min', 'admin', 'promo', 'flash', 'sale', 'murah', 'pakai', 'cara', 'nya', 'nih', 'ya', 'gak',
         'tidak', 'bisa', 'itu', 'ini', 'dari', 'sama', 'atau', 'kalau', 'kalo', 'dengan', 'list', 'daftar',
         'nominal', 'produk', 'aligo', 'halo', 'hai', 'sekarang', 'lagi', 'tersedia', 'stok', 'pulsa',
+    ];
+
+    /** Kata basa-basi/satuan yang lazim ada pada pertanyaan tetapi bukan bagian nama produk (hanya untuk catatan pencarian). */
+    private const FILLER = [
+        'bang', 'bro', 'gan', 'sis', 'mas', 'mbak', 'kak', 'min', 'admin', 'dong', 'donk', 'nih', 'sih', 'deh', 'tolong', 'tlg', 'plis', 'pls', 'mohon', 'minta',
+        'brp', 'brapa', 'berapa', 'gmn', 'gmna', 'kpn', 'dmn', 'udh', 'sdh', 'blm', 'bgt', 'yg', 'utk', 'dgn', 'tp', 'trs', 'jg', 'krn', 'sm',
+        'info', 'cek', 'lihat', 'tanya', 'nanya', 'mau', 'pengen', 'ingin', 'butuh', 'berapaan', 'gimana', 'bagaimana', 'cara',
+        'beli', 'order', 'pesan', 'topup', 'harga', 'nominal', 'paket', 'promo', 'termurah', 'murah', 'terbaru', 'diamond',
+        'diamonds', 'coin', 'poin', 'point', 'gem', 'crystal', 'token', 'weekly', 'pass', 'bonus', 'ada', 'aja', 'saja', 'dulu',
+        'yaa', 'banget', 'sekarang', 'hari', 'tadi', 'kemarin', 'besok', 'untuk', 'buat', 'lagi', 'cuma', 'hanya', 'enggak',
+        'nggak', 'ngga', 'tidak', 'bukan', 'kalo', 'kalau', 'apa', 'apakah', 'yang', 'dan', 'atau', 'dengan', 'game', 'voucher',
+        'pulsa', 'produk', 'tersedia', 'stok', 'daftar', 'list', 'semua', 'seluruh', 'data', 'wajib', 'isi', 'diisi',
     ];
 
     public function __construct(private readonly FlashSalePricing $pricing)
@@ -107,47 +121,130 @@ class CatalogContext
     }
 
     /**
-     * Cari produk berdasarkan nama yang diberikan model lewat tool lookup_product (pencarian nama,
-     * bukan penentu maksud pengguna).
+     * Cari produk berdasarkan nama yang diberikan model, dan nilai SEBERAPA PERSIS kecocokannya.
      *
-     * @return Collection<int, ServiceCategory>
+     *  - persis : nama produk utuh (kata per kata) ada pada permintaan. Bila ada beberapa yang persis dan satu namanya
+     *             memuat nama lain ("Mobile Legends" di dalam "Mobile Legends Adventure"), yang lebih panjang menang;
+     *             kandidat lain yang kecocokannya sudah dijelaskan oleh yang persis dibuang.
+     *  - mirip  : hanya sebagian kata/singkatan yang cocok. TIDAK boleh dianggap sama dengan produk yang diminta.
+     *
+     * $note berisi catatan untuk model bila hasilnya tidak sepenuhnya pasti (mirip saja, ada kata permintaan yang tidak
+     * ada pada nama produk, atau beberapa kandidat sama kuat). null = cocok jelas. Catatan hanya berupa fakta pencarian;
+     * model diperintahkan menjelaskan perbedaan dan meminta konfirmasi sebelum menyebut harga/data.
+     *
+     * @return array{categories: Collection<int, ServiceCategory>, note: string|null}
      */
-    private function match(string $text, int $limit): Collection
+    private function resolve(string $text, int $limit): array
     {
+        $none  = ['categories' => collect(), 'note' => null];
         $index = $this->index();
         if ($index === [] || $text === '') {
-            return collect();
+            return $none;
         }
 
-        $scores = [];
-        $tokens = $this->tokens($text);
-        $phrase = ' ' . implode(' ', $this->words($text)) . ' ';
+        $tokens     = $this->tokens($text);
+        $meaningful = array_values(array_filter($tokens, fn($t) => strlen($t) >= 3 && !ctype_digit($t) && !in_array($t, self::FILLER, true)));
+        $phrase     = ' ' . implode(' ', $this->words($text)) . ' ';
 
+        $rows = [];
         foreach ($index as $row) {
-            $hit = 0;
-            if ($row['norm'] !== '' && str_contains($phrase, ' ' . $row['norm'] . ' ')) {
-                $hit += 3;
-            }
+            $words = $row['words'] ?? explode(' ', $row['norm']);   // indeks lama di cache belum punya 'words'
+            $exact = $row['norm'] !== '' && str_contains($phrase, ' ' . $row['norm'] . ' ');
+            $hit   = $exact ? 3 : 0;
+            $alias = false;
             foreach ($tokens as $token) {
-                if (in_array($token, $row['tokens'], true) || ($row['alias'] !== '' && $token === $row['alias'])) {
-                    $hit += 1;
+                if (in_array($token, $row['tokens'], true)) {
+                    $hit++;
+                } elseif ($row['alias'] !== '' && $token === $row['alias']) {
+                    $hit++;
+                    $alias = true;
                 }
             }
             if ($hit > 0) {
-                $scores[$row['id']] = $hit;
+                $rows[] = ['id' => $row['id'], 'norm' => $row['norm'], 'words' => $words, 'exact' => $exact, 'alias' => $alias, 'hit' => $hit];
+            }
+        }
+        if ($rows === []) {
+            return $none;
+        }
+
+        usort($rows, fn($x, $y) => [$y['hit'], strlen($y['norm'])] <=> [$x['hit'], strlen($x['norm'])]);
+
+        $exact = array_values(array_filter($rows, fn($r) => $r['exact']));
+        // Nama persis yang termuat di nama persis lain yang lebih panjang tidak berdiri sendiri.
+        $exact = array_values(array_filter($exact, function ($r) use ($exact) {
+            foreach ($exact as $other) {
+                if ($other['id'] !== $r['id'] && str_contains(' ' . $other['norm'] . ' ', ' ' . $r['norm'] . ' ')) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+
+        $chosen = [];
+        $note   = null;
+
+        if ($exact !== []) {
+            $exactIds = array_column($exact, 'id');
+            $covered  = [];
+            foreach ($exact as $r) {
+                $covered = array_merge($covered, $r['words']);
+            }
+            // Kandidat lain dipertahankan hanya bila ia mencocokkan kata yang BELUM dijelaskan oleh nama persis.
+            $others = array_values(array_filter($rows, fn($r) => !in_array($r['id'], $exactIds, true)
+                && array_diff(array_intersect($meaningful, $r['words']), $covered) !== []));
+            $chosen = array_merge($exact, $others);
+
+            $explained = $covered;
+            foreach ($others as $r) {
+                $explained = array_merge($explained, $r['words']);
+            }
+            $unmatched = array_values(array_diff($meaningful, $explained));
+
+            $parts = [];
+            if ($others !== []) {
+                $parts[] = 'Produk berikut hanya MIRIP namanya, bukan nama persis yang diminta: ' . implode('; ', $this->labels(array_column($others, 'id'))) . '.';
+            }
+            if ($unmatched !== []) {
+                $parts[] = 'Kata "' . implode('", "', $unmatched) . '" pada permintaan tidak ada pada nama produk yang ditemukan (' . implode('; ', $this->labels($exactIds)) . '); bisa jadi pelanggan memaksudkan varian atau produk lain.';
+            }
+            $note = $parts === [] ? null : implode(' ', $parts);
+        } else {
+            $chosen = $rows;
+            $top    = $rows[0];
+            // Satu kandidat yang menjelaskan SEMUA kata permintaan (lewat kata nama, atau singkatan) dianggap jelas.
+            $topCovered = $top['alias'] || array_diff($meaningful, $top['words']) === [];
+            $ambiguous  = count($rows) > 1 && $rows[1]['hit'] === $top['hit'];
+            if (!$topCovered || $ambiguous) {
+                $note = 'Nama yang dicari TIDAK persis sama dengan satu produk di katalog; yang paling mendekati: '
+                    . implode('; ', $this->labels(array_column(array_slice($rows, 0, $limit), 'id'))) . '.'
+                    . ($ambiguous ? ' Ada beberapa kandidat yang sama kuat.' : '');
             }
         }
 
-        if ($scores === []) {
-            return collect();
+        if ($note !== null) {
+            $note = 'CATATAN PENCARIAN: ' . $note . ' JANGAN menganggap produk-produk ini identik dengan yang diminta: jelaskan perbedaannya kepada pelanggan dan minta konfirmasi produk mana yang dimaksud sebelum menyebut harga atau data pemesanan.';
         }
 
-        arsort($scores);
-        $ids = array_slice(array_keys($scores), 0, $limit);
-
+        $ids        = array_slice(array_column($chosen, 'id'), 0, $limit);
         $categories = ServiceCategory::query()->storefront()->whereIn('service_categories.id', $ids)->get()->keyBy('id');
 
-        return collect($ids)->map(fn($id) => $categories->get($id))->filter()->values();
+        return [
+            'categories' => collect($ids)->map(fn($id) => $categories->get($id))->filter()->values(),
+            'note'       => $note,
+        ];
+    }
+
+    /**
+     * @param  array<int, int>    $ids
+     * @return array<int, string>
+     */
+    private function labels(array $ids): array
+    {
+        $names = ServiceCategory::query()->whereIn('id', $ids)->get(['id', 'name', 'label'])->keyBy('id');
+
+        return array_values(array_filter(array_map(fn($id) => ($c = $names->get($id)) ? ($c->label ?: $c->name) : null, $ids)));
     }
 
     /** @return array<int, array{id:int, norm:string, tokens:array<int,string>, alias:string}> */
@@ -163,6 +260,7 @@ class CatalogContext
                     return [
                         'id'     => (int) $c->id,
                         'norm'   => implode(' ', $words),
+                        'words'  => $words,
                         'tokens' => array_values(array_filter($words, fn($w) => strlen($w) >= 3 && !in_array($w, self::STOPWORDS, true))),
                         // Singkatan huruf awal ("Mobile Legends" -> "ml"), hanya untuk 2+ kata.
                         'alias'  => count($words) >= 2 ? implode('', array_map(fn($w) => $w[0], $words)) : '',
@@ -215,14 +313,91 @@ class CatalogContext
     /** Rincian nominal & harga aktual produk yang namanya disebut ($query), untuk tool `lookup_product`. */
     public function lookup(string $query, ?string $ipHash = null): string
     {
-        $matched = $this->match($query, (int) config('assistant.catalog.matched'));
+        ['categories' => $matched, 'note' => $note] = $this->resolve($query, (int) config('assistant.catalog.matched'));
         if ($matched->isEmpty()) {
             return 'Produk tidak ditemukan di katalog aktif ALIGO.';
         }
 
-        return $matched->map(fn(ServiceCategory $c) => $this->categoryBlock($c, $ipHash, (int) config('assistant.catalog.nominals')))->implode("
+        return ($note !== null ? $note . "\n\n" : '') . $matched->map(fn(ServiceCategory $c) => $this->categoryBlock($c, $ipHash, (int) config('assistant.catalog.nominals')))->implode("
 
 ");
+    }
+
+    /**
+     * Data yang WAJIB diisi pelanggan saat memesan produk yang namanya disebut ($query), untuk tool
+     * `order_requirements`. Bentuk isian (User ID, Zone/Server ID, email, nomor, link, dst.) memakai aturan yang
+     * SAMA dengan halaman produk dan checkout: ProductInputResolver + DataTujuanField (preset resmi di
+     * config('vipayment.account_fields')). Tidak ada tebakan: bila jenis isian belum dipetakan, dikatakan terus terang.
+     */
+    public function requirements(string $query): string
+    {
+        ['categories' => $matched, 'note' => $note] = $this->resolve($query, (int) config('assistant.catalog.matched'));
+        if ($matched->isEmpty()) {
+            return 'Produk tidak ditemukan di katalog aktif ALIGO.';
+        }
+
+        return ($note !== null ? $note . "\n\n" : '') . $matched->map(fn(ServiceCategory $c) => $this->requirementsBlock($c))->implode("\n\n");
+    }
+
+    private function requirementsBlock(ServiceCategory $category): string
+    {
+        $name     = $category->label ?: $category->name;
+        $services = $category->services()->listable()->limit(500)->get();
+
+        if ($services->isEmpty()) {
+            return "PERSYARATAN PEMESANAN {$name}: tidak ada nominal aktif saat ini, jadi data pemesanan tidak dapat dipastikan. Jangan menebak; arahkan ke halaman produk atau WhatsApp CS.";
+        }
+
+        $lookup  = $services->first()->nicknameLookup();
+        $spec    = DataTujuanField::spec(ProductInputResolver::presetKey($category, $services, $lookup));
+        $choices = $spec['zoneDropdown'] ? ($category->server_choices ?: ProductInputResolver::configuredServers($lookup)) : [];
+        $notice  = $services->first()->accountNotice();
+        $first   = $services->first();
+
+        $lines = ["PERSYARATAN PEMESANAN {$name} ({$category->filter_label}) - data resmi sistem, jangan menambah kolom lain:"];
+
+        if ($spec['noTarget']) {
+            $lines[] = '- Data tujuan: TIDAK perlu diisi. ' . $this->plain((string) $spec['hint']);
+        } else {
+            $lines[] = '- ' . $this->plain((string) $spec['label']) . ' (wajib). Petunjuk resmi: ' . $this->plain((string) $spec['hint']);
+        }
+
+        if ($spec['hasZone']) {
+            $kind = match (true) {
+                $choices !== []             => 'pilih dari daftar: ' . implode(', ', array_slice(array_column($choices, 'label'), 0, 15)) . (count($choices) > 15 ? ', dan lainnya' : ''),
+                (bool) $spec['zoneNumeric'] => 'isi dengan angka',
+                default                     => 'ketik persis seperti tertera di dalam game/aplikasi',
+            };
+            $lines[] = '- ' . $this->plain((string) $spec['zoneLabel']) . ($spec['zoneRequired'] ? ' (wajib)' : ' (kolom tambahan di halaman produk)') . ': ' . $kind . '.';
+        }
+
+        if ($spec['key'] === DataTujuanField::FALLBACK_KEY) {
+            $lines[] = '- Format data tujuan produk ini belum dipetakan secara spesifik. Jangan menebak: arahkan pelanggan membaca keterangan di halaman produk atau bertanya ke WhatsApp CS.';
+        }
+
+        $lines[] = '- Email dan nomor WhatsApp aktif: wajib bagi pelanggan tanpa akun (pelanggan yang login terisi dari akun).';
+
+        if ($lookup !== null) {
+            $lines[] = '- Cek ID otomatis tersedia: daftar nominal baru muncul setelah ID' . ($lookup['zone'] ? ' dan Server' : '') . ' terverifikasi.';
+        }
+        if ((bool) config("vipayment.storefront.{$category->kind}.quantity")) {
+            $unit    = $first->quantityUnit();
+            $lines[] = '- Jumlah bisa diatur pelanggan; harga berlaku per ' . number_format($unit, 0, ',', '.') . ' unit.';
+        }
+        if ($notice !== null) {
+            $lines[] = '- Catatan resmi produk: ' . $this->plain($notice);
+        }
+
+        $lines[] = 'Langkah memesan: ' . implode('; ', array_map(fn(string $s, int $i) => ($i + 1) . ') ' . $s, DataTujuanField::steps($spec), array_keys(DataTujuanField::steps($spec)))) . '.';
+        $lines[] = '- Periksa ulang data sebelum membayar: pesanan yang sudah diproses tidak bisa dibatalkan.';
+
+        return implode("\n", $lines);
+    }
+
+    /** Teks dari konfigurasi/admin dijadikan satu baris polos dan dipotong. */
+    private function plain(string $text): string
+    {
+        return Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags($text)) ?? ''), 400, '');
     }
 
     /** @return array<string, array{label: string, names: array<int, string>}> */

@@ -57,10 +57,16 @@ return [
     // browser tiap pesan dan dibuang setelah request selesai.
     'limits' => [
         'message_chars' => 1000,
-        'history_items' => 4,   // hemat token: hanya beberapa giliran terakhir yang dikirim ke model
-        'history_chars' => 400,
+        // Konteks percakapan: giliran terakhir yang dikirim ulang browser tiap pesan (server tidak menyimpan percakapan).
+        // Cukup untuk pertanyaan lanjutan ("kalau yang 86?") tanpa memboroskan token. Masa berlaku konteks dijaga di browser
+        // (public/assets/js/assistant.js: CONTEXT_TTL_MS); jumlah dan panjang dibatasi lagi di AssistantController.
+        'history_items' => 6,
+        'history_chars' => 500,
         'reply_chars'   => 1800,
         'reply_words'   => 35,   // batas kata jawaban final, diterapkan di server (limitWords)
+        // Jawaban yang memakai tool dukungan (pesanan, kebijakan, SOP, data pemesanan) boleh lebih panjang
+        // agar langkah dan empati tidak terpotong; tanya-jawab sederhana tetap ringkas.
+        'reply_words_support' => 90,
         'request_bytes' => 24576,   // ukuran body maksimum endpoint chat
     ],
 
@@ -79,6 +85,12 @@ return [
         'max_attempts'    => 10,
         'decay_seconds'   => 600,
         'global_attempts' => 200,
+    ],
+
+    // Log minim data: hanya metrik per pesan (hasil, nama tool, latensi). Tanpa isi percakapan, IP, atau email.
+    'metrics' => [
+        'enabled'        => (bool) env('ASSISTANT_METRICS_ENABLED', true),
+        'retention_days' => (int) env('ASSISTANT_METRICS_RETENTION_DAYS', 30),
     ],
 
     // Batas ukuran konteks katalog yang dikirim ke model.
