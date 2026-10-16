@@ -504,6 +504,197 @@ class AssistantRouterProviderTest extends TestCase
         Http::assertNotSent(fn(HttpRequest $r) => str_contains($r->url(), 'ai.aligo.id'));
     }
 
+    // ---------------- kompatibilitas payload (backend ketat di balik Combo) ----------------
+
+    /** Panggilan tool dari upstream yang "longgar": argumen kosong/null, tanpa id/type, field tambahan. */
+    public static function looseToolCalls(): array
+    {
+        return [
+            'arguments string kosong' => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => 'list_payment_methods', 'arguments' => '']]],
+            'arguments null'          => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => 'list_payment_methods', 'arguments' => null]]],
+            'arguments bukan objek'   => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => 'list_payment_methods', 'arguments' => '[1,2]']]],
+            'tanpa id dan type'       => [['function' => ['name' => 'list_payment_methods', 'arguments' => '{}'], 'index' => 0]],
+            'id kosong'               => [['id' => '', 'type' => 'function', 'function' => ['name' => 'list_payment_methods', 'arguments' => '{}']]],
+        ];
+    }
+
+    /** @dataProvider looseToolCalls */
+    public function test_loose_upstream_tool_calls_are_echoed_in_strict_openai_shape(array $call): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => [$call]]]]], 200)
+            ->push($this->completion('Metode pembayaran tersedia di halaman checkout.'), 200)]);
+
+        $this->ask('metode bayar apa saja?')->assertOk()->assertJson(['fallback' => false]);
+
+        $second    = $this->routerCalls()[1];
+        $assistant = collect($second['messages'])->firstWhere('tool_calls');
+        $echoed    = $assistant['tool_calls'][0];
+        $tool      = collect($second['messages'])->firstWhere('role', 'tool');
+
+        $this->assertNotSame('', $echoed['id']);
+        $this->assertSame('function', $echoed['type']);
+        $this->assertSame('list_payment_methods', $echoed['function']['name']);
+        $this->assertSame('{}', $echoed['function']['arguments']);   // selalu string JSON objek yang valid
+        $this->assertSame(['id', 'type', 'function'], array_keys($echoed));
+        $this->assertSame($echoed['id'], $tool['tool_call_id']);
+    }
+
+    public function test_every_tool_declares_object_parameters_and_empty_properties_serialize_as_object(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response($this->completion('Halo'), 200)]);
+        $this->ask('Halo')->assertOk();
+
+        $raw  = Http::recorded()->first()[0]->body();
+        $json = json_decode($raw, true);
+        foreach ($json['tools'] as $t) {
+            $this->assertSame('function', $t['type']);
+            $this->assertSame('object', $t['function']['parameters']['type'] ?? null, $t['function']['name']);
+        }
+        $this->assertStringNotContainsString('"properties":[]', $raw);   // [] bukan JSON Schema yang sah
+        $this->assertStringContainsString('"properties":{}', $raw);
+    }
+
+    // ---------------- diagnostik aman ----------------
+
+    /** Menjalankan $run dan mengembalikan semua Log::warning sebagai [pesan, konteks]. */
+    private function capturedWarnings(callable $run): array
+    {
+        $logged = [];
+        Log::swap(new \Illuminate\Log\LogManager($this->app));
+        Log::shouldReceive('warning')->andReturnUsing(function ($m, $ctx = []) use (&$logged) {
+            $logged[] = [(string) $m, (array) $ctx];
+        });
+        Log::shouldReceive('info')->andReturnNull();
+        $run();
+
+        return $logged;
+    }
+
+    private function providerFailureContext(array $logged): array
+    {
+        $hit = array_values(array_filter($logged, fn($l) => str_contains($l[0], 'model mengembalikan HTTP') || str_contains($l[0], 'koneksi/timeout')));
+        $this->assertNotEmpty($hit, 'log kegagalan provider tidak ditemukan');
+
+        return $hit[0][1];
+    }
+
+    public function test_diagnostics_log_status_category_and_structure_of_a_422_without_secrets_or_content(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response([
+            'detail' => [['loc' => ['body', 'messages', 2, 'tool_calls'], 'type' => 'string_type',
+                'msg' => 'Input should be a valid string', 'input' => 'RAHASIA-ISI-CHAT 081234567890 ' . self::KEY]],
+        ], 422, ['x-request-id' => 'req_abc123'])]);
+
+        $logged = $this->capturedWarnings(fn() => $this->ask('nomor saya 081234567890 tolong cek')->assertOk()->assertJson(['fallback' => true]));
+        $ctx    = $this->providerFailureContext($logged);
+
+        $this->assertSame(422, $ctx['status']);
+        $this->assertSame('payload_rejected', $ctx['category']);
+        $this->assertSame('combo-test', $ctx['model']);
+        $this->assertSame('body.messages.2.tool_calls', $ctx['provider_loc']);
+        $this->assertSame('string_type', $ctx['provider_kind']);
+        $this->assertSame('req_abc123', $ctx['request_id']);
+        $this->assertSame('system,user', $ctx['roles']);
+        $this->assertSame(0, $ctx['tool_results']);
+        $this->assertArrayHasKey('elapsed_ms', $ctx);
+
+        $dump = json_encode($logged);
+        foreach ([self::KEY, 'RAHASIA-ISI-CHAT', '081234567890', 'Bearer', 'Authorization', 'tolong cek', 'AI Support ALIGO'] as $secret) {
+            $this->assertStringNotContainsString($secret, $dump);
+        }
+    }
+
+    /** @dataProvider errorShapes */
+    public function test_error_category_is_derived_from_status_and_error_shape(int $status, array $body, string $category, ?string $code = null, ?string $param = null): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response($body, $status)]);
+
+        $ctx = $this->providerFailureContext($this->capturedWarnings(fn() => $this->ask('Halo')->assertOk()->assertJson(['fallback' => true])));
+
+        $this->assertSame($category, $ctx['category']);
+        $this->assertSame($code, $ctx['provider_code'] ?? null);
+        $this->assertSame($param, $ctx['provider_param'] ?? null);
+    }
+
+    public static function errorShapes(): array
+    {
+        return [
+            '400 skema tool'   => [400, ['error' => ['message' => 'Invalid schema for function list_catalog', 'type' => 'invalid_request_error', 'code' => 'invalid_function_parameters', 'param' => 'tools[0].function.parameters']], 'payload_tools', 'invalid_function_parameters', 'tools[0].function.parameters'],
+            '400 konteks'      => [400, ['error' => ['message' => "This model's maximum context length is 8192 tokens"]], 'context_length'],
+            '400 pesan'        => [400, ['error' => ['message' => 'messages: roles must alternate between user and assistant']], 'payload_messages'],
+            '400 tanpa badan'  => [400, [], 'bad_request'],
+            '401'              => [401, ['error' => 'invalid key'], 'auth'],
+            '404'              => [404, ['error' => ['message' => 'x']], 'not_found'],
+            '429'              => [429, ['error' => 'slow down'], 'rate_limit'],
+            '503'              => [503, ['error' => 'x'], 'upstream_error'],
+            '422 tanpa detail' => [422, ['error' => 'x'], 'payload_rejected'],
+        ];
+    }
+
+    public function test_provider_error_fields_that_could_carry_content_are_dropped(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => ['type' => 'bad thing: budi@rahasia.test', 'code' => 'x y z secret', 'param' => str_repeat('a', 200), 'message' => 'isi chat pelanggan']], 400)]);
+
+        $logged = $this->capturedWarnings(fn() => $this->ask('Halo')->assertOk());
+        $ctx    = $this->providerFailureContext($logged);
+
+        $this->assertNull($ctx['provider_type'] ?? null);
+        $this->assertNull($ctx['provider_code'] ?? null);
+        $this->assertNull($ctx['provider_param'] ?? null);
+        $dump = json_encode($logged);
+        $this->assertStringNotContainsString('rahasia', $dump);
+        $this->assertStringNotContainsString('isi chat pelanggan', $dump);
+    }
+
+    public function test_timeout_is_logged_with_curl_code_and_category_only(): void
+    {
+        Http::fake(['ai.aligo.id/*' => fn() => throw new ConnectionException('cURL error 28: Operation timed out after 25001 ms for https://ai.aligo.id/v1/chat/completions')]);
+
+        $logged = $this->capturedWarnings(fn() => $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]));
+        $ctx    = $this->providerFailureContext($logged);
+
+        $this->assertSame(0, $ctx['status']);
+        $this->assertSame('timeout', $ctx['category']);
+        $this->assertSame(28, $ctx['curl_errno']);
+        $this->assertStringNotContainsString('https://', json_encode($logged));
+    }
+
+    public function test_empty_answer_is_diagnosed(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => ''], 'finish_reason' => 'length']]], 200)]);
+        $logged = $this->capturedWarnings(fn() => $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]));
+        $hit    = array_values(array_filter($logged, fn($l) => str_contains($l[0], 'jawaban kosong')));
+        $this->assertNotEmpty($hit);
+        $this->assertSame('length', $hit[0][1]['finish_reason']);
+    }
+
+    public function test_malformed_success_body_is_diagnosed(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => ['message' => 'upstream gone', 'type' => 'server_error']], 200)]);
+        $logged = $this->capturedWarnings(fn() => $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]));
+        $hit    = array_values(array_filter($logged, fn($l) => str_contains($l[0], 'respons tidak valid')));
+        $this->assertNotEmpty($hit);
+        $this->assertSame('invalid_response', $hit[0][1]['category']);
+        $this->assertSame(['error'], $hit[0][1]['top_keys']);
+    }
+
+    // ---------------- batas percobaan ----------------
+
+    public function test_worst_case_call_count_is_bounded_by_attempt_budget_even_with_tool_rounds(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan', 'assistant.router.max_attempts' => 3]);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push($this->toolCallResponse('a1'), 200)
+            ->push(['error' => 'x'], 422)
+            ->push(['error' => 'x'], 422)
+            ->whenEmpty(Http::response(['error' => 'x'], 422))]);
+
+        $this->ask('metode bayar apa saja?')->assertOk()->assertJson(['fallback' => true]);
+
+        $this->assertLessThanOrEqual(3, count($this->routerCalls()));
+    }
+
     private function routerReply(string $text): array
     {
         Http::fake(['ai.aligo.id/*' => Http::response($this->completion($text), 200)]);

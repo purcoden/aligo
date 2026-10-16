@@ -375,7 +375,7 @@ class AssistantService
                     ];
                     // Backend ketat (mis. Mistral) menolak riwayat tool_calls/tool tanpa definisi tools (422):
                     // putaran terakhir tetap menyertakan tools, tetapi model dilarang memanggilnya.
-                    $body['tools']       = array_map(fn($t) => ['type' => 'function', 'function' => $t], $this->tools());
+                    $body['tools']       = $this->routerTools();
                     $body['tool_choice'] = $round < self::MAX_TOOL_ROUNDS ? 'auto' : 'none';
                 } else {
                     $body = $payload;
@@ -412,10 +412,21 @@ class AssistantService
 
                 if ($router) {
                     $msg    = (array) data_get($response->json(), 'choices.0.message', []);
-                    $rcalls = array_values(array_filter((array) ($msg['tool_calls'] ?? []), fn($c) => is_array($c) && isset($c['function']['name'])));
+                    if ($msg === []) {
+                        $this->logInvalidResponse($response, $model);
+                    }
+                    $rcalls = $this->normalizeToolCalls((array) ($msg['tool_calls'] ?? []));
 
                     if ($rcalls === [] || $round === self::MAX_TOOL_ROUNDS) {
                         $text = $this->sanitize($this->routerText($msg['content'] ?? ''), $keys);
+                        if ($text === '' && $msg !== []) {
+                            Log::warning('Asisten ALIGO: jawaban kosong dari model.', [
+                                'model'          => $this->safeToken($model),
+                                'finish_reason'  => $this->safeToken(data_get($response->json(), 'choices.0.finish_reason')),
+                                'had_tool_calls' => $rcalls !== [],
+                                'round'          => $round,
+                            ]);
+                        }
                         break;
                     }
 
@@ -594,6 +605,53 @@ class AssistantService
         return $hasAlternative && ($status === 0 || $status === 408 || $status === 429 || $status >= 500);
     }
 
+    /**
+     * Definisi tool format OpenAI. `parameters` WAJIB objek JSON Schema yang sah: tool tanpa argumen memakai
+     * {"type":"object","properties":{}} (stdClass, agar `properties` tidak berubah menjadi [] saat di-encode).
+     * Combo me-round-robin banyak backend; payload harus lolos backend yang paling ketat.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function routerTools(): array
+    {
+        return array_map(
+            fn(array $t) => ['type' => 'function', 'function' => $t + ['parameters' => ['type' => 'object', 'properties' => new \stdClass()]]],
+            $this->tools()
+        );
+    }
+
+    /**
+     * Panggilan tool dari upstream dikembalikan ke upstream pada putaran berikutnya (mungkin ke backend LAIN di
+     * balik Combo), jadi dinormalkan ke bentuk OpenAI yang ketat: id tidak kosong, type "function", dan
+     * arguments SELALU string JSON objek (model sering mengirim "" atau null untuk tool tanpa argumen; itu
+     * ditolak backend ketat). Field tambahan (mis. index) dibuang.
+     *
+     * @param  array<int, mixed> $calls
+     * @return array<int, array{id: string, type: string, function: array{name: string, arguments: string}}>
+     */
+    private function normalizeToolCalls(array $calls): array
+    {
+        $out = [];
+        foreach ($calls as $call) {
+            $name = is_array($call) ? data_get($call, 'function.name') : null;
+            if (!is_string($name) || $name === '') {
+                continue;
+            }
+            $args = data_get($call, 'function.arguments');
+            $args = is_string($args) ? json_decode($args, true) : $args;
+            $args = is_array($args) && !array_is_list($args) ? $args : [];
+            $id   = $call['id'] ?? null;
+
+            $out[] = [
+                'id'       => is_string($id) && $id !== '' ? mb_substr($id, 0, 64) : 'call_' . bin2hex(random_bytes(4)),
+                'type'     => 'function',
+                'function' => ['name' => $name, 'arguments' => $args === [] ? '{}' : (json_encode($args, JSON_UNESCAPED_UNICODE) ?: '{}')],
+            ];
+        }
+
+        return $out;
+    }
+
     /** content OpenAI bisa string atau daftar bagian bertipe text. */
     private function routerText(mixed $content): string
     {
@@ -655,7 +713,8 @@ class AssistantService
                 break;
             }
             $budget--;
-            $idx = ($start + $i) % $count;
+            $idx       = ($start + $i) % $count;
+            $callStart = microtime(true);
             try {
                 // Kunci lewat header (bukan query string) agar tidak pernah muncul di URL/log.
                 $pending = $this->usesRouter()
@@ -666,8 +725,9 @@ class AssistantService
                     ->connectTimeout(min((int) $this->setting('connect_timeout'), (int) ceil($remaining)))
                     ->timeout(min((int) $this->setting('timeout'), (int) ceil($remaining)))
                     ->post($url, $body);
-            } catch (ConnectionException) {
-                Log::warning('Asisten ALIGO: koneksi/timeout ke model (kunci #' . ($idx + 1) . ').');
+            } catch (ConnectionException $e) {
+                Log::warning('Asisten ALIGO: koneksi/timeout ke model (kunci #' . ($idx + 1) . ').',
+                    $this->failureContext(0, null, $body, $callStart, $e));
                 $status = 0;
                 continue;
             }
@@ -678,8 +738,10 @@ class AssistantService
                 return $response;
             }
 
-            // Hanya status — badan respons provider bisa memuat detail internal.
-            Log::warning('Asisten ALIGO: model mengembalikan HTTP ' . $response->status() . ' (kunci #' . ($idx + 1) . ').');
+            // Konteks diagnostik hanya berisi status, kategori, dan bentuk (struktural) kesalahan provider; tidak
+            // pernah isi percakapan, header Authorization, atau badan respons mentah. Lihat failureContext().
+            Log::warning('Asisten ALIGO: model mengembalikan HTTP ' . $response->status() . ' (kunci #' . ($idx + 1) . ').',
+                $this->failureContext($response->status(), $response, $body, $callStart));
 
             $status = $response->status();
             $badKey = $status === 400 && str_contains($response->body(), 'API_KEY_INVALID');
@@ -689,6 +751,114 @@ class AssistantService
         }
 
         return null;
+    }
+
+    /**
+     * Konteks log kegagalan provider (hanya router). AMAN: status, kategori, nama model/Combo dari konfigurasi,
+     * urutan role (bukan isi), jumlah pesan/hasil tool, lama panggilan, request-id, dan field STRUKTURAL error
+     * provider (type/code/param/loc) yang lolos allowlist karakter. Pesan error provider hanya dipakai untuk
+     * menentukan kategori dan TIDAK dicatat (bisa memantulkan isi percakapan). Tanpa key, header, URL, atau prompt.
+     *
+     * @param  array<string, mixed> $body body request yang dikirim
+     * @return array<string, mixed>
+     */
+    private function failureContext(int $status, ?Response $response, array $body, float $callStart, ?ConnectionException $e = null): array
+    {
+        if (!$this->usesRouter()) {
+            return [];
+        }
+
+        $messages = (array) ($body['messages'] ?? []);
+        $json     = $response?->json();
+        $json     = is_array($json) ? $json : [];
+        $error    = is_array($json['error'] ?? null) ? $json['error'] : [];
+        $detail   = is_array($json['detail'] ?? null) ? (array) ($json['detail'][0] ?? []) : [];
+        $curl     = $e !== null && preg_match('/cURL error (\d+)/', $e->getMessage(), $m) === 1 ? (int) $m[1] : null;
+        $rawMsg   = is_string($error['message'] ?? null) ? $error['message'] : (is_string($json['error'] ?? null) ? $json['error'] : (is_string($json['message'] ?? null) ? $json['message'] : ''));
+        $loc      = is_array($detail['loc'] ?? null) ? array_map(fn($p) => $this->safeToken($p, 32), array_slice($detail['loc'], 0, 6)) : [];
+
+        return array_filter([
+            'status'         => $status,
+            'category'       => $this->errorCategory($status, $rawMsg, $curl),
+            'model'          => $this->safeToken($body['model'] ?? null),
+            'provider_type'  => $this->safeToken($error['type'] ?? null),
+            'provider_code'  => $this->safeToken($error['code'] ?? null),
+            'provider_param' => $this->safeToken($error['param'] ?? null),
+            'provider_loc'   => $loc !== [] && !in_array(null, $loc, true) ? implode('.', $loc) : null,
+            'provider_kind'  => $this->safeToken($detail['type'] ?? null),
+            'curl_errno'     => $curl,
+            'request_id'     => $this->safeToken($response?->header('x-request-id') ?: null),
+            'message_count'  => count($messages),
+            'roles'          => implode(',', array_map(fn($x) => $this->safeToken(is_array($x) ? ($x['role'] ?? null) : null, 16) ?? '?', $messages)),
+            'tool_results'   => count(array_filter($messages, fn($x) => is_array($x) && ($x['role'] ?? null) === 'tool')),
+            'tools_sent'     => count((array) ($body['tools'] ?? [])),
+            'tool_choice'    => $this->safeToken($body['tool_choice'] ?? null),
+            'elapsed_ms'     => (int) round((microtime(true) - $callStart) * 1000),
+        ], fn($v) => $v !== null && $v !== '');
+    }
+
+    /** Kategori kesalahan untuk triase; $message hanya dibaca di sini dan tidak pernah dicatat. */
+    private function errorCategory(int $status, string $message, ?int $curl): string
+    {
+        if ($status === 0) {
+            return match (true) {
+                $curl === 28                             => 'timeout',
+                in_array($curl, [6, 7], true)            => 'connect',
+                in_array($curl, [35, 51, 58, 60], true)  => 'tls',
+                default                                  => 'connection',
+            };
+        }
+
+        return match (true) {
+            $status === 401 || $status === 403 => 'auth',
+            $status === 404                    => 'not_found',
+            $status === 408                    => 'timeout',
+            $status === 429                    => 'rate_limit',
+            $status >= 500                     => 'upstream_error',
+            default                            => $this->payloadCategory($status, mb_strtolower($message)),
+        };
+    }
+
+    private function payloadCategory(int $status, string $message): string
+    {
+        return match (true) {
+            preg_match('/context|too many tokens|too long|maximum.*(length|token)|token limit/', $message) === 1 => 'context_length',
+            preg_match('/tool|function|parameters|schema/', $message) === 1                                      => 'payload_tools',
+            preg_match('/messages?\b|role|content|alternate|conversation/', $message) === 1                     => 'payload_messages',
+            preg_match('/safety|policy|moderation|content.?filter|blocked/', $message) === 1                     => 'content_policy',
+            preg_match('/model|combo|provider|credential|no (available|active)/', $message) === 1                => 'model_unavailable',
+            default                                                                                              => $status === 422 ? 'payload_rejected' : 'bad_request',
+        };
+    }
+
+    /** Hanya token pendek bergaya identifier/jalur yang lolos ke log; selain itu null. Tidak pernah memuat key. */
+    private function safeToken(mixed $value, int $max = 64): ?string
+    {
+        if (is_int($value)) {
+            $value = (string) $value;
+        }
+        if (!is_string($value) || $value === '' || mb_strlen($value) > $max
+            || preg_match('/^[A-Za-z0-9_.\-\[\]:\/]+$/', $value) !== 1
+            || preg_match('/sk-|AIza|bearer/i', $value) === 1) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /** Respons 2xx tanpa choices.0.message (mis. gateway membalas 200 berisi error). Hanya nama kunci tingkat atas. */
+    private function logInvalidResponse(Response $response, string $model): void
+    {
+        $json = $response->json();
+        $keys = is_array($json) ? array_values(array_filter(array_map(fn($k) => $this->safeToken((string) $k, 32), array_slice(array_keys($json), 0, 10)))) : [];
+
+        Log::warning('Asisten ALIGO: respons tidak valid dari model.', [
+            'category'  => 'invalid_response',
+            'status'    => $response->status(),
+            'model'     => $this->safeToken($model),
+            'top_keys'  => $keys,
+            'body_json' => is_array($json),
+        ]);
     }
 
     /** Nama provider/infrastruktur tidak boleh sampai ke pelanggan, apa pun yang dikatakan model. */
