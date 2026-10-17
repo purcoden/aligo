@@ -129,10 +129,20 @@ class CatalogContext
             }
         }
         if ($header === '' && $all->count() > $limit) {
-            $header = ' - menampilkan ' . $limit . ' dari ' . $all->count() . ' nominal (termurah dulu); bila nominal yang dicari tidak tampil, minta pelanggan menyebut nominalnya';
+            $header = ' - contoh ' . $limit . ' dari ' . $all->count() . ' nominal (termurah dulu); jangan tampilkan semuanya, arahkan ke halaman produk untuk daftar lengkap';
         }
 
         $flash = $this->pricing->itemsFor($services, $ipHash);
+
+        // Status nyata dari data aktif: berapa nominal tersedia vs habis/gangguan, dan tautan daftar lengkap.
+        $total     = $all->count();
+        $available = $all->filter(fn(VipService $s) => !$s->is_sold_out)->count();
+        $status    = $total === 0
+            ? 'tidak ada nominal aktif'
+            : ($available === 0
+                ? "SEMUA {$total} nominal sedang kosong/gangguan (tidak bisa dipesan sekarang)"
+                : "{$available} dari {$total} nominal tersedia" . ($available < $total ? ', sisanya stok habis/gangguan' : ''));
+        $page      = route('storefront.product', ['category' => $category->slug]);
 
         $rows = $services->map(function (VipService $service) use ($flash) {
             $name = ServiceLabel::formatNominalName($service->name);
@@ -150,7 +160,9 @@ class CatalogContext
                 : "- {$name} | {$normal}{$unit}";
         });
 
-        return 'Produk: ' . ($category->label ?: $category->name) . " ({$category->filter_label}){$header}\n" . $rows->implode("\n");
+        return 'Produk: ' . ($category->label ?: $category->name) . " ({$category->filter_label}){$header}\n"
+            . 'Status: ' . $status . '. Halaman produk (daftar lengkap): ' . $page . "\n"
+            . $rows->implode("\n");
     }
 
     /** Berapa kata/angka permintaan yang ada pada nama, kategori, atau tipe nominal ini. */
@@ -334,10 +346,21 @@ class CatalogContext
         return array_values(array_filter(array_map(fn($id) => ($c = $names->get($id)) ? ($c->label ?: $c->name) : null, $ids)));
     }
 
+    /** Sidik jari murni-baca dari tabel katalog (dua agregat ringan); berubah bila produk/nominal diubah admin atau sync. */
+    private function fingerprint(): string
+    {
+        $cat = ServiceCategory::query()->toBase()->selectRaw('count(*) as c, max(updated_at) as m, sum(is_active) as a')->first();
+        $svc = VipService::query()->toBase()->selectRaw('count(*) as c, max(updated_at) as m, sum(is_active) as a')->first();
+
+        return md5(json_encode([$cat, $svc]) ?: '');
+    }
+
     /** @return array<int, array{id:int, norm:string, tokens:array<int,string>, alias:string}> */
     private function index(): array
     {
-        return Cache::remember('assistant.catalog-index', (int) config('assistant.catalog.index_ttl'), function () {
+        // Kunci memuat sidik jari katalog (jumlah + perubahan terakhir kategori dan layanan): produk baru yang
+        // diaktifkan admin, atau yang dinonaktifkan/diganti nama, langsung dikenali tanpa menunggu TTL.
+        return Cache::remember('assistant.catalog-index.' . $this->fingerprint(), (int) config('assistant.catalog.index_ttl'), function () {
             return ServiceCategory::query()
                 ->storefront()
                 ->get(['service_categories.id', 'service_categories.name', 'service_categories.label'])

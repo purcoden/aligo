@@ -157,8 +157,10 @@ class AssistantCatalogMatchTest extends TestCase
     public function test_an_index_cached_before_this_change_still_works(): void
     {
         $this->lookup('Mobile Legends');   // mengisi cache indeks
-        $old = array_map(function (array $row) { unset($row['words']); return $row; }, Cache::get('assistant.catalog-index'));
-        Cache::put('assistant.catalog-index', $old, 600);
+        $fp  = (new \ReflectionMethod(CatalogContext::class, 'fingerprint'));
+        $key = 'assistant.catalog-index.' . $fp->invoke(app(CatalogContext::class));
+        $old = array_map(function (array $row) { unset($row['words']); return $row; }, Cache::get($key));
+        Cache::put($key, $old, 600);
 
         $this->assertSame(['Mobile Legends Adventure'], $this->blocks($this->lookup('Mobile Legends Adventure')));
         $this->assertSame(['Mobile Legends'], $this->blocks($this->lookup('Mobile Legends')));
@@ -190,5 +192,46 @@ class AssistantCatalogMatchTest extends TestCase
             $this->assertStringContainsString('nominal yang cocok', $text, $q);
             $this->assertStringNotContainsString('Data 1 GB', $text, $q);
         }
+    }
+
+    public function test_newly_activated_product_is_recognised_immediately_and_deactivated_one_disappears(): void
+    {
+        $this->assertSame('Produk tidak ditemukan di katalog aktif ALIGO.', $this->lookup('Sausage Man'));   // mengisi cache indeks
+
+        // Admin mengaktifkan produk baru: langsung dikenali, tanpa menunggu TTL cache.
+        $this->dashCategory(30, \App\Models\CatalogFilter::query()->first(), ['label' => 'Sausage Man', 'name' => 'Sausage Man', 'slug' => 'sausage-man']);
+        $this->dashService(30, ['name' => '100 Candy', 'category' => 'Sausage Man', 'sell_price' => 15000]);
+        $this->assertSame(['Sausage Man'], $this->blocks($this->lookup('harga sausage man')));
+
+        // Admin menonaktifkan produk: langsung hilang.
+        \App\Models\ServiceCategory::query()->where('id', 30)->update(['is_active' => false]);
+        $this->assertSame('Produk tidak ditemukan di katalog aktif ALIGO.', $this->lookup('Sausage Man'));
+    }
+
+    public function test_lookup_gives_a_few_options_status_and_the_product_page_instead_of_the_full_price_list(): void
+    {
+        $this->dashCategory(31, \App\Models\CatalogFilter::query()->first(), ['label' => 'Game Besar', 'name' => 'Game Besar', 'slug' => 'game-besar']);
+        for ($i = 1; $i <= 30; $i++) {
+            $this->dashService(31, ['name' => "{$i}00 Koin", 'category' => 'Game Besar', 'sell_price' => 1000 * $i, 'status' => $i > 28 ? 'empty' : 'available']);
+        }
+
+        $text = $this->lookup('Game Besar');
+
+        $this->assertSame(8, substr_count($text, "
+- "));                       // hanya beberapa pilihan, bukan 30 nominal
+        $this->assertStringContainsString('Status: 28 dari 30 nominal tersedia, sisanya stok habis/gangguan', $text);
+        $this->assertStringContainsString(route('storefront.product', ['category' => 'game-besar']), $text);
+        $this->assertStringContainsString('arahkan ke halaman produk', $text);
+    }
+
+    public function test_status_says_when_every_nominal_is_empty(): void
+    {
+        $this->dashCategory(32, \App\Models\CatalogFilter::query()->first(), ['label' => 'Game Kosong', 'name' => 'Game Kosong', 'slug' => 'game-kosong']);
+        $this->dashService(32, ['name' => '10 Koin', 'category' => 'Game Kosong', 'status' => 'empty']);
+
+        $text = $this->lookup('Game Kosong');
+
+        $this->assertStringContainsString('SEMUA 1 nominal sedang kosong/gangguan', $text);
+        $this->assertStringContainsString('STOK HABIS', $text);
     }
 }

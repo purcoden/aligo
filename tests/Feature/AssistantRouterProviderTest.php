@@ -225,7 +225,7 @@ class AssistantRouterProviderTest extends TestCase
         $this->assertSame(['combo-test', 'combo-cadangan'], [$calls[0]['model'], $calls[1]['model']]);
     }
 
-    public function test_fallback_reply_is_still_capped_at_150_words(): void
+    public function test_fallback_reply_is_still_capped_at_100_words(): void
     {
         config(['assistant.router.fallback_model' => 'combo-cadangan']);
         Http::fake(['ai.aligo.id/*' => Http::sequence()
@@ -233,7 +233,7 @@ class AssistantRouterProviderTest extends TestCase
             ->push($this->completion(trim(str_repeat('Biaya 86 Diamonds adalah 30.000 rupiah untuk satu pesanan hari ini. ', 60))), 200)]);
 
         $reply = $this->ask('tes')->assertOk()->json('reply');
-        $this->assertLessThanOrEqual(150, $this->words($reply));
+        $this->assertLessThanOrEqual(100, $this->words($reply));
     }
 
     public function test_422_twice_ends_in_safe_fallback_with_exactly_two_calls_and_no_leak(): void
@@ -707,13 +707,13 @@ class AssistantRouterProviderTest extends TestCase
         return preg_match_all('/\S+/u', $t);
     }
 
-    public function test_reply_is_capped_at_150_words_on_sentence_boundary(): void
+    public function test_reply_is_capped_at_100_words_on_sentence_boundary(): void
     {
         $long = trim(str_repeat('Biaya 86 Diamonds adalah 30.000 rupiah untuk satu pesanan hari ini. ', 60));
 
         $reply = $this->routerReply($long)['reply'];
 
-        $this->assertLessThanOrEqual(150, $this->words($reply));
+        $this->assertLessThanOrEqual(100, $this->words($reply));
         $this->assertStringEndsWith('30.000 rupiah untuk satu pesanan hari ini.', $reply);   // kalimat utuh, harga tidak terpotong
         $this->assertStringNotContainsString('...', $reply);
     }
@@ -729,7 +729,7 @@ class AssistantRouterProviderTest extends TestCase
 " . implode("
 ", $lines))['reply'];
 
-        $this->assertLessThanOrEqual(150, $this->words($reply));
+        $this->assertLessThanOrEqual(100, $this->words($reply));
         foreach (explode("
 ", $reply) as $line) {
             $this->assertMatchesRegularExpression('/^(Berikut daftar:|- Produk \d+: [\d.]+)$/', $line);
@@ -740,7 +740,7 @@ class AssistantRouterProviderTest extends TestCase
     {
         $reply = $this->routerReply(trim(str_repeat('kata ', 400)))['reply'];
 
-        $this->assertLessThanOrEqual(150, $this->words($reply));
+        $this->assertLessThanOrEqual(100, $this->words($reply));
         $this->assertStringEndsWith('.', $reply);   // ditutup utuh, tanpa elipsis
         $this->assertStringNotContainsString('...', $reply);
     }

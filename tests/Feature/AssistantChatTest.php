@@ -1679,7 +1679,7 @@ class AssistantChatTest extends TestCase
 
         foreach ([
             'KEAMANAN/REPUTASI LAYANAN', 'katanya pernah ada yang ketipu', 'BUKAN pertanyaan tentang sistem internal',
-            'JANGAN pernah menjawabnya dengan kalimat pengalihan sistem internal', 'maksimal 150 kata', 'reassurance wajar',
+            'JANGAN pernah menjawabnya dengan kalimat pengalihan sistem internal', 'maksimal 100 kata', 'reassurance wajar',
             'checkout resmi ALIGO', 'periksa ulang ID tujuan', 'Cek Transaksi', 'metode pembayaran yang tampil saat checkout',
             'JANGAN membuka jawaban dengan kalimat defensif', 'jaminan uang kembali', 'klaim "100% aman"', 'tunjukkan empati',
             'melaporkan transaksi bermasalah', 'SECARA EKSPLISIT menanyakan teknologi',
@@ -1690,7 +1690,7 @@ class AssistantChatTest extends TestCase
         $this->assertStringNotContainsString('tidak punya data resmi untuk membenarkan', $prompt);
     }
 
-    public function test_trust_and_problem_report_variations_reach_the_model_and_replies_stay_within_150_words(): void
+    public function test_trust_and_problem_report_variations_reach_the_model_and_replies_stay_within_100_words(): void
     {
         $guard = new ScopeGuard();
         $variations = [
@@ -1712,7 +1712,7 @@ class AssistantChatTest extends TestCase
             $reply = $this->ask($q)->assertOk()->assertJsonPath('fallback', false)->json('reply');
             // Batas 35 kata berlaku untuk jawaban model; kalimat kontak CS dari jaring pengaman eskalasi ditambahkan sesudahnya.
             $answer = preg_replace('/ Untuk pemeriksaan lebih lanjut, hubungi CS ALIGO lewat WhatsApp di [\d ]+\.$/u', '', $reply);
-            $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $answer), $q);
+            $this->assertLessThanOrEqual(100, preg_match_all('/\S+/u', $answer), $q);
             $this->assertStringContainsString('Cek Transaksi', $reply);
             $this->assertStringNotContainsString('tidak memiliki data', $reply);
             Http::assertSentCount(1);
@@ -1747,7 +1747,7 @@ class AssistantChatTest extends TestCase
         $this->fakeGemini($long);
         $reply = $this->ask('ALIGO legal gak?')->assertOk()->assertJsonPath('fallback', false)->json('reply');
 
-        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));
+        $this->assertLessThanOrEqual(100, preg_match_all('/\S+/u', $reply));
         // Nomor legalitas tidak pernah tampil: balasan model yang memuatnya diganti jawaban aman tanpa nomor.
         $this->assertStringNotContainsString('2809260091536', $reply);
         $this->assertStringNotContainsString('030148', $reply);
@@ -1864,7 +1864,7 @@ class AssistantChatTest extends TestCase
         $this->fakeGemini(implode(' ', array_fill(0, 200, 'kata.')));
         $events = $this->askStreamed('jelaskan cara beli');
         $reply  = end($events)['reply'];
-        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));
+        $this->assertLessThanOrEqual(100, preg_match_all('/\S+/u', $reply));
     }
 
     public function test_rejected_messages_are_plain_json_without_received_or_started_events(): void
@@ -1910,7 +1910,7 @@ class AssistantChatTest extends TestCase
 
         $reply = $this->ask('jelaskan alur pesanan')->assertOk()->json('reply');
 
-        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));
+        $this->assertLessThanOrEqual(100, preg_match_all('/\S+/u', $reply));
         $this->assertStringEndsWith('sistem.', $reply);
         $this->assertStringNotContainsString('...', $reply);
     }
@@ -1935,7 +1935,7 @@ class AssistantChatTest extends TestCase
         $this->ask('bang yg murah ada?')->assertOk()->assertJsonPath('reply', '86 Diamonds Rp24.000 (Flash Sale, normal Rp30.000).');
     }
 
-    public function test_unclear_provider_outage_and_not_found_are_different_replies_without_automatic_whatsapp(): void
+    public function test_unclear_provider_outage_and_not_found_are_different_replies_and_only_the_outage_points_to_cs(): void
     {
         // 1. Provider sehat tetapi jawaban kosong -> minta klarifikasi (bukan error).
         $this->fakeGemini('');
@@ -1946,7 +1946,9 @@ class AssistantChatTest extends TestCase
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response('x', 500)]);
         $outage = $this->ask('hmm')->assertOk()->assertJsonPath('fallback', true)->json('reply');
-        $this->assertSame(AssistantService::PROVIDER_REPLY, $outage);
+        $this->assertSame(AssistantService::providerReply(), $outage);
+        $this->assertStringContainsString('hubungi CS ALIGO lewat WhatsApp', $outage);
+        $this->assertStringContainsString('0851 2360 7821', $outage);
 
         // 3. Produk tidak ditemukan -> hasil tool tegas, tanpa harga.
         Http::swap(new \Illuminate\Http\Client\Factory());
@@ -1956,10 +1958,9 @@ class AssistantChatTest extends TestCase
         $this->assertStringContainsString('Produk tidak ditemukan', $this->toolMessageAt(1));
 
         $this->assertNotSame($unclear, $outage);
-        foreach ([$unclear, $outage] as $r) {
-            $this->assertStringNotContainsString('0851', $r);
-            $this->assertStringNotContainsString('WhatsApp', $r);
-        }
+        // Klarifikasi tidak menampilkan WhatsApp otomatis; hanya pesan gangguan yang mengarahkan ke CS.
+        $this->assertStringNotContainsString('WhatsApp', $unclear);
+        $this->assertStringNotContainsString('0851', $unclear);
     }
 
     public function test_platform_comparison_is_answered_not_refused_and_prompt_forbids_inventing_competitor_facts(): void
@@ -1995,5 +1996,20 @@ class AssistantChatTest extends TestCase
         $prompt = $this->sentSystemPrompt();
         $this->assertStringNotContainsString('47901', $prompt);
         $this->assertStringContainsString('Platform Digital Intermediasi Perdagangan Eceran', $prompt);
+    }
+
+    public function test_prompt_enforces_100_words_few_price_options_with_product_page_and_status_rules(): void
+    {
+        $this->assertSame(100, config('assistant.limits.reply_words'));
+        $this->assertSame(100, config('assistant.limits.reply_words_support'));
+
+        $this->fakeGemini('ok');
+        $this->ask('halo')->assertOk();
+        $prompt = $this->sentSystemPrompt();
+        foreach (['MAKSIMAL 100 kata', 'JANGAN menampilkan seluruh daftar nominal', 'paling banyak 5 pilihan', 'Halaman produk', 'STATUS PRODUK',
+                  'Produk baru yang diaktifkan admin otomatis ada pada hasil alat'] as $rule) {
+            $this->assertStringContainsString($rule, $prompt, $rule);
+        }
+        $this->assertStringNotContainsString('MAKSIMAL 150 kata', $prompt);
     }
 }

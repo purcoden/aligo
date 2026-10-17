@@ -63,9 +63,9 @@ return [
         'history_items' => 6,
         'history_chars' => 500,
         'reply_chars'   => 1800,
-        'reply_words'   => 150,  // batas kata jawaban final, diterapkan di server (limitWords)
+        'reply_words'   => 100,  // batas kata jawaban final, diterapkan di server (limitWords)
         // Jawaban yang memakai tool dukungan (pesanan, kebijakan, SOP, data pemesanan); kini sama dengan batas umum.
-        'reply_words_support' => 150,
+        'reply_words_support' => 100,
         'request_bytes' => 24576,   // ukuran body maksimum endpoint chat
     ],
 
@@ -96,9 +96,9 @@ return [
     'catalog' => [
         'category_names' => 250, // daftar nama produk aktif (hanya nama)
         'matched'        => 3,   // produk yang dirinci nominal & harganya
-        'nominals'       => 40,  // nominal per produk yang dirinci
+        'nominals'       => 8,   // pilihan nominal per produk untuk model; daftar lengkap diarahkan ke halaman produk
         'flash_items'    => 15,
-        'index_ttl'      => 600, // detik; hanya untuk daftar nama, harga selalu segar
+        'index_ttl'      => 300, // detik (batas atas); indeks nama otomatis diperbarui saat katalog berubah (sidik jari), harga selalu segar
     ],
 
     'whatsapp' => [

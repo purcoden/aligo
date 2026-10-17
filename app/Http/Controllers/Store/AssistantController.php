@@ -99,7 +99,7 @@ class AssistantController extends Controller
                 $result = $assistant->reply($message, $history, $ipHash);
             } catch (Throwable) {
                 $result = [
-                    'reply'    => AssistantService::PROVIDER_REPLY,
+                    'reply'    => AssistantService::providerReply(),
                     'fallback' => true,
                 ];
             }
