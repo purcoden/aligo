@@ -169,10 +169,12 @@ class StorefrontSeoHeadTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#hidden|display:\s*none|visibility:\s*hidden|opacity:\s*0#i', $block);
         $this->assertStringContainsString(e(config('storefront.home_intro.h1')), $block);
 
-        // Legalitas usaha: tampil di footer persis seperti dokumen OSS; tanpa klaim "PT".
+        // Legalitas usaha di footer: hanya logo instansi, tanpa nomor/kode registrasi; tanpa klaim "PT".
         $this->assertStringContainsString('Legalitas &amp; Informasi Usaha', $html);
-        foreach (['030148.01/DJAI.PSE/09/2026', '280926009153600000003', '2809260091536', '202609-2918-1739-2039-780'] as $no) {
-            $this->assertStringContainsString($no, $html);
+        preg_match('#<section class="ag-bizlegal".*?</section>#s', $html, $biz);
+        $this->assertNotEmpty($biz, 'section legalitas footer harus ada');
+        foreach (['030148.01/DJAI.PSE/09/2026', '280926009153600000003', '2809260091536', '202609-2918-1739-2039-780', 'KBLI 47901', 'ag-bizlegal__item'] as $no) {
+            $this->assertStringNotContainsString($no, $biz[0]);
         }
         $this->assertDoesNotMatchRegularExpression('#PT\.?\s+ALIGO#i', $html);
 
@@ -187,13 +189,7 @@ class StorefrontSeoHeadTest extends TestCase
         $this->assertStringNotContainsString('bukan tanda kerja sama', $html);
         $this->assertStringNotContainsString('Logo ditampilkan hanya untuk', $html);
 
-        // Lima kartu legalitas: Nomor Kegiatan Usaha (KBLI 47901) tepat di tengah (urutan ke-3 dari 5, featured).
-        preg_match_all('#<div class="ag-bizlegal__item([^"]*)">\s*<dt>([^<]+)</dt>#', $html, $m);
-        $this->assertCount(5, $m[2]);
-        $this->assertSame('Nomor Kegiatan Usaha', $m[2][2]);
-        $this->assertStringContainsString('ag-bizlegal__item--featured', $m[1][2]);
-        $this->assertSame(1, substr_count($html, 'ag-bizlegal__item--featured'));
-        $this->assertStringContainsString('KBLI 47901', $html);
+        $this->assertSame(2, substr_count($biz[0], 'class="ag-bizlegal__issuer"'));
         $this->assertStringNotContainsString('OSS-LOGO', $html);
         $this->assertStringNotContainsString('garuda', strtolower($html));
         $this->assertStringNotContainsString('terverifikasi', strtolower($html));

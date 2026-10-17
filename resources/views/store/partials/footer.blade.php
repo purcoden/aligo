@@ -66,20 +66,6 @@
         @if (!empty($bizLegal['enabled']) && filled($bizLegal['items'] ?? null))
             <section class="ag-bizlegal" aria-labelledby="bizlegal-title">
                 <h2 id="bizlegal-title" class="ag-bizlegal__title">Legalitas &amp; Informasi Usaha</h2>
-                <dl class="ag-bizlegal__list">
-                    @if (filled($bizLegal['penyelenggara'] ?? null))
-                        <div class="ag-bizlegal__item">
-                            <dt>Penyelenggara</dt>
-                            <dd>{{ $bizLegal['penyelenggara'] }}</dd>
-                        </div>
-                    @endif
-                    @foreach ($bizLegal['items'] as $row)
-                        <div class="ag-bizlegal__item{{ !empty($row['featured']) ? ' ag-bizlegal__item--featured' : '' }}">
-                            <dt>{{ $row['label'] }}</dt>
-                            <dd>{{ $row['value'] }}@if (!empty($row['note']))<small>{{ $row['note'] }}</small>@endif</dd>
-                        </div>
-                    @endforeach
-                </dl>
                 @if (filled($bizLegal['issuers'] ?? null))
                     <ul class="ag-bizlegal__issuers" aria-label="Instansi penerbit dokumen">
                         @foreach ($bizLegal['issuers'] as $issuer)
@@ -96,9 +82,6 @@
                             </li>
                         @endforeach
                     </ul>
-                @endif
-                @if (filled($bizLegal['note'] ?? null))
-                    <p class="ag-bizlegal__note">{{ $bizLegal['note'] }}</p>
                 @endif
             </section>
         @endif
