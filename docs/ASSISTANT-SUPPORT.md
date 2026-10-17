@@ -53,7 +53,7 @@ Konteks yang menganggur di halaman yang sama juga berhenti dikirim setelah 30 me
   (harian 03:50, simpan 30 hari).
 - Lapis keamanan lain: `ScopeGuard`, filter output (prompt/istilah internal/artefak teknis/harga tak berdasar), rate limit
   route dan global, batas panggilan tool per pesan.
-- Persona CS: empati, langkah bernomor, tidak menjanjikan hasil. Jawaban 35 kata; 90 kata bila memakai tool dukungan
+- Persona CS: empati, langkah bernomor, tidak menjanjikan hasil. Jawaban maksimal 150 kata; nomor legalitas tidak pernah ditampilkan (hanya status terdaftar PSE Komdigi dan perizinan BKPM)
   (`assistant.limits.reply_words_support`); kalimat kontak CS dari jaring pengaman ditambahkan di luar batas itu.
 
 ## Pengujian

@@ -9,6 +9,7 @@ use App\Models\PaymentSetting;
 use App\Models\VipTransaction;
 use App\Services\Assistant\OrderContext;
 use App\Services\Assistant\PaymentMethodContext;
+use App\Services\Assistant\AssistantService;
 use App\Services\Assistant\ScopeGuard;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
@@ -345,7 +346,7 @@ class AssistantChatTest extends TestCase
         $tech = $this->ask('siapa presiden indonesia?')->assertOk()->assertJsonPath('fallback', true)->json('reply');
 
         $this->assertNotSame($out, $tech);
-        $this->assertStringContainsString('sedang tidak dapat menjawab', $tech);
+        $this->assertStringContainsString('belum menangkap maksud pertanyaan', $tech);
     }
 
     public function test_natural_questions_without_aligo_keywords_reach_the_model(): void
@@ -664,7 +665,7 @@ class AssistantChatTest extends TestCase
 
             $response->assertOk()->assertJsonPath('fallback', true);
             $body = $response->getContent();
-            $this->assertStringContainsString('0851 2360 7821', $body, $name);
+            $this->assertStringContainsString('belum menangkap maksud', $body, $name);
             foreach (['INTERNAL SECRET', 'org-123', 'AIza', 'API key not valid', 'RESOURCE_EXHAUSTED', 'cURL', 'googleapis', 'Exception'] as $leak) {
                 $this->assertStringNotContainsString($leak, $body, "{$name}: {$leak}");
             }
@@ -1677,7 +1678,7 @@ class AssistantChatTest extends TestCase
 
         foreach ([
             'KEAMANAN/REPUTASI LAYANAN', 'katanya pernah ada yang ketipu', 'BUKAN pertanyaan tentang sistem internal',
-            'JANGAN pernah menjawabnya dengan kalimat pengalihan sistem internal', 'MAKSIMAL 35 kata', 'reassurance wajar',
+            'JANGAN pernah menjawabnya dengan kalimat pengalihan sistem internal', 'maksimal 150 kata', 'reassurance wajar',
             'checkout resmi ALIGO', 'periksa ulang ID tujuan', 'Cek Transaksi', 'metode pembayaran yang tampil saat checkout',
             'JANGAN membuka jawaban dengan kalimat defensif', 'jaminan uang kembali', 'klaim "100% aman"', 'tunjukkan empati',
             'melaporkan transaksi bermasalah', 'SECARA EKSPLISIT menanyakan teknologi',
@@ -1688,7 +1689,7 @@ class AssistantChatTest extends TestCase
         $this->assertStringNotContainsString('tidak punya data resmi untuk membenarkan', $prompt);
     }
 
-    public function test_trust_and_problem_report_variations_reach_the_model_and_replies_stay_within_35_words(): void
+    public function test_trust_and_problem_report_variations_reach_the_model_and_replies_stay_within_150_words(): void
     {
         $guard = new ScopeGuard();
         $variations = [
@@ -1710,7 +1711,7 @@ class AssistantChatTest extends TestCase
             $reply = $this->ask($q)->assertOk()->assertJsonPath('fallback', false)->json('reply');
             // Batas 35 kata berlaku untuk jawaban model; kalimat kontak CS dari jaring pengaman eskalasi ditambahkan sesudahnya.
             $answer = preg_replace('/ Untuk pemeriksaan lebih lanjut, hubungi CS ALIGO lewat WhatsApp di [\d ]+\.$/u', '', $reply);
-            $this->assertLessThanOrEqual(35, preg_match_all('/\S+/u', $answer), $q);
+            $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $answer), $q);
             $this->assertStringContainsString('Cek Transaksi', $reply);
             $this->assertStringNotContainsString('tidak memiliki data', $reply);
             Http::assertSentCount(1);
@@ -1745,17 +1746,22 @@ class AssistantChatTest extends TestCase
         $this->fakeGemini($long);
         $reply = $this->ask('ALIGO legal gak?')->assertOk()->assertJsonPath('fallback', false)->json('reply');
 
-        $this->assertLessThanOrEqual(35, preg_match_all('/\S+/u', $reply));
-        $this->assertStringContainsString('2809260091536', $reply);
+        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));
+        // Nomor legalitas tidak pernah tampil: balasan model yang memuatnya diganti jawaban aman tanpa nomor.
+        $this->assertStringNotContainsString('2809260091536', $reply);
+        $this->assertStringNotContainsString('030148', $reply);
+        $this->assertSame(AssistantService::LEGAL_NO_NUMBER_REPLY, $reply);
         Http::assertSentCount(1);
 
         // Prompt memuat data resmi dari config (bukan ditulis ulang) dan tetap melarang mengarang.
         $prompt = $this->sentSystemPrompt();
         $this->assertStringContainsString('DATA LEGALITAS RESMI', $prompt);
-        foreach (['2809260091536', '030148.01/DJAI.PSE/09/2026', '280926009153600000003', '202609-2918-1739-2039-780', 'ALIGO bukan perseroan terbatas'] as $fact) {
+        foreach (['2809260091536', '030148.01/DJAI.PSE/09/2026', '280926009153600000003', '202609-2918-1739-2039-780'] as $number) {
+            $this->assertStringNotContainsString($number, $prompt);   // nomor tidak pernah dikirim ke model
+        }
+        foreach (['ALIGO bukan perseroan terbatas', 'Komdigi', 'BKPM', 'JANGAN PERNAH menyebut, mengeja, atau mengutip nomor'] as $fact) {
             $this->assertStringContainsString($fact, $prompt);
         }
-        $this->assertStringContainsString('Jangan menambah izin, nomor, tanggal', $prompt);
 
         // Dimatikan di config -> tidak ada angka legalitas yang bisa dikutip model.
         config(['storefront.business_legal.enabled' => false]);
@@ -1842,7 +1848,7 @@ class AssistantChatTest extends TestCase
 
             $this->assertSame(['received', 'started', 'reply'], array_column($events, 'type'), $name);
             $this->assertTrue($events[2]['fallback'], $name);
-            $this->assertStringContainsString('0851 2360 7821', $events[2]['reply'], $name);
+            $this->assertStringContainsString('belum menangkap maksud', $events[2]['reply'], $name);
             $this->assertStringNotContainsString('timed out', json_encode($events), $name);
         }
     }
@@ -1854,10 +1860,10 @@ class AssistantChatTest extends TestCase
         $this->assertSame(ScopeGuard::RULES_REPLY, end($events)['reply']);
         Http::assertNothingSent();
 
-        $this->fakeGemini(implode(' ', array_fill(0, 80, 'kata.')));
+        $this->fakeGemini(implode(' ', array_fill(0, 200, 'kata.')));
         $events = $this->askStreamed('jelaskan cara beli');
         $reply  = end($events)['reply'];
-        $this->assertLessThanOrEqual(35, preg_match_all('/\S+/u', $reply));
+        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));
     }
 
     public function test_rejected_messages_are_plain_json_without_received_or_started_events(): void

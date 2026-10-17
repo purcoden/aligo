@@ -99,8 +99,7 @@ class AssistantController extends Controller
                 $result = $assistant->reply($message, $history, $ipHash);
             } catch (Throwable) {
                 $result = [
-                    'reply'    => 'Maaf, ALIGO sedang tidak dapat menjawab saat ini. Silakan coba lagi sebentar lagi, atau hubungi CS ALIGO lewat WhatsApp di '
-                        . config('assistant.whatsapp.display') . '.',
+                    'reply'    => AssistantService::CLARIFY_REPLY,
                     'fallback' => true,
                 ];
             }

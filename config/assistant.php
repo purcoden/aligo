@@ -63,10 +63,9 @@ return [
         'history_items' => 6,
         'history_chars' => 500,
         'reply_chars'   => 1800,
-        'reply_words'   => 35,   // batas kata jawaban final, diterapkan di server (limitWords)
-        // Jawaban yang memakai tool dukungan (pesanan, kebijakan, SOP, data pemesanan) boleh lebih panjang
-        // agar langkah dan empati tidak terpotong; tanya-jawab sederhana tetap ringkas.
-        'reply_words_support' => 90,
+        'reply_words'   => 150,  // batas kata jawaban final, diterapkan di server (limitWords)
+        // Jawaban yang memakai tool dukungan (pesanan, kebijakan, SOP, data pemesanan); kini sama dengan batas umum.
+        'reply_words_support' => 150,
         'request_bytes' => 24576,   // ukuran body maksimum endpoint chat
     ],
 

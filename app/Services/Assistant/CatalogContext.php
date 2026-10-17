@@ -46,6 +46,18 @@ class CatalogContext
         'pulsa', 'produk', 'tersedia', 'stok', 'daftar', 'list', 'semua', 'seluruh', 'data', 'wajib', 'isi', 'diisi',
     ];
 
+    /** Singkatan/nama pendek/variasi tulis populer => nama lengkap, supaya pengguna tak perlu menyebut nama produk utuh. */
+    private const SHORTHAND = [
+        'ml' => 'mobile legends', 'mlbb' => 'mobile legends', 'mobilelegends' => 'mobile legends', 'mobilelegend' => 'mobile legends',
+        'ff' => 'free fire', 'freefire' => 'free fire',
+        'pubgm' => 'pubg mobile',
+        'gi' => 'genshin impact',
+        'hsr' => 'honkai star rail', 'hok' => 'honor of kings',
+        'cod' => 'call of duty mobile', 'codm' => 'call of duty mobile',
+        'valo' => 'valorant', 'tsel' => 'telkomsel', 'isat' => 'indosat',
+        'listrik' => 'pln',
+    ];
+
     public function __construct(private readonly FlashSalePricing $pricing)
     {
     }
@@ -142,6 +154,7 @@ class CatalogContext
             return $none;
         }
 
+        $text       = $this->expandShorthand($text);
         $tokens     = $this->tokens($text);
         $meaningful = array_values(array_filter($tokens, fn($t) => strlen($t) >= 3 && !ctype_digit($t) && !in_array($t, self::FILLER, true)));
         $phrase     = ' ' . implode(' ', $this->words($text)) . ' ';
@@ -418,6 +431,18 @@ class CatalogContext
         // Urutan sama dengan config (urutan tab).
         return array_replace(array_intersect_key(array_flip(array_keys($labels)), $out), $out);
     }
+
+    /** Ganti singkatan utuh (per kata) dengan nama lengkapnya; kata lain tidak diubah. */
+    private function expandShorthand(string $text): string
+    {
+        $out = [];
+        foreach ($this->words($text) as $w) {
+            $out[] = self::SHORTHAND[$w] ?? $w;
+        }
+
+        return implode(' ', $out);
+    }
+
 
     /** @return array<int, string> */
     private function words(string $text): array

@@ -163,4 +163,15 @@ class AssistantCatalogMatchTest extends TestCase
         $this->assertSame(['Mobile Legends Adventure'], $this->blocks($this->lookup('Mobile Legends Adventure')));
         $this->assertSame(['Mobile Legends'], $this->blocks($this->lookup('Mobile Legends')));
     }
+
+    public function test_common_shorthand_and_spelling_variants_resolve_to_the_full_product(): void
+    {
+        foreach ([
+            'ff' => 'Free Fire', 'freefire' => 'Free Fire', 'mlbb' => 'Mobile Legends', 'valo' => 'Valorant',
+            'hsr' => 'Honkai Star Rail', 'gi' => 'Genshin Impact', 'harga 86 diamond ff' => 'Free Fire',
+        ] as $q => $expected) {
+            $this->assertSame([$expected], $this->blocks($this->lookup($q)), $q);
+        }
+    }
+
 }

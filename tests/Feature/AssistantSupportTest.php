@@ -465,17 +465,17 @@ class AssistantSupportTest extends TestCase
         $this->assertStringContainsString('Skenario SOP tidak dikenal', $this->toolResult());
     }
 
-    public function test_support_answers_may_be_longer_but_plain_answers_stay_short(): void
+    public function test_support_and_plain_answers_share_the_150_word_cap(): void
     {
-        $long = implode(' ', array_fill(0, 80, 'kata')) . '.';
+        $long = implode(' ', array_fill(0, 200, 'kata')) . '.';
 
         $this->fakeSeq([[['search_policy', ['topik' => 'refund']]], $long]);
         $reply = $this->chat('jelaskan cara memesan di aligo')->assertOk()->json('reply');
-        $this->assertSame(80, preg_match_all('/\S+/u', $reply));   // tool dukungan: batas 90 kata
+        $this->assertSame(150, preg_match_all('/\S+/u', $reply));   // batas 150 kata
 
         $this->fakeSeq([$long]);
         $reply = $this->chat('halo apa kabar')->assertOk()->json('reply');
-        $this->assertLessThanOrEqual(35, preg_match_all('/\S+/u', $reply));   // tanpa tool: tetap ringkas
+        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));   // tanpa tool: batas yang sama
     }
 
     public function test_override_and_extraction_attempts_are_still_refused_before_the_model(): void
