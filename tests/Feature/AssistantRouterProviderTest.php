@@ -260,7 +260,117 @@ class AssistantRouterProviderTest extends TestCase
 
     public static function nonRetryableStatuses(): array
     {
-        return [[400], [401], [403], [404]];
+        return [[401], [403], [404]];
+    }
+
+    /** @dataProvider payloadRejections */
+    public function test_payload_rejection_retries_once_with_compact_payload_on_same_combo(int $status): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => ['message' => 'Request too large for model']], $status)
+            ->push($this->completion('Halo, ada yang bisa dibantu?'), 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['reply' => 'Halo, ada yang bisa dibantu?', 'fallback' => false]);
+
+        [$first, $retry] = $this->routerCalls();
+        $this->assertSame('combo-test', $retry['model']);
+        $this->assertArrayHasKey('temperature', $first);
+        $this->assertArrayNotHasKey('temperature', $retry);
+        $this->assertNotEmpty($retry['tools']);
+        $this->assertLessThan(strlen($first['messages'][0]['content']) / 2, strlen($retry['messages'][0]['content']));
+        $this->assertStringContainsString('AI Support ALIGO', $retry['messages'][0]['content']);
+    }
+
+    public static function payloadRejections(): array
+    {
+        return [[400], [413], [422]];
+    }
+
+    public function test_413_uses_alternative_model_and_ends_after_two_calls_when_it_also_fails(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x ' . self::KEY], 413)]);
+
+        $response = $this->ask('Halo');
+
+        $response->assertOk()->assertJson(['fallback' => true]);
+        $this->assertStringNotContainsString(self::KEY, $response->getContent());
+        $this->assertSame(['combo-test', 'combo-cadangan'], array_map(fn($c) => $c['model'], $this->routerCalls()));
+    }
+
+    public function test_413_is_logged_as_context_length_with_payload_size(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x'], 413)]);
+
+        $ctx = $this->providerFailureContext($this->capturedWarnings(fn() => $this->ask('Halo')->assertOk()->assertJson(['fallback' => true])));
+
+        $this->assertSame('context_length', $ctx['category']);
+        $this->assertGreaterThan(10000, $ctx['payload_bytes']);
+    }
+
+    public function test_recovery_payload_drops_old_history_but_keeps_current_turn_and_tool_results(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push($this->toolCallResponse('call_1'), 200)
+            ->push(['error' => 'x'], 400)
+            ->push($this->completion('Metode pembayaran tersedia di halaman checkout.'), 200)]);
+
+        $history = [
+            ['role' => 'user', 'content' => 'pesan lama satu'],
+            ['role' => 'assistant', 'content' => 'balasan lama satu'],
+            ['role' => 'user', 'content' => 'pesan lama dua'],
+            ['role' => 'assistant', 'content' => 'balasan lama dua'],
+        ];
+        $this->ask('metode bayar apa saja?', $history)->assertOk()->assertJson(['fallback' => false]);
+
+        $retry = $this->routerCalls()[2];
+        $this->assertSame(['system', 'user', 'assistant', 'user', 'assistant', 'tool'], array_column($retry['messages'], 'role'));
+        $dump = json_encode($retry['messages']);
+        $this->assertStringNotContainsString('pesan lama satu', $dump);
+        $this->assertStringContainsString('pesan lama dua', $dump);
+        $this->assertStringContainsString('metode bayar apa saja?', $dump);
+        $tool = collect($retry['messages'])->firstWhere('role', 'tool');
+        $assistant = collect($retry['messages'])->firstWhere('tool_calls');
+        $this->assertSame($assistant['tool_calls'][0]['id'], $tool['tool_call_id']);
+    }
+
+    public function test_success_response_without_choices_is_retried_once_and_recovers(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['error' => ['message' => 'upstream gone', 'type' => 'server_error']], 200)
+            ->push($this->completion('Halo, ada yang bisa dibantu?'), 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['reply' => 'Halo, ada yang bisa dibantu?', 'fallback' => false]);
+        $this->assertCount(2, $this->routerCalls());
+    }
+
+    public function test_empty_success_response_is_retried_once_and_recovers(): void
+    {
+        config(['assistant.router.fallback_model' => 'combo-cadangan']);
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push(['choices' => [['message' => ['role' => 'assistant', 'content' => ''], 'finish_reason' => 'length']]], 200)
+            ->push($this->completion('Halo, ada yang bisa dibantu?'), 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['reply' => 'Halo, ada yang bisa dibantu?', 'fallback' => false]);
+        $this->assertSame(['combo-test', 'combo-cadangan'], array_map(fn($c) => $c['model'], $this->routerCalls()));
+    }
+
+    public function test_unusable_success_response_twice_stops_after_two_calls(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::response(['error' => 'x'], 200)]);
+
+        $this->ask('Halo')->assertOk()->assertJson(['fallback' => true]);
+        $this->assertCount(2, $this->routerCalls());
+    }
+
+    public function test_tool_call_without_text_is_not_treated_as_unusable(): void
+    {
+        Http::fake(['ai.aligo.id/*' => Http::sequence()
+            ->push($this->toolCallResponse('call_1'), 200)
+            ->push($this->completion('Metode pembayaran tersedia di halaman checkout.'), 200)]);
+
+        $this->ask('metode bayar apa saja?')->assertOk()->assertJson(['fallback' => false]);
+        $this->assertCount(2, $this->routerCalls());
     }
 
     /** @dataProvider transientStatuses */

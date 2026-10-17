@@ -23,7 +23,8 @@ return [
         'model'           => env('NINE_ROUTER_MODEL'),
         'base_url'        => env('NINE_ROUTER_BASE_URL', 'https://ai.aligo.id/v1'),
         // Opsional: ID model/nama Combo alternatif yang SUDAH ada di dashboard 9Router, dicoba SEKALI saat
-        // provider membalas HTTP 422. Kosong = percobaan ulang memakai model yang sama (payload ketat).
+        // provider menolak payload (HTTP 400/413/422), membalas 200 tanpa jawaban, atau gangguan sementara.
+        // Kosong = percobaan ulang (hanya untuk penolakan payload/respons kosong) memakai model yang sama dengan payload ringkas.
         'fallback_model'  => trim((string) env('NINE_ROUTER_FALLBACK_MODEL')),
         'timeout'         => (int) env('NINE_ROUTER_TIMEOUT', 25),
         'connect_timeout' => (int) env('NINE_ROUTER_CONNECT_TIMEOUT', 5),
