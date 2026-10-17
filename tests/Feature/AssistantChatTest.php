@@ -346,7 +346,7 @@ class AssistantChatTest extends TestCase
         $tech = $this->ask('siapa presiden indonesia?')->assertOk()->assertJsonPath('fallback', true)->json('reply');
 
         $this->assertNotSame($out, $tech);
-        $this->assertStringContainsString('gangguan sementara', $tech);
+        $this->assertStringContainsString('belum bisa menjawab sekarang', $tech);
     }
 
     public function test_natural_questions_without_aligo_keywords_reach_the_model(): void
@@ -665,7 +665,7 @@ class AssistantChatTest extends TestCase
 
             $response->assertOk()->assertJsonPath('fallback', true);
             $body = $response->getContent();
-            $this->assertStringContainsString('gangguan sementara', $body, $name);
+            $this->assertStringContainsString('belum bisa menjawab sekarang', $body, $name);
             foreach (['INTERNAL SECRET', 'org-123', 'AIza', 'API key not valid', 'RESOURCE_EXHAUSTED', 'cURL', 'googleapis', 'Exception'] as $leak) {
                 $this->assertStringNotContainsString($leak, $body, "{$name}: {$leak}");
             }
@@ -1849,7 +1849,7 @@ class AssistantChatTest extends TestCase
 
             $this->assertSame(['received', 'started', 'reply'], array_column($events, 'type'), $name);
             $this->assertTrue($events[2]['fallback'], $name);
-            $this->assertStringContainsString('gangguan sementara', $events[2]['reply'], $name);
+            $this->assertStringContainsString('belum bisa menjawab sekarang', $events[2]['reply'], $name);
             $this->assertStringNotContainsString('timed out', json_encode($events), $name);
         }
     }
@@ -1949,6 +1949,9 @@ class AssistantChatTest extends TestCase
         $this->assertSame(AssistantService::providerReply(), $outage);
         $this->assertStringContainsString('hubungi CS ALIGO lewat WhatsApp', $outage);
         $this->assertStringContainsString('0851 2360 7821', $outage);
+        $this->assertStringNotContainsString('sedang mengalami gangguan sementara', $outage);
+        $this->assertStringNotContainsString('sedang mengalami gangguan sementara', $unclear);
+        $this->assertStringNotContainsString('0851', $unclear);
 
         // 3. Produk tidak ditemukan -> hasil tool tegas, tanpa harga.
         Http::swap(new \Illuminate\Http\Client\Factory());
