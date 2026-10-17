@@ -174,4 +174,21 @@ class AssistantCatalogMatchTest extends TestCase
         }
     }
 
+
+    public function test_requested_nominal_is_listed_even_when_the_product_has_many_cheaper_ones(): void
+    {
+        $filter = $this->dashFilter('pulsa', 'PULSA', 3);
+        $this->dashCategory(20, $filter, ['label' => 'Telkomsel', 'name' => 'Telkomsel', 'slug' => 'telkomsel', 'kind' => 'prepaid', 'input_type' => null]);
+        for ($i = 1; $i <= 60; $i++) {
+            $this->dashService(20, ['name' => "Telkomsel Data {$i} GB", 'category' => 'Telkomsel', 'sell_price' => 1000 + $i, 'kind' => 'prepaid', 'meta' => ['joki' => false, 'type' => 'data']]);
+        }
+        $this->dashService(20, ['name' => 'Telkomsel 10.000', 'category' => 'Telkomsel', 'sell_price' => 12500, 'kind' => 'prepaid', 'meta' => ['joki' => false, 'type' => 'pulsa-reguler']]);
+
+        foreach (['pulsa telkomsel 10000', 'tsel 10k', 'harga pulsa tsel 10rb'] as $q) {
+            $text = $this->lookup($q);
+            $this->assertStringContainsString('Rp12.500', $text, $q);
+            $this->assertStringContainsString('nominal yang cocok', $text, $q);
+            $this->assertStringNotContainsString('Data 1 GB', $text, $q);
+        }
+    }
 }

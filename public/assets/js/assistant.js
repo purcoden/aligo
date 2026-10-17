@@ -325,7 +325,7 @@
       })
       .catch(function () {
         return {
-          reply: 'Maaf, koneksi ke ALIGO terputus. Silakan coba lagi' + (wa ? ', atau hubungi CS ALIGO lewat WhatsApp di ' + wa : '') + '.',
+          reply: 'Maaf, koneksi ke ALIGO terputus. Silakan periksa koneksi internet Anda lalu coba kirim ulang pesan.',
           error: true
         };
       })

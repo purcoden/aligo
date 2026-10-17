@@ -103,13 +103,34 @@ class CatalogContext
             ->all();
     }
 
-    private function categoryBlock(ServiceCategory $category, ?string $ipHash, int $limit): string
+    /**
+     * @param array<int, string> $hints kata pada permintaan di luar nama produk (mis. "pulsa", "10000", "86") untuk
+     *                                  memilih nominal yang dimaksud dari produk dengan ratusan nominal
+     */
+    private function categoryBlock(ServiceCategory $category, ?string $ipHash, int $limit, array $hints = []): string
     {
-        $services = $category->services()->listable()
+        $all = $category->services()->listable()
             ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
             ->orderBy('sell_price')
-            ->limit($limit)
+            ->limit(3000)
             ->get();
+
+        // Tanpa pemilihan, hanya nominal termurah yang tampil; padahal pelanggan bisa menanyakan nominal lain
+        // (mis. pulsa 10.000 pada produk dengan ratusan paket data). Nominal yang cocok dengan permintaan didahulukan.
+        $services = $all->take($limit);
+        $header   = '';
+        if ($hints !== [] && $all->count() > 0) {
+            $scored = $all->map(fn(VipService $s) => ['s' => $s, 'score' => $this->hintScore($s, $hints)]);
+            $best   = (int) $scored->max('score');
+            if ($best > 0) {
+                $picked   = $scored->filter(fn($r) => $r['score'] === $best)->pluck('s')->values();
+                $services = $picked->take($limit);
+                $header   = ' - menampilkan ' . $services->count() . ' nominal yang cocok dengan permintaan' . ($picked->count() > $limit ? ' (dari ' . $picked->count() . ')' : '');
+            }
+        }
+        if ($header === '' && $all->count() > $limit) {
+            $header = ' - menampilkan ' . $limit . ' dari ' . $all->count() . ' nominal (termurah dulu); bila nominal yang dicari tidak tampil, minta pelanggan menyebut nominalnya';
+        }
 
         $flash = $this->pricing->itemsFor($services, $ipHash);
 
@@ -129,7 +150,60 @@ class CatalogContext
                 : "- {$name} | {$normal}{$unit}";
         });
 
-        return 'Produk: ' . ($category->label ?: $category->name) . " ({$category->filter_label})\n" . $rows->implode("\n");
+        return 'Produk: ' . ($category->label ?: $category->name) . " ({$category->filter_label}){$header}\n" . $rows->implode("\n");
+    }
+
+    /** Berapa kata/angka permintaan yang ada pada nama, kategori, atau tipe nominal ini. */
+    private function hintScore(VipService $service, array $hints): int
+    {
+        $hay = mb_strtolower(trim($service->name . ' ' . $service->category . ' ' . (string) data_get($service->meta, 'type', '') . ' ' . (string) ($service->nominal_group ?? '')));
+        $hay = preg_replace('/(?<=\d)[.](?=\d{3}\b)/', '', $hay) ?? $hay;                     // 10.000 -> 10000
+        $hay = preg_replace_callback('/(?<![\d.])(\d{1,3})\s?(?:k|rb|ribu)\b/u', fn($m) => $m[0] . ' ' . ((int) $m[1] * 1000), $hay) ?? $hay;   // 10K -> 10K 10000
+        $tokens = preg_split('/[^a-z0-9]+/u', $hay, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $score = 0;
+        foreach ($hints as $h) {
+            if (ctype_digit($h)) {
+                $score += in_array($h, $tokens, true) ? 2 : 0;
+            } else {
+                foreach ($tokens as $t) {
+                    if ($t === $h || (strlen($h) >= 4 && (str_starts_with($t, $h) || str_starts_with($h, $t) && strlen($t) >= 4))) {
+                        $score++;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $score;
+    }
+
+    /**
+     * Kata permintaan yang bukan bagian nama produk dan bukan basa-basi: dipakai memilih nominal. "10k"/"10rb"
+     * menjadi 10000.
+     *
+     * @param  array<int, int> $categoryIds
+     * @return array<int, string>
+     */
+    private function nominalHints(string $query, array $categoryWords): array
+    {
+        $ignore = array_merge(self::FILLER, self::STOPWORDS, ['harga', 'berapa', 'brp', 'ada', 'apa', 'yang', 'aligo', 'beli', 'cek', 'info', 'nominal', 'produk', 'sekarang', 'tersedia', 'stok', 'ya', 'nih', 'dong', 'kak', 'bang', 'min']);
+        $ignore = array_diff($ignore, ['pulsa', 'diamond', 'diamonds', 'poin', 'point', 'coin', 'token', 'weekly', 'pass', 'paket', 'data', 'gem', 'crystal']);
+
+        $text = preg_replace('/(?<=\d)[.](?=\d{3}\b)/', '', mb_strtolower($query)) ?? $query;
+        $text = preg_replace_callback('/(?<![\d.])(\d{1,3})\s?(?:k|rb|ribu)\b/u', fn($m) => (string) ((int) $m[1] * 1000), $text) ?? $text;
+
+        $out = [];
+        foreach ($this->words($text) as $w) {
+            if (in_array($w, $categoryWords, true) || in_array($w, $ignore, true)) {
+                continue;
+            }
+            if (ctype_digit($w) || strlen($w) >= 3) {
+                $out[] = $w;
+            }
+        }
+
+        return array_slice(array_values(array_unique($out)), 0, 6);
     }
 
     /**
@@ -331,7 +405,15 @@ class CatalogContext
             return 'Produk tidak ditemukan di katalog aktif ALIGO.';
         }
 
-        return ($note !== null ? $note . "\n\n" : '') . $matched->map(fn(ServiceCategory $c) => $this->categoryBlock($c, $ipHash, (int) config('assistant.catalog.nominals')))->implode("
+        $expanded = $this->expandShorthand($query);
+
+        return ($note !== null ? $note . "
+
+" : '') . $matched->map(function (ServiceCategory $c) use ($ipHash, $expanded) {
+            $hints = $this->nominalHints($expanded, $this->words($c->label ?: $c->name));
+
+            return $this->categoryBlock($c, $ipHash, (int) config('assistant.catalog.nominals'), $hints);
+        })->implode("
 
 ");
     }

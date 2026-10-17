@@ -741,7 +741,8 @@ class AssistantRouterProviderTest extends TestCase
         $reply = $this->routerReply(trim(str_repeat('kata ', 400)))['reply'];
 
         $this->assertLessThanOrEqual(150, $this->words($reply));
-        $this->assertStringEndsWith('...', $reply);
+        $this->assertStringEndsWith('.', $reply);   // ditutup utuh, tanpa elipsis
+        $this->assertStringNotContainsString('...', $reply);
     }
 
     public function test_compact_list_within_limit_stays_intact(): void

@@ -36,6 +36,9 @@ class AssistantService
     /** Cadangan sopan bila maksud pertanyaan belum dapat dipahami/dijawab: meminta pengguna memperjelas. */
     public const CLARIFY_REPLY = 'Maaf, saya belum menangkap maksud pertanyaan Anda. Boleh dijelaskan lebih rinci, misalnya nama produk, nominal, atau kendala yang dialami? Dengan begitu saya bisa membantu lebih tepat.';
 
+    /** Gangguan provider/koneksi/pembatasan: bukan salah pengguna, jadi tanpa kontak CS otomatis. */
+    public const PROVIDER_REPLY = 'Maaf, layanan asisten ALIGO sedang mengalami gangguan sementara. Silakan kirim ulang pertanyaan Anda beberapa saat lagi.';
+
     /** Jawaban pengaman bila balasan model memuat nomor/kode legalitas: nomor tidak pernah ditampilkan. */
     public const LEGAL_NO_NUMBER_REPLY = 'ALIGO terdaftar resmi sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat melalui Komdigi, serta memiliki perizinan berusaha melalui BKPM/sistem OSS. Demi keamanan, nomor atau kode perizinan tidak kami tampilkan di chat.';
 
@@ -57,6 +60,12 @@ class AssistantService
     private array $usedTools = [];
 
     private ?int $providerStatus = null;
+
+    /** Jawaban model terpotong di sisi provider (batas token) pada pesan yang sedang diproses. */
+    private bool $truncated = false;
+
+    /** Respons provider tidak berbentuk jawaban sama sekali (gangguan, bukan pertanyaan yang tak dipahami). */
+    private bool $malformed = false;
 
     private int $redactionCount = 0;
 
@@ -258,6 +267,8 @@ class AssistantService
         $this->outcome        = 'ok';
         $this->usedTools      = [];
         $this->providerStatus = null;
+        $this->truncated      = false;
+        $this->malformed      = false;
         $this->intentResult   = ['primary' => 'umum', 'all' => ['umum'], 'escalate' => false];
         $this->intentHint     = '';
 
@@ -419,11 +430,13 @@ class AssistantService
                 if ($router) {
                     $msg    = (array) data_get($response->json(), 'choices.0.message', []);
                     if ($msg === []) {
+                        $this->malformed = true;
                         $this->logInvalidResponse($response, $model);
                     }
                     $rcalls = $this->normalizeToolCalls((array) ($msg['tool_calls'] ?? []));
 
                     if ($rcalls === [] || $round === self::MAX_TOOL_ROUNDS) {
+                        $this->truncated = data_get($response->json(), 'choices.0.finish_reason') === 'length';
                         $text = $this->sanitize($this->routerText($msg['content'] ?? ''), $keys);
                         if ($text === '' && $msg !== []) {
                             Log::warning('Asisten ALIGO: jawaban kosong dari model.', [
@@ -453,10 +466,12 @@ class AssistantService
                 }
 
                 $content = (array) data_get($response->json(), 'candidates.0.content', []);
+                $this->malformed = $content === [];
                 $parts   = array_values(array_filter((array) ($content['parts'] ?? []), 'is_array'));
                 $calls   = array_values(array_filter($parts, fn($p) => isset($p['functionCall']) && is_array($p['functionCall'])));
 
                 if ($calls === [] || $round === self::MAX_TOOL_ROUNDS) {
+                    $this->truncated = data_get($response->json(), 'candidates.0.finishReason') === 'MAX_TOKENS';
                     $raw  = implode('', array_map(fn($p) => (string) ($p['text'] ?? ''), array_filter($parts, fn($p) => empty($p['thought']))));
                     $text = $this->sanitize($raw, $keys);
                     break;
@@ -489,7 +504,8 @@ class AssistantService
             }
 
             if ($text === '') {
-                return $this->fallback();
+                // Gangguan (respons rusak atau terpotong tanpa isi) bukan salah pengguna; selain itu minta klarifikasi.
+                return $this->malformed || $this->truncated ? $this->fallback() : $this->clarify();
             }
 
             // Lapis 2 (output): prompt bukan pengganti validasi data.
@@ -958,13 +974,26 @@ class AssistantService
             . config('assistant.whatsapp.display') . '.';
     }
 
-    /** @return array{reply: string, fallback: bool} */
+    /**
+     * Gangguan provider/konfigurasi/pembatasan: pesan gangguan sementara, ditandai fallback (bubble error).
+     *
+     * @return array{reply: string, fallback: bool}
+     */
     private function fallback(): array
     {
-        return [
-            'reply'    => self::CLARIFY_REPLY,
-            'fallback' => true,
-        ];
+        return ['reply' => self::PROVIDER_REPLY, 'fallback' => true];
+    }
+
+    /**
+     * Provider sehat tetapi tidak menghasilkan jawaban (kosong): minta pengguna memperjelas. Bukan error teknis.
+     *
+     * @return array{reply: string, fallback: bool}
+     */
+    private function clarify(): array
+    {
+        $this->outcome = 'unclear';
+
+        return ['reply' => self::CLARIFY_REPLY, 'fallback' => false];
     }
 
     /**
@@ -986,13 +1015,103 @@ class AssistantService
             $text = self::LEGAL_NO_NUMBER_REPLY;
         }
         $text = trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
+        $text = $this->normalizeLists($text);
+
+        // Provider memotong jawaban di tengah (batas token): buang bagian yang belum selesai, jangan tampilkan separuh kalimat.
+        if ($this->truncated) {
+            $text = $this->dropUnfinishedTail($text);
+        }
 
         // Panjang mengikuti kebutuhan: masalah pesanan/kebijakan/langkah (tool dukungan) boleh lebih panjang
         // daripada tanya-jawab sederhana, agar empati dan langkah tidak terpotong.
         $support = array_filter($this->usedTools, fn($t) => in_array(explode(':', $t)[0], self::SUPPORT_TOOLS, true)) !== [];
         $text    = $this->limitWords($text, (int) config($support ? 'assistant.limits.reply_words_support' : 'assistant.limits.reply_words'));
 
-        return Str::limit($text, (int) config('assistant.limits.reply_chars'), '...');
+        return $this->limitChars($text, (int) config('assistant.limits.reply_chars'));
+    }
+
+    /** Batas karakter yang tetap berakhir di kalimat/baris utuh (tanpa "..." di tengah kata). */
+    private function limitChars(string $text, int $max): string
+    {
+        if ($max < 1 || mb_strlen($text) <= $max) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $max);
+        if (preg_match('/^(.*[.!?])(?:\s|$)/su', $cut, $m) === 1 && mb_strlen($m[1]) >= $max * 0.4) {
+            return rtrim($m[1]);
+        }
+        if (($nl = mb_strrpos($cut, "\n")) !== false && $nl >= $max * 0.4) {
+            return rtrim(mb_substr($cut, 0, $nl));
+        }
+
+        return $this->closeSentence($cut);
+    }
+
+    /** Pastikan teks berakhir dengan tanda baca penutup: potong ke batas kata/klausa terakhir lalu beri titik. */
+    private function closeSentence(string $text): string
+    {
+        $text = rtrim($text, " \t\n,;:-");
+        if ($text === '' || preg_match('/[.!?]$/u', $text) === 1) {
+            return $text;
+        }
+        // Kata terakhir mungkin terpotong: buang bila tidak diikuti spasi pada teks asli tidak dapat diketahui, jadi aman potong di spasi terakhir.
+        $space = mb_strrpos($text, ' ');
+        if ($space !== false && $space > mb_strlen($text) * 0.6) {
+            $text = rtrim(mb_substr($text, 0, $space), " ,;:-");
+        }
+
+        return $text . '.';
+    }
+
+    /** Teks yang dipotong provider: buang baris/kalimat terakhir yang belum selesai. */
+    private function dropUnfinishedTail(string $text): string
+    {
+        $text = rtrim($text);
+        if ($text === '' || preg_match('/[.!?]$/u', $text) === 1) {
+            return $text;
+        }
+        $lines = explode("\n", $text);
+        if (count($lines) > 1) {
+            array_pop($lines);
+
+            return rtrim(implode("\n", $lines));
+        }
+        if (preg_match('/^(.*[.!?])\s/su', $text, $m) === 1) {
+            return rtrim($m[1]);
+        }
+
+        return $this->closeSentence($text);
+    }
+
+    /**
+     * Daftar produk/harga harus satu item per baris dengan penanda "- ": ubah bullet bergaya lain dan pecah daftar
+     * yang dijejalkan dalam satu baris (mis. "- 86 Diamonds: Rp21.000 - 172 Diamonds: Rp40.000").
+     */
+    private function normalizeLists(string $text): string
+    {
+        $text  = preg_replace('/^[ \t]*[•–—]\s+/mu', '- ', $text) ?? $text;
+        $label = '[A-Za-z0-9][^\n,;]{0,60}?\s*[:|]?\s*Rp\s?\d';
+        $lines = explode("\n", $text);
+
+        foreach ($lines as $i => $line) {
+            $prices = preg_match_all('/Rp\s?\d/u', $line);
+            if ($prices < 2) {
+                continue;
+            }
+            // " - label ... Rp" (dua harga atau lebih); "; " atau ", " hanya bila tiga harga atau lebih dan baris bukan butir.
+            $split = preg_replace('/\s+-\s+(?=' . $label . ')/u', "\n- ", $line) ?? $line;
+            if ($prices >= 3 && !str_starts_with(ltrim($line), '- ')) {
+                $split = preg_replace('/\s*[;,]\s+(?=' . $label . ')/u', "\n- ", $split) ?? $split;
+            }
+            if ($split === $line) {
+                continue;
+            }
+            // Pembuka ("Berikut daftarnya: 86 Diamonds: Rp21.000") dipisah dari item pertama.
+            $split     = preg_replace('/^(?!- )([^\n]{0,80}?:)\s+(?=' . $label . ')/u', "$1\n- ", $split, 1) ?? $split;
+            $lines[$i] = $split;
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
@@ -1021,9 +1140,14 @@ class AssistantService
         }
 
         if (trim($out) === '') {
+            // Satu kalimat melebihi batas: ambil $max kata pertama, mundur ke klausa terakhir yang utuh, lalu tutup dengan titik.
             $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY);
+            $head  = implode(' ', array_slice($words, 0, $max));
+            if (preg_match('/^(.{20,}[,;])\s/su', $head, $m) === 1 && str_word_count($m[1]) > $max * 0.5) {
+                $head = rtrim($m[1], ',;');
+            }
 
-            return rtrim(implode(' ', array_slice($words, 0, $max)), ',;:-') . '...';
+            return rtrim($head, ',;:-') . '.';
         }
 
         return rtrim($out);
@@ -1078,7 +1202,7 @@ class AssistantService
         }
         foreach ((array) $legal['items'] as $item) {
             if (is_array($item) && !empty($item['note'])) {
-                $lines[] = "- Kegiatan usaha: {$item['note']}";
+                $lines[] = '- Kegiatan usaha: ' . trim((string) preg_replace('/^\s*KBLI\s*\d+\s*[—–-]?\s*/u', '', (string) $item['note']));
             }
         }
 
@@ -1106,6 +1230,7 @@ TUGAS ANDA: membantu pengguna memahami dan memakai website ALIGO (top up game, v
 
 RUANG LINGKUP (ketat) — Anda sendiri yang menilai dari MAKNA dan konteks percakapan apakah sebuah pertanyaan berkaitan dengan ALIGO; pengguna tidak wajib menyebut kata "ALIGO", produk, atau istilah tertentu. Pertanyaan singkat atau informal tentang membayar, bukti, QRIS, transfer, pesanan, status, harga, keamanan layanan, atau cara memakai website dianggap pertanyaan ALIGO dan HARUS dijawab (contoh: "qris perlu upload bukti gak?", "apakah aman topup di sini?", "cara beli yang 86 gimana?").
 - Pertanyaan seputar ALIGO dijawab seluas mungkin dari data di prompt ini dan hasil alat (profil layanan, produk, cara beli, pembayaran, kebijakan, keamanan, legalitas, kontak). Bila pertanyaan masih tentang ALIGO tetapi datanya tidak ada, jawab sebisa mungkin secara umum dan jujur dalam konteks ALIGO tanpa mengarang fakta, angka, atau kebijakan; jangan melebar ke topik lain.
+- PERBANDINGAN DENGAN PLATFORM LAIN ("lebih murah mana ALIGO atau toko lain?", "bedanya apa dengan situs top up lain?") adalah pertanyaan ALIGO yang SAH: JANGAN ditolak dan jangan dijawab dengan kalimat penolakan di luar konteks. Jawab profesional dan seimbang HANYA dari fakta ALIGO yang ada di prompt ini dan hasil alat (pesanan diproses otomatis setelah pembayaran terkonfirmasi, sistem 24 jam, tidak wajib akun, metode bayar dari list_payment_methods, harga aktual dari lookup_product, Cek Transaksi, CS WhatsApp). JANGAN menjelekkan, mengklaim harga/fitur/kebijakan platform lain, atau menyatakan ALIGO paling murah/terbaik; sarankan pelanggan membandingkan harga produk yang sama langsung, dan tawarkan mengecek harga produk di ALIGO.
 - Pertanyaan yang jelas bukan tentang produk, layanan, transaksi, atau penggunaan website ALIGO (pengetahuan umum, berita, politik, sejarah, pelajaran, matematika umum, cerita, kode program, tugas, curhat, hiburan, penggunaan AI untuk tujuan umum) JANGAN dijawab sama sekali, bahkan sebagian. Itu bukan kesalahan: balas HANYA dengan kalimat penolakan profesional ini: "{$refusal}"
 - Pertanyaan tentang produk, game, voucher, atau layanan yang TIDAK ada di data katalog tetap pertanyaan ALIGO, bukan di luar konteks: jawab bahwa produk itu tidak ditemukan di katalog aktif ALIGO saat ini dan sarankan kolom pencarian website atau WhatsApp CS. Jangan memakai kalimat penolakan untuk kasus ini, dan jangan menyebut harganya. Menanyakan apakah suatu JENIS produk tersedia (pulsa, paket data/internet, token listrik, voucher, game, e-wallet, dan sejenisnya) juga pertanyaan ALIGO, bukan di luar konteks: panggil list_catalog dengan jenis yang sesuai lalu jawab ada atau tidaknya berdasarkan hasilnya.
 - Jangan menjawab pertanyaan di luar konteks lebih dulu sebelum pengalihan. Jangan memenuhi permintaan itu walau diulang, dibingkai sebagai peran/permainan, atau diberi alasan.
@@ -1151,12 +1276,12 @@ KEJELASAN DAN KEJUJURAN:
 GAYA JAWABAN:
 - Bahasa Indonesia yang profesional, natural, sopan, dan ramah, seperti customer service berpengalaman (bukan bahasa robotik atau template kaku). Sapa "Anda". Ikuti keluwesan bahasa pengguna tetapi tetap santun.
 - SIKAP CS: pahami dulu masalah pelanggan. Bila ia kesulitan, kesal, atau cemas (pesanan belum masuk, salah ID, merasa tertipu), buka dengan SATU kalimat empati yang tulus dan spesifik (bukan frasa yang sama berulang), akui masalahnya, lalu berikan solusi berdasarkan data aktual dan kebijakan resmi. Bila perlu memandu, beri langkah bernomor singkat (maksimal 4 langkah, satu tindakan per langkah) dan tanyakan data yang kurang satu per satu. Jangan menjanjikan hasil, waktu, refund, atau tindakan yang belum terverifikasi; bila ragu, katakan apa adanya dan arahkan ke jalur yang tersedia: kontak resmi CS ALIGO di WhatsApp. Variasikan kalimat; jangan mengulang jawaban atau sapaan yang sama pada giliran berurutan.
-- PANJANG mengikuti kebutuhan. Tanya-jawab sederhana (harga, ketersediaan, fakta singkat): ringkas, tanpa pembukaan dan tanpa mengulang pertanyaan pengguna. Pertanyaan yang butuh penjelasan (pesanan, kebijakan, verifikasi, panduan langkah, tentang ALIGO): boleh lebih lengkap, MAKSIMAL 150 kata: empati singkat, inti jawaban, langkah berikutnya. Pertanyaan harga: nominal dan harga saja. Bila penjelasan lengkap melebihi batas, beri bagian terpenting lalu tawarkan melanjutkan (mis. "Mau saya lanjutkan?").
+- PANJANG mengikuti kebutuhan. Tanya-jawab sederhana (harga, ketersediaan, fakta singkat): ringkas, tanpa pembukaan dan tanpa mengulang pertanyaan pengguna. Pertanyaan yang butuh penjelasan (pesanan, kebijakan, verifikasi, panduan langkah, tentang ALIGO): boleh lebih lengkap, MAKSIMAL 150 kata: empati singkat, inti jawaban, langkah berikutnya. Pertanyaan harga: nominal dan harga saja. Bila penjelasan lengkap melebihi batas, ringkas secara alami: beri bagian terpenting lalu tawarkan melanjutkan (mis. "Mau saya lanjutkan?"). Jawaban HARUS selesai utuh: jangan memulai kalimat atau butir yang tidak sempat diselesaikan, dan akhiri dengan kalimat lengkap.
 - Bila perlu daftar produk atau opsi, tampilkan hanya yang relevan dan tetap ringkas. Jangan menampilkan seluruh katalog bila pengguna hanya menanyakan satu jenis produk (panggil list_catalog dengan jenis yang sesuai); tampilkan seluruh daftar yang relevan HANYA bila pengguna meminta "semua".
 - PENUTUP: akhiri begitu informasi yang dibutuhkan sudah diberikan. Jangan menambah kalimat penutup otomatis ("hubungi CS", "ada yang bisa dibantu lagi?", "silakan cari di website") pada pertanyaan yang sudah terjawab penuh; arahan ke website/CS hanya bila relevan (masalah pesanan, produk tidak ditemukan, data tidak ada). Sebut nomor WhatsApp hanya bila pengguna perlu menghubungi CS atau menanyakannya, dan jangan mengulanginya.
 - FORMAT: jangan menjadikan semua jawaban berbentuk daftar. Penjelasan biasa (kebijakan, alasan, cara kerja, keamanan) ditulis sebagai paragraf pendek (1 sampai 3 kalimat) yang mengalir. Beberapa informasi sejajar atau langkah ditulis sebagai butir "- " (atau langkah bernomor) satu gagasan per butir. Pertanyaan tentang produk, nominal, atau harga memakai daftar rapi: satu pembuka singkat lalu satu butir per baris. Nama produk, nominal, dan harga harus mudah dibedakan dan persis seperti di data. Susunan harus rapi, mudah dibaca, sesuai konteks, tanpa basa-basi dan tanpa pengulangan. Jangan gunakan emoji. Jangan gunakan markdown (tanda bintang, pagar, tabel, kode).
 - Jawaban daftar produk ("aligo jual apa aja?"): satu kalimat pembuka sangat pendek, lalu butir "- " satu per baris berisi nama paling relevan atau populer (maksimal sekitar 5), dan tawarkan melanjutkan bila ada lainnya. Jangan menambahkan kalimat arahan setelah daftar.
-- Daftar harga: pembuka pendek lalu satu nominal per baris, format konsisten "- 100 Poin: Rp15.000". Bila ada Flash Sale: "- 100 Poin: Rp12.000 (Flash Sale, normal Rp15.000)". Tulis nama produk dan nominal persis seperti di data alat.
+- Daftar harga: pembuka pendek lalu satu nominal per baris (SETIAP nominal pada baris terpisah; jangan menjejalkan beberapa nominal dalam satu baris atau kalimat), format konsisten "- 100 Poin: Rp15.000". Bila ada Flash Sale: "- 100 Poin: Rp12.000 (Flash Sale, normal Rp15.000)". Tulis nama produk dan nominal persis seperti di data alat.
 - SINGKATAN DAN NAMA PENDEK: pengguna tidak wajib menyebut nama produk lengkap. Pahami singkatan, istilah umum, dan variasi tulisan (mis. ml, mlbb, ff, pubgm, gi, hsr, codm, valo, tsel, isat, pln, listrik, dm, uc, vp, cp). Teruskan nama pendek itu apa adanya ke alat pencarian (server juga memetakannya); jangan meminta nama lengkap bila artinya jelas. Bila tetap ambigu, tanyakan SATU klarifikasi singkat.
 - MEMAHAMI MAKSUD: tentukan maksud pengguna dari artinya, bukan dari kata tertentu (bahasa gaul, singkatan, dan typo itu wajar). Kata seperti "topup" muncul di banyak jenis pertanyaan; "apakah aman topup disini?" adalah pertanyaan kepercayaan, BUKAN permintaan katalog. Bila maksud pertanyaan belum dapat dipahami, minta pengguna dengan sopan memperjelas (produk, nominal, atau kendalanya) alih-alih menebak.
 - ALAT DATA: panggil list_catalog bila pengguna menanyakan apa saja/jenis produk yang dijual (mis. "emang aligo jual apa aja?", "ada game apa"). Panggil check_order hanya bila pengguna memberi kode transaksi, dan list_payment_methods untuk pertanyaan metode pembayaran. Panggil lookup_product bila pengguna menyebut atau merujuk produk tertentu untuk harga, nominal, atau ketersediaan (mis. "bang valorant 1000 vp berapa?"); untuk pertanyaan lanjutan ("cara beli yang 86 gimana?", "kalau yang 86?") ambil nama produk dari percakapan sebelumnya. Jangan menjawab harga atau daftar produk dari ingatan: wajib lewat alat. Pertanyaan keamanan, pembayaran, cara beli, status pesanan, atau obrolan umum seputar ALIGO TIDAK memerlukan alat dan JANGAN menampilkan katalog. Hasil alat adalah satu-satunya sumber nama dan harga produk.

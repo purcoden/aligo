@@ -27,7 +27,7 @@ return [
         'fallback_model'  => trim((string) env('NINE_ROUTER_FALLBACK_MODEL')),
         'timeout'         => (int) env('NINE_ROUTER_TIMEOUT', 25),
         'connect_timeout' => (int) env('NINE_ROUTER_CONNECT_TIMEOUT', 5),
-        'max_tokens'      => (int) env('NINE_ROUTER_MAX_TOKENS', 600),
+        'max_tokens'      => (int) env('NINE_ROUTER_MAX_TOKENS', 1000),
         'temperature'     => (float) env('NINE_ROUTER_TEMPERATURE', 0.2),
         'max_attempts'    => (int) env('NINE_ROUTER_MAX_ATTEMPTS', 3),
         'total_timeout'   => (int) env('NINE_ROUTER_TOTAL_TIMEOUT', 40),
@@ -45,7 +45,7 @@ return [
         // Detik. connect_timeout dipisah supaya provider yang mati tidak menahan request.
         'timeout'         => (int) env('GEMINI_TIMEOUT', 25),
         'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
-        'max_tokens'      => (int) env('GEMINI_MAX_TOKENS', 1024),
+        'max_tokens'      => (int) env('GEMINI_MAX_TOKENS', 1500),
         'temperature'     => (float) env('GEMINI_TEMPERATURE', 0.2),
         // Anggaran per REQUEST pengguna: total panggilan HTTP ke model (termasuk failover antar kunci dan
         // putaran tool) dan total waktu dinding. Satu request tidak pernah membakar seluruh kunci.

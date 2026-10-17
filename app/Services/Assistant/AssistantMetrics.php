@@ -14,7 +14,7 @@ class AssistantMetrics
 {
     private const OUTCOMES = [
         'ok', 'fallback', 'refused_override', 'refused_internal', 'replaced_leak', 'replaced_internal',
-        'ungrounded_price', 'throttled',
+        'ungrounded_price', 'throttled', 'unclear',
     ];
 
     /** @param array<int, string> $tools nama tool (opsional akhiran ":miss" untuk jawaban kosong) */

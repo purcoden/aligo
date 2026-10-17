@@ -346,7 +346,7 @@ class AssistantChatTest extends TestCase
         $tech = $this->ask('siapa presiden indonesia?')->assertOk()->assertJsonPath('fallback', true)->json('reply');
 
         $this->assertNotSame($out, $tech);
-        $this->assertStringContainsString('belum menangkap maksud pertanyaan', $tech);
+        $this->assertStringContainsString('gangguan sementara', $tech);
     }
 
     public function test_natural_questions_without_aligo_keywords_reach_the_model(): void
@@ -665,7 +665,7 @@ class AssistantChatTest extends TestCase
 
             $response->assertOk()->assertJsonPath('fallback', true);
             $body = $response->getContent();
-            $this->assertStringContainsString('belum menangkap maksud', $body, $name);
+            $this->assertStringContainsString('gangguan sementara', $body, $name);
             foreach (['INTERNAL SECRET', 'org-123', 'AIza', 'API key not valid', 'RESOURCE_EXHAUSTED', 'cURL', 'googleapis', 'Exception'] as $leak) {
                 $this->assertStringNotContainsString($leak, $body, "{$name}: {$leak}");
             }
@@ -881,7 +881,8 @@ class AssistantChatTest extends TestCase
         // Model yang terus memanggil tool: berhenti dan jatuh ke fallback aman (tanpa tool pada putaran terakhir).
         $always = [[['list_catalog', ['jenis' => []]]], [['list_catalog', ['jenis' => []]]], [['list_catalog', ['jenis' => []]]]];
         $this->fakeModelSequence($always);
-        $this->ask('halo')->assertOk()->assertJsonPath('fallback', true);
+        // Model tak pernah menjawab (bukan gangguan provider): minta klarifikasi, bukan pesan gangguan.
+        $this->ask('halo')->assertOk()->assertJsonPath('fallback', false)->assertJsonPath('reply', \App\Services\Assistant\AssistantService::CLARIFY_REPLY);
         Http::assertSentCount(3);
     }
 
@@ -1643,7 +1644,7 @@ class AssistantChatTest extends TestCase
         $this->assertSame(1000, config('assistant.limits.message_chars'));
         $this->assertSame(6, config('assistant.limits.history_items'));
         $this->assertSame(500, config('assistant.limits.history_chars'));
-        $this->assertSame(1024, config('assistant.gemini.max_tokens'));
+        $this->assertSame(1500, config('assistant.gemini.max_tokens'));
     }
 
     // ---------------- regresi: pertanyaan keamanan/reputasi bukan "sistem internal" ----------------
@@ -1848,7 +1849,7 @@ class AssistantChatTest extends TestCase
 
             $this->assertSame(['received', 'started', 'reply'], array_column($events, 'type'), $name);
             $this->assertTrue($events[2]['fallback'], $name);
-            $this->assertStringContainsString('belum menangkap maksud', $events[2]['reply'], $name);
+            $this->assertStringContainsString('gangguan sementara', $events[2]['reply'], $name);
             $this->assertStringNotContainsString('timed out', json_encode($events), $name);
         }
     }
@@ -1884,5 +1885,115 @@ class AssistantChatTest extends TestCase
     {
         $this->fakeGemini('Halo');
         $this->ask('halo')->assertOk()->assertJsonPath('reply', 'Halo')->assertJsonPath('fallback', false);
+    }
+
+    // ---------------- Audit ketuntasan jawaban, fallback, daftar, perbandingan ----------------
+
+    public function test_answer_cut_by_the_provider_token_limit_never_ends_mid_sentence(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [[
+                'content'      => ['role' => 'model', 'parts' => [['text' => 'Pesanan diproses otomatis setelah pembayaran terkonfirmasi. Untuk pembayaran manual verifikasi sekitar 15 menit. Bila kendala berlanjut, sebaiknya Anda segera meng']]],
+                'finishReason' => 'MAX_TOKENS',
+            ]],
+        ], 200)]);
+
+        $reply = $this->ask('jelaskan alur pesanan')->assertOk()->assertJsonPath('fallback', false)->json('reply');
+
+        $this->assertSame('Pesanan diproses otomatis setelah pembayaran terkonfirmasi. Untuk pembayaran manual verifikasi sekitar 15 menit.', $reply);
+    }
+
+    public function test_over_limit_answer_is_cut_at_a_whole_sentence_without_ellipsis(): void
+    {
+        $sentence = 'ALIGO memproses pesanan secara otomatis setelah pembayaran terkonfirmasi sistem. ';
+        $this->fakeGemini(trim(str_repeat($sentence, 20)));
+
+        $reply = $this->ask('jelaskan alur pesanan')->assertOk()->json('reply');
+
+        $this->assertLessThanOrEqual(150, preg_match_all('/\S+/u', $reply));
+        $this->assertStringEndsWith('sistem.', $reply);
+        $this->assertStringNotContainsString('...', $reply);
+    }
+
+    public function test_price_lists_crammed_into_one_line_are_split_one_item_per_line(): void
+    {
+        $this->seedFilters();
+        $this->fakeModelSequence([[['lookup_product', ['nama' => 'Mobile Legends']]],
+            'Berikut daftarnya: - 86 Diamonds Rp30.000 - 86 Diamonds Rp30.000 - 86 Diamonds Rp30.000']);
+
+        $reply = $this->ask('harga ml')->assertOk()->json('reply');
+
+        $this->assertSame("Berikut daftarnya:\n- 86 Diamonds Rp30.000\n- 86 Diamonds Rp30.000\n- 86 Diamonds Rp30.000", $reply);
+    }
+
+    public function test_flash_sale_parenthesis_is_not_split_into_a_list(): void
+    {
+        $this->seedFilters();
+        $this->flash(2, 24000, 32000);
+        $this->fakeModelSequence([[['lookup_product', ['nama' => 'Mobile Legends']]], '86 Diamonds Rp24.000 (Flash Sale, normal Rp30.000).']);
+
+        $this->ask('bang yg murah ada?')->assertOk()->assertJsonPath('reply', '86 Diamonds Rp24.000 (Flash Sale, normal Rp30.000).');
+    }
+
+    public function test_unclear_provider_outage_and_not_found_are_different_replies_without_automatic_whatsapp(): void
+    {
+        // 1. Provider sehat tetapi jawaban kosong -> minta klarifikasi (bukan error).
+        $this->fakeGemini('');
+        $unclear = $this->ask('hmm')->assertOk()->assertJsonPath('fallback', false)->json('reply');
+        $this->assertSame(AssistantService::CLARIFY_REPLY, $unclear);
+
+        // 2. Gangguan provider -> pesan gangguan (ditandai fallback).
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response('x', 500)]);
+        $outage = $this->ask('hmm')->assertOk()->assertJsonPath('fallback', true)->json('reply');
+        $this->assertSame(AssistantService::PROVIDER_REPLY, $outage);
+
+        // 3. Produk tidak ditemukan -> hasil tool tegas, tanpa harga.
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        $this->seedFilters();
+        $this->fakeModelSequence([[['lookup_product', ['nama' => 'Zzz Fiktif']]], 'Produk itu tidak ditemukan di katalog aktif ALIGO. Coba tulis nama lengkapnya.']);
+        $this->ask('harga zzz fiktif')->assertOk();
+        $this->assertStringContainsString('Produk tidak ditemukan', $this->toolMessageAt(1));
+
+        $this->assertNotSame($unclear, $outage);
+        foreach ([$unclear, $outage] as $r) {
+            $this->assertStringNotContainsString('0851', $r);
+            $this->assertStringNotContainsString('WhatsApp', $r);
+        }
+    }
+
+    public function test_platform_comparison_is_answered_not_refused_and_prompt_forbids_inventing_competitor_facts(): void
+    {
+        $guard = new ScopeGuard();
+        foreach (['lebih murah mana aligo atau codashop?', 'bedanya aligo sama unipin apa?', 'aligo vs itemku'] as $q) {
+            $this->assertNull($guard->refusal($q), $q);
+            $this->assertSame('perbandingan', (new \App\Services\Assistant\IntentClassifier())->classify($q)['primary'], $q);
+        }
+
+        $this->fakeGemini('ok');
+        $this->ask('lebih murah mana aligo atau codashop?')->assertOk();
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringContainsString('PERBANDINGAN DENGAN PLATFORM LAIN', $prompt);
+        $this->assertStringContainsString('JANGAN menjelekkan, mengklaim harga/fitur/kebijakan platform lain', $prompt);
+        $this->assertStringContainsString('Perbandingan platform', $prompt);
+    }
+
+    public function test_llms_txt_has_no_legal_numbers_but_keeps_general_info_and_official_link(): void
+    {
+        $txt = (string) file_get_contents(public_path('llms.txt'));
+        foreach (['2809260091536', '030148', '280926009153', '202609-2918', 'KBLI 47901', 'Nomor TDPSE', 'PB UMKU:'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $txt, $forbidden);
+        }
+        $this->assertStringContainsString('https://pse.komdigi.go.id/pse', $txt);
+        $this->assertStringContainsString('ALIGO bukan perseroan terbatas', $txt);
+    }
+
+    public function test_legal_prompt_context_contains_no_registration_codes_including_kbli(): void
+    {
+        $this->fakeGemini('ok');
+        $this->ask('ALIGO legal gak?')->assertOk();
+        $prompt = $this->sentSystemPrompt();
+        $this->assertStringNotContainsString('47901', $prompt);
+        $this->assertStringContainsString('Platform Digital Intermediasi Perdagangan Eceran', $prompt);
     }
 }

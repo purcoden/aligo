@@ -27,6 +27,7 @@ class IntentClassifier
     public const REFUND = 'refund';
     public const KENDALA_TOPUP = 'kendala_topup';
     public const PEMBAYARAN_BERMASALAH = 'pembayaran_bermasalah';
+    public const PERBANDINGAN = 'perbandingan';
     public const KONTAK_CS = 'kontak_cs';
     public const LEGALITAS_KEAMANAN = 'legalitas_keamanan';
     public const UMUM = 'umum';
@@ -36,6 +37,12 @@ class IntentClassifier
      * Tiap maksud: pola, alat yang sesuai, apakah perlu pemeriksaan manusia, dan arahan singkat untuk model.
      */
     private const INTENTS = [
+        self::PERBANDINGAN => [
+            'pattern'  => '/\b(banding(kan|in)?|dibanding(kan)?|versus|vs|lebih\s+(murah|baik|bagus|aman|cepat|unggul|oke|worth(\s+it)?)\s+(mana|dari|daripada|dibanding)|(keunggulan|kelebihan|kekurangan|bedanya|beda|perbedaan)\s+(aligo|dengan|sama|antara)|aligo\s+(atau|vs|versus)\s+\w+|codashop|unipin|itemku|lapak\s*gaming|voca\s*game|midasbuy|kompetitor|pesaing|platform\s+lain|toko\s+(top\s*up\s+)?lain|situs\s+(top\s*up\s+)?lain|tempat\s+top\s*up\s+lain)\b/iu',
+            'tools'    => [],
+            'escalate' => false,
+            'say'      => 'Perbandingan platform: pertanyaan ALIGO yang SAH, jangan ditolak. Jawab profesional hanya dari FAKTA ALIGO (pesanan otomatis 24 jam, tanpa wajib akun, metode bayar dari list_payment_methods, harga aktual dari lookup_product, Cek Transaksi, CS WhatsApp). Jangan menjelekkan, jangan mengklaim harga/fitur/kebijakan platform lain, jangan mengarang. Sarankan membandingkan harga produk yang sama langsung.',
+        ],
         self::KONTAK_CS => [
             'pattern'  => '/\b(kontak|hubungi|menghubungi|call\s*center|customer\s*service|(no|nomor|nmr)\s*(wa|whatsapp|hp|telp|telepon|cs|admin)|(wa|whatsapp)\s*(cs|admin|aligo|kalian)|(cs|admin)\s*(aligo|wa|whatsapp)|bicara\s+dengan\s+(cs|admin|orang)|ngobrol\s+(sama|dengan)\s+(cs|admin))\b/iu',
             'tools'    => [],
