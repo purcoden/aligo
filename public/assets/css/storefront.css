@@ -2043,6 +2043,14 @@ html {
     pointer-events: auto;
 }
 
+/* Hanya HP/mobile (<768px, sama dengan tabbar bawah): di tablet/desktop disembunyikan sepenuhnya, juga saat
+   jendela diperlebar ketika notifikasi sedang tampil. */
+@media (min-width: 768px) {
+    .ag-scope .ag-proof {
+        display: none !important;
+    }
+}
+
 .ag-scope .ag-proof.is-visible {
     opacity: 1;
     transform: translateY(0);

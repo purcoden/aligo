@@ -282,8 +282,8 @@
         </div>
     </main>
 
-    {{-- Notifikasi "social proof" (dummy). Data produk/item dari katalog nyata;
-         nama & waktu dikarang di social-proof.js. Tidak ada data transaksi. --}}
+    {{-- Notifikasi pembelian: transaksi sukses NYATA (nama depan saja) untuk produk yang masih aktif
+         (App\Support\SocialProofFeed). Kosong = tidak dirender. --}}
     @php($proofCfg = config('storefront.social_proof'))
     @if (!empty($proofCfg['enabled']) && filled($socialProof))
         <div class="ag-proof" data-role="social-proof" hidden
@@ -314,6 +314,6 @@
          supaya window.AgHscroll tersedia di semua halaman storefront, bukan cuma
          beranda — tidak perlu dimuat lagi di sini. --}}
     @if (!empty(config('storefront.social_proof.enabled')) && filled($socialProof))
-        <script src="{{ asset('assets/js/social-proof.js') }}"></script>
+        <script src="{{ asset('assets/js/social-proof.js') }}?v={{ @filemtime(public_path('assets/js/social-proof.js')) }}"></script>
     @endif
 @endpush

@@ -220,6 +220,9 @@ return [
         'interval_min'  => 15000,  // ms — jeda minimum antar notif
         'interval_max'  => 20000,  // ms — jeda maksimum antar notif
         'visible'       => 5000,   // ms — lama satu notif terlihat
+        'window_hours'  => 72,     // jam — hanya transaksi sukses sedalam ini yang boleh ditampilkan
+        'limit'         => 30,     // maksimal entri (nama depan unik)
+        'cache_ttl'     => 120,    // detik — singkat supaya produk nonaktif cepat hilang
     ],
 
     /*

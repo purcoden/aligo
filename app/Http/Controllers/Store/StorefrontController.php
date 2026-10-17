@@ -19,6 +19,7 @@ use App\Support\FlashSaleIp;
 use App\Support\LeaderboardBoard;
 use App\Support\PaymentChannelCatalog;
 use App\Support\SearchKeywords;
+use App\Support\SocialProofFeed;
 use App\Support\ServiceLabel;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -458,37 +459,14 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Bahan notifikasi "social proof" di beranda (social-proof.js).
+     * Bahan notifikasi pembelian di beranda: transaksi nyata yang valid (lihat App\Support\SocialProofFeed).
+     * Kosong bila tidak ada, sehingga notifikasi disembunyikan.
      *
-     * SENGAJA bukan data transaksi: hanya pasangan (nama kategori, contoh nama
-     * layanan) dari katalog yang benar-benar bisa dijual, supaya notifikasinya
-     * tidak pernah menyebut produk/nominal yang sudah tidak ada. Nama pembeli,
-     * angka, dan waktu dikarang di sisi klien; tidak ada satu pun field
-     * pelanggan/transaksi yang ikut. Di-cache karena header + beranda dirender
-     * di tiap kunjungan.
-     *
-     * @return array<int, array{product: string, item: string}>
+     * @return array<int, array{name: string, product: string, item: string, at: string}>
      */
     private function socialProofPool(): array
     {
-        return Cache::remember('storefront.social_proof_pool', 900, function () {
-            return VipService::query()
-                ->sellable()
-                ->whereHas('serviceCategory', fn($query) => $query->where('is_active', true))
-                ->with('serviceCategory:id,label,name')
-                ->inRandomOrder()
-                ->limit(80)
-                ->get(['id', 'service_category_id', 'name'])
-                ->map(fn(VipService $service) => [
-                    'product' => (string) ($service->serviceCategory->label ?? $service->serviceCategory->name ?? ''),
-                    'item'    => ServiceLabel::short($service->name, 40),
-                ])
-                ->filter(fn(array $row) => $row['product'] !== '' && $row['item'] !== '')
-                ->unique(fn(array $row) => $row['product'] . '|' . $row['item'])
-                ->take(40)
-                ->values()
-                ->all();
-        });
+        return app(SocialProofFeed::class)->items();
     }
 
     private function lowestPriceSub()
