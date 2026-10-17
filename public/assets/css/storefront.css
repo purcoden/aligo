@@ -2171,9 +2171,15 @@ html {
     padding-block: 32px 24px;
     text-align: left;
 }
-.ag-scope .ag-intro__body {
-    max-width: 68ch;
+.ag-scope .ag-intro__grid {
+    display: block;
 }
+.ag-scope .ag-intro__title,
+.ag-scope .ag-intro__lead,
+.ag-scope .ag-intro__detail { max-width: 68ch; }
+/* Maskot hanya untuk desktop: di mobile disembunyikan sepenuhnya (display:none, tanpa sisa ruang; gambar lazy
+   sehingga tidak diunduh) supaya informasi tetap ringkas. Aturan desktop ada di media query di bawah. */
+.ag-scope .ag-intro__mascot { display: none; }
 .ag-scope .ag-intro h1 {
     margin: 0 0 14px;
     font-size: 22px;
@@ -2192,6 +2198,30 @@ html {
 .ag-scope .ag-intro p:last-child { margin-bottom: 0; }
 
 @media (min-width: 768px) {
+    .ag-scope .ag-intro__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 400px);
+        column-gap: 40px;
+        align-items: center;
+    }
+    .ag-scope .ag-intro__title,
+    .ag-scope .ag-intro__lead,
+    .ag-scope .ag-intro__detail { grid-column: 1; }
+    .ag-scope .ag-intro__mascot {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        justify-self: end;
+        align-self: center;
+        width: 100%;
+        max-width: 400px;
+        pointer-events: none;
+    }
+    .ag-scope .ag-intro__mascot img {
+        display: block;
+        width: 100%;
+        height: auto;   /* gambar sudah menunjuk ke kiri (ke teks): tidak dicerminkan */
+    }
     .ag-scope .ag-intro { padding-block: 48px 40px; }
     .ag-scope .ag-intro h1 { font-size: 28px; }
     .ag-scope .ag-intro p { font-size: 16px; }

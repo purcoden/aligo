@@ -80,10 +80,17 @@
              tersembunyi. Satu-satunya <h1> halaman ini. --}}
         <section class="ag-intro" aria-labelledby="home-intro-title">
             <div class="ag-shell">
-                <div class="ag-intro__body">
-                    <h1 id="home-intro-title">{{ config('storefront.home_intro.h1') }}</h1>
-                    <p>{{ config('storefront.home_intro.lead') }}</p>
-                    <p>{{ config('storefront.home_intro.detail') }}</p>
+                {{-- Dua kolom: teks kiri, maskot kanan (menunjuk ke teks). Maskot dekoratif; H1 tetap satu. --}}
+                <div class="ag-intro__grid">
+                    <h1 id="home-intro-title" class="ag-intro__title">{{ config('storefront.home_intro.h1') }}</h1>
+                    <p class="ag-intro__lead">{{ config('storefront.home_intro.lead') }}</p>
+                    <p class="ag-intro__detail">{{ config('storefront.home_intro.detail') }}</p>
+                    <div class="ag-intro__mascot">
+                        <img src="{{ asset('assets/images/logo/logo.webp') }}"
+                             srcset="{{ asset('assets/images/logo/logo-420.webp') }} 420w, {{ asset('assets/images/logo/logo.webp') }} 840w"
+                             sizes="(min-width: 768px) 380px, 36vw"
+                             width="840" height="698" alt="" loading="lazy" decoding="async">
+                    </div>
                 </div>
             </div>
         </section>
