@@ -69,8 +69,7 @@ class RegistrationFlowTest extends TestCase
         }
 
         $this->assertSame($before, $this->sentCount(), 'memuat halaman tidak boleh mengirim kode');
-        $this->assertStringContainsString('Spam/Junk', $html);
-        $this->assertStringContainsString('Promotions', $html);
+        $this->assertStringContainsString('Jika kode OTP belum masuk ke email utama, silakan periksa folder Spam.', $html);
         $this->assertStringContainsString('budi.santoso@gmail.com', $html);
         $this->assertStringContainsString('data-role="otp-resend"', $html);
         $this->assertStringContainsString('data-seconds="', $html);

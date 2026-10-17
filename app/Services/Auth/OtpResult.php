@@ -40,7 +40,7 @@ final class OtpResult
     public function message(): string
     {
         return match ($this->status) {
-            self::SENT        => 'Kode verifikasi sudah dikirim. Periksa Inbox, folder Spam/Junk, dan tab Promotions.',
+            self::SENT        => 'Kode verifikasi sudah dikirim.',
             self::COOLDOWN    => 'Kode sudah dikirim. Kamu bisa meminta kode baru dalam ' . self::human($this->retryAfter) . '.',
             self::LIMITED     => 'Terlalu banyak permintaan. Coba lagi dalam ' . self::human($this->retryAfter) . '.',
             self::LOCKED      => 'Verifikasi dikunci sementara karena terlalu banyak percobaan. Coba lagi dalam ' . self::human($this->retryAfter) . '.',

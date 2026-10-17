@@ -73,29 +73,12 @@
   cursor: not-allowed;
 }
 
-.ag-otp__tips {
-  border-top: 1px solid var(--ag-line);
-  padding-top: 12px;
+.ag-otp__hint {
+  margin: 0;
   font-size: 13px;
   line-height: 1.55;
   color: var(--ag-muted);
-}
-
-.ag-otp__tips summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  color: var(--ag-text);
-  cursor: pointer;
-}
-
-.ag-otp__tips ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 4px;
+  text-align: center;
 }
 
 .ag-otp__change {

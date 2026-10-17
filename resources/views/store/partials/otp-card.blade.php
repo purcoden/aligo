@@ -5,8 +5,7 @@
       - Membuka halaman TIDAK mengirim kode. Kode baru hanya lewat tombol "Kirim ulang"
         (POST) yang jedanya dikendalikan server (cooldown bertahap) dan dihitung mundur
         di sini oleh assets/js/otp-form.js (tombol nonaktif sampai jeda habis).
-      - Mengingatkan memeriksa Spam/Junk dan tab Promotions serta ketepatan alamat email,
-        tanpa menjanjikan email pasti masuk Inbox.
+      - Satu catatan singkat: periksa folder Spam jika kode belum masuk (tanpa menjanjikan Inbox).
 
     Variabel: $email, $status (has_code, expires_in, resend_in, locked_for), $ttl, $length,
               $verifyUrl, $resendUrl, $changeUrl, $changeLabel, $replyTo.
@@ -74,15 +73,7 @@
         </button>
     </form>
 
-    <details class="ag-otp__tips">
-        <summary>Belum menerima kode?</summary>
-        <ul>
-            <li>Cek folder <strong>Spam/Junk</strong> dan tab <strong>Promotions</strong>.</li>
-            <li>Pastikan alamat email di atas benar. Jika salah, ubah email di bawah.</li>
-            <li>Email bisa tertunda beberapa menit; tunggu hitung mundur selesai sebelum meminta kode baru.</li>
-            <li>Masih belum sampai? Hubungi {{ $replyTo }} atau WhatsApp admin.</li>
-        </ul>
-    </details>
+    <p class="ag-otp__hint">Jika kode OTP belum masuk ke email utama, silakan periksa folder Spam.</p>
 
     <form method="POST" action="{{ $changeUrl }}" class="ag-otp__change">
         @csrf
