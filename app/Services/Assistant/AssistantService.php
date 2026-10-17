@@ -37,7 +37,7 @@ class AssistantService
     public const CLARIFY_REPLY = 'Maaf, saya belum menangkap maksud pertanyaan Anda. Boleh dijelaskan lebih rinci, misalnya nama produk, nominal, atau kendala yang dialami? Dengan begitu saya bisa membantu lebih tepat.';
 
     /** Gangguan provider/koneksi/pembatasan: arahkan sopan ke CS ALIGO (nomor ditambahkan saat dikirim, lihat fallback()). */
-    public const PROVIDER_REPLY = 'Maaf, saya belum bisa menjawab sekarang. Coba lagi sebentar lagi, atau hubungi CS ALIGO lewat WhatsApp untuk dibantu langsung.';
+    public const PROVIDER_REPLY = 'Maaf, saya belum bisa menjawab saat ini. Silakan coba beberapa saat lagi atau hubungi CS ALIGO melalui WhatsApp.';
 
     /** Jawaban pengaman bila balasan model memuat nomor/kode legalitas: nomor tidak pernah ditampilkan. */
     public const LEGAL_NO_NUMBER_REPLY = 'ALIGO terdaftar resmi sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat melalui Komdigi, serta memiliki perizinan berusaha melalui BKPM/sistem OSS. Demi keamanan, nomor atau kode perizinan tidak kami tampilkan di chat.';
