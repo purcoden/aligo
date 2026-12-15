@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'articles'])
+@extends('store.layouts.app', ['page' => 'articles', 'bodyClass' => 'tgz-page'])
 
 @section('title', $article->seo_title . ' — ALIGO')
 @section('description', $article->seo_description)
@@ -9,20 +9,12 @@
 @endif
 
 @push('head')
-    {{-- og:title/description/url/image + Twitter Card dibuat partials/seo-meta dari
-         section di atas (teks sama dengan hasil pencarian). Di sini hanya tag
-         khusus artikel. --}}
     <meta property="article:published_time" content="{{ $article->published_at->toIso8601String() }}">
     @if ($article->updated_at->gt($article->published_at))
         <meta property="article:modified_time" content="{{ $article->updated_at->toIso8601String() }}">
     @endif
     <meta property="article:section" content="{{ $article->category }}">
 
-    {{-- JSON-LD Article schema — membantu Google menampilkan hasil pencarian
-         yang lebih kaya (tanggal terbit, gambar) untuk halaman ini. Dibangun
-         manual sebagai array PHP lalu di-json_encode dengan flag JSON_HEX_*:
-         isi artikel berasal dari admin (input form), bukan dianggap string
-         aman untuk disisipkan mentah ke dalam <script type="application/ld+json">. --}}
     <script type="application/ld+json">
         {!! json_encode([
             '@@context' => 'https://schema.org',
@@ -44,7 +36,7 @@
                 'name' => config('storefront.brand'),
                 'logo' => [
                     '@type' => 'ImageObject',
-                    'url' => asset('assets/images/general/logo.webp'),
+                    'url' => asset('assets/images/logo/logo-aligo.webp'),
                 ],
             ],
             'mainEntityOfPage' => [
@@ -54,7 +46,6 @@
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
     </script>
 
-    {{-- BreadcrumbList — cermin persis breadcrumb yang tampil di halaman. --}}
     <script type="application/ld+json">
         {!! json_encode([
             '@@context' => 'https://schema.org',
@@ -79,8 +70,6 @@
     <main class="ag-main">
         <article class="ag-section ag-article">
             <div class="ag-shell ag-article__shell">
-                {{-- Breadcrumb — juga membantu SEO (jejak navigasi terlihat di
-                     hasil pencarian) di samping membantu pengunjung. --}}
                 <nav class="ag-breadcrumb" aria-label="Navigasi jejak">
                     <a href="{{ route('storefront.home') }}">Beranda</a>
                     <span aria-hidden="true">/</span>
@@ -97,7 +86,7 @@
                     @endif
                     <div class="ag-article__meta">
                         <span class="ag-article__author">
-                            <img src="{{ asset('assets/images/general/logo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
+                            <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
                             <span>Ditulis oleh <strong>Tim {{ config('storefront.brand') }}</strong></span>
                         </span>
                         <span aria-hidden="true">•</span>
@@ -128,14 +117,9 @@
                             </figure>
                         @endif
 
-                    {{-- $article->body adalah HTML yang admin tulis lewat editor WYSIWYG
-                         di panel admin (lihat resources/views/articles/partials/modals.blade.php)
-                         — tetap disanitasi (App\Support\HtmlSanitizer) sebelum dirender,
-                         karena halaman ini satu origin dengan panel admin.
-                         Kelas .ag-legal dipakai kembali di sini: sudah menata h2/p/ul/strong. --}}
-                    <div class="ag-article__body ag-legal">
-                        {!! $article->safe_body !!}
-                    </div>
+                        <div class="ag-article__body ag-legal">
+                            {!! $article->safe_body !!}
+                        </div>
                     </div>
 
                     <aside class="ag-article__side" aria-label="Sidebar artikel">

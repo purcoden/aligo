@@ -1,11 +1,11 @@
 $(function () {
-    // **------ Load customizer ------**
-    $.get("../assets/customizer.txt", function (html_string) {
-        const customizer = $("#customizer");
-        if (customizer.length > 0) {
+    // **------ Load customizer (only when #customizer mount exists) ------**
+    const customizer = $("#customizer");
+    if (customizer.length > 0) {
+        $.get("../assets/customizer.txt", function (html_string) {
             customizer.html(html_string);
-        }
-    }, 'html');
+        }, 'html');
+    }
 
     setTimeout(() => {
         loadConfiguration();

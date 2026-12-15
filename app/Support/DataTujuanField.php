@@ -78,7 +78,7 @@ class DataTujuanField
     }
 
     /**
-     * Langkah pemesanan yang tampil di halaman produk dan dijelaskan asisten, mengikuti spec() produk.
+     * Langkah pemesanan yang tampil di halaman produk, mengikuti spec() produk.
      *
      * @param  array<string, mixed> $spec hasil spec()
      * @return array<int, string>

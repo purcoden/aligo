@@ -7,10 +7,10 @@ use App\Mail\PaymentRejectedByProviderMail;
 use App\Mail\PaymentSettledAdminMail;
 use App\Mail\ProviderBalanceShortageMail;
 use App\Models\VipService;
-use App\Services\FlashSale\FlashSalePricing;
 use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
 use App\Models\VipTransaction;
+use App\Support\SafeMailLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -44,17 +44,12 @@ class OrderService
      *
      * @param  array<string, mixed> $input
      * @param  array<string, mixed> $attributes Kolom tambahan (pelanggan, pembayaran, kanal).
-     * @param  bool                 $applyFlashSale Hanya jalur checkout storefront yang true:
-     *                              harga Flash Sale diputuskan DI SINI (server), dibekukan ke
-     *                              sell_price, dan kuotanya ditahan dalam satu transaksi DB.
-     *                              Input klien `expected_price` hanyalah pagar: bila tidak sama
+     * @param  bool                 $guardPrice Hanya jalur checkout storefront yang true:
+     *                              input klien `expected_price` hanyalah pagar; bila tidak sama
      *                              dengan harga hasil perhitungan server, pesanan ditolak.
-     * @param  string|null          $flashIpHash HMAC IP pembeli (App\Support\FlashSaleIp) untuk batas
-     *                              "1 IP = 1 pembelian per Flash Sale". null = batas tidak berlaku.
-     *                              Hanya memengaruhi PROMO: pesanan tanpa promo tidak pernah ditolak
-     *                              karena IP.
+     *                              Harga selalu diputuskan server (sellPriceFor), bukan klien.
      */
-    public function draft(VipService $service, array $input, array $attributes = [], bool $applyFlashSale = false, ?string $flashIpHash = null): VipTransaction
+    public function draft(VipService $service, array $input, array $attributes = [], bool $guardPrice = false, ?array $voucher = null): VipTransaction
     {
         $this->assertOrderable($service);
 
@@ -66,6 +61,7 @@ class OrderService
         $row = array_merge([
             'reference'       => VipTransaction::newReference(),
             'kind'            => $service->kind,
+            'provider'        => $service->provider ?: VipService::PROVIDER_VIPAYMENT,   // snapshot provider: menentukan adapter fulfillment
             'vip_service_id'  => $service->id,
             'service_code'    => $service->code,
             'service_name'    => $service->name,
@@ -80,45 +76,35 @@ class OrderService
             'channel'         => VipTransaction::CHANNEL_ADMIN,
         ], $attributes);
 
-        if (!$applyFlashSale) {
-            return VipTransaction::create($row);
-        }
-
-        // Cek stok provider di atas sengaja SEBELUM transaksi ini: panggilan
-        // HTTP tidak boleh menahan kunci baris kuota.
-        return DB::transaction(function () use ($service, $quantity, $row, $input, $flashIpHash) {
-            $pricing = app(FlashSalePricing::class);
-            [$item, $ipDenied] = $pricing->claimFor($service, $quantity, $flashIpHash);
-
-            if ($item !== null) {
-                $row['sell_price']         = $item->promo_price;
-                $row['flash_sale_item_id'] = $item->id;
-                $row['meta']               = array_merge($row['meta'] ?? [], [
-                    'flash_sale' => [
-                        'item_id'          => $item->id,
-                        'promo_price'      => $item->promo_price,
-                        // Key meta historis: dipertahankan agar konsisten dengan transaksi lama. Isinya harga
-                        // coret (tampilan marketing), bukan harga normal; kolom item-nya kini compare_at_price.
-                        'original_price'   => $item->compare_at_price,
-                        'normal_price'     => $service->sellPriceFor($quantity),
-                    ],
-                ]);
+        if (!$guardPrice) {
+            if ($voucher === null) {
+                return VipTransaction::create($row);
             }
 
+            // Pesanan + voucher dalam satu transaksi: voucher ditolak = pesanan tidak terbentuk.
+            return DB::transaction(function () use ($row, $voucher) {
+                $transaction = VipTransaction::create($row);
+                app(\App\Services\Voucher\VoucherService::class)->redeem($voucher, $transaction);
+
+                return $transaction;
+            });
+        }
+
+        // Cek stok provider di atas sengaja SEBELUM transaksi ini: panggilan HTTP tidak boleh
+        // berada di dalam transaksi DB.
+        return DB::transaction(function () use ($row, $input, $voucher) {
             $expected = $input['expected_price'] ?? null;
 
             if ($expected !== null && (int) $expected !== (int) $row['sell_price']) {
-                // Pembeli melihat harga promo, tetapi jatah IP-nya di Flash Sale ini sudah
-                // terpakai: pesan yang jelas, tanpa detail internal (IP/pesanan lain).
-                throw new RuntimeException($ipDenied
-                    ? 'Jatah Flash Sale untuk koneksi internet Anda pada periode ini sudah terpakai, jadi pesanan tidak dibuat. Harga normal berlaku; muat ulang halaman lalu coba lagi.'
-                    : 'Harga produk telah berubah dan pesanan tidak dibuat. Muat ulang halaman lalu coba lagi.');
+                throw new RuntimeException('Harga produk telah berubah dan pesanan tidak dibuat. Muat ulang halaman lalu coba lagi.');
             }
 
             $transaction = VipTransaction::create($row);
 
-            if ($item !== null && $flashIpHash !== null) {
-                $pricing->attachIpClaim((int) $item->flash_sale_id, $flashIpHash, $transaction);
+            // Voucher diterapkan SESUDAH pemeriksaan harga (expected_price) di atas,
+            // di transaksi yang sama: gagal = seluruh pesanan dibatalkan.
+            if ($voucher !== null) {
+                app(\App\Services\Voucher\VoucherService::class)->redeem($voucher, $transaction);
             }
 
             return $transaction;
@@ -161,6 +147,29 @@ class OrderService
         if ($transaction->trx_id !== null) {
             return $transaction;
         }
+
+        // Routing berdasarkan provider yang dicatat saat pesanan dibuat. Tidak ada
+        // fallback: provider tidak dikenal / dinonaktifkan = berhenti dengan error aman.
+        $provider = (string) ($transaction->provider ?: VipService::PROVIDER_VIPAYMENT);
+
+        if ($provider === VipService::PROVIDER_DIGIFLAZZ) {
+            return app(\App\Services\Digiflazz\DigiflazzFulfillmentService::class)->fulfill($transaction);
+        }
+
+        if ($provider !== VipService::PROVIDER_VIPAYMENT || !config('vipayment.enabled')) {
+            Log::warning("Pesanan {$transaction->reference} tidak diteruskan: provider '{$provider}' tidak aktif.");
+
+            throw new \App\Services\ProviderUnavailableException(
+                'Provider untuk produk ini sudah tidak digunakan, jadi pesanan tidak dapat diproses. Hubungi admin.'
+            );
+        }
+
+        return $this->fulfillViaVipayment($transaction);
+    }
+
+    /** Jalur lama VIP Reseller; hanya terjangkau bila vipayment.enabled=true (default false). */
+    private function fulfillViaVipayment(VipTransaction $transaction): VipTransaction
+    {
 
         // Kunci per transaksi: callback Tripay, approve admin, rekonsiliasi, dan
         // tombol "Kirim Ulang" bisa tiba bersamaan. Yang kalah kunci tidak
@@ -207,7 +216,7 @@ class OrderService
 
         // Kredensial kosong berarti request TIDAK pernah keluar — gagal di sini,
         // sebelum penanda `sending` dipasang, supaya tidak ditandai ambigu.
-        if (!$this->client->isConfigured()) {
+        if (!$this->client->isConfigured() && !$this->client->isSimulated()) {
             throw new RuntimeException('Kredensial VIP Reseller belum diisi. Lengkapi VIPAYMENT_API_ID dan VIPAYMENT_API_KEY pada file .env.');
         }
 
@@ -619,14 +628,20 @@ class OrderService
                 Mail::to($transaction->customer_email)->send(new OrderFulfilledMail($transaction));
             }
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim konfirmasi proses ke pelanggan untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.order.fulfilled_customer_failed', $e, ['reference' => $transaction->reference]);
+        }
+
+        $adminEmail = config('mail-notifications.admin_email');
+
+        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
+            return;
         }
 
         try {
-            Mail::to(config('mail-notifications.admin_email'), config('mail-notifications.admin_name'))
+            Mail::to($adminEmail, config('mail-notifications.admin_name'))
                 ->send(new PaymentSettledAdminMail($transaction));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim notifikasi admin (lunas) untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.order.fulfilled_admin_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 
@@ -651,21 +666,33 @@ class OrderService
      */
     private function notifyBalanceShortage(VipTransaction $transaction, string $reason): void
     {
+        $adminEmail = config('mail-notifications.admin_email');
+
+        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
+            return;
+        }
+
         try {
-            Mail::to(config('mail-notifications.admin_email'), config('mail-notifications.admin_name'))
+            Mail::to($adminEmail, config('mail-notifications.admin_name'))
                 ->send(new ProviderBalanceShortageMail($transaction, $reason));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim notifikasi saldo provider untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.order.balance_shortage_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 
     private function notifyRejected(VipTransaction $transaction, string $reason): void
     {
+        $adminEmail = config('mail-notifications.admin_email');
+
+        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
+            return;
+        }
+
         try {
-            Mail::to(config('mail-notifications.admin_email'), config('mail-notifications.admin_name'))
+            Mail::to($adminEmail, config('mail-notifications.admin_name'))
                 ->send(new PaymentRejectedByProviderMail($transaction, $reason));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim notifikasi penolakan provider untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.order.rejected_admin_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 
@@ -771,11 +798,20 @@ class OrderService
             throw new RuntimeException("Layanan {$service->code} sedang dinonaktifkan.");
         }
 
-        if ($service->is_sold_out) {
+        if ($service->is_out_of_stock) {
             // Pesan ini sampai ke PELANGGAN: kode layanan cukup di log.
-            Log::info("Pesanan ditolak, layanan tidak berstatus available (layanan {$service->code}).");
+            Log::info("Pesanan ditolak, stok layanan tidak tersedia (layanan {$service->code}).");
 
             throw new RuntimeException('Produk ini sedang kosong. Silakan pilih nominal lain atau coba lagi nanti.');
+        }
+
+        // Produk tersedia di provider tetapi provider-nya belum boleh menerima pesanan
+        // (Digiflazz sebelum fulfillment dibuka, VIPayment nonaktif): ditolak di backend
+        // sehingga request langsung / manipulasi frontend tidak bisa melewatinya.
+        if ($service->is_order_locked) {
+            Log::info("Pesanan ditolak, pemesanan provider belum dibuka (layanan {$service->code}, provider {$service->provider}).");
+
+            throw new RuntimeException('Pemesanan produk ini belum dibuka. Silakan coba lagi nanti.');
         }
     }
 
@@ -800,8 +836,8 @@ class OrderService
      */
     private function assertStock(VipService $service, int $quantity): void
     {
-        if ($service->kind !== VipService::KIND_GAME || $service->stock_supported !== true) {
-            return;
+        if ($service->provider !== VipService::PROVIDER_VIPAYMENT || $service->kind !== VipService::KIND_GAME || $service->stock_supported !== true) {
+            return;   // cek stok langsung hanya untuk VIP Reseller (nonaktif); stok Digiflazz dari sinkronisasi katalog
         }
 
         try {

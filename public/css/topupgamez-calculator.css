@@ -1,0 +1,248 @@
+/* ==========================================================================
+   TOPUPGAMEZ CALCULATORS (Win Rate, Magic Wheel, Zodiac)
+   Scoped strictly to body.tgz-calculator
+   ========================================================================== */
+
+.tgz-calc-main {
+  min-height: calc(100vh - 140px);
+  padding: 24px 0 56px;
+}
+
+.tgz-calc-card {
+  background: var(--tgz-bg-secondary);
+  border: 1px solid var(--tgz-border-secondary);
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tgz-calc-card__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.tgz-calc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tgz-calc-field label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.tgz-calc-field input[type="number"] {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--tgz-card-secondary);
+  background: var(--tgz-third);
+  color: #ffffff;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tgz-calc-field input[type="number"]:focus {
+  outline: none;
+  border-color: var(--tgz-primary);
+  box-shadow: 0 0 0 3px rgba(235, 178, 59, 0.22);
+}
+
+/* Result box (exact bg-custom-card-primary #262626) */
+.tgz-calc-result {
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--tgz-card-primary);
+  border: 1px solid var(--tgz-card-secondary);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.tgz-calc-result strong {
+  color: var(--tgz-primary);
+}
+
+/* Magenta Range Slider (Magic Wheel & Zodiac) */
+.tgz-slider-wrap {
+  padding: 10px 4px;
+}
+
+.tgz-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--tgz-card-secondary);
+  outline: none;
+  cursor: pointer;
+}
+
+.tgz-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--tgz-primary);
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 12px var(--tgz-primary-glow);
+  cursor: pointer;
+}
+
+.tgz-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--tgz-primary);
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 12px var(--tgz-primary-glow);
+  cursor: pointer;
+}
+
+.tgz-calc-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .tgz-calc-stats { grid-template-columns: 1fr 1fr; }
+}
+
+.tgz-calc-stat {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--tgz-third);
+  border: 1px solid var(--tgz-border-secondary);
+}
+
+.tgz-calc-stat__label {
+  font-size: 12.5px;
+  color: var(--tgz-text-secondary);
+  margin: 0 0 4px;
+}
+
+.tgz-calc-stat__val {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.tgz-calc-stat__val--accent {
+  color: var(--tgz-primary);
+}
+
+/* Outline CTA button (exact win-rate-D3AFglZE.js) */
+.tgz-calc-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tgz-primary);
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tgz-calc-cta:hover {
+  background: var(--tgz-primary);
+  box-shadow: 0 10px 24px -10px var(--tgz-primary-glow);
+}
+
+.tgz-calculator .tgz-reseller-card {
+  display: flex !important;
+  flex: none !important;
+  min-height: auto;
+  justify-content: flex-start;
+  padding: 20px;
+}
+
+
+/* ---------- MOBILE-FIRST REFINEMENTS (375px / 390px / 768px) ---------- */
+body.ag-body.tgz-calculator {
+  overflow-x: clip;
+}
+
+@media (max-width: 767px) {
+  .tgz-calc-main {
+    padding: 16px 0 40px;
+  }
+  .tgz-calculator .tgz-shell {
+    padding-inline: 14px;
+  }
+  .tgz-calculator .tgz-trx-layout {
+    gap: 14px;
+  }
+  .tgz-calculator .tgz-trx-hero {
+    min-height: 124px;
+    padding: 18px 16px;
+    border-radius: 10px;
+  }
+  .tgz-calculator .tgz-trx-hero h1 {
+    font-size: 19px;
+  }
+  .tgz-calculator .tgz-trx-hero p {
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .tgz-calc-card {
+    padding: 16px;
+    gap: 14px;
+    border-radius: 10px;
+  }
+  .tgz-calc-card__title {
+    font-size: 15.5px;
+  }
+  .tgz-calc-field input[type="number"] {
+    min-height: 46px;
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+  .tgz-slider {
+    height: 10px;
+  }
+  .tgz-slider::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+  }
+  .tgz-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+  .tgz-calc-cta {
+    min-height: 46px;
+    font-size: 14px;
+  }
+  .tgz-calc-result {
+    padding: 14px;
+    font-size: 13.5px;
+  }
+  .tgz-calculator .tgz-reseller-card {
+    min-height: auto;
+    padding: 16px;
+  }
+  .tgz-calculator .tgz-reseller-card__content h1 {
+    font-size: 14.5px;
+  }
+  .tgz-calculator .tgz-side-card {
+    padding: 14px;
+  }
+  .tgz-calculator .tgz-side-card img {
+    width: 68px;
+    height: 68px;
+  }
+}

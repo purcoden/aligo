@@ -25,51 +25,69 @@ Artisan::command('inspire', function () {
 |
 */
 
-// Katalog: harga dan stok berubah sepanjang hari.
-Schedule::command('vipayment:sync-services')
-    ->hourly()
-    ->withoutOverlapping(10)
-    ->runInBackground();
+// VIPayment DINONAKTIFKAN (Digiflazz satu-satunya provider operasional): seluruh jadwal
+// VIP Reseller (katalog, stok, rekonsiliasi) hanya terdaftar bila VIPAYMENT_ENABLED=true.
+if (config('vipayment.enabled')) {
+    // Katalog: harga dan stok berubah sepanjang hari.
+    Schedule::command('vipayment:sync-services')
+        ->hourly()
+        ->withoutOverlapping(10)
+        ->runInBackground();
 
-// Stok game berstok (akun premium, voucher) disegarkan bergilir; checkout tetap
-// mengecek stok langsung ke provider (OrderService::assertStock).
-Schedule::command('vipayment:sync-stock')
-    ->everyMinute()
-    ->withoutOverlapping(5)
-    ->runInBackground();
+    // Stok game berstok (akun premium, voucher) disegarkan bergilir; checkout tetap
+    // mengecek stok langsung ke provider (OrderService::assertStock).
+    Schedule::command('vipayment:sync-stock')
+        ->everyMinute()
+        ->withoutOverlapping(5)
+        ->runInBackground();
 
-// Jaring pengaman STATUS PESANAN di sisi provider: callback VIP Reseller yang
-// hilang atau mendahului response order tidak boleh membuat pesanan
-// menggantung selamanya. Ini juga titik yang memicu email hasil akhir berikut
-// catatan provider — lihat TransactionUpdater::notifyFinalStatus().
-//
-// DIPISAH dari penerusan pesanan lunas karena profil risikonya beda: `orphans`
-// dan `status` HANYA membaca dari provider (tidak pernah membuat order) jadi
-// aman tiap 2 menit; webhook tetap jalur utamanya. Beban ke provider dijaga
-// tingkat umur transaksi + budget waktu di Reconciler::pollOpenTransactions().
-// Mutex 10 menit: satu jalan dibatasi budget ~90 dtk (+ satu panggilan yang
-// sedang berjalan), jadi mutex tidak kedaluwarsa di tengah jalan yang wajar.
-Schedule::command('vipayment:reconcile --only=orphans,status')
-    ->everyTwoMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground();
+    // Jaring pengaman STATUS PESANAN di sisi provider: callback VIP Reseller yang
+    // hilang atau mendahului response order tidak boleh membuat pesanan
+    // menggantung selamanya. Ini juga titik yang memicu email hasil akhir berikut
+    // catatan provider — lihat TransactionUpdater::notifyFinalStatus().
+    //
+    // DIPISAH dari penerusan pesanan lunas karena profil risikonya beda: `orphans`
+    // dan `status` HANYA membaca dari provider (tidak pernah membuat order) jadi
+    // aman tiap 2 menit; webhook tetap jalur utamanya. Beban ke provider dijaga
+    // tingkat umur transaksi + budget waktu di Reconciler::pollOpenTransactions().
+    // Mutex 10 menit: satu jalan dibatasi budget ~90 dtk (+ satu panggilan yang
+    // sedang berjalan), jadi mutex tidak kedaluwarsa di tengah jalan yang wajar.
+    Schedule::command('vipayment:reconcile --only=orphans,status')
+        ->everyTwoMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground();
 
-// Satu-satunya jadwal yang BISA membuat order baru ke provider (fulfill pesanan
-// lunas yang belum terkirim). Sengaja tetap 5 menit dan konservatif: state
-// ambigu tidak pernah dikirim ulang, `sending` dalam jendela 300 dtk dilewati.
-Schedule::command('vipayment:reconcile --only=paid')
-    ->everyFiveMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground();
+    // Satu-satunya jadwal yang BISA membuat order baru ke provider (fulfill pesanan
+    // lunas yang belum terkirim). Sengaja tetap 5 menit dan konservatif: state
+    // ambigu tidak pernah dikirim ulang, `sending` dalam jendela 300 dtk dilewati.
+    Schedule::command('vipayment:reconcile --only=paid')
+        ->everyFiveMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground();
+
+}
+
+// Digiflazz: pengiriman pesanan lunas yang tertahan + cek status (ref_id yang sama).
+// Hanya terdaftar bila fulfillment dibuka (DIGIFLAZZ_FULFILLMENT_ENABLED=true).
+if (config('digiflazz.fulfillment_enabled')) {
+    Schedule::command('digiflazz:reconcile')
+        ->everyTwoMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground();
+}
 
 // Jaring pengaman STATUS PEMBAYARAN di sisi gateway: callback Tripay yang
 // gagal sampai (server mati, URL berubah) dipulihkan dari transaction/detail.
 // Callback tetap jalur utama; ini cadangan tiap 2 menit dengan jeda per umur
 // tagihan dan budget waktu (lihat TripayReconcileCommand).
-Schedule::command('tripay:reconcile')
-    ->everyTwoMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground();
+// FAVOR memakai transfer manual; Tripay hanya dijadwalkan bila kredensialnya diisi
+// (tanpa itu perintahnya gagal tiap 2 menit dan denyutnya tidak pernah tercatat).
+if (filled(config('tripay.api_key')) && filled(config('tripay.private_key')) && filled(config('tripay.merchant_code'))) {
+    Schedule::command('tripay:reconcile')
+        ->everyTwoMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground();
+}
 
 // Transfer manual tidak punya expiry dari gateway mana pun; tanpa ini pesanan
 // yang ditinggal pelanggan berstatus "menunggu pembayaran" selamanya.
@@ -97,15 +115,9 @@ Schedule::command('seo:generate')
     ->withoutOverlapping(10)
     ->runInBackground();
 
-// Antrean email. QUEUE_CONNECTION=database, jadi Mailable yang di-queue tidak
-// terkirim tanpa worker. `queue:work --stop-when-empty` dipakai alih-alih
-// worker daemon karena shared hosting tidak menyediakan supervisor; satu
-// proses jalan, menghabiskan antrean, lalu mati.
-Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=240')
-    ->everyFiveMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground()
-    ->after(fn() => \App\Support\Heartbeat::beat(\App\Support\Heartbeat::QUEUE_WORKER));
+// Queue worker dijalankan sebagai daemon tunggal oleh systemd (`favor-queue.service`),
+// bukan dari scheduler, agar tidak ada proses worker duplikat. Heartbeat::QUEUE_WORKER
+// dicatat berkala dari loop daemon worker melalui Queue::looping() di AppServiceProvider.
 
 // Pemantau jaring pengaman: denyut reconcile/antrean dan pesanan lunas yang
 // tertahan. Hanya membaca dan memberi tahu admin (lihat OpsWatchdogCommand).
@@ -125,11 +137,5 @@ Schedule::command('disposable:update')
 
 Schedule::command('customers:purge-unverified')
     ->dailyAt('03:30')
-    ->withoutOverlapping(10)
-    ->runInBackground();
-
-// Metrik asisten ALIGO (tanpa isi percakapan) dibersihkan sesuai assistant.metrics.retention_days.
-Schedule::command('assistant:prune-events')
-    ->dailyAt('03:50')
     ->withoutOverlapping(10)
     ->runInBackground();

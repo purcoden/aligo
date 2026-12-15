@@ -3,7 +3,7 @@
     $badge = 'RESET KATA SANDI';
     $badgeSubtitle = 'Keamanan Akun';
     $preheaderText = 'Permintaan reset kata sandi akun ' . config('app.name') . ' Anda.';
-    $waMessage = 'Halo Aligo, saya butuh bantuan terkait reset kata sandi akun saya.';
+    $waMessage = 'Halo FAVOR, saya butuh bantuan terkait reset kata sandi akun saya.';
 @endphp
 
 @extends('emails.layouts.base')
@@ -24,6 +24,10 @@
 
     <p style="margin:18px 0 0 0;color:#b6c3d4;">
         Tautan ini berlaku selama <strong style="color:#ffffff;">{{ $expire }} menit</strong> sejak email ini dikirim.
+    </p>
+    <p style="margin:10px 0 0 0;color:#94a3b8;font-size:12px;word-break:break-all;">
+        Jika tombol di atas tidak berfungsi, salin dan buka tautan berikut di browser Anda:<br>
+        <a href="{{ $url }}" target="_blank" style="color:#e5b038;">{{ $url }}</a>
     </p>
     <p style="margin:10px 0 0 0;color:#b6c3d4;">
         Jika Anda tidak merasa meminta ini, abaikan email ini — kata sandi akun Anda tidak akan berubah.

@@ -16,20 +16,23 @@ class CheckAccess
     {
         $user = Auth::user();
 
-        // Mapping permission dari route ke kolom database kamu
+        // Mapping permission dari route ke kolom database
         $permissionColumn = [
             'view'   => 'can_view',
             'create' => 'can_create',
-            'edit'   => 'can_edit',   // Pastikan ini 'can_edit', bukan 'can_update'
-            'delete' => 'can_delete'
+            'edit'   => 'can_edit',
+            'delete' => 'can_delete',
         ];
 
-        $hasAccess = DB::table('role_permissions')
-            ->join('modules', 'role_permissions.module_id', '=', 'modules.id')
-            ->where('role_id', $user->role_id)
-            ->where('modules.slug', $moduleSlug)
-            ->where($permissionColumn[$permission], 1) // Menggunakan kolom yang benar
-            ->exists();
+        $hasAccess = $user !== null
+            && $user->role_id !== null
+            && isset($permissionColumn[$permission])
+            && DB::table('role_permissions')
+                ->join('modules', 'role_permissions.module_id', '=', 'modules.id')
+                ->where('role_id', $user->role_id)
+                ->where('modules.slug', $moduleSlug)
+                ->where($permissionColumn[$permission], 1)
+                ->exists();
 
         if (!$hasAccess) {
             if ($request->ajax()) {

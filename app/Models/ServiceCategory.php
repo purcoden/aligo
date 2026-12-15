@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\Store\StorefrontController;
 use App\Services\ImageOptimization\DerivativeResolver;
 use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,7 @@ class ServiceCategory extends Model
     protected $fillable = [
         'kind',
         'name',
+        'provider_brand',
         'label',
         'publisher',
         'server_options',
@@ -52,6 +54,14 @@ class ServiceCategory extends Model
             if (empty($category->slug) || $category->isDirty('name')) {
                 $category->slug = $category->uniqueSlug($category->name);
             }
+        });
+
+        static::saved(function () {
+            StorefrontController::forgetSearchIndexCache();
+        });
+
+        static::deleted(function () {
+            StorefrontController::forgetSearchIndexCache();
         });
     }
 
@@ -108,11 +118,16 @@ class ServiceCategory extends Model
 
     public function scopeFilter($query, array $params)
     {
+        $rawQuery = isset($params['q']) ? trim((string) $params['q']) : '';
+
         return $query
-            ->when(!empty($params['q']), function ($q) use ($params) {
-                $q->where(function ($sub) use ($params) {
-                    $sub->where('name', 'LIKE', '%' . $params['q'] . '%')
-                        ->orWhere('label', 'LIKE', '%' . $params['q'] . '%');
+            ->when($rawQuery !== '', function ($q) use ($rawQuery) {
+                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $rawQuery) . '%';
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('name', 'LIKE', $term)
+                        ->orWhere('label', 'LIKE', $term)
+                        ->orWhere('provider_brand', 'LIKE', $term)
+                        ->orWhere('slug', 'LIKE', $term);
                 });
             })
             ->when(isset($params['active']) && $params['active'] !== null, function ($q) use ($params) {
@@ -146,11 +161,18 @@ class ServiceCategory extends Model
      */
     public function scopeStorefront($query)
     {
-        return $query
-            ->where('service_categories.is_active', true)
-            ->whereNotIn('service_categories.id', config('vipayment.not_sellable', []))
-            ->where('service_categories.name', 'NOT LIKE', '%vilog%')
-            ->whereHas('services', fn($sub) => $sub->listable());
+        $query->where('service_categories.is_active', true);
+
+        $blockedIds = config('vipayment.not_sellable', []);
+        if (is_array($blockedIds) && $blockedIds !== []) {
+            $query->whereNotIn('service_categories.id', $blockedIds);
+        }
+
+        foreach (static::blockedNamePatterns() as $pattern) {
+            $query->where('service_categories.name', 'NOT LIKE', '%' . $pattern . '%');
+        }
+
+        return $query->whereHas('services', fn($sub) => $sub->listable());
     }
 
     /*
@@ -180,6 +202,32 @@ class ServiceCategory extends Model
     }
 
     /**
+     * Cara gambar mengisi kartu poster (rasio portrait). Gambar poster/portrait/persegi diisi penuh
+     * ('cover'); logo lebar (landscape) ditampilkan utuh ('contain') supaya tidak terpotong
+     * sampai tak terbaca. Hanya untuk berkas lokal; hasilnya di-cache per berkas.
+     */
+    public function getImageFitAttribute(): string
+    {
+        $path = $this->image_thumb ?: $this->image_path;
+
+        if (!$path) {
+            return 'cover';
+        }
+
+        $file = public_path(ltrim($path, '/'));
+
+        if (!is_file($file)) {
+            return 'cover';
+        }
+
+        return \Illuminate\Support\Facades\Cache::rememberForever('category-image-fit:' . md5($file . '|' . filemtime($file)), function () use ($file) {
+            $size = @getimagesize($file);
+
+            return $size && $size[1] > 0 && ($size[0] / $size[1]) >= 1.15 ? 'contain' : 'cover';
+        });
+    }
+
+    /**
      * srcset kartu katalog: thumbnail (lebar nyata dari ledger, atau config) + varian yang SUDAH 'ready'.
      * Null bila tidak ada varian siap / tidak ada thumbnail: kartu memakai src saja (perilaku lama).
      * Original sengaja tidak dimasukkan (jauh lebih besar dari kebutuhan kartu).
@@ -203,12 +251,12 @@ class ServiceCategory extends Model
         }
 
         $resolver = new DerivativeResolver();
-        $variants = array_intersect_key($resolver->variants('r2_public', $this->image_path), array_flip($allowedWidths));
+        $variants = array_intersect_key($resolver->variants(config('media.disk', 'public'), $this->image_path), array_flip($allowedWidths));
         if ($variants === []) {
             return null;
         }
 
-        $thumbWidth = $resolver->knownWidth('r2_public', $this->image_thumb) ?? (int) config('media.service_category.thumb_width');
+        $thumbWidth = $resolver->knownWidth(config('media.disk', 'public'), $this->image_thumb) ?? (int) config('media.service_category.thumb_width');
         $candidates = [$thumbWidth => $this->thumb_url];
 
         foreach ($variants as $width => $path) {
@@ -243,7 +291,7 @@ class ServiceCategory extends Model
         }
 
         $hint = $this->services()
-            ->sellable()
+            ->displayable()
             ->selectRaw("JSON_UNQUOTE(JSON_EXTRACT(meta, '$.type')) as meta_type, COUNT(*) as total")
             ->groupBy('meta_type')
             ->orderByDesc('total')
@@ -500,15 +548,48 @@ class ServiceCategory extends Model
      * providernya memisahkan varian itu) langsung terblokir dari storefront
      * tanpa perlu menambahkan id-nya manual ke config lebih dulu.
      */
+    /**
+     * Pola nama kategori yang dilarang tampil/dijual (case-insensitive, portabel
+     * lintas DB tanpa ID auto-increment hardcode).
+     *
+     * @return array<int, string>
+     */
+    public static function blockedNamePatterns(): array
+    {
+        $patterns = config('vipayment.not_sellable_patterns', ['vilog', 'z - test api', 'test api']);
+
+        return array_values(array_unique(array_filter(array_map(
+            static fn ($p) => strtolower(trim((string) $p)),
+            is_array($patterns) ? $patterns : []
+        ))));
+    }
+
     public static function looksLikeViaLogin(?string $name): bool
     {
         return $name !== null && Str::contains(strtolower($name), 'vilog');
     }
 
-    /** Gabungan dua pengaman: daftar id manual + heuristik nama "Vilog". */
+    public static function looksLikeBlockedName(?string $name): bool
+    {
+        if ($name === null || trim($name) === '') {
+            return false;
+        }
+
+        $lower = strtolower($name);
+
+        foreach (static::blockedNamePatterns() as $pattern) {
+            if (Str::contains($lower, $pattern)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Gabungan dua pengaman: pola nama terlarang (Vilog, Test API) + daftar id override bila ada. */
     public function getIsBlockedFromSaleAttribute(): bool
     {
         return in_array($this->id, config('vipayment.not_sellable', []), true)
-            || static::looksLikeViaLogin($this->name);
+            || static::looksLikeBlockedName($this->name);
     }
 }

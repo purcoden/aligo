@@ -134,7 +134,7 @@
 
                             <div class="ag-verify__status">
                                 <x-ag-icon name="clock" class="ag-verify__status-icon" />
-                                <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit.</p>
+                                <p class="ag-verify__status-text">Konfirmasi pembayaran sudah kami terima dan sedang diperiksa admin. Verifikasi dilakukan manual dan lama prosesnya tidak dapat dipastikan; status diperbarui di halaman ini dan lewat email.</p>
                             </div>
 
                             @if ($transaction->is_late_payment)
@@ -344,8 +344,7 @@
                         @endif
 
                         <p class="ag-note">
-                            Setelah pembayaran dilakukan dan bukti pembayaran dikirim, proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit.
-                            Butuh otomatis? Pilih QRIS biasa saat memesan.
+                            Setelah pembayaran dilakukan dan bukti pembayaran dikirim, admin memverifikasinya secara manual. Lama prosesnya tidak dapat dipastikan; status diperbarui di halaman ini.
                         </p>
 
                         @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false, 'isQris' => true])
@@ -373,7 +372,7 @@
                         </ol>
 
                         <p class="ag-note">
-                            Setelah melakukan transfer dan mengirim bukti pembayaran, proses verifikasi biasanya memerlukan waktu sekitar 1&#8288;–&#8288;15&nbsp;menit.
+                            Setelah melakukan transfer dan mengirim bukti pembayaran, admin memverifikasinya secara manual. Lama prosesnya tidak dapat dipastikan; status diperbarui di halaman ini.
                         </p>
 
                         @include('store.payment.partials.confirm-form', ['transaction' => $transaction, 'compact' => false])
@@ -419,7 +418,7 @@
                                      WhatsApp, dengan referensi + nominal terisi supaya admin bisa langsung
                                      mencocokkan mutasi. --}}
                                 @php
-                                    $lateHelpText = 'Halo Aligo, saya sudah ' . ($isQrisManual ? 'membayar' : 'transfer')
+                                    $lateHelpText = 'Halo ALIGO, saya sudah ' . ($isQrisManual ? 'membayar' : 'transfer')
                                         . " untuk pesanan {$transaction->reference} sebesar Rp"
                                         . number_format($transaction->payment_amount, 0, ',', '.')
                                         . ', tetapi pesanannya sudah kedaluwarsa. Mohon bantuannya untuk mengecek pembayaran saya.';

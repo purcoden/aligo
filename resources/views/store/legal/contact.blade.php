@@ -5,7 +5,7 @@
 
 @php
     $contactWaHref = config('storefront.whatsapp.link') . '?text=' . rawurlencode(
-        'Halo Aligo, saya ingin bertanya beberapa hal seputar layanan kalian.'
+        'Halo ALIGO, saya ingin bertanya beberapa hal seputar layanan kalian.'
     );
 @endphp
 
@@ -27,6 +27,7 @@
                         <div>
                             <p class="product-help-card__title">WhatsApp Admin</p>
                             <p class="product-help-card__body">Respons tercepat untuk bantuan pesanan &amp; pembayaran, aktif 24 jam.</p>
+                            <p class="product-help-card__body"><strong>{{ config('storefront.whatsapp.display') }}</strong></p>
                         </div>
                     </a>
 
@@ -49,25 +50,7 @@
                             </div>
                         </a>
                     @endif
-
-                    @if (config('storefront.address'))
-                        <a class="product-help-card" href="{{ config('storefront.maps.link') }}" target="_blank" rel="noopener noreferrer">
-                            <x-ag-icon name="location" />
-                            <div>
-                                <p class="product-help-card__title">Lokasi</p>
-                                <p class="product-help-card__body">{{ config('storefront.address') }}</p>
-                            </div>
-                        </a>
-                    @endif
                 </div>
-
-                @if (config('storefront.maps.embed'))
-                    <div class="ag-map">
-                        <iframe src="{{ config('storefront.maps.embed') }}" width="400" height="300"
-                            style="border:0;" allowfullscreen loading="lazy"
-                            referrerpolicy="strict-origin-when-cross-origin" title="Lokasi ALIGO di Google Maps"></iframe>
-                    </div>
-                @endif
 
                 <h2>Sebelum menghubungi kami</h2>
                 <p>

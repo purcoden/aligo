@@ -2,6 +2,9 @@
 
 return [
 
+    // true = izinkan /admin lewat tunnel publik pada APP_ENV=local (tidak disarankan; akun uji lokal berkredensial publik).
+    'allow_public_admin' => (bool) env('FAVOR_ALLOW_PUBLIC_ADMIN', false),
+
     /*
     | Content-Security-Policy tahap 2 — DIPASANG SEBAGAI Report-Only. Pelanggaran
     | hanya muncul di console browser; tidak ada yang diblokir sampai kebijakan

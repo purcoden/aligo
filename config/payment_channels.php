@@ -94,10 +94,9 @@ return [
         */
         'qris_manual' => [
             'label'        => 'QRIS Manual',
-            'badge'        => 'Kirim bukti',
             'settings_key' => 'qris_manual',
             'methods'      => [
-                'qris_manual' => ['label' => 'QRIS — Scan & Kirim Bukti', 'logo' => 'qris.webp'],
+                'qris_manual' => ['label' => '', 'logo' => 'qris.webp'],
             ],
         ],
 
@@ -118,6 +117,7 @@ return [
     */
     'bank_logos' => [
         'bca'      => 'bca-manual.webp',
+        'blu'      => 'blu-bca.svg',
         'bni'      => 'bni-manual.webp',
         'bri'      => 'bri-va.webp',
         'mandiri'  => 'mandiri-va.webp',

@@ -16,7 +16,7 @@
         <div class="header-box d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
             <div>
                 <h5 class="mb-0 fw-bold">Transaksi</h5>
-                <span class="text-muted small">Pesanan ke VIP Reseller beserta status terkininya</span>
+                <span class="text-muted small">Pesanan pelanggan, status pembayaran, dan pengiriman ke provider (Digiflazz)</span>
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
@@ -567,7 +567,7 @@
             function retryOrder(id) {
                 confirmAction({
                     title: 'Kirim Ulang ke Provider?',
-                    text: 'Pastikan saldo VIP Reseller sudah cukup. Pelanggan sudah membayar — ini mencoba lagi mengirim pesanannya.',
+                    text: 'Pastikan saldo provider (Digiflazz) sudah cukup. Pembayaran pelanggan sudah diverifikasi — ini mencoba lagi mengirim pesanannya dengan ref_id yang sama.',
                     confirmText: 'Ya, Kirim Ulang'
                 }, () => {
                     showLoadingIos('Mengirim ulang ke provider...');
@@ -615,7 +615,7 @@
                     cancelButtonText: 'Tutup',
                     preConfirm: (value) => {
                         if (!value || !value.trim()) {
-                            Swal.showValidationMessage('Isi ID transaksi provider dari dashboard VIP Reseller.');
+                            Swal.showValidationMessage('Isi ID transaksi provider dari dashboard provider (Digiflazz).');
                             return false;
                         }
                         return value.trim();

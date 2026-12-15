@@ -5,7 +5,7 @@
 @section('dashboard')
     @php
         $sizes = '(min-width: 1280px) 140px, (min-width: 768px) 15vw, 30vw';
-        $card  = fn (\App\Models\ServiceCategory $c) => ['category' => $c, 'flash' => $flash->get($c->id), 'sizes' => $sizes];
+        $card  = fn (\App\Models\ServiceCategory $c) => ['category' => $c, 'sizes' => $sizes];
     @endphp
 
     <nav class="ag-crumbs" aria-label="Posisi halaman">
@@ -41,7 +41,7 @@
 
     @if ($popular->isNotEmpty())
         <section class="ag-order-section" data-role="catalog-popular" aria-labelledby="catalogPopular">
-            <h2 class="ag-section-title" id="catalogPopular">Populer</h2>
+            <h2 class="ag-section-title" id="catalogPopular">{{ ($popularIsReal ?? false) ? 'Populer' : 'Produk Pilihan' }}</h2>
             <ul class="ag-pgrid">
                 @foreach ($popular as $c)
                     <li>@include('store.dashboard.partials.catalog-card', $card($c))</li>

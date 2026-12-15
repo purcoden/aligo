@@ -43,6 +43,7 @@ class SitemapGeneratorTest extends TestCase
 
         Schema::create('vip_services', function (Blueprint $table) {
             $table->id();
+            $table->string('provider', 24)->default('digiflazz');
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('service_category_id')->nullable();
             $table->string('code', 64);

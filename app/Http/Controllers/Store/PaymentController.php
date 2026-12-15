@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -229,7 +230,50 @@ class PaymentController extends Controller
             'amount'         => 'required|integer|min:1|max:100000000',
             'transferred_at' => 'required|date|before_or_equal:today|after_or_equal:' . $transaction->created_at->subDay()->toDateString(),
             'note'           => 'nullable|string|max:500',
-            'proof'          => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'proof'          => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:4096',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (!$value instanceof UploadedFile) {
+                        return;
+                    }
+
+                    $path = $value->getRealPath();
+                    if (!is_string($path) || $path === '' || !is_readable($path)) {
+                        $fail('Berkas harus berupa gambar (JPG/PNG/WebP).');
+                        return;
+                    }
+
+                    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+                    if (function_exists('finfo_open')) {
+                        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+                        $detected = false;
+
+                        if ($finfo !== false) {
+                            $detected = @finfo_file($finfo, $path);
+                            if (!is_string($detected) || $detected === '') {
+                                $contents = @file_get_contents($path);
+                                if (is_string($contents) && $contents !== '') {
+                                    $detected = @finfo_buffer($finfo, $contents);
+                                }
+                            }
+                        }
+
+                        if (!is_string($detected) || !in_array($detected, $allowedMimes, true)) {
+                            $fail('Berkas harus berupa gambar (JPG/PNG/WebP).');
+                            return;
+                        }
+                    }
+
+                    $imageInfo = @getimagesize($path);
+                    $allowedTypes = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
+                    if ($imageInfo === false || !in_array($imageInfo[2] ?? null, $allowedTypes, true)) {
+                        $fail('Berkas harus berupa gambar (JPG/PNG/WebP).');
+                    }
+                },
+            ],
         ], CustomerValidation::messages([
             'sender_name.required'    => 'Nama pemilik rekening pengirim wajib diisi.',
             'sender_bank.required'    => 'Bank / e-wallet pengirim wajib diisi.',

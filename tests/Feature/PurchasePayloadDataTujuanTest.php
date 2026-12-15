@@ -19,7 +19,6 @@ class PurchasePayloadDataTujuanTest extends TestCase
         $coll   = new Collection($services);
         $lookup = $coll->first()?->nicknameLookup();
         $method = new \ReflectionMethod(StorefrontController::class, 'accountFieldsPayload');
-        $method->setAccessible(true);
 
         return $method->invoke(app(StorefrontController::class), $category, $coll, $lookup);
     }

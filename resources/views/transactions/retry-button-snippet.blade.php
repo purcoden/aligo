@@ -31,7 +31,7 @@
     function retryTransaction(id) {
         confirmAction({
             title: 'Kirim Ulang ke Provider?',
-            text: 'Pastikan saldo VIP Reseller sudah cukup sebelum mengirim ulang. Pelanggan sudah membayar — ini hanya mencoba lagi mengirim pesanannya ke provider.',
+            text: 'Pastikan saldo provider (Digiflazz) sudah cukup sebelum mengirim ulang. Pembayaran pelanggan sudah diverifikasi — ini hanya mencoba lagi mengirim pesanannya ke provider.',
             confirmText: 'Ya, Kirim Ulang'
         }, () => {
             showLoadingIos('Mengirim ulang ke provider...');

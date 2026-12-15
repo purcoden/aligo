@@ -2,7 +2,7 @@
     Menu dashboard. Dirender dua kali dari satu sumber (App\Support\DashboardNav):
     di sidebar desktop/tablet ($variant = 'side') dan di drawer mobile
     ($variant = 'drawer', tautan diberi data-role="mobile-drawer-link" supaya
-    aligo-ui.js menutup drawer saat tautan diketuk).
+    ALIGO-ui.js menutup drawer saat tautan diketuk).
 --}}
 @php
     $variant = $variant ?? 'side';

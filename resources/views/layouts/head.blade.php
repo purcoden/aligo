@@ -7,8 +7,8 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <link rel="icon" href="{{ asset('assets/images/logo/favicon.png') }}" type="image/x-icon">
-    <link rel="shortcut icon" href="{{ asset('assets/images/logo/favicon.png') }}" type="image/x-icon">
+    <link rel="icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
+    <link rel="shortcut icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
 
     <title>@yield('title', 'Dashboard') - ALIGO</title>
 
@@ -30,10 +30,9 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/datatable/jquery.dataTables.min.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/apexcharts/apexcharts.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/glightbox/glightbox.min.css') }}">
-    <link rel="stylesheet" as="style" href="{{ asset('build/assets/custom-ios-ui.css') }}" />
+    <link rel="stylesheet" as="style" href="{{ asset('assets/css/admin-ios-ui.css') }}?v={{ @filemtime(public_path('assets/css/admin-ios-ui.css')) }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/aligo-theme-override.css') }}">
-    <link rel="preload" as="style" href="{{ asset('build/assets/style-Cuxwy5N_.css') }}" />
-    <link rel="stylesheet" href="{{ asset('build/assets/style-Cuxwy5N_.css') }}" />
+    <link rel="stylesheet" href="{{ asset('assets/css/admin-theme.css') }}?v={{ @filemtime(public_path('assets/css/admin-theme.css')) }}" />
 
     @stack('css')
 </head>

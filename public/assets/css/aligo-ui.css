@@ -592,20 +592,7 @@ button.ag-menu__item {
   flex: none;
 }
 
-.ag-search__panel a.search-result-item--flash { flex-wrap: wrap; row-gap: 2px; }
-
 /* Lencana di baris sendiri di bawah nama (lebar panel pencarian sempit). */
-.ag-search__panel .search-result-flash {
-  flex: 0 0 auto;
-  max-width: 100%;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--ag-amber);
-  background: rgba(255, 176, 32, .12);
-}
 
 .ag-search__empty {
   padding: 16px;
@@ -1412,7 +1399,6 @@ button.ag-menu__item {
   }
 }
 
-
 /* ==========================================================================
    KATALOG
    ========================================================================== */
@@ -2151,12 +2137,6 @@ button.ag-menu__item {
   margin-top: 1px;
 }
 
-/* Pasangan .ag-form-error untuk pesan sukses (mis. flash "status" setelah
-   konfirmasi transfer terkirim). Sebelumnya kelas ini dipakai di beberapa
-   halaman tanpa definisi apa pun di sini — tampilannya bergantung 100% pada
-   inline style bernuansa terang (putih/mint) yang kontras aneh di atas kartu
-   gelap. Warna hijau di sini disamakan dengan .button-success pada tema email
-   (#16a34a) supaya "berhasil" terasa sama di web maupun email. */
 .ag-form-success {
   display: flex;
   align-items: flex-start;
@@ -2970,6 +2950,13 @@ button.ag-menu__item {
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
+}
+
+/* Nominal tersedia di katalog tetapi fulfillment OFF: tetap tampil normal &
+   bisa dipilih pengguna; pengamanan transaksi tetap ditegakkan di backend. */
+.pp-nominal-btn.is-order-locked,
+.pp-nominal-btn.is-locked {
+  cursor: pointer;
 }
 
 /* "Sisa N" pada nominal berstok terbatas. Sengaja memakai warna aksen, bukan
@@ -3926,23 +3913,6 @@ button.ag-menu__item {
   .ag-contact-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-/* Embed peta halaman Kontak — kotak rasio tetap (aspect-ratio, pola yang
-   sama dipakai banner/thumbnail lain di file ini) supaya iframe Google Maps
-   ikut responsive tanpa distorsi. */
-.ag-map {
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--ag-line);
-  border-radius: var(--ag-r);
-  overflow: hidden;
-  margin: 0 0 24px;
-}
-
-.ag-map iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 /* ==========================================================================

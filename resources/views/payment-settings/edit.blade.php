@@ -464,7 +464,7 @@
                                 <label for="qris_manual_merchant_name">Nama Merchant (opsional)</label>
                                 <input type="text" name="qris_manual_merchant_name" id="qris_manual_merchant_name"
                                     class="form-control @error('qris_manual_merchant_name') is-invalid @enderror"
-                                    maxlength="120" placeholder="mis. ALIGO.ID, DIGITAL &amp; KREATIF"
+                                    maxlength="120" placeholder="mis. ALIGO DIGITAL"
                                     value="{{ old('qris_manual_merchant_name', $setting->qris_manual_merchant_name) }}">
                                 @error('qris_manual_merchant_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
@@ -598,6 +598,8 @@
             var fileInput = form.querySelector('[data-role="qris-file"]');
             var previewImg = form.querySelector('[data-role="qris-preview-img"]');
             var previewEmpty = form.querySelector('[data-role="qris-preview-empty"]');
+            var qrisActiveSwitch = form.querySelector('#qris_manual_active');
+            var qrisRemoveCheck = form.querySelector('#qris_manual_image_remove');
 
             if (fileInput && previewImg) {
                 fileInput.addEventListener('change', function () {
@@ -611,6 +613,10 @@
                     previewImg.src = url;
                     previewImg.hidden = false;
                     if (previewEmpty) previewEmpty.hidden = true;
+                    if (qrisRemoveCheck) qrisRemoveCheck.checked = false;
+                    // Otomatis nyalakan toggle "Tampilkan di frontend" saat admin mengunggah gambar QRIS baru
+                    // agar QRIS tidak diam-diam tetap tersembunyi setelah disimpan.
+                    if (qrisActiveSwitch) qrisActiveSwitch.checked = true;
                 });
             }
         })();

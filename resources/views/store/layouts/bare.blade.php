@@ -6,7 +6,7 @@
 
     Yang diisi halaman: @section('title'), @section('description'),
     @section('canonical'), @push('head'), @push('scripts'), $bodyClass.
-    Styling khusus ada di aligo-ui.css, dibatasi ke body.ag-body--bare.
+    Styling khusus ada di ALIGO-ui.css, dibatasi ke body.ag-body--bare.
 --}}
 @php
     $bodyClass = $bodyClass ?? '';
@@ -26,7 +26,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1622">
+    <meta name="theme-color" content="#13161C">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'ALIGO — Top Up Game & Voucher Digital Otomatis 24 Jam')</title>
@@ -34,10 +34,8 @@
     <link rel="canonical" href="@yield('canonical', url()->current())">
     @include('store.partials.seo-meta')
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/seo/favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('assets/seo/favicon-16x16.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/seo/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/webp" href="{{ asset('assets/images/logo/logo-aligo.webp') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}">
 
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
@@ -55,6 +53,10 @@
     @endif
 
     @stack('head')
+    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}?v={{ @filemtime(public_path('css/topupgamez-home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/tgz-mobile-nav.css') }}?v={{ @filemtime(public_path('css/tgz-mobile-nav.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/favor-topup-theme.css') }}?v={{ @filemtime(public_path('css/favor-topup-theme.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/floating-whatsapp.css') }}?v={{ @filemtime(public_path('css/floating-whatsapp.css')) }}">
 </head>
 
 <body class="ag-body ag-body--bare ag-scope {{ $bodyClass }}">
@@ -62,6 +64,11 @@
     @include('store.partials.bare-brand')
 
     @yield('content')
+
+    @include('store.partials.tgz-mobile-nav')
+
+    @include('partials.floating-whatsapp')
+
 
     {{-- Semua script eksternal: server produksi memasang CSP "script-src 'self'",
          jadi tidak ada satu pun blok <script> inline. --}}

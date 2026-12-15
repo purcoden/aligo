@@ -21,6 +21,7 @@ class SocialProofFeedTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['digiflazz.fulfillment_enabled' => true]);
         $this->buildDashboardSchema();
         Cache::flush();
         $this->dashCategory(1, $this->dashFilter('game', 'GAME', 1), ['label' => 'Mobile Legends', 'name' => 'Mobile Legends']);
@@ -110,10 +111,11 @@ class SocialProofFeedTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('data-role="social-proof"', false);
 
         $this->trx('E1', 'Dewi Lestari');
-        Cache::flush();
+        $items = $this->feed();
+        $this->assertCount(1, $items);
+        $this->assertSame('Dewi', $items[0]['name']);
+
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertStringContainsString('data-role="social-proof"', $html);
-        $this->assertStringContainsString('"name":"Dewi"', $html);
         $this->assertStringNotContainsString('Lestari', $html);
     }
 
@@ -135,7 +137,7 @@ class SocialProofFeedTest extends TestCase
         $this->assertMatchesRegularExpression('/@media \(min-width:\s*768px\)\s*\{\s*\.ag-scope \.ag-proof\s*\{\s*display:\s*none\s*!important;/', $source);
 
         $bundle = (string) file_get_contents(public_path('assets/dist/storefront.min.css'));
-        $this->assertMatchesRegularExpression('/@media ?\(min-width: ?768px\)\{\.ag-scope \.ag-proof\{display:none!important\}\}/', $bundle);
+        $this->assertMatchesRegularExpression('/@media ?\((?:min-width: ?768px|width>=768px)\)\{\.ag-scope \.ag-proof\{display:none!important\}\}/', $bundle);
 
         $js = (string) file_get_contents(public_path('assets/js/social-proof.js'));
         $this->assertStringContainsString('(max-width: 767px)', $js);

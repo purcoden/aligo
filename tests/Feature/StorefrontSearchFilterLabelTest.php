@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Tests\Concerns\BuildsFlashSaleSchema;
 use Tests\TestCase;
 
 /**
@@ -22,12 +21,10 @@ use Tests\TestCase;
  */
 class StorefrontSearchFilterLabelTest extends TestCase
 {
-    use BuildsFlashSaleSchema;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->buildFlashSaleSchema(); // search() menempelkan lencana Flash Sale di luar cache
 
         CatalogFilter::forgetFallbackLabelCache();
         Cache::forget('storefront.search-index');
@@ -63,6 +60,7 @@ class StorefrontSearchFilterLabelTest extends TestCase
 
         Schema::create('vip_services', function (Blueprint $table) {
             $table->id();
+            $table->string('provider', 24)->default('digiflazz');
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('service_category_id')->nullable();
             $table->string('code', 64);
@@ -176,7 +174,7 @@ class StorefrontSearchFilterLabelTest extends TestCase
         $this->assertNotNull($item);
         $this->assertContains('mlbb', $item['keywords']);
         $this->assertContains('diamond ml', $item['keywords']);
-        $this->assertSame(['name', 'slug', 'kind', 'image', 'url', 'keywords', 'flash'], array_keys($item));
+        $this->assertSame(['name', 'slug', 'kind', 'image', 'url', 'min_price', 'keywords'], array_keys($item));
     }
 
     public function test_aliases_never_make_ineligible_categories_searchable_or_purchasable(): void

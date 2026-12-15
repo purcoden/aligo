@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\Media;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MediaTest extends TestCase
@@ -11,24 +12,18 @@ class MediaTest extends TestCase
     {
         parent::setUp();
 
-        // Murni config-driven string building (Storage::disk('r2_public')->url()
-        // tidak pernah memanggil jaringan untuk ini) — tidak butuh kredensial
-        // R2 sungguhan, cukup config lengkap supaya disk-nya bisa di-resolve.
-        config([
-            'filesystems.disks.r2_public.key'      => 'fake-key',
-            'filesystems.disks.r2_public.secret'   => 'fake-secret',
-            'filesystems.disks.r2_public.region'   => 'auto',
-            'filesystems.disks.r2_public.bucket'   => 'aligo-assets',
-            'filesystems.disks.r2_public.endpoint' => 'https://fake.r2.cloudflarestorage.com',
-            'filesystems.disks.r2_public.url'      => 'https://image.aligo.id',
-        ]);
+        Storage::fake('public');
+        config(['media.disk' => 'public']);
     }
 
-    public function test_builds_url_from_configured_r2_public_url(): void
+    public function test_builds_url_from_local_public_storage_disk(): void
     {
+        Storage::disk('public')->put('banners/original/x.webp', 'img');
+
         $url = Media::publicUrl('banners/original/x.webp');
 
-        $this->assertSame('https://image.aligo.id/banners/original/x.webp', $url);
+        $this->assertNotNull($url);
+        $this->assertStringEndsWith('/storage/banners/original/x.webp', $url);
     }
 
     public function test_returns_null_for_null_or_empty_path(): void

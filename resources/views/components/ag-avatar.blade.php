@@ -17,7 +17,6 @@
     $variant  = abs((int) ($customer->id ?? 0)) % $variants;
     $initial  = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr((string) ($customer->name ?? '?'), 0, 1));
 @endphp
-<span {{ $attributes->class(['ag-avatar', 'ag-avatar--mascot', 'ag-avatar--' . $size]) }} aria-hidden="true">
+<span {{ $attributes->class(['ag-avatar', 'ag-avatar--' . $size]) }} aria-hidden="true">
     <span class="ag-avatar__initial">{{ $initial }}</span>
-    <svg class="ag-avatar__art" viewBox="0 0 64 64" focusable="false"><use href="{{ asset('assets/images/avatars/alibot.svg') }}#alibot-{{ $variant }}"/></svg>
 </span>

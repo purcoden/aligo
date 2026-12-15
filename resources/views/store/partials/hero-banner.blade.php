@@ -12,32 +12,35 @@
         {{-- sizes mengikuti .ag-banner__frame: penuh dikurangi padding 16px
              kiri-kanan di mobile, mentok --ag-shell (1200px) di desktop.
              Mobile (DPR 2-3) mengambil varian 960w, bukan original 1974w. --}}
-        @php $bannerSizes = $bannerSizes ?? '(min-width: 1248px) 1200px, calc(100vw - 32px)'; @endphp
+        @php
+            $bannerSizes = $bannerSizes ?? '(min-width: 1248px) 1200px, calc(100vw - 32px)';
+            // Banner lama (DB + banner-favor-topup) tidak dipakai lagi: lima banner promo
+            // baru (config/favor_banners.php) menjadi isi slider di semua beranda.
+            $dashBanners = collect(config('favor_banners', []))->map(fn ($b) => (object) [
+                'image_url' => asset('assets/favor-topup/banners/banner-'.$b['key'].'-desktop.webp'),
+                'srcset'    => null,
+                'title'     => $b['alt'],
+                'link'      => null,
+            ])->values();
+        @endphp
 
-        @forelse ($banners as $index => $banner)
+        @foreach ($dashBanners as $index => $banner)
             <div class="ag-banner__slide" @if ($index > 0) inert @endif>
                 @if ($banner->link)
                     <a href="{{ $banner->link }}" target="_blank" rel="noopener noreferrer">
                 @endif
                 <img src="{{ $banner->image_url }}"
                      @if ($banner->srcset) srcset="{{ $banner->srcset }}" sizes="{{ $bannerSizes }}" @endif
-                     alt="{{ $banner->title }}" width="1080" height="424"
+                     alt="{{ $banner->title }}" width="1920" height="800"
                      @if ($loop->first) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
                 @if ($banner->link)
                     </a>
                 @endif
             </div>
-        @empty
-            <div class="ag-banner__slide">
-                <img src="{{ asset('assets/images/general/hero-banner.webp') }}"
-                     srcset="{{ asset('assets/images/general/hero-banner-960.webp') }} 960w, {{ asset('assets/images/general/hero-banner.webp') }} 1974w"
-                     sizes="{{ $bannerSizes }}"
-                     alt="ALIGO — Top Up Games" width="1080" height="424" fetchpriority="high">
-            </div>
-        @endforelse
+        @endforeach
     </div>
 
-    @if ($banners->count() > 1)
+    @if ($dashBanners->count() > 1)
         <button type="button" class="ag-banner__arrow ag-banner__arrow--prev"
                 data-role="carousel-prev" aria-label="Banner sebelumnya">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -54,7 +57,7 @@
         </button>
 
         <div class="ag-banner__dots" data-role="carousel-dots">
-            @foreach ($banners as $index => $banner)
+            @foreach ($dashBanners as $index => $banner)
                 <button type="button" data-role="carousel-dot"
                         class="carousel-dot{{ $index === 0 ? ' is-active' : '' }}"
                         aria-current="{{ $index === 0 ? 'true' : 'false' }}"

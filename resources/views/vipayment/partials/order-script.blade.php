@@ -109,7 +109,7 @@
 
         function resetCustomerPicker() {
             selectedCustomer = null;
-            $('#ordCustomerId').val('');
+            $('#ordCustomerId').val(''); $('#ordReason').val('');
             $('#ordCustomerSearch').val('').removeClass('d-none');
             $('#ordCustomerResults').addClass('d-none').empty();
             $('.customer-chip').remove();
@@ -193,6 +193,17 @@
                 return;
             }
 
+            const reason = ($('#ordReason').val() || '').trim();
+            if (reason.length < 10) {
+                Swal.fire({
+                    ...iosConfig,
+                    icon: 'warning',
+                    title: 'Belum lengkap',
+                    text: 'Alasan order manual wajib diisi (minimal 10 karakter).'
+                });
+                return;
+            }
+
             const qtyVisible = !$('#ordQuantityWrap').hasClass('d-none');
 
             confirmAction({
@@ -216,6 +227,7 @@
                         customer_id: $('#ordCustomerId').val() || '',
                         customer_name: $('#ordGuestName').val(),
                         customer_phone: $('#ordGuestPhone').val(),
+                        reason: reason,
                     },
                     timeout: 120000,
                     success: function(res) {

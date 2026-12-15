@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 /**
  * Menentukan JENIS isian "Data Tujuan" sebuah produk (preset) dan pilihan Server-nya.
  *
- * Satu sumber kebenaran untuk dua pemakai: halaman produk storefront (StorefrontController) dan asisten
+ * Satu sumber kebenaran untuk halaman produk storefront (StorefrontController).
  * ALIGO (CatalogContext::requirements). Urutan keputusan, dari yang paling pasti:
  *   1. override per-layanan (vip_services.input_type) bila SEMUA layanan sepakat pada satu nilai;
  *   2. default kategori (service_categories.input_type);

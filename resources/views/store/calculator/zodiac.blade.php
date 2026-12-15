@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'calculator'])
+@extends('store.layouts.app', ['page' => 'calculator', 'bodyClass' => 'tgz-page tgz-calculator'])
 
 @section('title', 'Kalkulator Zodiac Mobile Legends (Diamond) — ALIGO')
 @section('description', 'Perkirakan total diamond yang dibutuhkan untuk mendapatkan skin event Zodiac Mobile Legends.')

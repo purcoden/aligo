@@ -40,6 +40,9 @@
                                     Rp{{ number_format($stats['total_pendapatan'], 0, ',', '.') }}
                                 </h3>
                                 <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Pendapatan</p>
+                                @if (($stats['order_manual_admin'] ?? 0) > 0)
+                                    <small class="d-block text-muted mb-2">Di luar {{ $stats['order_manual_admin'] }} order manual admin (Rp{{ number_format($stats['nilai_manual_admin'], 0, ',', '.') }})</small>
+                                @endif
                                 <a href="{{ route('transactions.index') }}" class="badge bg-light-blue text-blue">Lihat Semua</a>
                             </div>
                         </div>

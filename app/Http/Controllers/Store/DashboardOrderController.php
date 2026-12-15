@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Store;
 
 use App\Models\ServiceCategory;
-use App\Services\FlashSale\FlashSalePricing;
 use App\Support\DashboardCategoryTiles;
-use App\Support\FlashSaleIp;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +16,7 @@ use Illuminate\Http\Request;
  *    aktif + ServiceCategory::storefront()), sama dengan beranda publik;
  *  - aturan "boleh dijual" memakai StorefrontController::sellableServices()
  *    (404 untuk nonaktif / diblokir / tanpa layanan), sama dengan /produk/{slug};
- *  - harga, nominal, Flash Sale, metode bayar, dan kontak berasal dari
+ *  - harga, nominal, metode bayar, dan kontak berasal dari
  *    StorefrontController::purchasePayload(), dikirim ke purchase-panel.js yang
  *    sama dengan halaman publik;
  *  - checkout tetap POST /checkout (storefront.checkout) dan pembayaran tetap
@@ -55,9 +53,6 @@ class DashboardOrderController extends StorefrontController
         // Katalog SELALU tampil dulu (juga untuk filter berisi satu produk, mis. PLN):
         // user melihat kartu + harga, lalu memilih untuk membuka detail/form beli.
 
-        $pricing = app(FlashSalePricing::class);
-        $flash   = $pricing->bestByCategory($pricing->homepageItems(ipHash: FlashSaleIp::hashFor($request->ip())));
-
         $popular = collect();
         if ($tab['categories']->count() >= self::POPULAR_MIN_CATEGORIES) {
             $ids     = $tab['categories']->pluck('id')->all();
@@ -75,7 +70,7 @@ class DashboardOrderController extends StorefrontController
             'tab'        => $tab,
             'categories' => $tab['categories'],
             'popular'    => $popular,
-            'flash'      => $flash,
+            'popularIsReal' => $this->popularIsReal($popular),
         ]);
     }
 
@@ -111,7 +106,7 @@ class DashboardOrderController extends StorefrontController
             // selebar kolom dashboard supaya hero/banner dan panel beli tampil persis seperti di publik.
             'bodyClass' => 'pp-has-sticky-cta ag-dash-body--wide',
             'category'  => $category,
-            'detail'    => $this->purchasePayload($category, $services, FlashSaleIp::hashFor($request->ip())),
+            'detail'    => $this->purchasePayload($category, $services),
             'tab'       => $tabs[$ownerKey],
             'activeKey' => $ownerKey,
         ]);

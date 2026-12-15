@@ -22,6 +22,10 @@
                 <div class="ios-group-title">Informasi Layanan</div>
                 <div class="ios-group">
                     <div class="ios-row">
+                        <span class="label">Gambar produk</span>
+                        <span class="value d-inline-flex align-items-center gap-2"><span id="svcImage"></span><small class="text-muted" id="svcImageNote">-</small></span>
+                    </div>
+                    <div class="ios-row">
                         <span class="label">Kode</span>
                         <span class="value service-code text-pink-brand" id="svcCode">-</span>
                     </div>

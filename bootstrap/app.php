@@ -11,36 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Proxy yang dipercaya — lihat config/trustedproxies.php. Kosong TIDAK
-        // lagi berarti '*' (percaya semua, header X-Forwarded-For bisa
-        // dipalsukan klien): default-nya hanya loopback + rentang privat.
-        // Di belakang Cloudflare isi TRUSTED_PROXIES=cloudflare,private.
-        // Host URL yang dibangun untuk email dikunci ke APP_URL di
-        // AppServiceProvider, jadi Host/X-Forwarded-Host palsu tidak bisa
-        // meracuni link reset password.
-        $middleware->trustProxies(at: (static function (): array {
-            $groups = require __DIR__ . '/../config/trustedproxies.php';
-            $raw    = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
-
-            if ($raw === []) {
-                return $groups['private'];
-            }
-
-            $out = [];
-
-            foreach ($raw as $entry) {
-                $key = strtolower($entry);
-
-                // '*' sengaja tidak didukung: itu membuka pemalsuan IP.
-                if ($entry === '*' || $entry === '**') {
-                    continue;
-                }
-
-                array_push($out, ...($groups[$key] ?? [$entry]));
-            }
-
-            return $out !== [] ? array_values(array_unique($out)) : $groups['private'];
-        })());
+        // Proxy yang dipercaya dibaca dari config/trustedproxies.php (resolved)
+        // di AppServiceProvider::boot() agar tetap bekerja saat `php artisan
+        // config:cache` aktif di production (env() di sini akan bernilai null
+        // bila config di-cache). Host URL email juga dikunci ke APP_URL.
 
         $middleware->alias([
             'checkAccess'   => \App\Http\Middleware\CheckAccess::class,
@@ -57,8 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // dibayar akan tetap berstatus "Menunggu Pembayaran".
         $middleware->validateCsrfTokens(except: [
             'webhooks/vipayment',
+            'webhooks/digiflazz',
             'webhooks/tripay',
         ]);
+
+        $middleware->prepend(\App\Http\Middleware\BlockAdminOnPublicTunnel::class);
 
         $middleware->statefulApi();
 

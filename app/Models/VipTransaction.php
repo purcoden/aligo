@@ -101,9 +101,14 @@ class VipTransaction extends Model
     protected $fillable = [
         'reference',
         'trx_id',
+        'provider',
+        'provider_ref_id',
+        'provider_rc',
+        'provider_sn',
+        'provider_message',
+        'buyer_last_saldo',
         'kind',
         'vip_service_id',
-        'flash_sale_item_id',
         'service_code',
         'service_name',
         'target',
@@ -168,64 +173,8 @@ class VipTransaction extends Model
         'payment_verified_at'       => 'datetime',
         'transfer_amount'           => 'integer',
         'transferred_at'            => 'date',
+        'buyer_last_saldo'          => 'integer',
     ];
-
-    /**
-     * Pesanan yang MENAHAN kuota Flash Sale. Tiga himpunan, digabung:
-     *
-     *  1. Sudah lunas (payment_status = paid) — SELALU menahan, apa pun status
-     *     pesanannya. Pesanan lunas yang sempat berstatus `canceled` (callback
-     *     PAID tiba setelah EXPIRED/FAILED, sebelum fulfill membukanya lagi)
-     *     tetap utang ke pelanggan.
-     *  2. Pesanan hidup: bukan batal dan pembayarannya belum gagal/kedaluwarsa/refund
-     *     (himpunan "mati" yang sama dengan CheckoutController::replayFor()).
-     *  3. Pembayaran MANUAL yang kedaluwarsa tetapi masih dalam masa tenggang
-     *     bukti terlambat (config payment.manual_late_proof_grace_minutes,
-     *     default 120 menit setelah payment_expired_at; lihat
-     *     getIsLateProofWindowOpenAttribute()). Bukti terlambat bisa
-     *     menghidupkannya lagi, jadi kuotanya baru dilepas setelah masa
-     *     tenggang benar-benar lewat. Hanya yang belum diteruskan ke provider
-     *     (trx_id kosong); yang ditolak admin berstatus failed dan tidak ikut.
-     *  4. Pesanan TRIPAY yang EXPIRED/FAILED tetapi masih dalam masa tahan
-     *     payment.flash_late_paid_grace_minutes: notifikasi lunas yang terlambat
-     *     tetap diterima PaymentService::apply() (uang sudah masuk), jadi unitnya
-     *     belum dilepas ke pembeli lain.
-     *
-     * Hanya hitungan kuota — tidak mengubah status/harga pesanan manapun.
-     */
-    public function scopeHoldingFlashQuota($query)
-    {
-        $graceStart = now()->subMinutes(max(0, (int) config('payment.manual_late_proof_grace_minutes', 120)));
-        $lateStart  = now()->subMinutes(max(0, (int) config('payment.flash_late_paid_grace_minutes', 120)));
-
-        return $query->where(function ($any) use ($graceStart, $lateStart) {
-            $any->where('payment_status', self::PAY_PAID)
-                ->orWhere(fn($live) => $live
-                    ->where('status', '!=', self::STATUS_CANCELED)
-                    ->where(fn($pay) => $pay
-                        ->whereNull('payment_status')
-                        ->orWhereNotIn('payment_status', [self::PAY_FAILED, self::PAY_EXPIRED, self::PAY_REFUND])))
-                ->orWhere(fn($grace) => $grace
-                    ->whereIn('payment_group', self::MANUAL_GROUPS)
-                    ->where('payment_status', self::PAY_EXPIRED)
-                    ->whereNull('trx_id')
-                    ->whereNotNull('payment_expired_at')
-                    ->where('payment_expired_at', '>', $graceStart))
-                ->orWhere(fn($late) => $late
-                    ->where('payment_gateway', self::GATEWAY_TRIPAY)
-                    ->whereNull('trx_id')
-                    ->where(fn($t) => $t
-                        ->where(fn($e) => $e
-                            ->where('payment_status', self::PAY_EXPIRED)
-                            ->where(fn($w) => $w
-                                ->where('payment_expired_at', '>', $lateStart)
-                                // Tanpa batas waktu tercatat: waktu status berubah yang dipakai.
-                                ->orWhere(fn($n) => $n->whereNull('payment_expired_at')->where('updated_at', '>', $lateStart))))
-                        ->orWhere(fn($f) => $f
-                            ->where('payment_status', self::PAY_FAILED)
-                            ->where('updated_at', '>', $lateStart))));
-        });
-    }
 
     public static function newReference(): string
     {
@@ -410,30 +359,64 @@ class VipTransaction extends Model
     }
 
     /**
-     * URL bukti transfer — SELALU presigned (kedaluwarsa), TIDAK PERNAH URL
-     * publik statis. Bucket 'r2_private' sengaja tidak punya config 'url'
-     * (lihat config/filesystems.php), jadi satu-satunya cara membaca berkas
-     * ini adalah temporaryUrl() per pemanggilan — dihitung ulang tiap kali
-     * accessor ini diakses, tidak pernah disimpan ke DB/cache.
-     *
-     * Fail-closed: jika berkas tidak (lagi) ada di disk private, TIDAK ada
-     * fallback ke disk public. Jalankan `storage:migrate-r2` untuk
-     * memindahkan berkas legacy sebelum baris ini bisa menampilkan buktinya.
+     * URL bukti transfer untuk ADMIN. Bukti ada di disk lokal privat VPS
+     * (config payment.proof_disk) yang tidak punya URL publik, jadi URL-nya
+     * adalah endpoint admin terotorisasi (route transactions.payment-proof,
+     * di belakang login + checkAccess). Disk non-lokal (mis. S3 lama) tetap
+     * memakai presigned temporaryUrl. Fail-closed: berkas tidak ada => null;
+     * TIDAK ADA fallback ke disk public.
      */
     public function getPaymentProofUrlAttribute(): ?string
     {
-        if (!$this->payment_proof_path) {
+        if (!$this->payment_proof_path || !$this->exists) {
             return null;
         }
 
-        if (Storage::disk('r2_private')->exists($this->payment_proof_path)) {
-            return Storage::disk('r2_private')->temporaryUrl(
-                $this->payment_proof_path,
-                now()->addMinutes(15)
-            );
+        $disk = Storage::disk(\App\Services\Payment\PaymentService::proofDisk());
+
+        if (!$disk->exists($this->payment_proof_path)) {
+            return null;
         }
 
-        return null;
+        if (config('filesystems.disks.' . \App\Services\Payment\PaymentService::proofDisk() . '.driver') === 'local') {
+            return route('transactions.payment-proof', $this);
+        }
+
+        return $disk->temporaryUrl($this->payment_proof_path, now()->addMinutes(15));
+    }
+
+    /**
+     * Menghasilkan & mengunci `provider_ref_id` secara unik dan idempotent
+     * (mis. untuk field `ref_id` Digiflazz). Pemanggilan ulang pada transaksi
+     * yang sama selalu mengembalikan ref_id yang sama agar retry tidak
+     * pernah menciptakan pesanan ganda di sisi provider.
+     */
+    public function ensureProviderRefId(string $prefix = 'FVR'): string
+    {
+        if (filled($this->provider_ref_id)) {
+            return (string) $this->provider_ref_id;
+        }
+
+        $base = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $prefix) ?: 'FVR');
+        $candidate = $base . '-' . ($this->reference ?: Str::upper(Str::random(12)));
+
+        if (static::where('provider_ref_id', $candidate)->whereKeyNot($this->getKey())->exists()) {
+            $candidate .= '-' . Str::upper(Str::random(6));
+        }
+
+        $this->forceFill(['provider_ref_id' => $candidate])->save();
+
+        return $candidate;
+    }
+
+    public function providerWebhookLogs()
+    {
+        return $this->hasMany(ProviderWebhookLog::class, 'vip_transaction_id');
+    }
+
+    public function providerBalanceLogs()
+    {
+        return $this->hasMany(ProviderBalanceLog::class, 'vip_transaction_id');
     }
 
     public function scopeOpen(Builder $query): Builder

@@ -9,7 +9,7 @@ use App\Models\VipService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Tests\Concerns\BuildsFlashSaleSchema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -23,12 +23,11 @@ use Tests\TestCase;
  */
 class PurchasePayloadInstantLabelTest extends TestCase
 {
-    use BuildsFlashSaleSchema;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->buildFlashSaleSchema();
+        config(['digiflazz.fulfillment_enabled' => true]);
 
         Schema::dropIfExists('payment_settings');
         Schema::create('payment_settings', fn(Blueprint $table) => $table->id());
@@ -66,7 +65,6 @@ class PurchasePayloadInstantLabelTest extends TestCase
     private function payload(ServiceCategory $category, VipService ...$services): array
     {
         $method = new \ReflectionMethod(StorefrontController::class, 'purchasePayload');
-        $method->setAccessible(true);
 
         return $method->invoke(app(StorefrontController::class), $category, new Collection($services));
     }
@@ -83,7 +81,7 @@ class PurchasePayloadInstantLabelTest extends TestCase
     private function service(int $categoryId, array $attrs = []): VipService
     {
         $s = new VipService(array_merge([
-            'kind' => 'game', 'code' => 'X1', 'category' => 'Test', 'name' => '100 Diamonds',
+            'provider' => 'digiflazz', 'kind' => 'game', 'code' => 'X1', 'category' => 'Test', 'name' => '100 Diamonds',
             'price_basic' => 1000, 'sell_price' => 1100, 'status' => 'available', 'is_active' => true,
             'margin_type' => 'flat', 'margin_value' => 0,
         ], $attrs));
@@ -97,7 +95,7 @@ class PurchasePayloadInstantLabelTest extends TestCase
         return $payload['categories'][0]['items'][0];
     }
 
-    /** @dataProvider instantKindProvider */
+    #[DataProvider('instantKindProvider')]
     public function test_game_prepaid_kinds_yield_instant_item(string $kind): void
     {
         $category = $this->category(910001, $kind);

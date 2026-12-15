@@ -3,13 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Mail\OpsAlertMail;
+use App\Support\SafeMailLog;
 use App\Models\VipTransaction;
 use App\Services\Payment\OrderAttention;
 use App\Support\Heartbeat;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -40,6 +42,19 @@ class OpsWatchdogCommand extends Command
         $since = Carbon::createFromTimestamp((int) $since, config('app.timezone'));
 
         foreach ((array) config('ops.stale_after_minutes', []) as $name => $minutes) {
+            // Job provider yang sengaja tidak dijadwalkan tidak boleh memicu alarm "mati".
+            if (str_starts_with($name, 'vipayment-') && !config('vipayment.enabled')) {
+                continue;
+            }
+            if (str_starts_with($name, 'digiflazz-') && !config('digiflazz.fulfillment_enabled')) {
+                continue;
+            }
+            // Pembayaran FAVOR manual: tanpa kredensial Tripay jadwalnya tidak ada.
+            if (str_starts_with($name, 'tripay-')
+                && !(filled(config('tripay.api_key')) && filled(config('tripay.private_key')) && filled(config('tripay.merchant_code')))) {
+                continue;
+            }
+
             $last  = Heartbeat::last($name);
             $limit = Carbon::now()->subMinutes(max(1, (int) $minutes));
 
@@ -64,6 +79,30 @@ class OpsWatchdogCommand extends Command
         if ($stuck->isNotEmpty()) {
             $findings['paid-unfulfilled'] = $stuck->count() . ' pesanan lunas belum punya hasil pengiriman > '
                 . config('ops.paid_unfulfilled_minutes') . " menit: " . $stuck->pluck('reference')->take(10)->implode(', ') . '.';
+        }
+
+        // Bukti transfer yang menunggu verifikasi admin: hanya diingatkan, tidak pernah
+        // disetujui/ditutup otomatis (uang pelanggan mungkin benar-benar masuk).
+        $awaiting = VipTransaction::query()
+            ->where('payment_status', VipTransaction::PAY_AWAITING_VERIFICATION)
+            ->where('updated_at', '<=', Carbon::now()->subHours(max(1, (int) config('ops.awaiting_verification_hours', 12))))
+            ->orderBy('id')->limit(100)->get();
+
+        if ($awaiting->isNotEmpty()) {
+            $findings['awaiting-verification'] = $awaiting->count() . ' bukti transfer menunggu verifikasi admin > '
+                . config('ops.awaiting_verification_hours', 12) . ' jam: ' . $awaiting->pluck('reference')->take(10)->implode(', ') . '.';
+        }
+
+        // Job antrean yang gagal permanen (setelah semua percobaan) tersimpan di
+        // failed_jobs tetapi tidak ada yang melihatnya tanpa pemantauan ini.
+        if (Schema::hasTable('failed_jobs')) {
+            $window = Carbon::now()->subHours(max(1, (int) config('ops.failed_jobs_window_hours', 24)));
+            $failed = DB::table('failed_jobs')->where('failed_at', '>=', $window)->count();
+
+            if ($failed > 0) {
+                $findings['failed-jobs'] = "{$failed} job antrean gagal dalam "
+                    . config('ops.failed_jobs_window_hours', 24) . ' jam terakhir. Periksa `php artisan queue:failed`, lalu `queue:retry` atau `queue:flush` setelah penyebabnya jelas.';
+            }
         }
 
         if ($findings === []) {
@@ -99,7 +138,7 @@ class OpsWatchdogCommand extends Command
     {
         $to = config('mail-notifications.admin_email');
 
-        if (blank($to)) {
+        if (! config('mail-notifications.ops_alerts_enabled') || blank($to)) {
             return;
         }
 
@@ -126,7 +165,7 @@ class OpsWatchdogCommand extends Command
                 . "\nPeringatan yang sama dikirim ulang paling cepat {$hours} jam kemudian."
             ));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim peringatan watchdog: {$e->getMessage()}");
+            SafeMailLog::error('mail.ops.watchdog_alert_failed', $e);
         }
     }
 }

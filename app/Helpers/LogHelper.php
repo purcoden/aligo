@@ -18,7 +18,7 @@ class LogHelper
     public static function storeLog($activity, $description)
     {
         ActivityLog::create([
-            'user_id'     => Auth::id(),
+            'user_id'     => Auth::guard('web')->id(),   // hanya pengguna panel admin (FK ke users)
             'activity'    => $activity,
             'description' => $description,
             'ip_address'  => Request::ip(),

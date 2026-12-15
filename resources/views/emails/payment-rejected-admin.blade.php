@@ -2,15 +2,15 @@
     $emailTitle = 'Tindakan Manual Diperlukan — ' . $transaction->reference;
     $badge = 'PERLU TINDAKAN';
     $badgeSubtitle = 'Notifikasi Internal';
-    $preheaderText = 'VIP Reseller menolak pesanan ' . $transaction->reference . ' meski sudah dibayar pelanggan.';
+    $preheaderText = 'Provider menolak pesanan ' . $transaction->reference . ' meski sudah dibayar pelanggan.';
 @endphp
 
 @extends('emails.layouts.base')
 
 @section('content')
     <p style="margin:0 0 16px 0;color:#b6c3d4;">
-        Pelanggan sudah membayar lewat Tripay, tetapi <strong style="color:#ffffff;">VIP Reseller menolak pesanan ini</strong>.
-        Saldo tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah
+        Pembayaran pelanggan sudah diverifikasi, tetapi <strong style="color:#ffffff;">provider menolak pesanan ini</strong>.
+        Saldo provider tidak terpotong. Pesanan pelanggan menggantung dan butuh keputusan manual: coba kirim ulang setelah
         masalah teratasi, atau proses refund.
     </p>
 

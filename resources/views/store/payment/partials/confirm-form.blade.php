@@ -6,7 +6,7 @@
     rutenya, dan nama fieldnya identik supaya hanya ada satu kontrak dengan
     Store\PaymentController::confirm().
 
-    Input memakai kelas .ag-input milik aligo-ui.css, sama seperti form
+    Input memakai kelas .ag-input milik ALIGO-ui.css, sama seperti form
     login/daftar, supaya warna teks dan fokusnya ikut tema gelap storefront.
 --}}
 @php
@@ -335,7 +335,7 @@
                             return;
                         }
 
-                        // Tombol dikunci dan loading ditampilkan oleh aligo-loading.js.
+                        // Tombol dikunci dan loading ditampilkan oleh ALIGO-loading.js.
                     });
                 });
             })();

@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\ServiceCategory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -14,7 +15,7 @@ use Tests\TestCase;
  */
 class ServiceCategoryNormalizationTest extends TestCase
 {
-    /** @dataProvider mobileLegendsVariants */
+    #[DataProvider('mobileLegendsVariants')]
     public function test_normalize_category_name_keeps_each_provider_variant_distinct(string $variant): void
     {
         $this->assertSame($variant, ServiceCategory::normalizeCategoryName($variant, 'game'));
@@ -53,7 +54,7 @@ class ServiceCategoryNormalizationTest extends TestCase
         $this->assertSame('Free Fire Max Global', ServiceCategory::normalizeCategoryName('Free Fire Max Global', 'game'));
     }
 
-    /** @dataProvider viaLoginNames */
+    #[DataProvider('viaLoginNames')]
     public function test_looks_like_via_login_matches_provider_vilog_convention(string $name, bool $expected): void
     {
         $this->assertSame($expected, ServiceCategory::looksLikeViaLogin($name));

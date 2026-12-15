@@ -1,4 +1,4 @@
-@extends('store.layouts.app', ['page' => 'home', 'bodyClass' => 'pp-has-sticky-cta'])
+@extends('store.layouts.app', ['page' => 'home', 'bodyClass' => 'pp-has-sticky-cta tgz-product'])
 
 @php
     // Intent halaman ini transaksional ("top up/beli X"). Kata kerja mengikuti jenis
@@ -10,7 +10,7 @@
 
     $seoItems = collect($detail['categories'] ?? [])
         ->flatMap(fn ($group) => $group['items'] ?? [])
-        ->reject(fn ($item) => ! empty($item['soldOut']));
+        ->reject(fn ($item) => ! empty($item['outOfStock'] ?? $item['soldOut']));
     $seoPrices = $seoItems->pluck('price')->filter(fn ($v) => is_numeric($v) && $v > 0);
     $seoMin = $seoPrices->min();
     $seoMax = $seoPrices->max();
@@ -81,8 +81,9 @@
             ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
         </script>
     @endif
-    <link rel="stylesheet" href="{{ asset('assets/css/flash-sale.css') }}?v={{ @filemtime(public_path('assets/css/flash-sale.css')) }}">
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}{{ $assetVer('assets/css/payment.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $assetVer('css/topupgamez-home.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/topupgamez-product.css') }}{{ $assetVer('css/topupgamez-product.css') }}">
 @endpush
 
 @section('content')

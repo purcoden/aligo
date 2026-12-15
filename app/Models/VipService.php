@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\Store\StorefrontController;
 use App\Support\ServiceLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,11 +15,18 @@ class VipService extends Model
     public const KIND_PREPAID = 'prepaid';
     public const KIND_SOCIAL  = 'social';
 
+    public const PROVIDER_VIPAYMENT = 'vipayment';
+    public const PROVIDER_DIGIFLAZZ = 'digiflazz';
+
     protected $fillable = [
         'kind',
+        'provider',
         'service_category_id',
         'code',
         'category',
+        'provider_category',
+        'provider_type',
+        'seller_name',
         'name',
         'note',
         'server',
@@ -33,6 +41,12 @@ class VipService extends Model
         'stock',
         'stock_supported',
         'stock_checked_at',
+        'multi',
+        'unlimited_stock',
+        'buyer_product_status',
+        'seller_product_status',
+        'start_cut_off',
+        'end_cut_off',
         'is_active',
         'margin_type',
         'margin_value',
@@ -40,22 +54,33 @@ class VipService extends Model
     ];
 
     protected $casts = [
-        'meta'             => 'array',
-        'price_basic'      => 'integer',
-        'price_premium'    => 'integer',
-        'price_special'    => 'integer',
-        'sell_price'       => 'integer',
-        'stock'            => 'integer',
-        'stock_supported'  => 'boolean',
-        'stock_checked_at' => 'datetime',
-        'is_active'        => 'boolean',
-        'margin_value'     => 'float',
-        'last_synced_at'   => 'datetime',
+        'meta'                  => 'array',
+        'price_basic'           => 'integer',
+        'price_premium'         => 'integer',
+        'price_special'         => 'integer',
+        'sell_price'            => 'integer',
+        'stock'                 => 'integer',
+        'stock_supported'       => 'boolean',
+        'stock_checked_at'      => 'datetime',
+        'multi'                 => 'boolean',
+        'unlimited_stock'       => 'boolean',
+        'buyer_product_status'  => 'boolean',
+        'seller_product_status' => 'boolean',
+        'is_active'             => 'boolean',
+        'margin_value'          => 'float',
+        'last_synced_at'        => 'datetime',
     ];
 
-    /** Kolom yang boleh ditimpa oleh sinkronisasi API. */
+    /**
+     * Kolom yang boleh ditimpa oleh sinkronisasi API provider (VIPayment / Digiflazz).
+     * Kolom kurasi admin (service_category_id, input_type, nominal_group, margin_type,
+     * margin_value, is_active) SENGAJA tidak masuk agar tidak pernah tertimpa oleh sync.
+     */
     public const SYNCABLE = [
         'category',
+        'provider_category',
+        'provider_type',
+        'seller_name',
         'name',
         'note',
         'server',
@@ -64,6 +89,13 @@ class VipService extends Model
         'price_premium',
         'price_special',
         'status',
+        'stock',
+        'multi',
+        'unlimited_stock',
+        'buyer_product_status',
+        'seller_product_status',
+        'start_cut_off',
+        'end_cut_off',
         'last_synced_at',
     ];
 
@@ -72,11 +104,39 @@ class VipService extends Model
         static::saving(function (self $service) {
             $service->sell_price = $service->calculateSellPrice();
         });
+
+        static::saved(function () {
+            StorefrontController::forgetSearchIndexCache();
+        });
+
+        static::deleted(function () {
+            StorefrontController::forgetSearchIndexCache();
+        });
+
+        // Produk yang pernah dipakai pada transaksi TIDAK BOLEH dihapus fisik;
+        // nonaktifkan via is_active = false / status = 'empty' agar riwayat tetap utuh.
+        static::deleting(function (self $service) {
+            if ($service->transactions()->exists()) {
+                throw new \RuntimeException(
+                    "Layanan [{$service->code}] pernah dipakai transaksi dan tidak boleh dihapus fisik; nonaktifkan saja."
+                );
+            }
+        });
     }
 
     public function serviceCategory()
     {
         return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(VipTransaction::class, 'vip_service_id');
+    }
+
+    public function priceHistories()
+    {
+        return $this->hasMany(ServicePriceHistory::class, 'vip_service_id');
     }
 
     /** @return array<string, array<string, string>> */
@@ -171,11 +231,20 @@ class VipService extends Model
             ? $base + $value
             : $base * (1 + $value / 100);
 
-        $price = (int) max(0, ceil($price));
+        // round(..., 6) membuang galat floating-point (12000 x 1,10 = 13200,000000000002 jangan jadi 13201 lalu 13300).
+        $price = (int) max(0, ceil(round($price, 6)));
 
-        $step = (int) config('vipayment.price_rounding', 0);
+        $step = $this->roundingStep();
 
         return $step > 1 ? (int) (ceil($price / $step) * $step) : $price;
+    }
+
+    /** Kelipatan pembulatan harga jual: Digiflazz punya aturan sendiri, VIPayment tetap memakai konfigurasi lamanya. */
+    public function roundingStep(): int
+    {
+        return $this->provider === self::PROVIDER_DIGIFLAZZ
+            ? (int) config('digiflazz.price_rounding', 0)
+            : (int) config('vipayment.price_rounding', 0);
     }
 
     /**
@@ -225,9 +294,74 @@ class VipService extends Model
         return $this->sell_price - $this->base_price;
     }
 
+    /** Label provider untuk admin: Digiflazz = operasional, VIPayment = data historis (legacy). */
+    public function getProviderLabelAttribute(): string
+    {
+        return match ($this->provider) {
+            self::PROVIDER_DIGIFLAZZ => 'Digiflazz',
+            self::PROVIDER_VIPAYMENT => 'VIPayment (legacy)',
+            default                  => (string) $this->provider,
+        };
+    }
+
+    /** Ringkasan stok untuk admin. */
+    public function getStockLabelAttribute(): ?string
+    {
+        if ($this->provider === self::PROVIDER_DIGIFLAZZ) {
+            return $this->unlimited_stock ? 'Stok: unlimited' : 'Stok: ' . (int) $this->stock;
+        }
+
+        return $this->stock_supported ? 'Stok: ' . (int) $this->stock : null;
+    }
+
+    /**
+     * Ketersediaan stok murni dari katalog/provider — TIDAK memeriksa apakah
+     * fulfillment provider sudah dibuka (lihat getIsOrderLockedAttribute()).
+     */
+    public function getIsOutOfStockAttribute(): bool
+    {
+        if ($this->status !== 'available') {
+            return true;
+        }
+
+        if ($this->provider === self::PROVIDER_DIGIFLAZZ) {
+            if ($this->unlimited_stock) {
+                return false;
+            }
+
+            return $this->stock !== null && (int) $this->stock <= 0;
+        }
+
+        if ($this->stock_supported) {
+            return (int) ($this->stock ?? 0) <= 0;
+        }
+
+        return false;
+    }
+
+    /**
+     * True bila provider layanan belum diizinkan menerima pesanan (mis.
+     * DIGIFLAZZ_FULFILLMENT_ENABLED=false), terlepas dari stok katalog.
+     */
+    public function getIsOrderLockedAttribute(): bool
+    {
+        return !in_array($this->provider ?: self::PROVIDER_VIPAYMENT, static::fulfillableProviders(), true);
+    }
+
+    /** True bila stok tersedia DAN provider siap menerima pesanan. */
+    public function getIsOrderableAttribute(): bool
+    {
+        return !$this->is_out_of_stock && !$this->is_order_locked;
+    }
+
+    /**
+     * Gerbang gabungan lama (stok habis ATAU fulfillment terkunci).
+     * Dipertahankan untuk kompatibilitas pemanggil lama; untuk tampilan UI dan
+     * pesan error gunakan is_out_of_stock dan is_order_locked secara terpisah.
+     */
     public function getIsSoldOutAttribute(): bool
     {
-        return $this->status !== 'available';
+        return $this->is_out_of_stock || $this->is_order_locked;
     }
 
     // ------------------------------------------------------------------
@@ -406,7 +540,56 @@ class VipService extends Model
      */
     public function scopeSellable(Builder $query): Builder
     {
+        return $this->scopeDisplayable($query)
+            ->whereIn('provider', static::fulfillableProviders());
+    }
+
+    /**
+     * Layanan yang boleh DITAMPILKAN sebagai tersedia (katalog, harga "mulai dari"):
+     * listable dan berstatus available. TIDAK memeriksa apakah provider-nya boleh menerima
+     * pesanan; itu urusan scopeSellable() dan is_sold_out (gerbang pembelian di backend).
+     * Menampilkan tidak berarti boleh dibeli.
+     */
+    public function scopeDisplayable(Builder $query): Builder
+    {
         return $this->scopeListable($query)->where('status', 'available');
+    }
+
+    /**
+     * Provider yang boleh MENERIMA PESANAN: Digiflazz hanya bila fulfillment dibuka
+     * (config digiflazz.fulfillment_enabled, default false), VIPayment hanya bila
+     * kill switch vipayment.enabled menyala (default false: provider lama nonaktif).
+     *
+     * @return array<int, string>
+     */
+    public static function fulfillableProviders(): array
+    {
+        $providers = [];
+
+        if (config('vipayment.enabled')) {
+            $providers[] = self::PROVIDER_VIPAYMENT;
+        }
+
+        if (config('digiflazz.fulfillment_enabled')) {
+            $providers[] = self::PROVIDER_DIGIFLAZZ;
+        }
+
+        return $providers;
+    }
+
+    /**
+     * Provider yang SKU-nya boleh tampil di storefront: Digiflazz (provider operasional)
+     * selalu; VIPayment hanya bila diaktifkan kembali. SKU legacy VIPayment tetap ada
+     * di database dan admin, tetapi tidak tampil ke pelanggan.
+     *
+     * @return array<int, string>
+     */
+    public static function operationalProviders(): array
+    {
+        return array_values(array_filter([
+            self::PROVIDER_DIGIFLAZZ,
+            config('vipayment.enabled') ? self::PROVIDER_VIPAYMENT : null,
+        ]));
     }
 
     /**
@@ -418,6 +601,7 @@ class VipService extends Model
     {
         return $query
             ->where('is_active', true)
+            ->whereIn('provider', static::operationalProviders())
             ->where(fn(Builder $q) => $q
                 ->whereNull('meta->joki')
                 ->orWhere('meta->joki', false));
@@ -426,16 +610,24 @@ class VipService extends Model
     /** @param array<string, mixed> $filters */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
+        $rawQuery = isset($filters['q']) ? trim((string) $filters['q']) : '';
+
         return $query
-            ->when($filters['q'] ?? null, function (Builder $q, string $term) {
-                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+            ->when($rawQuery !== '', function (Builder $q) use ($rawQuery) {
+                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $rawQuery) . '%';
                 $q->where(fn(Builder $w) => $w
                     ->where('code', 'like', $term)
                     ->orWhere('name', 'like', $term)
-                    ->orWhere('category', 'like', $term));
+                    ->orWhere('category', 'like', $term)
+                    ->orWhere('provider_category', 'like', $term)
+                    ->orWhere('seller_name', 'like', $term)
+                    ->orWhereHas('serviceCategory', fn(Builder $c) => $c
+                        ->where('label', 'like', $term)
+                        ->orWhere('provider_brand', 'like', $term)));
             })
             ->when($filters['category'] ?? null, fn(Builder $q, string $c) => $q->where('category', $c))
             ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->where('status', $s))
+            ->when($filters['provider'] ?? null, fn(Builder $q, string $p) => $q->where('provider', $p))
             ->when(
                 ($filters['active'] ?? null) !== null && ($filters['active'] ?? '') !== '',
                 fn(Builder $q) => $q->where('is_active', (bool) $filters['active'])

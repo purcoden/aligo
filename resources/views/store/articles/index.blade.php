@@ -1,20 +1,17 @@
-@extends('store.layouts.app', ['page' => 'articles'])
+@extends('store.layouts.app', ['page' => 'articles', 'bodyClass' => 'tgz-page'])
 
 @php
-    // Halaman 2+ memakai canonical sendiri (bukan menunjuk ke halaman 1) dan judul
-    // yang dibedakan, supaya tidak dianggap duplikat.
     $currentPage = $articles->currentPage();
     $indexCanonical = $currentPage > 1
         ? route('storefront.articles.index', ['page' => $currentPage])
         : route('storefront.articles.index');
 @endphp
 
-@section('title', $currentPage > 1 ? "Informasi & Berita ALIGO — Halaman {$currentPage}" : 'Informasi & Berita Top Up Game dan Voucher — ALIGO')
-@section('description', 'Update produk, promo, pilihan pembayaran terbaru, dan panduan top up game dan voucher digital dari ALIGO.')
+@section('title', $currentPage > 1 ? "Informasi & Berita ALIGO — Halaman {$currentPage}" : 'Informasi & Berita Top Up Game — ALIGO')
+@section('description', 'Update produk, promo, pilihan pembayaran terbaru, dan panduan top up game serta voucher digital dari ALIGO.')
 @section('canonical', $indexCanonical)
 
 @push('head')
-    {{-- CollectionPage + ItemList: cermin daftar artikel yang tampil pada halaman ini. --}}
     <script type="application/ld+json">
         {!! json_encode([
             '@@context' => 'https://schema.org',
@@ -41,11 +38,13 @@
             <div class="ag-shell">
                 <div class="ag-page__head">
                     <h1>Informasi &amp; Berita</h1>
-                    <p>Update produk, pilihan pembayaran terbaru, dan informasi penting seputar ALIGO.</p>
+                    <p>Update produk, pilihan pembayaran terbaru, dan informasi penting seputar layanan Top Up ALIGO.</p>
                 </div>
 
                 @if ($articles->isEmpty())
-                    <p class="ag-empty-state">Belum ada artikel yang dipublikasikan.</p>
+                    <div class="ag-card" style="padding:36px 24px;text-align:center;">
+                        <p class="ag-empty-state" style="margin:0;">Belum ada artikel yang dipublikasikan.</p>
+                    </div>
                 @else
                     @php
                         $monthShortId = [
@@ -54,7 +53,6 @@
                         ];
                     @endphp
 
-                    {{-- H2 tak terlihat: menjaga hierarchy h1 > h2 > h3 (judul kartu h3) tanpa mengubah tampilan. --}}
                     <h2 class="ag-sr">Daftar artikel</h2>
                     <div class="ag-news">
                         @foreach ($articles as $item)

@@ -31,6 +31,13 @@ class OrderStatusUpdatedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    public int $tries = 3;
+
+    public int $maxExceptions = 2;
+
+    /** @var array<int, int> */
+    public array $backoff = [30, 120, 300];
+
     public function __construct(public readonly VipTransaction $transaction) {}
 
     public function envelope(): Envelope

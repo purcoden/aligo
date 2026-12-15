@@ -32,14 +32,17 @@ class CustomerEmailOtpMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $cfg = config('registration.mail');
+        $cfg         = config('registration.mail');
+        $fromAddress = trim((string) ($cfg['from_address'] ?? '')) ?: (string) config('mail.from.address', '');
+        $fromName    = trim((string) ($cfg['from_name'] ?? '')) ?: (string) config('mail.from.name', 'FAVOR');
+        $replyTo     = trim((string) ($cfg['reply_to'] ?? ''));
 
         return new Envelope(
-            from: new Address($cfg['from_address'], $cfg['from_name']),
-            replyTo: array_filter([filled($cfg['reply_to']) ? new Address($cfg['reply_to'], $cfg['from_name']) : null]),
+            from: new Address($fromAddress, $fromName),
+            replyTo: array_filter([$replyTo !== '' ? new Address($replyTo, $fromName) : null]),
             subject: $this->purpose === 'email_change'
-                ? 'Kode verifikasi email baru — ALIGO'
-                : 'Kode verifikasi email — ALIGO',
+                ? 'Kode verifikasi email baru — FAVOR'
+                : 'Kode verifikasi email — FAVOR',
         );
     }
 

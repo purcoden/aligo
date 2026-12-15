@@ -10,11 +10,13 @@ use App\Models\ManualTransferAccount;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\OrderAccess;
+use App\Services\Payment\CheckoutUniqueCodeReservation;
 use App\Services\Payment\PaymentPendingVerificationException;
 use App\Services\Payment\PaymentService;
 use App\Services\Vipayment\OrderService;
 use App\Support\DataTujuanField;
 use App\Support\PaymentChannelCatalog;
+use App\Support\SafeMailLog;
 use App\Support\SafeMessage;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -52,7 +54,86 @@ class CheckoutController extends Controller
     public function __construct(
         private readonly OrderService $orders,
         private readonly PaymentService $payments,
+        private readonly CheckoutUniqueCodeReservation $uniqueCodes,
     ) {}
+
+    /**
+     * Hitung rincian pembayaran resmi di server (harga produk, biaya admin,
+     * kode unik yang direservasi server, dan total pembayaran akhir) SEBELUM
+     * pelanggan menekan tombol konfirmasi checkout.
+     */
+    public function quote(Request $request): JsonResponse
+    {
+        /** @var Customer|null $customer */
+        $customer = auth('customer')->user() ?? $this->bearerCustomer($request);
+
+        $data = $request->validate([
+            'service_id'                 => ['required', Rule::exists('vip_services', 'id')],
+            'quantity'                   => 'nullable|integer|min:1|max:1000000',
+            'payment_group'              => ['required', Rule::in(array_keys(config('payment_channels.groups')))],
+            'payment_channel'            => 'nullable|string|max:20',
+            'manual_transfer_account_id' => [
+                'nullable',
+                Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
+                Rule::exists('manual_transfer_accounts', 'id')->where('is_active', true),
+            ],
+            'voucher_code'               => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_\-\s]+$/'],
+        ]);
+
+        /** @var VipService $service */
+        $service = VipService::with('serviceCategory')->findOrFail($data['service_id']);
+        $quantity = max(1, (int) ($data['quantity'] ?? 1));
+        $productPrice = $service->sellPriceFor($quantity);
+
+        $voucherDiscount = 0;
+        if (filled($data['voucher_code'] ?? null)) {
+            try {
+                $v = app(\App\Services\Voucher\VoucherService::class)->preview(
+                    (string) $data['voucher_code'],
+                    $service,
+                    $productPrice,
+                    $customer?->email,
+                    $customer?->id
+                );
+                $voucherDiscount = (int) ($v['discount'] ?? 0);
+            } catch (Throwable) {
+                $voucherDiscount = 0;
+            }
+        }
+
+        $subtotal = max(0, $productPrice - $voucherDiscount);
+        $quote = $this->payments->quote(
+            $data['payment_group'],
+            $subtotal,
+            $data['payment_channel'] ?? null
+        );
+
+        $uniqueCode = 0;
+        $expiresAt = null;
+        $scope = CheckoutUniqueCodeReservation::scopeFor(
+            $data['payment_group'],
+            isset($data['manual_transfer_account_id']) ? (int) $data['manual_transfer_account_id'] : null
+        );
+
+        if ($scope !== null) {
+            $ownerId = CheckoutUniqueCodeReservation::ownerIdFromRequest($request, $customer);
+            $reserved = $this->uniqueCodes->reserve($ownerId, $data['payment_group'], $scope);
+            $uniqueCode = (int) ($reserved['code'] ?? 0);
+            $expiresAt = $reserved['expires_at'];
+        }
+
+        return response()->json([
+            'product_price'    => $productPrice,
+            'voucher_discount' => $voucherDiscount,
+            'subtotal'         => $subtotal,
+            'admin_fee'        => (int) $quote['fee'],
+            'unique_code'      => $uniqueCode,
+            'total_amount'     => (int) $quote['total'] + $uniqueCode,
+            'eligible'         => (bool) $quote['eligible'],
+            'message'          => $quote['message'],
+            'expires_at'       => $expiresAt,
+        ])->header('Cache-Control', 'no-store, max-age=0');
+    }
 
     /**
      * Buat pesanan lalu terbitkan pembayaran pada kanal yang sudah dipilih
@@ -79,10 +160,17 @@ class CheckoutController extends Controller
         }
 
         // Aturan validasi "target"/"zone" mengikuti input_type layanan — satu
-        // sumber dengan UI storefront (App\Support\DataTujuanField). Layanan
-        // diambil lebih dulu; Rule::exists tetap menjaga id valid.
-        $inputType = VipService::with('serviceCategory')
-            ->find($request->input('service_id'))?->effectiveInputType();
+        // sumber dengan UI storefront (App\Support\DataTujuanField + ProductInputResolver).
+        // Layanan diambil lebih dulu; Rule::exists tetap menjaga id valid.
+        $preService = VipService::with('serviceCategory')->find($request->input('service_id'));
+        $inputType = $preService?->effectiveInputType();
+        if ($inputType === null && $preService !== null && $preService->serviceCategory !== null) {
+            $inputType = \App\Support\ProductInputResolver::presetKey(
+                $preService->serviceCategory,
+                collect([$preService]),
+                $preService->nicknameLookup()
+            );
+        }
 
         $targetZone = DataTujuanField::rules($inputType);
         $noTarget   = DataTujuanField::spec($inputType)['noTarget'];
@@ -94,10 +182,11 @@ class CheckoutController extends Controller
             'additional_data' => 'nullable|string|max:500',
             'quantity'        => 'nullable|integer|min:1|max:1000000',
 
-            // Harga yang DILIHAT pembeli untuk nominal Flash Sale. Bukan sumber harga:
+            // Harga yang DILIHAT pembeli (opsional). Bukan sumber harga:
             // server tetap menghitung sendiri, dan bila hasilnya beda pesanan ditolak
-            // (OrderService::draft()). Hanya dikirim storefront untuk nominal flash.
+            // (OrderService::draft()).
             'expected_price'  => 'nullable|integer|min:0|max:2000000000',
+            'voucher_code'    => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_\-\s]+$/'],
 
             // Guest checkout: kontak wajib bila belum login.
             'name'  => [$customer ? 'nullable' : 'required', 'string', 'max:120'],
@@ -119,6 +208,15 @@ class CheckoutController extends Controller
             // Kunci acak per aksi "Bayar" dari browser. Opsional: klien lama
             // tanpa kunci tetap dilindungi kunci klik-ganda di bawah.
             'idempotency_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{16,64}$/'],
+            // Kode unik pratinjau dari ringkasan checkout agar total transfer yang
+            // dilihat pelanggan konsisten dengan tagihan di database/invoice/pembayaran.
+            // Server tetap memvalidasi rentang dan menolak duplikat slot aktif.
+            'preferred_unique_code' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:' . max(1, (int) config('payment.manual_unique_code_max', 999)),
+            ],
             'manual_transfer_account_id' => [
                 'nullable',
                 Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
@@ -184,8 +282,14 @@ class CheckoutController extends Controller
         // POST langsung. Sama persis dengan StorefrontController::product().
         $category = $service->serviceCategory;
 
-        if ($category !== null && $category->is_active && $service->is_active && $service->is_sold_out) {
-            throw ValidationException::withMessages(['service_id' => 'Produk sedang habis.']);
+        if ($category !== null && $category->is_active && $service->is_active) {
+            if ($service->is_out_of_stock) {
+                throw ValidationException::withMessages(['service_id' => 'Produk sedang habis.']);
+            }
+
+            if ($service->is_order_locked) {
+                throw ValidationException::withMessages(['service_id' => 'Pemesanan produk ini belum dibuka. Silakan coba lagi nanti.']);
+            }
         }
 
         if ($category === null
@@ -284,18 +388,37 @@ class CheckoutController extends Controller
                 'payment_status' => VipTransaction::PAY_UNPAID,
                 'checkout_key'   => $keyHash,
                 'meta'           => ['checkout_fp' => $fingerprint],
-            ], applyFlashSale: true, flashIpHash: \App\Support\FlashSaleIp::hashFor($request->ip()));
+            ], guardPrice: true, voucher: filled($data['voucher_code'] ?? null) ? [
+                'code' => (string) $data['voucher_code'],
+                'email' => $contact['customer_email'],
+                'ip' => $request->ip(),
+                'customer_id' => $customer?->id,
+            ] : null);
 
             $manualAccount = $data['payment_group'] === VipTransaction::GROUP_MANUAL_TRANSFER
                 ? ManualTransferAccount::find($data['manual_transfer_account_id'])
                 : null;
 
+            $ownerId = CheckoutUniqueCodeReservation::ownerIdFromRequest($request, $customer);
+            $scope = CheckoutUniqueCodeReservation::scopeFor($data['payment_group'], $manualAccount?->id);
+            $serverReservedCode = $scope !== null
+                ? $this->uniqueCodes->reservedCode($ownerId, $data['payment_group'], $scope)
+                : null;
+            $preferredCode = $serverReservedCode
+                ?? (isset($data['preferred_unique_code']) ? (int) $data['preferred_unique_code'] : null);
+
             $this->payments->charge(
                 $transaction,
                 $data['payment_group'],
                 $data['payment_channel'],
-                $manualAccount
+                $manualAccount,
+                $preferredCode,
+                $ownerId
             );
+
+            if ($scope !== null && $serverReservedCode !== null) {
+                $this->uniqueCodes->release($ownerId, $data['payment_group'], $scope);
+            }
 
             // Email adalah efek samping, bukan bagian dari keberhasilan checkout:
             // pesanan dan tagihannya sudah sah terbit di titik ini. Kegagalan
@@ -314,6 +437,14 @@ class CheckoutController extends Controller
                     $this->notify($fresh);
                 }
             }, always: true);
+        } catch (\App\Services\Voucher\VoucherException $e) {
+            // Kesalahan pemakai, bukan gangguan: tidak menghabiskan jatah percobaan, dan pesanan
+            // tidak terbentuk (voucher diterapkan dalam transaksi pembuatan pesanan).
+            foreach ($limits as [$limitKey]) {
+                RateLimiter::decrement($limitKey, 600);
+            }
+
+            throw ValidationException::withMessages(['voucher_code' => $e->getMessage()]);
         } catch (UniqueConstraintViolationException $e) {
             // Dua permintaan dengan kunci yang sama lolos bersamaan: pemenangnya
             // sudah menyimpan pesanan. Yang kalah tidak membuat apa pun.
@@ -400,6 +531,7 @@ class CheckoutController extends Controller
             (string) $data['payment_group'],
             (string) $data['payment_channel'],
             (int) ($data['manual_transfer_account_id'] ?? 0),
+            \App\Services\Voucher\VoucherService::normalizeCode((string) ($data['voucher_code'] ?? '')),
         ], JSON_UNESCAPED_UNICODE));
     }
 
@@ -497,14 +629,20 @@ class CheckoutController extends Controller
                     ->send(new OrderInvoiceMail($transaction));
             }
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim invoice ke pelanggan untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.checkout.invoice_failed', $e, ['reference' => $transaction->reference]);
+        }
+
+        $adminEmail = config('mail-notifications.admin_email');
+
+        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
+            return;
         }
 
         try {
-            Mail::to(config('mail-notifications.admin_email'), config('mail-notifications.admin_name'))
+            Mail::to($adminEmail, config('mail-notifications.admin_name'))
                 ->send(new NewOrderAdminMail($transaction));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim notifikasi admin untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.checkout.admin_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 }

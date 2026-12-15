@@ -49,6 +49,21 @@
     }
   });
 
+  var closeBtn = drawer.querySelector('[data-role="mobile-drawer-close"]');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function () {
+      var backdrop = drawer.querySelector('[data-role="mobile-drawer-backdrop"]');
+      if (backdrop) {
+        backdrop.click();
+      } else {
+        drawer.classList.remove('is-open');
+        drawer.inert = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+    });
+  }
+
   var desktop = window.matchMedia('(min-width: 768px)');
   var onChange = function (e) {
     if (e.matches && drawer.classList.contains('is-open')) {

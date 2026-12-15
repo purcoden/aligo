@@ -24,6 +24,7 @@
                         <label for="maBankCode">Logo Bank</label>
                         <select id="maBankCode" class="form-select">
                             <option value="bca">BCA</option>
+                            <option value="blu">blu by BCA Digital</option>
                             <option value="bni">BNI</option>
                             <option value="bri">BRI</option>
                             <option value="mandiri">Mandiri</option>

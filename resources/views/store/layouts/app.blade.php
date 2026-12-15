@@ -1,30 +1,14 @@
-{{--
-    Layout storefront. Menggantikan pola include header.php / footer.php milik
-    situs statis: di Blade, satu layout dengan @yield jauh lebih murah daripada
-    dua partial yang masing-masing membuka dan menutup setengah dokumen.
-
-    Variabel yang bisa diisi halaman:
-      @section('title'), @section('description'), @section('canonical')
-      $page      slug halaman aktif (home|invoices|leaderboard|akun|...)
-      $bodyClass kelas tambahan di <body>
-      @push('head'), @push('scripts')
-
-    style.css (bundle Tailwind lama, 77 KB) sengaja TIDAK dimuat: seluruh
-    tampilan storefront sekarang berasal dari aligo-ui.css yang berdiri
-    sendiri — punya reset .ag-scope dan @font-face sendiri.
---}}
 @php
     $page = $page ?? '';
-    $bodyClass = $bodyClass ?? '';
+    $bodyClass = trim('tgz-page ' . ($bodyClass ?? ''));
 
-    // Bundle hasil scripts/build-storefront-assets.sh; ?v=mtime untuk cache-busting
-    // supaya nginx bisa kirim Cache-Control immutable 1 tahun.
     $dist = static fn (string $file) => is_file($path = public_path("assets/dist/{$file}"))
         ? asset("assets/dist/{$file}") . '?v=' . filemtime($path)
         : null;
     $cssBundle = $dist('storefront.min.css');
     $jsBundle = $dist('storefront.min.js');
     $mediaOrigin = config('filesystems.disks.r2_public.url');
+    $tgzCssVer = is_file(public_path('css/topupgamez-home.css')) ? '?v=' . filemtime(public_path('css/topupgamez-home.css')) : '';
 @endphp
 <!doctype html>
 <html lang="id">
@@ -32,19 +16,16 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1622">
+    <meta name="theme-color" content="#13161C">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'ALIGO — Top Up Game & Voucher Digital Otomatis 24 Jam')</title>
-    <meta name="description" content="@yield('description', 'Top up diamond, UC, dan voucher game dengan harga bersaing. Proses otomatis, buka 24 jam, dan metode pembayaran terlengkap di Indonesia.')">
+    <title>@yield('title', 'ALIGO — Top Up Game & Produk Digital Otomatis 24 Jam')</title>
+    <meta name="description" content="@yield('description', 'Top up diamond, UC, pulsa, dan paket data otomatis 24 jam dengan harga bersaing dan metode pembayaran terlengkap di Indonesia.')">
     <link rel="canonical" href="@yield('canonical', url()->current())">
     @include('store.partials.seo-meta')
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/seo/favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('assets/seo/favicon-16x16.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/seo/apple-touch-icon.png') }}">
-
+    <link rel="icon" href="{{ asset('assets/images/logo/favicon.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ asset('assets/images/logo/favicon.png') }}">
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
 
@@ -60,9 +41,11 @@
         <link rel="stylesheet" href="{{ asset('assets/css/aligo-loading.css') }}">
     @endif
 
-    <link rel="stylesheet" href="{{ asset('assets/css/assistant.css') }}?v={{ @filemtime(public_path('assets/css/assistant.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $tgzCssVer }}">
+    <link rel="stylesheet" href="{{ asset('css/tgz-mobile-nav.css') }}?v={{ @filemtime(public_path('css/tgz-mobile-nav.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/favor-topup-theme.css') }}?v={{ @filemtime(public_path('css/favor-topup-theme.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/floating-whatsapp.css') }}?v={{ @filemtime(public_path('css/floating-whatsapp.css')) }}">
 
-    {{-- Avatar maskot akun di navbar: hanya dimuat untuk pelanggan yang login. --}}
     @auth('customer')
         <link rel="stylesheet" href="{{ asset('assets/css/avatar.css') }}?v={{ @filemtime(public_path('assets/css/avatar.css')) }}">
     @endauth
@@ -72,16 +55,16 @@
 
 <body class="ag-body ag-scope {{ $bodyClass }}">
 
-    @include('store.partials.header', ['page' => $page])
+    @include('store.partials.tgz-header')
 
     @yield('content')
 
-    @include('store.partials.footer', ['page' => $page])
+    @include('store.partials.tgz-footer')
 
-    @include('store.partials.assistant')
+    @include('store.partials.tgz-mobile-nav')
 
-    {{-- Semua script eksternal: server produksi memasang CSP "script-src 'self'",
-         jadi tidak ada satu pun blok <script> inline di storefront. --}}
+    @include('partials.floating-whatsapp')
+
     @if ($jsBundle)
         <script src="{{ $jsBundle }}"></script>
     @else
@@ -89,10 +72,6 @@
         <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>
         <script src="{{ asset('assets/js/aligo-loading.js') }}"></script>
         <script src="{{ asset('assets/js/hscroll-hint.js') }}"></script>
-    @endif
-
-    @if (config('assistant.enabled'))
-        <script src="{{ asset('assets/js/assistant.js') }}?v={{ @filemtime(public_path('assets/js/assistant.js')) }}" defer></script>
     @endif
 
     @stack('scripts')

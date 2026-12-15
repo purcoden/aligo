@@ -2,6 +2,7 @@
 
 namespace App\Services\Vipayment;
 
+use App\Support\DevSimulator;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
@@ -28,9 +29,27 @@ class VipaymentClient
         $this->apiKey = (string) config('vipayment.api_key');
     }
 
+    /** Sakelar tunggal: tanpa ini HTTP/simulasi VIPayment tidak boleh jalan sama sekali. */
+    public static function isEnabled(): bool
+    {
+        return (bool) config('vipayment.enabled', false);
+    }
+
+    protected function guardEnabled(): void
+    {
+        if (!static::isEnabled()) {
+            throw new VipaymentDisabledException();
+        }
+    }
+
     public function isConfigured(): bool
     {
         return $this->apiId !== '' && $this->apiKey !== '';
+    }
+
+    public function isSimulated(): bool
+    {
+        return !$this->isConfigured() && DevSimulator::isActive('vipayment');
     }
 
     /** Nilai yang sama dikirim VIP Reseller pada header X-Client-Signature webhook. */
@@ -46,12 +65,22 @@ class VipaymentClient
     /** @return array<string, mixed> */
     public function profile(): array
     {
+        $this->guardEnabled();
+        if ($this->isSimulated()) {
+            return [
+                'username' => 'favor-dev-simulator',
+                'balance'  => 99999999,
+                'level'    => 'development',
+            ];
+        }
+
         return $this->post('profile', [], 'profil');
     }
 
     /** @return array<int, array<string, mixed>> */
     public function gameServices(?string $game = null, ?string $status = null): array
     {
+        $this->guardEnabled();
         return $this->rows($this->post('game-feature', [
             'type'          => 'services',
             'filter_game'   => $game,
@@ -62,6 +91,7 @@ class VipaymentClient
     /** @return array<int, array<string, mixed>> */
     public function prepaidServices(?string $filterType = null, ?string $filterValue = null): array
     {
+        $this->guardEnabled();
         return $this->rows($this->post('prepaid', [
             'type'          => 'services',
             'filter_type'   => $filterType,
@@ -77,6 +107,7 @@ class VipaymentClient
      */
     public function socialServices(?string $category = null): array
     {
+        $this->guardEnabled();
         $data = $this->post('social-media', [
             'type'            => 'service',
             'filter_category' => $category,
@@ -110,6 +141,18 @@ class VipaymentClient
     /** @return array<string, mixed> */
     public function orderGame(string $service, string $target, ?string $zone = null, ?string $additional = null): array
     {
+        $this->guardEnabled();
+        if ($this->isSimulated()) {
+            return [
+                'trxid'   => 'DEV-VIP-G-' . strtoupper(substr(md5($service . $target . microtime(true)), 0, 10)),
+                'data'    => $target,
+                'zone'    => $zone,
+                'service' => $service,
+                'status'  => 'success',
+                'note'    => '[DEV SIMULATOR] Pesanan game disimulasikan berhasil.',
+            ];
+        }
+
         return $this->object($this->post('game-feature', [
             'type'                 => 'order',
             'service'              => $service,
@@ -128,6 +171,7 @@ class VipaymentClient
      */
     public function orderGameJoki(string $service, string $account, string $password, string $additional, int $quantity): array
     {
+        $this->guardEnabled();
         return $this->object($this->post('game-feature', [
             'type'            => 'order',
             'service'         => $service,
@@ -141,6 +185,17 @@ class VipaymentClient
     /** @return array<string, mixed> */
     public function orderPrepaid(string $service, string $target): array
     {
+        $this->guardEnabled();
+        if ($this->isSimulated()) {
+            return [
+                'trxid'   => 'DEV-VIP-P-' . strtoupper(substr(md5($service . $target . microtime(true)), 0, 10)),
+                'data'    => $target,
+                'service' => $service,
+                'status'  => 'success',
+                'note'    => '[DEV SIMULATOR] SN: DEV-' . rand(100000, 999999),
+            ];
+        }
+
         return $this->object($this->post('prepaid', [
             'type'    => 'order',
             'service' => $service,
@@ -155,6 +210,7 @@ class VipaymentClient
      */
     public function orderSocial(string $service, string $target, int $quantity): array
     {
+        $this->guardEnabled();
         return $this->object($this->post('social-media', [
             'type'     => 'order',
             'service'  => $service,
@@ -176,6 +232,15 @@ class VipaymentClient
      */
     public function status(string $kind, string $trxId, ?int $timeout = null): ?array
     {
+        $this->guardEnabled();
+        if ($this->isSimulated()) {
+            return [
+                'trxid'  => $trxId,
+                'status' => 'success',
+                'note'   => '[DEV SIMULATOR] Status transaksi berhasil.',
+            ];
+        }
+
         $endpoint = $this->endpointFor($kind);
 
         $data = $this->post($endpoint, [
@@ -196,6 +261,7 @@ class VipaymentClient
     /** @return array<string, mixed> */
     public function gameStock(string $serviceCode, ?int $timeout = null): array
     {
+        $this->guardEnabled();
         return $this->object($this->post('game-feature', [
             'type'    => 'service-stock',
             'service' => $serviceCode,
@@ -210,6 +276,14 @@ class VipaymentClient
      */
     public function gameNickname(string $serviceCode, string $target, ?string $zone = null): array
     {
+        $this->guardEnabled();
+        if ($this->isSimulated()) {
+            return [
+                'nickname' => 'DevPlayer_' . preg_replace('/[^A-Za-z0-9]/', '', substr($target, 0, 8)),
+                'country'  => 'Indonesia',
+            ];
+        }
+
         $json = $this->postRaw('game-feature', [
             'type'              => 'get-nickname',
             'code'              => $serviceCode,
@@ -250,6 +324,7 @@ class VipaymentClient
      */
     protected function post(string $path, array $params, string $context, ?int $timeout = null): array
     {
+        $this->guardEnabled();
         $json = $this->postRaw($path, $params, $timeout);
 
         if (($json['result'] ?? false) !== true) {
@@ -269,6 +344,7 @@ class VipaymentClient
      */
     protected function postRaw(string $path, array $params, ?int $timeout = null): array
     {
+        $this->guardEnabled();
         $this->assertConfigured();
 
         $payload = array_filter(

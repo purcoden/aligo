@@ -61,12 +61,14 @@ class ImageOptimizer
 
     public function isExcluded(string $path): bool
     {
+        $normalized = ltrim(str_replace('\\', '/', $path), '/');
+
         // Folder OG ikut dari config('media.article_og.folder') supaya tetap terkecualikan bila namanya diubah.
         $folders = array_merge((array) config('media.optimize.exclude_folders', []), [config('media.article_og.folder')]);
 
         foreach ($folders as $folder) {
-            $folder = trim((string) $folder, '/');
-            if ($folder !== '' && str_starts_with(ltrim($path, '/'), $folder . '/')) {
+            $folder = trim(str_replace('\\', '/', (string) $folder), '/');
+            if ($folder !== '' && str_starts_with($normalized, $folder . '/')) {
                 return true;
             }
         }
@@ -162,7 +164,7 @@ class ImageOptimizer
         }
 
         // Bukti transfer (bucket privat) tidak pernah dioptimasi.
-        if ($disk === 'r2_private') {
+        if ($disk === 'r2_private' || $disk === config('payment.proof_disk')) {
             return new OptimizationResult('skipped', $path, 'private-disk', dryRun: $dryRun);
         }
 

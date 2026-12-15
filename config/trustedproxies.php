@@ -17,7 +17,7 @@
 | (diambil 2026-09-24). Perbarui berkala; daftar resminya jarang berubah.
 */
 
-return [
+$groups = [
     'private' => [
         '127.0.0.0/8',
         '::1/128',
@@ -52,3 +52,23 @@ return [
         '2c0f:f248::/32',
     ],
 ];
+
+$raw = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
+$resolved = [];
+
+foreach ($raw as $entry) {
+    $key = strtolower($entry);
+
+    // '*' sengaja tidak didukung: itu membuka pemalsuan IP.
+    if ($entry === '*' || $entry === '**') {
+        continue;
+    }
+
+    array_push($resolved, ...($groups[$key] ?? [$entry]));
+}
+
+$groups['resolved'] = $resolved !== []
+    ? array_values(array_unique($resolved))
+    : $groups['private'];
+
+return $groups;

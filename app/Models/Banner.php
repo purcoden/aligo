@@ -57,15 +57,15 @@ class Banner extends Model
         // Descriptor harus mengikuti lebar FILE sebenarnya (thumbnail lama bisa 480px walau config 960):
         // pakai lebar nyata dari ledger bila sudah tercatat (media:optimize), jika belum baru config.
         $resolver   = new DerivativeResolver();
-        $thumbWidth = $resolver->knownWidth('r2_public', $this->image_thumb) ?? (int) config('media.banner.thumb_width');
-        $origWidth  = $resolver->knownWidth('r2_public', $this->image_path) ?? (int) config('media.banner.width');
+        $thumbWidth = $resolver->knownWidth(config('media.disk', 'public'), $this->image_thumb) ?? (int) config('media.banner.thumb_width');
+        $origWidth  = $resolver->knownWidth(config('media.disk', 'public'), $this->image_path) ?? (int) config('media.banner.width');
 
         $candidates = [
             $thumbWidth => $this->thumb_url,
             $origWidth  => $this->image_url,
         ];
 
-        foreach ($resolver->variants('r2_public', $this->image_path) as $width => $path) {
+        foreach ($resolver->variants(config('media.disk', 'public'), $this->image_path) as $width => $path) {
             if (!isset($candidates[$width])) {
                 $candidates[$width] = Media::publicUrl($path);
             }

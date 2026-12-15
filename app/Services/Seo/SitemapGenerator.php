@@ -85,7 +85,7 @@ class SitemapGenerator
     private const DISALLOW = [
         '/admin', '/dashboard', '/checkout', '/pembayaran', '/pesanan',
         '/reset-password', '/keluar', '/katalog/cari', '/invoices/cari',
-        '/asisten', '/webhooks', '/*/cek-id',
+        '/webhooks', '/*/cek-id',
     ];
 
     private string $base;

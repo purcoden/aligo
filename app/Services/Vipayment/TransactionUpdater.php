@@ -6,9 +6,9 @@ use App\Mail\OrderStatusUpdatedMail;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
+use App\Support\SafeMailLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -23,8 +23,9 @@ class TransactionUpdater
 {
     /**
      * @param  array<string, mixed> $payload Baris status dari provider.
+     * @param  ?\Closure(VipTransaction): void $beforeSave Callback opsional yang dijalankan di dalam kunci baris hanya jika transaksi belum final.
      */
-    public function apply(VipTransaction $transaction, array $payload): VipTransaction
+    public function apply(VipTransaction $transaction, array $payload, ?\Closure $beforeSave = null): VipTransaction
     {
         $status = VipTransaction::normalizeStatus(data_get($payload, 'status'));
 
@@ -34,7 +35,7 @@ class TransactionUpdater
         $justFinalized = false;
         $errorAfterPaid = false;
 
-        DB::transaction(function () use ($transaction, $payload, $status, &$justFinalized, &$errorAfterPaid) {
+        DB::transaction(function () use ($transaction, $payload, $status, $beforeSave, &$justFinalized, &$errorAfterPaid) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -42,15 +43,17 @@ class TransactionUpdater
                 return;
             }
 
-            // Transaksi yang sudah success/error tidak boleh dibuka lagi;
-            // provider kadang mengirim ulang callback lama.
+            // Transaksi yang sudah success/error/canceled bersifat immutable;
+            // callback atau polling lama tidak boleh mengubah status, metadata,
+            // maupun timestamp (last_status_at / updated_at).
             if ($fresh->is_final) {
-                $fresh->last_status_at = Carbon::now();
-                $fresh->save();
-
                 $transaction->setRawAttributes($fresh->getAttributes(), true);
 
                 return;
+            }
+
+            if ($beforeSave !== null) {
+                $beforeSave($fresh);
             }
 
             $meta = array_merge($fresh->meta ?? [], array_filter([
@@ -149,7 +152,7 @@ class TransactionUpdater
             Mail::to($transaction->customer_email, $transaction->buyer_name)
                 ->send(new OrderStatusUpdatedMail($transaction));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim status akhir {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.transaction.final_status_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 

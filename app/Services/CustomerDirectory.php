@@ -162,7 +162,8 @@ class CustomerDirectory
     /** @return Collection<int, array<string, mixed>> */
     private function identities(): Collection
     {
-        $settled   = "payment_status IN ('" . VipTransaction::PAY_PAID . "','" . VipTransaction::PAY_MANUAL . "')";
+        // Total bayar = pembayaran pelanggan saja; order manual admin (PAY_MANUAL) tidak ikut.
+        $settled   = "payment_status = '" . VipTransaction::PAY_PAID . "'";
         $aggregate = "COUNT(*) as trx_count,
              COALESCE(SUM(CASE WHEN {$settled} THEN sell_price ELSE 0 END), 0) as paid_total,
              COALESCE(SUM(CASE WHEN {$settled} THEN 1 ELSE 0 END), 0) as paid_count,

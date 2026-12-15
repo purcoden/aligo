@@ -17,7 +17,7 @@
             <div>
                 <h5 class="mb-0 fw-bold">Layanan {{ $meta['label'] }}</h5>
                 <span class="text-muted small">
-                    Katalog VIP Reseller
+                    Katalog Digiflazz (provider operasional) &middot; data VIP Reseller = legacy/historis
                     @if ($lastSynced)
                         — sinkron terakhir {{ \Illuminate\Support\Carbon::parse($lastSynced)->format('d/m/Y H:i') }}
                     @else
@@ -84,6 +84,14 @@
                             </div>
                         </div>
                         <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-secondary">Provider</label>
+                                <select id="filterProvider" class="form-select ios-input">
+                                    <option value="">- Semua -</option>
+                                    <option value="digiflazz">Digiflazz</option>
+                                    <option value="vipayment">VIPayment (legacy)</option>
+                                </select>
+                            </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Status Jual</label>
                                 <select id="filterActive" class="form-select ios-input">
@@ -174,7 +182,10 @@
             const canOrder = {{ $canOrder ? 'true' : 'false' }};
 
             const canEdit = {{ $perms->can_edit ?? false ? 'true' : 'false' }};
-            const priceRounding = {{ (int) config('vipayment.price_rounding', 0) }};
+            const defaultRounding = {
+                digiflazz: {{ (int) config('digiflazz.price_rounding', 100) }},
+                vipayment: {{ (int) config('vipayment.price_rounding', 0) }},
+            };
 
             let serviceTable;
             let currentService = null;
@@ -195,6 +206,20 @@
 
             function rupiah(v) {
                 return 'Rp' + Number(v || 0).toLocaleString('id-ID');
+            }
+
+            // Gambar yang sedang dipakai produk (gambar kategori/brand-nya); kosong = belum ada gambar lokal.
+            function thumbHtml(url, label, w, h) {
+                w = w || 34; h = h || 44;
+                return url ?
+                    `<img src="${esc(url)}" alt="${esc(label)}" loading="lazy" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:6px;flex:0 0 auto;background:#eee" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-danger small',textContent:'gambar rusak'}))">` :
+                    `<span class="d-inline-flex align-items-center justify-content-center text-muted" style="width:${w}px;height:${h}px;border:1px dashed #cbd5e1;border-radius:6px;font-size:10px;flex:0 0 auto" title="Belum ada gambar">-</span>`;
+            }
+
+            function providerBadge(row) {
+                return row.provider === 'digiflazz' ?
+                    ' <span class="badge bg-success-subtle text-success-emphasis" style="font-size:10px;">DIGIFLAZZ</span>' :
+                    ' <span class="badge bg-secondary-subtle text-secondary-emphasis" style="font-size:10px;" title="Provider lama, data historis">LEGACY</span>';
             }
 
             function statusPill(status) {
@@ -220,14 +245,16 @@
 
             /**
              * Cermin dari VipService::calculateSellPrice() di PHP, dipakai untuk
-             * preview live di modal. Kalau rumus di PHP berubah, ubah juga di sini.
+             * preview live di modal. Memakai kelipatan pembulatan per provider
+             * (Digiflazz Rp100, VIPayment mengikuti config) + guard floating-point.
              */
-            function calcSellPrice(base, type, value) {
+            function calcSellPrice(base, type, value, roundingStep) {
                 let price = type === 'flat' ?
                     Number(base) + Number(value) :
                     Number(base) * (1 + Number(value) / 100);
-                price = Math.max(0, Math.ceil(price));
-                return priceRounding > 1 ? Math.ceil(price / priceRounding) * priceRounding : price;
+                price = Math.max(0, Math.ceil(Math.round(price * 1e6) / 1e6));
+                const step = Number(roundingStep || 0);
+                return step > 1 ? Math.ceil(price / step) * step : price;
             }
 
             function currentFilters() {
@@ -236,6 +263,7 @@
                     category: $('#filterCategory').val(),
                     status: $('#filterStatus').val(),
                     active: $('#filterActive').val(),
+                    provider: $('#filterProvider').val(),
                 };
             }
 
@@ -297,11 +325,11 @@
                         {
                             data: 'code',
                             className: 'service-code text-pink-brand',
-                            render: (d) => esc(d)
+                            render: (d, t, row) => esc(d) + providerBadge(row)
                         },
                         {
                             data: 'category',
-                            render: (d) => esc(d) || '-'
+                            render: (d, t, row) => `<div class="d-flex align-items-center gap-2">${thumbHtml(row.image, d)}<span>${esc(d) || '-'}</span></div>`
                         },
                         {
                             data: 'name',
@@ -333,7 +361,7 @@
                         {
                             data: 'status',
                             className: 'text-center',
-                            render: (d) => statusPill(d)
+                            render: (d, t, row) => statusPill(d) + (row.stock_label ? `<div class="small text-muted">${esc(row.stock_label)}</div>` : '')
                         },
                         {
                             data: 'is_active',
@@ -436,10 +464,10 @@
                             <div class="card mobile-task-card">
                                 <div class="card-body p-3">
                                     <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
-                                        <span class="service-code text-pink-brand">${esc(r.code)}</span>
+                                        <span class="service-code text-pink-brand">${esc(r.code)}${providerBadge(r)}</span>
                                         ${statusPill(r.status)}
                                     </div>
-                                    <div class="mtc-row"><span class="mtc-key">Kategori</span><span class="mtc-val">${esc(r.category) || '-'}</span></div>
+                                    <div class="mtc-row"><span class="mtc-key">Kategori</span><span class="mtc-val d-inline-flex align-items-center gap-2">${thumbHtml(r.image, r.category, 28, 36)}${esc(r.category) || '-'}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Layanan</span><span class="mtc-val">${esc(r.name) || '-'}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Modal</span><span class="mtc-val">${rupiah(r.base_price)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Margin</span><span>${marginTag(r)}</span></div>
@@ -565,6 +593,8 @@
                 $('#svcTitle').text(s.name);
                 $('#svcGame').text(s.category);
                 $('#svcCode').text(s.code);
+                $('#svcImage').html(thumbHtml(s.image, s.category_label || s.category, 54, 72));
+                $('#svcImageNote').text(s.image ? (s.category_label || s.category) : 'Belum ada gambar lokal untuk kategori ini'); 
                 $('#svcStatus').html(statusPill(s.status));
                 $('#svcSynced').text(s.last_synced_at || '-');
                 $('#svcPriceBasic').text(rupiah(s.price_basic));
@@ -606,7 +636,10 @@
                 if (!currentService) return;
 
                 const type = $('#svcMarginType').val();
-                const sell = calcSellPrice(currentService.base_price, type, $('#svcMarginValue').val() || 0);
+                const step = currentService.rounding_step !== undefined
+                    ? currentService.rounding_step
+                    : (defaultRounding[currentService.provider] ?? 0);
+                const sell = calcSellPrice(currentService.base_price, type, $('#svcMarginValue').val() || 0, step);
 
                 $('#svcSellPrice').text(rupiah(sell));
                 $('#svcProfit').html(profitLabel(sell - currentService.base_price, sell));
@@ -642,28 +675,33 @@
                 });
             }
 
+            // Sinkronisasi katalog Digiflazz langsung dari halaman ini (POST services.sync).
             function syncCatalog() {
-                confirmAction({
+                Swal.fire({
+                    ...iosConfig,
+                    icon: 'question',
                     title: 'Sinkronisasi Katalog?',
-                    text: `Seluruh layanan ${kindLabel} akan ditarik ulang dari VIP Reseller. Margin dan status jual yang sudah diatur tidak akan berubah.`,
-                    confirmText: 'Ya, Sinkronkan'
-                }, () => {
-                    showLoadingIos('Menarik katalog...');
+                    text: 'Daftar harga Digiflazz akan dibaca dan katalog diperbarui. Tidak ada transaksi yang dikirim. Margin, gambar, dan status jual yang Anda atur tidak ditimpa.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sinkronkan',
+                    cancelButtonText: 'Batal'
+                }).then(result => {
+                    if (!result.isConfirmed) return;
+
+                    showLoadingIos('Menyinkronkan katalog Digiflazz...');
 
                     $.ajax({
                         url: routes.sync,
                         type: 'POST',
-                        data: {
-                            _token: csrfToken
-                        },
-                        timeout: 300000,
+                        data: { _token: csrfToken },
+                        headers: { 'Accept': 'application/json' },
                         success: function(res) {
-                            Swal.close();
                             Swal.fire({
                                 ...iosConfig,
                                 icon: 'success',
                                 title: 'Sinkronisasi Selesai',
-                                text: res.message
+                                text: res.message,
+                                confirmButtonText: 'Tutup'
                             }).then(() => window.location.reload());
                         },
                         error: function(xhr) {
@@ -675,7 +713,7 @@
             }
 
             function testConnection() {
-                showLoadingIos('Menghubungi VIP Reseller...');
+                showLoadingIos('Menghubungi Digiflazz...');
 
                 $.ajax({
                     url: routes.ping,
@@ -730,11 +768,11 @@
                     searchTimer = setTimeout(() => reloadTable(), 400);
                 });
 
-                $('#filterCategory, #filterStatus, #filterActive').on('change', () => reloadTable());
+                $('#filterCategory, #filterStatus, #filterActive, #filterProvider').on('change', () => reloadTable());
 
                 $('#btnResetFilter').on('click', function() {
                     $('#filterSearch').val('');
-                    $('#filterCategory, #filterStatus, #filterActive').val('');
+                    $('#filterCategory, #filterStatus, #filterActive, #filterProvider').val('');
                     reloadTable();
                 });
 

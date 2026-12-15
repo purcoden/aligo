@@ -44,7 +44,7 @@ class ServiceCatalogSync
             throw new RuntimeException("Semua baris katalog {$kind} tidak memiliki kode layanan yang valid.");
         }
 
-        $before = VipService::kind($kind)->count();
+        $before = VipService::kind($kind)->where('provider', VipService::PROVIDER_VIPAYMENT)->count();
 
         // nominal_group BUKAN bagian dari SYNCABLE (override admin tidak boleh
         // tertimpa) — tapi baris LAMA yang belum pernah di-override (masih NULL)
@@ -68,13 +68,14 @@ class ServiceCatalogSync
             }
         });
 
-        $created = max(0, VipService::kind($kind)->count() - $before);
+        $created = max(0, VipService::kind($kind)->where('provider', VipService::PROVIDER_VIPAYMENT)->count() - $before);
 
         // Layanan yang hilang dari katalog dianggap habis. Hanya berlaku pada
         // sinkronisasi penuh — sinkronisasi terfilter tidak melihat katalog utuh.
         $retired = 0;
         if ($filter === null) {
             $retired = VipService::kind($kind)
+                ->where('provider', VipService::PROVIDER_VIPAYMENT)
                 ->where('last_synced_at', '<', $startedAt)
                 ->where('status', '!=', 'empty')
                 ->update(['status' => 'empty', 'updated_at' => Carbon::now()]);
@@ -110,6 +111,7 @@ class ServiceCatalogSync
     public function deactivateEmpty(string $kind, ?Carbon $syncedSince = null): int
     {
         return VipService::kind($kind)
+            ->where('provider', VipService::PROVIDER_VIPAYMENT)
             ->where('status', 'empty')
             ->where('is_active', true)
             ->when($syncedSince, fn($q, $t) => $q->where('last_synced_at', '>=', $t))
@@ -135,6 +137,7 @@ class ServiceCatalogSync
             : "CEIL({$raw})";
 
         return DB::table('vip_services')
+            ->where('provider', VipService::PROVIDER_VIPAYMENT)   // harga Digiflazz dihitung model (aturan margin/pembulatan sendiri)
             ->when($kind, fn($q, $k) => $q->where('kind', $k))
             ->update(['sell_price' => DB::raw("GREATEST(0, {$expr})")]);
     }

@@ -24,7 +24,8 @@ use App\Http\Controllers\Store\PaymentConfirmationController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\ManualTransferAccountController;
 use App\Http\Controllers\CatalogFilterController;
-use App\Http\Controllers\FlashSaleController;
+use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\DigiflazzSyncController;
 use App\Http\Controllers\PaymentSettingController;
 use App\Http\Controllers\SeoSettingController;
 
@@ -69,17 +70,6 @@ Route::get('/produk/{category:slug}', [StorefrontController::class, 'product'])
 Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'checkId'])
     ->middleware('throttle:30,1,storefront-check-id:')
     ->name('storefront.check-id');
-
-// Asisten ALIGO (chat melayang). Dua throttle dengan prefix terpisah (lihat catatan
-// bucket di atas): per menit melawan spam, per hari melindungi kuota API.
-// Nilainya dari config/assistant.php; argumen dirangkai di sini karena throttle
-// membaca string, bukan config.
-Route::post('/asisten/chat', [\App\Http\Controllers\Store\AssistantController::class, 'chat'])
-    ->middleware([
-        'throttle:' . config('assistant.rate_limit.per_minute') . ',1,assistant-min:',
-        'throttle:' . config('assistant.rate_limit.per_day') . ',1440,assistant-day:',
-    ])
-    ->name('storefront.assistant.chat');
 
 // Halaman publik storefront selain katalog.
 // Cek Transaksi — publik, tanpa login. Pencarian dibatasi per IP di dalam
@@ -154,6 +144,16 @@ Route::middleware('guest:customer')->group(function () {
 Route::post('/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:20,1,storefront-checkout:')
     ->name('storefront.checkout');
+
+// Pratinjau rincian pembayaran & reservasi kode unik server-side sebelum konfirmasi checkout.
+Route::post('/checkout/quote', [CheckoutController::class, 'quote'])
+    ->middleware('throttle:60,1,storefront-checkout-quote:')
+    ->name('storefront.checkout-quote');
+
+// Pratinjau voucher (validasi + potongan + harga akhir) sebelum pelanggan mengonfirmasi.
+Route::post('/voucher/check', \App\Http\Controllers\Store\VoucherCheckController::class)
+    ->middleware('throttle:20,1,voucher-check:')
+    ->name('storefront.voucher-check');
 
 // Tautan "Lihat hasil" di email: bertanda tangan + kedaluwarsa. Mencatat
 // kepemilikan di sesi lalu membuka halaman pesanan (OrderAccess).
@@ -257,7 +257,7 @@ Route::prefix('admin')->group(function () {
         return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
     });
 
-    Route::middleware(['auth', 'auth.session'])->group(function () {
+    Route::middleware(['auth:web', 'auth.session'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::prefix('users')->name('users.')->group(function () {
@@ -277,9 +277,15 @@ Route::prefix('admin')->group(function () {
             Route::delete('/{id}', [RoleController::class, 'destroy'])->name('destroy')->middleware('checkAccess:roles,delete');
         });
 
-        // --- MODUL SERVICES (VIP RESELLER) ---
+        // --- MODUL SERVICES (DIGIFLAZZ / VIP RESELLER) ---
         // Tiga katalog (game, prepaid, social) berbagi satu controller & satu slug modul.
         // Rute statis dan /item/* harus di atas /{kind} supaya tidak tertelan wildcard.
+        Route::prefix('digiflazz-sync')->name('digiflazz-sync.')->group(function () {
+            Route::get('/', [DigiflazzSyncController::class, 'index'])->name('index')->middleware('checkAccess:services,view');
+            Route::post('/preview', [DigiflazzSyncController::class, 'preview'])->name('preview')->middleware(['checkAccess:services,create', 'throttle:6,1,digiflazz-sync-preview:']);
+            Route::post('/run', [DigiflazzSyncController::class, 'run'])->name('run')->middleware(['checkAccess:services,create', 'throttle:6,1,digiflazz-sync-run:']);
+        });
+
         Route::prefix('services')->name('services.')->group(function () {
             Route::get('/', fn() => redirect()->route('services.index', 'game'))->name('root');
             Route::get('/ping', [VipServiceController::class, 'ping'])->name('ping')->middleware('checkAccess:services,view');
@@ -301,6 +307,7 @@ Route::prefix('admin')->group(function () {
             });
 
             Route::post('/{kind}/sync', [VipServiceController::class, 'sync'])->name('sync')->middleware('checkAccess:services,create');
+            Route::post('/{kind}/bulk-margin', [VipServiceController::class, 'bulkMargin'])->name('bulk-margin')->middleware('checkAccess:services,edit');
             Route::get('/{kind}', [VipServiceController::class, 'index'])->name('index')->middleware('checkAccess:services,view');
         })->whereIn('kind', ['game', 'prepaid', 'social']);
 
@@ -369,8 +376,10 @@ Route::prefix('admin')->group(function () {
         // --- MODUL TRANSAKSI ---
         Route::prefix('transactions')->name('transactions.')->group(function () {
             Route::get('/', [VipTransactionController::class, 'index'])->name('index')->middleware('checkAccess:transactions,view');
-            Route::post('/', [VipTransactionController::class, 'store'])->name('store')->middleware('checkAccess:transactions,create');
+            // Order manual admin = order tanpa pembayaran pelanggan: butuh izin khusus di atas izin transaksi.
+            Route::post('/', [VipTransactionController::class, 'store'])->name('store')->middleware(['checkAccess:transactions,create', 'checkAccess:admin-manual-orders,create']);
             Route::get('/{vipTransaction}', [VipTransactionController::class, 'show'])->name('show')->middleware('checkAccess:transactions,view');
+            Route::get('/{vipTransaction}/payment-proof', [VipTransactionController::class, 'paymentProof'])->name('payment-proof')->middleware('checkAccess:transactions,view');
             Route::post('/{vipTransaction}/refresh', [VipTransactionController::class, 'refresh'])->name('refresh')->middleware('checkAccess:transactions,edit');
             Route::post('/{vipTransaction}/retry', [VipTransactionController::class, 'retry'])->name('retry')->middleware('checkAccess:transactions,edit');
             Route::post('/{vipTransaction}/resolve-dispatch', [VipTransactionController::class, 'resolveDispatch'])->name('resolve-dispatch')->middleware('checkAccess:transactions,edit');
@@ -395,22 +404,16 @@ Route::prefix('admin')->group(function () {
             Route::delete('/{manualTransferAccount}', [ManualTransferAccountController::class, 'destroy'])->name('destroy')->middleware('checkAccess:manual-transfer,delete');
         });
 
-        // --- MODUL FLASH SALE (marquee beranda; harga promo dipakai checkout) ---
-        Route::prefix('flash-sales')->name('flash-sales.')->whereNumber(['flashSale', 'item'])->group(function () {
-            Route::get('/', [FlashSaleController::class, 'index'])->name('index')->middleware('checkAccess:flash-sales,view');
-            Route::get('/create', [FlashSaleController::class, 'create'])->name('create')->middleware('checkAccess:flash-sales,create');
-            Route::post('/', [FlashSaleController::class, 'store'])->name('store')->middleware('checkAccess:flash-sales,create');
-            Route::get('/services/search', [FlashSaleController::class, 'searchServices'])->name('services.search')->middleware('checkAccess:flash-sales,view');
-            Route::get('/{flashSale}/edit', [FlashSaleController::class, 'edit'])->name('edit')->middleware('checkAccess:flash-sales,view');
-            Route::put('/{flashSale}', [FlashSaleController::class, 'update'])->name('update')->middleware('checkAccess:flash-sales,edit');
-            Route::patch('/{flashSale}/toggle', [FlashSaleController::class, 'toggle'])->name('toggle')->middleware('checkAccess:flash-sales,edit');
-            Route::delete('/{flashSale}', [FlashSaleController::class, 'destroy'])->name('destroy')->middleware('checkAccess:flash-sales,delete');
-
-            Route::post('/{flashSale}/items', [FlashSaleController::class, 'itemStore'])->name('items.store')->middleware('checkAccess:flash-sales,create');
-            Route::post('/{flashSale}/items/pick', [FlashSaleController::class, 'itemPick'])->name('items.pick')->middleware('checkAccess:flash-sales,create');
-            Route::put('/{flashSale}/items/{item}', [FlashSaleController::class, 'itemUpdate'])->name('items.update')->middleware('checkAccess:flash-sales,edit');
-            Route::patch('/{flashSale}/items/{item}/toggle', [FlashSaleController::class, 'itemToggle'])->name('items.toggle')->middleware('checkAccess:flash-sales,edit');
-            Route::delete('/{flashSale}/items/{item}', [FlashSaleController::class, 'itemDestroy'])->name('items.destroy')->middleware('checkAccess:flash-sales,delete');
+        // --- MODUL VOUCHER ---
+        Route::prefix('vouchers')->name('vouchers.')->whereNumber('voucher')->group(function () {
+            Route::get('/', [VoucherController::class, 'index'])->name('index')->middleware('checkAccess:vouchers,view');
+            Route::get('/create', [VoucherController::class, 'create'])->name('create')->middleware('checkAccess:vouchers,create');
+            Route::post('/', [VoucherController::class, 'store'])->name('store')->middleware('checkAccess:vouchers,create');
+            Route::get('/{voucher}', [VoucherController::class, 'show'])->name('show')->middleware('checkAccess:vouchers,view');
+            Route::get('/{voucher}/edit', [VoucherController::class, 'edit'])->name('edit')->middleware('checkAccess:vouchers,edit');
+            Route::put('/{voucher}', [VoucherController::class, 'update'])->name('update')->middleware('checkAccess:vouchers,edit');
+            Route::patch('/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('toggle')->middleware('checkAccess:vouchers,edit');
+            Route::delete('/{voucher}', [VoucherController::class, 'destroy'])->name('destroy')->middleware('checkAccess:vouchers,delete');
         });
 
         // --- MODUL FILTER KATALOG (tab beranda storefront) ---
@@ -454,6 +457,12 @@ Route::prefix('admin')->group(function () {
 Route::post('/webhooks/vipayment', VipaymentWebhookController::class)
     ->middleware('throttle:300,1,webhook-vipayment:')
     ->name('webhooks.vipayment');
+
+// Callback Digiflazz: diverifikasi lewat X-Hub-Signature (HMAC-SHA1 body mentah).
+// Fail closed bila DIGIFLAZZ_WEBHOOK_SECRET kosong. Wajib dikecualikan dari CSRF.
+Route::post('/webhooks/digiflazz', \App\Http\Controllers\Webhooks\DigiflazzWebhookController::class)
+    ->middleware('throttle:300,1,webhook-digiflazz:')
+    ->name('webhooks.digiflazz');
 
 // Callback Tripay: diverifikasi lewat X-Callback-Signature (HMAC-SHA256).
 // Wajib dikecualikan dari CSRF di bootstrap/app.php. URL ini dikirim sebagai

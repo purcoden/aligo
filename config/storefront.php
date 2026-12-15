@@ -21,9 +21,22 @@ return [
 
     'brand' => 'ALIGO',
 
+    /*
+    | Produk Pilihan (kurasi redaksi) untuk blok populer di beranda ketika BELUM ada data
+    | popularitas nyata (transaksi sukses 30 hari terakhir = 0). Urutan = urutan tampil.
+    | Nama harus sama persis dengan nama kategori; kategori yang tidak aktif/tidak punya
+    | produk tampil otomatis dilewati. Begitu ada transaksi sukses, urutan memakai penjualan
+    | nyata dan label kembali menjadi "Paling Banyak Dicari!".
+    */
+    'featured_categories' => [
+        'MOBILE LEGENDS', 'FREE FIRE', 'Zepeto', 'TELKOMSEL', 'XL',
+        'INDOSAT', 'DANA', 'OVO', 'SMARTFREN', 'TRI',
+    ],
+
     'whatsapp' => [
-        'number' => '6285123607821',
-        'link'   => 'https://wa.me/6285123607821',
+        'number'  => '6285123607821',
+        'display' => '0851-2360-7821',
+        'link'    => 'https://wa.me/6285123607821',
     ],
 
     'instagram' => 'https://www.instagram.com/aligo.topup',

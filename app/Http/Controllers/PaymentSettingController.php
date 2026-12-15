@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\LogHelper;
 use App\Models\PaymentSetting;
+use App\Rules\SafeRasterImage;
 use App\Services\ImageUploadService;
 use App\Services\Tripay\TripayClient;
 use Illuminate\Contracts\View\View;
@@ -175,13 +176,20 @@ class PaymentSettingController extends Controller
             'qris_manual_merchant_name' => 'nullable|string|max:120',
             'qris_manual_nmid'          => 'nullable|string|max:40',
             'qris_manual_note'          => 'nullable|string|max:190',
-            'qris_manual_image'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'qris_manual_image'         => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:4096',
+                new SafeRasterImage('Berkas QRIS harus berupa gambar (JPG/PNG/WebP).'),
+            ],
             'qris_manual_image_remove'  => 'sometimes|boolean',
         ], [
             '*.required' => 'Kolom ini wajib diisi.',
             '*_fee_value.max' => 'Nilai biaya terlalu besar — periksa kembali apakah ini flat (Rp) atau persentase (%).',
             'qris_fee_percent.max' => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
             'qris_manual_image.image' => 'Berkas QRIS harus berupa gambar (JPG/PNG/WebP).',
+            'qris_manual_image.mimes' => 'Berkas QRIS harus berupa gambar (JPG/PNG/WebP).',
             'qris_manual_image.max'   => 'Ukuran gambar QRIS maksimal 4 MB.',
         ]);
 
@@ -217,11 +225,14 @@ class PaymentSettingController extends Controller
         $previousQris = $setting->qris_manual_image_path;
         unset($data['qris_manual_image'], $data['qris_manual_image_remove']);
 
+        $newQrisPath = null;
+
         if ($request->hasFile('qris_manual_image')) {
-            $data['qris_manual_image_path'] = $this->images->store(
+            $newQrisPath = $this->images->store(
                 $request->file('qris_manual_image'),
                 'qris-manual'
             )['path'];
+            $data['qris_manual_image_path'] = $newQrisPath;
         } elseif ($request->boolean('qris_manual_image_remove')) {
             $data['qris_manual_image_path'] = null;
             $data['qris_manual_active']     = false;
@@ -237,7 +248,16 @@ class PaymentSettingController extends Controller
         }
 
         $setting->fill($data + ['updated_by' => auth()->id()]);
-        $setting->save();
+
+        try {
+            $setting->save();
+        } catch (\Throwable $e) {
+            if ($newQrisPath !== null) {
+                $this->images->delete($newQrisPath);
+            }
+
+            throw $e;
+        }
 
         // Berkas lama baru dihapus setelah baris tersimpan: gagal simpan di
         // atas tidak boleh menyisakan pengaturan yang menunjuk berkas hilang.

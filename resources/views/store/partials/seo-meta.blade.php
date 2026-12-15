@@ -28,9 +28,9 @@
 <meta property="og:title" content="@yield('title', $seoDefaultTitle)">
 <meta property="og:description" content="@yield('description', $seoDefaultDescription)">
 <meta property="og:url" content="@yield('canonical', url()->current())">
-<meta property="og:image" content="@yield('og_image', asset('assets/images/general/hero-banner.webp'))">
+<meta property="og:image" content="@yield('og_image', asset('assets/favor-topup/banner-favor-topup.webp'))">
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="@yield('title', $seoDefaultTitle)">
 <meta name="twitter:description" content="@yield('description', $seoDefaultDescription)">
-<meta name="twitter:image" content="@yield('og_image', asset('assets/images/general/hero-banner.webp'))">
+<meta name="twitter:image" content="@yield('og_image', asset('assets/favor-topup/banner-favor-topup.webp'))">

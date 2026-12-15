@@ -108,8 +108,8 @@ class CustomerLoginRedirectTest extends TestCase
 
         $html = $this->get('/calculator/winrate')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-js="site-header"', $html);
-        $this->assertMatchesRegularExpression('#<a href="[^"]*/dashboard" class="ag-btn ag-btn--ghost">Dashboard</a>#', $html);
+        $this->assertStringContainsString('tgz-navbar', $html);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*/dashboard" class="tgz-btn-login">Akun Saya</a>#', $html);
     }
 
     public function test_guests_do_not_get_the_dashboard_button(): void

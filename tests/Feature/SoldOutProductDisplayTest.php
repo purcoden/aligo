@@ -20,6 +20,7 @@ class SoldOutProductDisplayTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['digiflazz.fulfillment_enabled' => true]);
 
         Schema::dropIfExists('vip_services');
         Schema::dropIfExists('service_categories');
@@ -38,6 +39,7 @@ class SoldOutProductDisplayTest extends TestCase
 
         Schema::create('vip_services', function (Blueprint $table) {
             $table->id();
+            $table->string('provider', 24)->default('digiflazz');
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('service_category_id')->nullable();
             $table->string('code', 64);
@@ -77,7 +79,7 @@ class SoldOutProductDisplayTest extends TestCase
     private function service(int $catId, array $attrs = []): VipService
     {
         return VipService::query()->forceCreate(array_merge([
-            'kind' => 'game', 'service_category_id' => $catId, 'code' => 'S' . uniqid(),
+            'provider' => 'digiflazz', 'kind' => 'game', 'service_category_id' => $catId, 'code' => 'S' . uniqid(),
             'name' => 'SKU', 'meta' => ['joki' => false],
             'status' => 'available', 'is_active' => true, 'sell_price' => 1000,
         ], $attrs));

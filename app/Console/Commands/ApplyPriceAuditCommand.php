@@ -122,7 +122,7 @@ class ApplyPriceAuditCommand extends Command
      */
     private function plan(string $kind, array $rows, string $baseCol, int $step): array
     {
-        $db = DB::table('vip_services')->where('kind', $kind)->get()->keyBy('code');
+        $db = DB::table('vip_services')->where('provider', 'vipayment')->where('kind', $kind)->get()->keyBy('code');
         $seen = [];
 
         $p = [

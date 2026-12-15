@@ -21,7 +21,6 @@ class ServiceCategoryImageRatioTest extends TestCase
     private function ratioMatches(int $width, int $height, array $ratios = [[1, 1], [2, 3]]): bool
     {
         $method = new ReflectionMethod(ServiceCategoryController::class, 'matchesAllowedRatio');
-        $method->setAccessible(true);
 
         // Controller belum perlu diinstansiasi sungguhan — method-nya tidak
         // menyentuh $this sama sekali (murni hitungan rasio).

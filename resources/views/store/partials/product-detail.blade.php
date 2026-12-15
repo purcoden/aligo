@@ -12,14 +12,12 @@
 
     <section class="product-hero">
         <div class="product-hero__banner">
-            {{-- Satu banner global untuk semua produk & semua device
-                 (2400x600, 4:1). Tinggi banner diatur di CSS (224px mobile/
-                 340px desktop), gambar object-fit: cover di tengah, tanpa
-                 stretch & tanpa letterbox. --}}
+            {{-- Backdrop atmosfer produk (menggunakan artwork produk yang diblur halus
+                 dengan vignette gelap ALIGO agar bersih tanpa banner ALIGO). --}}
             <img class="product-hero__banner-img"
-                 src="{{ asset('assets/images/product-hero.webp') }}{{ $assetVer('assets/images/product-hero.webp') }}"
-                 width="2400" height="600"
-                 alt="ALIGO Topup — Mau topup murah? Di ALIGO Topup aja"
+                 src="{{ $detail['image'] }}"
+                 alt=""
+                 aria-hidden="true"
                  fetchpriority="high" decoding="async">
         </div>
         <div class="ag-shell product-hero__inner">
@@ -100,7 +98,7 @@
                      tetap satu [data-role="pp-order-button"]. --}}
                 <div class="pp-cta" data-role="pp-cta" data-state="empty">
                     <div class="pp-cta__summary" data-role="pp-cta-summary" aria-live="polite"></div>
-                    <button type="button" class="pp-order-btn" data-role="pp-order-button">
+                    <button type="button" class="pp-order-btn is-disabled" data-role="pp-order-button" disabled aria-disabled="true" data-checkout-ready="false">
                         <x-ag-icon name="coins" />
                         <span class="pp-order-btn__label" data-role="pp-order-button-label">Pilih Nominal Top Up</span>
                     </button>

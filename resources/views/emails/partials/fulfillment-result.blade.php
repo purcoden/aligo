@@ -49,7 +49,7 @@
     @endif
 
     <p style="margin:14px 0 0 0;color:#b6c3d4;">
-        Simpan email ini. Hasil pesanan juga tersimpan di halaman pesanan ALIGO.
+        Simpan email ini. Hasil pesanan juga tersimpan di halaman pesanan FAVOR.
     </p>
 @elseif ($result['type'] === 'ASSISTED')
     <p style="margin:18px 0 6px 0;"><strong style="color:#ffffff;">Langkah berikutnya</strong></p>

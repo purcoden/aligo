@@ -22,7 +22,7 @@
 <nav>
     <div class="app-logo">
         <a class="logo d-inline-block" href="{{ route('dashboard') }}">
-            <img alt="Logo" src="{{ asset('assets/images/logo/logo-aligo.webp') }}">
+            <img alt="ALIGO" src="{{ asset('assets/images/logo/logo-aligo.webp') }}" style="max-height: 44px; width: auto; object-fit: contain;">
         </a>
         <span class="bg-light-primary toggle-semi-nav d-flex-center">
             <i class="ti ti-chevron-right"></i>
@@ -77,39 +77,9 @@
                 </a>
             </li>
 
-            {{-- MENU PRODUK (PARENT) --}}
-            @if (
-                $currentUser->hasAccess('products', 'view') ||
-                    $currentUser->hasAccess('product-categories', 'view') ||
-                    $currentUser->hasAccess('product-attributes', 'view'))
-                <li>
-                    <a aria-expanded="false" data-bs-toggle="collapse" href="#product-management">
-                        <i class="ph-bold ph-package" style="width:24px; font-size: 20px;"></i>
-                        <span> Produk</span>
-                    </a>
-                    <ul class="collapse {{ request()->is('products*') || request()->is('product-categories*') || request()->is('product-attributes*') ? 'show' : '' }}"
-                        id="product-management">
-
-                        @if ($currentUser->hasAccess('products', 'view'))
-                            <li class="{{ request()->is('products*') ? 'active' : '' }}">
-                                <a href="{{ route('products.index') }}">List Produk</a>
-                            </li>
-                        @endif
-
-                        @if ($currentUser->hasAccess('product-categories', 'view'))
-                            <li class="{{ request()->is('product-categories*') ? 'active' : '' }}">
-                                <a href="{{ route('product-categories.index') }}">Kategori Produk</a>
-                            </li>
-                        @endif
-
-                        @if ($currentUser->hasAccess('product-attributes', 'view'))
-                            <li class="{{ request()->is('product-attributes*') ? 'active' : '' }}">
-                                <a href="{{ route('product-attributes.index') }}">Atribut Produk</a>
-                            </li>
-                        @endif
-                    </ul>
-                </li>
-            @endif
+            {{-- Menu "Produk" (products / product-categories / product-attributes) dihapus: modul itu tidak
+                 ada di routes/web.php maupun daftar modul (BootstrapAdminCommand::ADMIN_MODULES). Katalog
+                 dikelola lewat menu Layanan dan Kategori Layanan di bawah. --}}
 
             {{-- MENU LAYANAN (PARENT) --}}
             @if ($currentUser->hasAccess('services', 'view'))
@@ -157,12 +127,12 @@
                 </li>
             @endif
 
-            {{-- MENU FLASH SALE --}}
-            @if ($currentUser->hasAccess('flash-sales', 'view'))
-                <li class="no-sub {{ request()->routeIs('flash-sales.*') ? 'active' : '' }}">
-                    <a href="{{ route('flash-sales.index') }}">
-                        <i class="ph-bold ph-lightning" style="width:24px; font-size: 20px;"></i>
-                        <span> Flash Sale</span>
+            {{-- MENU VOUCHER --}}
+            @if ($currentUser->hasAccess('vouchers', 'view'))
+                <li class="no-sub {{ request()->routeIs('vouchers.*') ? 'active' : '' }}">
+                    <a href="{{ route('vouchers.index') }}">
+                        <i class="ph-bold ph-ticket" style="width:24px; font-size: 20px;"></i>
+                        <span> Voucher</span>
                     </a>
                 </li>
             @endif

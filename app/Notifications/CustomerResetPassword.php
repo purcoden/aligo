@@ -36,10 +36,10 @@ class CustomerResetPassword extends Notification
         $expire = (int) config('auth.passwords.customers.expire', 60);
 
         return (new MailMessage)
-            ->subject('Reset Kata Sandi — ALIGO')
+            ->subject('Reset Kata Sandi — FAVOR')
             ->view('emails.customer-reset-password', [
-                'name'   => $notifiable->name,
-                'url'    => $url,
+                'name' => $notifiable->name,
+                'url' => $url,
                 'expire' => $expire,
             ]);
     }

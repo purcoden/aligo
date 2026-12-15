@@ -40,7 +40,9 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            // Harus LEBIH BESAR dari timeout job terlama (OptimizeImageJob: 120 dtk). Bila lebih kecil,
+            // job yang masih berjalan dianggap macet dan diambil worker lain (dikerjakan dua kali).
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 180),
             'after_commit' => false,
         ],
 

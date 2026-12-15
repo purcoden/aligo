@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -34,6 +35,9 @@
         <env name="TRIPAY_MERCHANT_CODE" value="" force="true"/>
         <env name="VIPAYMENT_API_ID" value="" force="true"/>
         <env name="VIPAYMENT_API_KEY" value="" force="true"/>
+        <env name="DIGIFLAZZ_BASE_URL" value="https://api.digiflazz.com/v1" force="true"/>
+        <env name="DIGIFLAZZ_FULFILLMENT_ENABLED" value="false" force="true"/>
+        <env name="REGISTRATION_OTP_ENABLED" value="false" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

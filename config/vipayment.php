@@ -2,6 +2,16 @@
 
 return [
 
+    /*
+    | KILL SWITCH VIPayment. Keputusan arsitektur: Digiflazz satu-satunya provider
+    | operasional; VIPayment hanya tersisa sebagai data historis (read-only).
+    | false  -> VipaymentClient menolak SEMUA request keluar (orderan, katalog,
+    |           stok, status, nickname) sebelum HTTP; scheduler dan webhook
+    |           VIPayment nonaktif; SKU vipayment tidak tampil/tidak bisa dibeli.
+    | Tidak ada fallback otomatis dari Digiflazz ke VIPayment.
+    */
+    'enabled' => (bool) env('VIPAYMENT_ENABLED', false),
+
     'base_url' => env('VIPAYMENT_BASE_URL', 'https://vip-reseller.co.id/api'),
 
     'api_id'   => env('VIPAYMENT_API_ID'),
@@ -158,33 +168,22 @@ return [
     ],
 
     /*
-    | id service_categories yang TIDAK BOLEH dijual di storefront meskipun
-    | aktif & punya stok di provider. Dipakai ServiceCategory::scopeStorefront()
-    | + guard di StorefrontController::product()/checkId() (lewat accessor
-    | ServiceCategory::getIsBlockedFromSaleAttribute()).
+    | Kategori yang TIDAK BOLEH dijual di storefront meskipun aktif & punya stok.
     |
-    | Alasan:
-    |   - Topup VIA LOGIN (butuh username + password akun). Aligo BELUM membuka
-    |     layanan ini — tidak ada alur kredensial yang aman. Ini BUKAN joki.
-    |   - Kategori uji internal provider.
-    |
-    | Kategori via-login yang namanya berakhiran "Vilog" (konvensi provider,
-    | mis. "Mobile Legends Vilog" bila dipisah sendiri oleh sync) SUDAH
-    | otomatis terblokir lewat ServiceCategory::looksLikeViaLogin() — TIDAK
-    | perlu menunggu id-nya ditambahkan ke sini dulu. Tiga entri "Vilog" di
-    | bawah tetap dipertahankan sebagai pengaman ganda (id eksplisit); entri
-    | "Z - Test API" murni kategori uji internal, tidak ada hubungannya
-    | dengan via-login.
-    |
-    | Membuka salah satunya nanti = hapus id-nya dari sini SETELAH alur
-    | input/validasi/keamanannya benar-benar ada. Joki dikecualikan terpisah di
-    | VipService::scopeSellable() (meta.joki).
+    | - `not_sellable_patterns`: pencocokan case-insensitive pada nama kategori
+    |   (portabel lintas database — tidak bergantung pada auto-increment ID).
+    |   Menangkap seluruh kategori via-login ("Vilog") serta kategori uji
+    |   internal provider ("Z - Test API", "Test API").
+    | - `not_sellable`: override eksplisit berbasis ID (kosong secara default;
+    |   hanya untuk blokir darurat per-instance bila diperlukan, jangan diisi
+    |   ID statis yang bisa bertabrakan dengan auto-increment DB baru).
     */
-    'not_sellable' => [
-        45,  // eFootball 2023 Vilog (via login)
-        58,  // Free Fire Vilog (via login) — kategori nonaktif, dikunci juga
-        67,  // Genshin Impact Vilog (via login)
-        230, // "Z - Test API" — kategori uji internal, "Jangan diorder"
+    'not_sellable' => [],
+
+    'not_sellable_patterns' => [
+        'vilog',
+        'z - test api',
+        'test api',
     ],
 
     /*

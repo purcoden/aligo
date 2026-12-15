@@ -31,6 +31,12 @@ class VipaymentReconcileCommand extends Command
 
     public function handle(Reconciler $reconciler): int
     {
+        if (!config('vipayment.enabled')) {
+            $this->warn('VIP Reseller dinonaktifkan (VIPAYMENT_ENABLED=false). Digiflazz adalah provider operasional; tidak ada yang dijalankan.');
+
+            return self::SUCCESS;
+        }
+
         $tasks = $this->tasks();
 
         if ($tasks === null) {

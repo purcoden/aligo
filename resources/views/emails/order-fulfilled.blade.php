@@ -4,7 +4,7 @@
     $badge = $isDone ? 'BERHASIL' : 'DIPROSES';
     $badgeSubtitle = 'Status Pesanan';
     $preheaderText = 'Pembayaran pesanan ' . $transaction->reference . ' sudah diterima dan sedang diproses.';
-    $waMessage = "Halo Aligo, saya ingin menanyakan status pesanan dengan nomor referensi {$transaction->reference}.";
+    $waMessage = "Halo FAVOR, saya ingin menanyakan status pesanan dengan nomor referensi {$transaction->reference}.";
 @endphp
 
 @extends('emails.layouts.base')

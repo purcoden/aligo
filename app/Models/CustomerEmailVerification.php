@@ -21,7 +21,14 @@ class CustomerEmailVerification extends Model
 
     protected $table = 'customer_email_verifications';
 
-    protected $guarded = [];
+    /**
+     * Seluruh kolom sensitif (kepemilikan akun, hash OTP, status verifikasi/kirim,
+     * masa berlaku) sengaja ditutup dari mass assignment. Penulisan resmi hanya
+     * dilakukan secara eksplisit lewat forceCreate()/forceFill() di EmailOtpService.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [];
 
     protected $hidden = ['code_hash'];
 

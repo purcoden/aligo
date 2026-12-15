@@ -173,7 +173,7 @@ class ServiceLabel
 
     /**
      * Keputusan per-SKU badge "Pengiriman Instan" (satu sumber untuk kartu nominal
-     * halaman produk DAN kartu Flash Sale beranda): kategori mengizinkan
+     * halaman produk): kategori mengizinkan
      * ($categoryAllows = showsInstantLabel()), nominal tidak habis, bukan joki, dan
      * bukan via-login (deteksi sama dengan FulfillmentMapping::resolve()).
      */

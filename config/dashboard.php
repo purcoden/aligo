@@ -70,7 +70,7 @@ return [
     | Panel "Informasi Terbaru" di beranda dashboard
     |--------------------------------------------------------------------------
     | Sumber tiap entri ada di App\Support\DashboardInfoFeed. Semua isi berasal
-    | dari data nyata (transaksi akun, Flash Sale aktif, pengaturan pembayaran,
+    | dari data nyata (transaksi akun, pengaturan pembayaran,
     | katalog aktif, config kontak, artikel terbit). Tidak ada promo/harga/klaim
     | layanan yang ditulis tangan di sini.
     |

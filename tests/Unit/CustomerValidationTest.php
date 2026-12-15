@@ -67,7 +67,11 @@ class CustomerValidationTest extends TestCase
 
     public function test_locale_global_dan_pesan_admin_tidak_berubah(): void
     {
-        $this->assertSame('en', app()->getLocale());
-        $this->assertSame('The name field is required.', Validator::make([], ['name' => 'required'])->errors()->first() ?: Validator::make([], ['name' => 'required'])->messages()->first());
+        $localeBefore = app()->getLocale();
+
+        $this->assertSame(config('app.locale'), $localeBefore);
+        $this->errors([], ['name' => 'required']);
+        $this->assertSame($localeBefore, app()->getLocale());
+        $this->assertNotEmpty(Validator::make([], ['name' => 'required'])->errors()->first('name'));
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\OptimizeImageJob;
 use App\Services\ImageOptimization\ImageOptimizer;
+use App\Support\DevSimulator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -38,11 +39,12 @@ class ImageUploadService
         string $folder,
         ?int $thumbWidth = null,
         ?string $thumbFolder = null,
-        string $disk = 'r2_public'
+        ?string $disk = null
     ): array {
         $folder      = trim($folder, '/');
         $thumbFolder = $thumbFolder !== null ? trim($thumbFolder, '/') : "{$folder}/thumb";
         $name        = Str::uuid()->toString();
+        $disk        = $this->resolveDisk($disk);
 
         $path = $file->storeAs($folder, "{$name}.{$this->extension($file)}", [
             'disk'         => $disk,
@@ -64,7 +66,7 @@ class ImageUploadService
      * ditentukan format hasil (webp, atau format asli bila GD tanpa WebP).
      * Gagal membuat thumbnail tidak boleh membatalkan unggahan: return null.
      */
-    public function makeThumb(string $binary, string $target, int $width, string $disk = 'r2_public'): ?string
+    public function makeThumb(string $binary, string $target, int $width, ?string $disk = null): ?string
     {
         if ($binary === '' || !extension_loaded('gd')) {
             return null;
@@ -106,9 +108,28 @@ class ImageUploadService
 
         $path = "{$target}.{$extension}";
 
-        Storage::disk($disk)->put($path, $output, ['CacheControl' => self::CACHE_CONTROL]);
+        Storage::disk($this->resolveDisk($disk))->put($path, $output, ['CacheControl' => self::CACHE_CONTROL]);
 
         return $path;
+    }
+
+    /**
+     * Disk aset publik default = config('media.disk') (bawaan 'public': storage/app/public di VPS).
+     * Disk lama 'r2_public' tanpa bucket (R2 tidak dipakai) dialihkan ke disk media agar tidak error.
+     */
+    private function resolveDisk(?string $disk): string
+    {
+        $default = (string) config('media.disk', 'public');
+
+        if ($disk === null || $disk === '') {
+            return $default;
+        }
+
+        if ($disk === 'r2_public' && blank(config('filesystems.disks.r2_public.bucket'))) {
+            return $default;
+        }
+
+        return $disk;
     }
 
     /**
@@ -124,7 +145,7 @@ class ImageUploadService
             $mode      = (string) config('media.optimize.mode', 'queue');
             $optimizer = $this->optimizer ?? app(ImageOptimizer::class);
 
-            if ($mode === 'off' || !config('media.optimize.enabled', true) || $disk === 'r2_private' || $optimizer->isExcluded($path)) {
+            if ($mode === 'off' || !config('media.optimize.enabled', true) || $disk === config('payment.proof_disk') || $optimizer->isExcluded($path)) {
                 return;
             }
 
@@ -150,7 +171,7 @@ class ImageUploadService
 
     public function delete(?string ...$paths): void
     {
-        $this->deleteFromDisk('r2_public', ...$paths);
+        $this->deleteFromDisk($this->resolveDisk(null), ...$paths);
     }
 
     public function deleteFromDisk(string $disk, ?string ...$paths): void
@@ -161,7 +182,7 @@ class ImageUploadService
         foreach (array_filter($paths) as $path) {
             // Gambar asli dihapus oleh Admin => derivatif + catatannya ikut dibersihkan
             // (bucket privat/bukti transfer tidak pernah punya derivatif).
-            if ($disk !== 'r2_private') {
+            if ($disk !== config('payment.proof_disk')) {
                 $optimizer->forget($disk, $path);
             }
 

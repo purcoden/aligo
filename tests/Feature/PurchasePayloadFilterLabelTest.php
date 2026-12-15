@@ -9,7 +9,6 @@ use App\Models\VipService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Tests\Concerns\BuildsFlashSaleSchema;
 use Tests\TestCase;
 
 /**
@@ -25,12 +24,10 @@ use Tests\TestCase;
  */
 class PurchasePayloadFilterLabelTest extends TestCase
 {
-    use BuildsFlashSaleSchema;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->buildFlashSaleSchema();
 
         CatalogFilter::forgetFallbackLabelCache();
 
@@ -72,7 +69,6 @@ class PurchasePayloadFilterLabelTest extends TestCase
     private function payload(ServiceCategory $category, VipService ...$services): array
     {
         $method = new \ReflectionMethod(StorefrontController::class, 'purchasePayload');
-        $method->setAccessible(true);
 
         return $method->invoke(app(StorefrontController::class), $category, new Collection($services));
     }

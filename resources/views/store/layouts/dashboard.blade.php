@@ -30,15 +30,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1622">
+    <meta name="theme-color" content="#13161C">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex,nofollow">
 
     <title>@yield('title', 'Dashboard — ALIGO')</title>
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/seo/favicon-32x32.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/seo/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/webp" href="{{ asset('assets/images/logo/logo-aligo.webp') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}">
 
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
@@ -50,9 +49,10 @@
         <link rel="stylesheet" href="{{ asset('assets/css/storefront.css') }}">
         <link rel="stylesheet" href="{{ asset('assets/css/aligo-loading.css') }}">
     @endif
-    <link rel="stylesheet" href="{{ asset('assets/css/assistant.css') }}{{ $ver('assets/css/assistant.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/avatar.css') }}{{ $ver('assets/css/avatar.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}{{ $ver('assets/css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/favor-topup-theme.css') }}{{ $ver('css/favor-topup-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/favor-dashboard.css') }}{{ $ver('css/favor-dashboard.css') }}">
 
     @stack('head')
 </head>
@@ -63,8 +63,14 @@
 
     <div class="ag-dash">
 
-        {{-- Sidebar desktop (>=1024px) dan rail ikon (768-1023px). Disembunyikan di mobile. --}}
+        {{-- Sidebar desktop (>=1280px) dan rail ikon (768-1279px). Disembunyikan di mobile. --}}
         <aside class="ag-dash__side">
+            <a href="{{ route('storefront.dashboard.index') }}" class="fv-dash-brand" aria-label="Dashboard ALIGO">
+                <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo" loading="eager">
+                <span class="fv-dash-brand__wordmark">ALIGO</span>
+                <span class="fv-dash-brand__badge">Akun</span>
+            </a>
+
             @include('store.dashboard.partials.nav', ['variant' => 'side'])
 
             <div class="ag-dash__user">
@@ -112,13 +118,25 @@
         </div>
     </div>
 
-    {{-- Drawer mobile. Hook data-role sama dengan yang dipakai aligo-ui.js
+    {{-- Drawer mobile. Hook data-role sama dengan yang dipakai ALIGO-ui.js
          (membuka/menutup, Escape, backdrop, inert); fokus ditangani
          dashboard-shell.js. --}}
     <div class="ag-dash-drawer" id="dash-drawer" data-role="mobile-drawer" inert>
         <div class="ag-dash-drawer__backdrop" data-role="mobile-drawer-backdrop"></div>
 
         <div class="ag-dash-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu dashboard">
+            <div class="fv-drawer-brand">
+                <span class="fv-drawer-brand__lockup">
+                    <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo">
+                    <span class="fv-dash-brand__wordmark">ALIGO</span>
+                </span>
+                <button type="button" class="fv-drawer-close" data-role="mobile-drawer-close" aria-label="Tutup menu">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
             <div class="ag-dash-drawer__head">
                 <x-ag-avatar :customer="$customer" size="lg" />
                 <div>
@@ -156,8 +174,6 @@
         </nav>
     @endif
 
-    @include('store.partials.assistant')
-
     @if ($jsBundle)
         <script src="{{ $jsBundle }}"></script>
     @else
@@ -168,10 +184,6 @@
     @endif
 
     <script src="{{ asset('assets/js/dashboard-shell.js') }}{{ $ver('assets/js/dashboard-shell.js') }}" defer></script>
-
-    @if (config('assistant.enabled'))
-        <script src="{{ asset('assets/js/assistant.js') }}{{ $ver('assets/js/assistant.js') }}" defer></script>
-    @endif
 
     @stack('scripts')
 </body>

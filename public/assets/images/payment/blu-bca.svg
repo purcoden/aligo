@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 64" role="img" aria-label="blu by BCA Digital">
+  <defs>
+    <linearGradient id="bluGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00C4CC"/>
+      <stop offset="100%" stop-color="#009CA6"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="64" rx="10" fill="#FFFFFF"/>
+  <!-- Rounded badge icon -->
+  <rect x="10" y="12" width="40" height="40" rx="11" fill="url(#bluGrad)"/>
+  <circle cx="30" cy="32" r="10.5" fill="none" stroke="#FFFFFF" stroke-width="4.2"/>
+  <circle cx="38.5" cy="21.5" r="3" fill="#0F2D52"/>
+  <!-- Wordmark blu -->
+  <text x="58" y="37" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="27" font-weight="800" letter-spacing="-0.8" fill="#00A6B2">blu</text>
+  <!-- Sublabel by BCA Digital -->
+  <text x="59" y="51" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.2" fill="#0F2D52">by BCA Digital</text>
+</svg>

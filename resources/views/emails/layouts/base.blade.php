@@ -328,7 +328,7 @@
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="center" style="font-family:'Segoe UI',Arial,sans-serif;font-size:13px;letter-spacing:3px;color:#cbd5e1;font-weight:600;">
-                                        <a href="{{ config('app.url') }}" target="_blank" style="color:#cbd5e1;text-decoration:none;">ALIGO.ID</a>
+                                        <a href="{{ config('app.url') }}" target="_blank" style="color:#cbd5e1;text-decoration:none;">{{ config('storefront.brand', 'FAVOR') }}</a>
                                     </td>
                                 </tr>
                             </table>

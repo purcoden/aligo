@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Helpers\LogHelper;
 use App\Models\VipService;
-use App\Services\Vipayment\ServiceCatalogSync;
-use App\Services\Vipayment\VipaymentClient;
+use App\Services\Digiflazz\DigiflazzSyncRunner;
+use App\Services\Digiflazz\DigiflazzClient;
+use App\Services\Digiflazz\DigiflazzException;
 use App\Support\SafeMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class VipServiceController extends Controller
 
         return view('services.index', [
             'kind'           => $kind,
-            'canOrder'       => auth()->user()->hasAccess('transactions', 'create'),
+            'canOrder'       => auth()->user()->hasAccess('transactions', 'create') && auth()->user()->hasAccess('admin-manual-orders', 'create'),
             'meta'           => VipService::kinds()[$kind],
             'categories'     => VipService::kind($kind)->distinct()->orderBy('category')->pluck('category'),
             'nominalGroups'  => VipService::kind($kind)
@@ -61,6 +62,7 @@ class VipServiceController extends Controller
             'category' => 'nullable|string|max:120',
             'status'   => ['nullable', Rule::in(['available', 'empty'])],
             'active'   => 'nullable|boolean',
+            'provider' => ['nullable', Rule::in([VipService::PROVIDER_DIGIFLAZZ, VipService::PROVIDER_VIPAYMENT])],
         ]);
 
         $total = VipService::kind($kind)->count();
@@ -71,12 +73,17 @@ class VipServiceController extends Controller
         $this->applySort($query, $request);
 
         $rows = $query
+            ->with('serviceCategory')
             ->skip((int) ($params['start'] ?? 0))
             ->take((int) ($params['length'] ?? 25))
             ->get()
             ->map(fn(VipService $s) => [
                 'id'           => $s->id,
                 'code'         => $s->code,
+                'provider'     => $s->provider,
+                'provider_label' => $s->provider_label,
+                'image'        => $s->serviceCategory?->thumb_url,   // gambar yang sedang dipakai (null = belum ada)
+                'stock_label'  => $s->stock_label,
                 'category'     => $s->category,
                 'name'         => $s->display_name,
                 'info'         => $s->info_summary,
@@ -125,8 +132,12 @@ class VipServiceController extends Controller
             'data' => [
                 'id'             => $vipService->id,
                 'kind'           => $vipService->kind,
+                'provider'       => $vipService->provider,
+                'rounding_step'  => $vipService->roundingStep(),
                 'code'           => $vipService->code,
                 'category'       => $vipService->category,
+                'image'          => $vipService->serviceCategory?->thumb_url,
+                'category_label' => $vipService->serviceCategory?->label,
                 'name'           => $vipService->display_name,
                 'nominal_group'  => $vipService->nominal_group,
                 'status'         => $vipService->status,
@@ -168,9 +179,23 @@ class VipServiceController extends Controller
             'nominal_group' => 'nullable|string|max:60',
         ]);
 
-        $data['nominal_group'] = $data['nominal_group'] !== '' ? ($data['nominal_group'] ?? null) : null;
+        $nominalGroup = $data['nominal_group'] ?? null;
+        $data['nominal_group'] = ($nominalGroup !== null && $nominalGroup !== '') ? $nominalGroup : null;
 
+        $oldSell = (int) $vipService->sell_price;
         $vipService->update($data);
+
+        if ($oldSell !== (int) $vipService->sell_price) {
+            \App\Models\ServicePriceHistory::create([
+                'vip_service_id' => $vipService->id,
+                'provider'       => $vipService->provider,
+                'old_cost'       => (int) $vipService->price_basic,
+                'new_cost'       => (int) $vipService->price_basic,
+                'old_sell'       => $oldSell,
+                'new_sell'       => (int) $vipService->sell_price,
+                'synced_at'      => now(),
+            ]);
+        }
 
         LogHelper::storeLog(
             'Update Layanan',
@@ -195,57 +220,109 @@ class VipServiceController extends Controller
         ]);
     }
 
-    public function sync(Request $request, string $kind, ServiceCatalogSync $sync): JsonResponse
+    /**
+     * Atur margin massal per kategori untuk layanan Digiflazz.
+     * Hanya menyentuh provider = 'digiflazz'; data historis VIPayment tidak pernah diubah.
+     */
+    public function bulkMargin(Request $request, string $kind): JsonResponse
     {
         abort_unless(VipService::isValidKind($kind), 404);
 
-        $data = $request->validate(['filter' => 'nullable|string|max:120']);
+        $data = $request->validate([
+            'category'     => 'required|string|max:120',
+            'margin_type'  => ['required', Rule::in(['percent', 'flat'])],
+            'margin_value' => 'required|numeric|min:0|max:10000000',
+        ]);
 
-        @set_time_limit(0);
+        $services = VipService::kind($kind)
+            ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+            ->where('category', $data['category'])
+            ->get();
 
-        try {
-            $result = $sync->sync($kind, $data['filter'] ?? null);
-        } catch (Throwable $e) {
-            report($e);
-
+        if ($services->isEmpty()) {
             return response()->json([
-                'message' => SafeMessage::forUser(
-                    $e,
-                    'Sinkronisasi katalog gagal. Layanan provider sedang tidak dapat dihubungi — coba lagi beberapa saat lagi.'
-                ),
+                'message' => 'Tidak ada layanan Digiflazz pada kategori tersebut.',
             ], 422);
         }
 
-        $label = VipService::kinds()[$kind]['label'];
+        $now = now();
+        $updated = 0;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($services, $data, $now, &$updated) {
+            foreach ($services as $svc) {
+                $oldSell = (int) $svc->sell_price;
+                $svc->margin_type = $data['margin_type'];
+                $svc->margin_value = $data['margin_value'];
+                $svc->save();
+                $updated++;
+
+                if ($oldSell !== (int) $svc->sell_price) {
+                    \App\Models\ServicePriceHistory::create([
+                        'vip_service_id' => $svc->id,
+                        'provider'       => VipService::PROVIDER_DIGIFLAZZ,
+                        'old_cost'       => (int) $svc->price_basic,
+                        'new_cost'       => (int) $svc->price_basic,
+                        'old_sell'       => $oldSell,
+                        'new_sell'       => (int) $svc->sell_price,
+                        'synced_at'      => $now,
+                    ]);
+                }
+            }
+        });
+
+        $label = $data['margin_type'] === 'flat'
+            ? 'Rp' . number_format((float) $data['margin_value'], 0, ',', '.')
+            : rtrim(rtrim(number_format((float) $data['margin_value'], 2, '.', ''), '0'), '.') . '%';
 
         LogHelper::storeLog(
-            'Sync Layanan',
-            "Sinkronisasi katalog {$label}: {$result['fetched']} layanan ({$result['created']} baru, {$result['retired']} ditandai habis)."
+            'Update Margin Massal',
+            "Mengubah margin {$updated} layanan Digiflazz kategori {$data['category']} menjadi {$label}"
         );
 
         return response()->json([
-            'message' => "{$result['fetched']} layanan tersinkron — {$result['created']} baru, {$result['updated']} diperbarui, {$result['retired']} ditandai habis.",
-            'summary' => $result,
+            'message' => "Margin {$updated} layanan Digiflazz pada kategori {$data['category']} berhasil diperbarui menjadi {$label}.",
+            'updated' => $updated,
         ]);
     }
 
-    public function ping(VipaymentClient $client): JsonResponse
+    /**
+     * Sinkronisasi katalog dari Digiflazz (satu-satunya provider operasional). Parameter
+     * $kind hanya memvalidasi rute; katalog Digiflazz ditarik utuh (batas 1x/5 menit).
+     * Data historis VIPayment tidak disentuh.
+     */
+    public function sync(Request $request, string $kind, DigiflazzSyncRunner $runner): JsonResponse
     {
-        try {
-            $info = $client->ping();
-        } catch (Throwable $e) {
-            report($e);
+        abort_unless(VipService::isValidKind($kind), 404);
 
-            return response()->json([
-                'message' => SafeMessage::forUser(
-                    $e,
-                    'Tidak dapat terhubung ke VIP Reseller. Periksa kembali kredensial API dan whitelist IP di dashboard provider.'
-                ),
-            ], 422);
+        @set_time_limit(0);
+
+        $run = $runner->run(dryRun: false, userId: auth()->id(), fresh: $request->boolean('fresh'));
+
+        if ($run->status !== 'success') {
+            return response()->json(['message' => (string) $run->error], 422);
         }
 
         return response()->json([
-            'message' => "Terhubung sebagai {$info['username']} — saldo Rp" . number_format($info['balance'], 0, ',', '.'),
+            'message' => "{$run->fetched} layanan Digiflazz tersinkron — {$run->created} baru, {$run->updated} diperbarui, {$run->failed_rows} gagal.",
+            'summary' => $run->summary,
+        ]);
+    }
+
+    /** Tes koneksi Digiflazz (cek saldo, kredensial mode aktif). */
+    public function ping(DigiflazzClient $client): JsonResponse
+    {
+        try {
+            $balance = $client->balance();
+        } catch (DigiflazzException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'Tidak dapat terhubung ke Digiflazz. Coba lagi beberapa saat lagi.'], 422);
+        }
+
+        return response()->json([
+            'message' => 'Terhubung ke Digiflazz (mode ' . $client->mode() . ') — saldo Rp' . number_format((float) $balance['deposit'], 0, ',', '.'),
         ]);
     }
 }

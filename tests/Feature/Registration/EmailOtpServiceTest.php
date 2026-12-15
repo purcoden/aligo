@@ -52,7 +52,7 @@ class EmailOtpServiceTest extends TestCase
     private function seedSent(string $email, int $count, int $minutesAgo = 5, int $customerId = 9999): void
     {
         foreach (range(1, $count) as $i) {
-            V::query()->create([
+            V::query()->forceCreate([
                 'customer_id' => $customerId, 'purpose' => 'register', 'email' => $email, 'code_hash' => str_repeat('a', 64),
                 'delivery_status' => 'sent', 'sent_at' => now()->subMinutes($minutesAgo), 'expires_at' => now()->addMinutes(5),
                 'invalidated_at' => now(),
@@ -161,7 +161,7 @@ class EmailOtpServiceTest extends TestCase
         $c = $this->unverified();
 
         foreach (range(1, 5) as $i) {
-            V::query()->create([
+            V::query()->forceCreate([
                 'customer_id' => $c->getKey(), 'purpose' => 'register', 'email' => $c->email, 'code_hash' => str_repeat('b', 64),
                 'attempts' => 5, 'delivery_status' => 'sent', 'sent_at' => now()->subMinutes(20 + $i), 'expires_at' => now()->subMinutes(10),
                 'invalidated_at' => now()->subMinutes(10),
@@ -289,7 +289,7 @@ class EmailOtpServiceTest extends TestCase
         $this->assertSame('RuntimeException', $failed->delivery_error);
 
         // log aman: tanpa kode, tanpa alamat email lengkap
-        Log::shouldHaveReceived('warning')->withArgs(function (string $msg, array $ctx) use ($old) {
+        Log::shouldHaveReceived('error')->withArgs(function (string $msg, array $ctx) use ($old) {
             $dump = json_encode($ctx);
 
             return $msg === 'registration.otp.send_failed'

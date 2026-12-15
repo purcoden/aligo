@@ -22,6 +22,12 @@ class VipaymentWebhookController extends Controller
         VipaymentClient $client,
         Reconciler $reconciler,
     ): JsonResponse {
+        // VIPayment dinonaktifkan (Digiflazz satu-satunya provider): callback tidak diproses
+        // dan tidak disimpan. Kode & tabel log tetap ada untuk membaca data historis.
+        if (!VipaymentClient::isEnabled()) {
+            return response()->json(['message' => 'Provider disabled.'], 410);
+        }
+
         $payload = $request->all();
 
         $signatureValid = $this->signatureMatches($request, $client);

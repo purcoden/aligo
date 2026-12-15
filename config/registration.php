@@ -155,15 +155,16 @@ return [
         ],
     ],
 
-    // Pengirim email OTP: konsisten (merek ALIGO) dan alamat balasan yang valid.
+    // Pengirim email OTP: fallback ke MAIL_FROM_ADDRESS/MAIL_FROM_NAME bila
+    // REGISTRATION_MAIL_FROM kosong di .env (mencegah RfcComplianceException "").
     'mail' => [
-        'from_address' => env('REGISTRATION_MAIL_FROM', env('MAIL_FROM_ADDRESS', 'halo@aligo.id')),
-        'from_name'    => env('REGISTRATION_MAIL_FROM_NAME', 'ALIGO'),
-        'reply_to'     => env('REGISTRATION_MAIL_REPLY_TO', 'halo@aligo.id'),
+        'from_address' => env('REGISTRATION_MAIL_FROM') ?: env('MAIL_FROM_ADDRESS', ''),
+        'from_name'    => env('REGISTRATION_MAIL_FROM_NAME') ?: env('MAIL_FROM_NAME', 'FAVOR'),
+        'reply_to'     => env('REGISTRATION_MAIL_REPLY_TO') ?: env('MAIL_REPLY_TO_ADDRESS', ''),
 
         // Pemeriksaan DNS (`registration:check-mail-dns`). Selector DKIM yang
         // dipakai pengirim sebenarnya harus diisi sesuai penyedia.
-        'domain'          => env('REGISTRATION_MAIL_DOMAIN', 'aligo.id'),
+        'domain'          => env('REGISTRATION_MAIL_DOMAIN', ''),
         'dkim_selectors'  => array_values(array_filter(array_map('trim', explode(',', (string) env('REGISTRATION_DKIM_SELECTORS', 'mail,default'))))),
     ],
 ];

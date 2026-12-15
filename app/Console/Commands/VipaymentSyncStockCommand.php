@@ -26,6 +26,12 @@ class VipaymentSyncStockCommand extends Command
 
     public function handle(VipaymentClient $client, StockSync $sync): int
     {
+        if (!config('vipayment.enabled')) {
+            $this->warn('VIP Reseller dinonaktifkan (VIPAYMENT_ENABLED=false). Digiflazz adalah provider operasional; tidak ada yang dijalankan.');
+
+            return self::SUCCESS;
+        }
+
         if (!$client->isConfigured()) {
             $this->error('Kredensial VIP Reseller belum diisi di file .env.');
 

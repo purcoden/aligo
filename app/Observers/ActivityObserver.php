@@ -10,11 +10,13 @@ class ActivityObserver
 {
     protected function log($model, $action)
     {
-        if (Auth::check()) {
+        // Log aktivitas hanya milik pengguna panel admin (guard web; tabel users). Guard bawaan bisa saja
+        // berisi pelanggan (tabel lain), sehingga user_id menunjuk baris yang salah / melanggar FK.
+        if (Auth::guard('web')->check()) {
             $description = $model::$logDescription ?? "User berhasil melakukan $action pada " . class_basename($model);
 
             ActivityLog::create([
-                'user_id'     => Auth::id(),
+                'user_id'     => Auth::guard('web')->id(),
                 'activity'    => strtoupper($action),
                 'description' => $description,
                 'ip_address'  => Request::ip(),

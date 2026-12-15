@@ -13,6 +13,7 @@ use App\Models\VipTransaction;
 use App\Services\Tripay\TripayAmbiguousException;
 use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
+use App\Support\SafeMailLog;
 use App\Services\Vipayment\VipaymentDispatchBlockedException;
 use App\Support\PaymentChannelCatalog;
 use Illuminate\Database\QueryException;
@@ -118,8 +119,14 @@ class PaymentService
      *
      * @return array<string, mixed>
      */
-    public function charge(VipTransaction $transaction, string $group, string $methodCode, ?ManualTransferAccount $manualAccount = null): array
-    {
+    public function charge(
+        VipTransaction $transaction,
+        string $group,
+        string $methodCode,
+        ?ManualTransferAccount $manualAccount = null,
+        ?int $preferredUniqueCode = null,
+        ?string $reservationOwnerId = null
+    ): array {
         if ($transaction->is_settled) {
             throw new RuntimeException("Transaksi {$transaction->reference} sudah lunas.");
         }
@@ -131,11 +138,11 @@ class PaymentService
         }
 
         if ($group === VipTransaction::GROUP_MANUAL_TRANSFER) {
-            return $this->beginManualTransfer($transaction, $manualAccount);
+            return $this->beginManualTransfer($transaction, $manualAccount, $preferredUniqueCode, $reservationOwnerId);
         }
 
         if ($group === VipTransaction::GROUP_QRIS_MANUAL) {
-            return $this->beginQrisManual($transaction, $quote);
+            return $this->beginQrisManual($transaction, $quote, $preferredUniqueCode, $reservationOwnerId);
         }
 
         $method      = config("payment_channels.groups.{$group}.methods.{$methodCode}");
@@ -470,7 +477,7 @@ class PaymentService
      * @param array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string} $quote
      * @return array<string, mixed>
      */
-    private function beginQrisManual(VipTransaction $transaction, array $quote): array
+    private function beginQrisManual(VipTransaction $transaction, array $quote, ?int $preferredUniqueCode = null, ?string $reservationOwnerId = null): array
     {
         $settings = PaymentSetting::current();
 
@@ -502,14 +509,16 @@ class PaymentService
                 'payment_expired_at'        => Carbon::now()->addMinutes($minutes),
                 'status'                    => VipTransaction::STATUS_UNPAID,
                 'meta'                      => array_merge($transaction->meta ?? [], $meta),
-            ]
+            ],
+            $preferredUniqueCode,
+            $reservationOwnerId
         );
 
         return $meta;
     }
 
     /** @return array{} */
-    private function beginManualTransfer(VipTransaction $transaction, ?ManualTransferAccount $account): array
+    private function beginManualTransfer(VipTransaction $transaction, ?ManualTransferAccount $account, ?int $preferredUniqueCode = null, ?string $reservationOwnerId = null): array
     {
         if ($account === null || !$account->is_active) {
             throw new RuntimeException('Rekening transfer manual tidak tersedia. Pilih metode lain.');
@@ -532,7 +541,9 @@ class PaymentService
                 'manual_transfer_account_id' => $account->id,
                 'payment_expired_at'         => Carbon::now()->addMinutes($minutes),
                 'status'                     => VipTransaction::STATUS_UNPAID,
-            ]
+            ],
+            $preferredUniqueCode,
+            $reservationOwnerId
         );
 
         return [];
@@ -568,14 +579,23 @@ class PaymentService
         string $group,
         ?int $manualAccountId,
         int $baseTotal,
-        array $fields
+        array $fields,
+        ?int $preferredUniqueCode = null,
+        ?string $reservationOwnerId = null
     ): void {
         $scope   = $group === VipTransaction::GROUP_QRIS_MANUAL ? 0 : $manualAccountId;
         $maxCode = max(1, (int) config('payment.manual_unique_code_max', 999));
 
         for ($attempt = 1; $attempt <= 5; $attempt++) {
             $code = $scope !== null
-                ? $this->pickAvailableUniqueCode($group, $scope, $maxCode, $transaction->id)
+                ? $this->pickAvailableUniqueCode(
+                    $group,
+                    $scope,
+                    $maxCode,
+                    $transaction->id,
+                    $attempt === 1 ? $preferredUniqueCode : null,
+                    $reservationOwnerId
+                )
                 : null;
 
             $payload = $fields + [
@@ -625,7 +645,7 @@ class PaymentService
      *  admin — yang kedua masih memegang kodenya (dilepas saat disetujui/
      *  ditolak) dan justru yang paling penting tetap dibedakan saat admin
      *  mencocokkan mutasi. Null bila pool habis. */
-    private function pickAvailableUniqueCode(string $group, int $scope, int $maxCode, int $excludeTransactionId): ?int
+    private function pickAvailableUniqueCode(string $group, int $scope, int $maxCode, int $excludeTransactionId, ?int $preferredCode = null, ?string $reservationOwnerId = null): ?int
     {
         $used = VipTransaction::query()
             ->where('payment_group', $group)
@@ -638,9 +658,23 @@ class PaymentService
                     ->where(fn($q) => $q->whereNull('payment_expired_at')->orWhere('payment_expired_at', '>', Carbon::now()))))
             ->whereNotNull('payment_unique_code')
             ->pluck('payment_unique_code')
+            ->map(fn($v) => (int) $v)
             ->all();
 
-        $available = array_values(array_diff(range(1, $maxCode), $used));
+        $reservations = app(CheckoutUniqueCodeReservation::class);
+
+        if ($preferredCode !== null
+            && $preferredCode >= 1
+            && $preferredCode <= $maxCode
+            && !in_array($preferredCode, $used, true)
+            && !$reservations->isReservedByOther($group, $scope, $preferredCode, $reservationOwnerId)) {
+            return $preferredCode;
+        }
+
+        $available = array_values(array_filter(
+            array_diff(range(1, $maxCode), $used),
+            fn(int $candidate) => !$reservations->isReservedByOther($group, $scope, $candidate, $reservationOwnerId)
+        ));
 
         return $available === [] ? null : (int) $available[array_rand($available)];
     }
@@ -670,10 +704,10 @@ class PaymentService
     {
         $this->assertProofSubmittable($transaction);
 
-        // Bucket PRIVATE (aligo-private) — bukti transfer TIDAK PERNAH ditulis
-        // ke disk publik. Lihat VipTransaction::getPaymentProofUrlAttribute()
-        // untuk cara menampilkannya (presigned temporaryUrl, bukan URL statis).
-        $path     = $file->store('payment-proofs', 'r2_private');
+        // Disk PRIVAT VPS (config payment.proof_disk) — bukti transfer TIDAK PERNAH
+        // ditulis ke disk publik. Dibaca admin lewat endpoint terotorisasi
+        // (VipTransaction::getPaymentProofUrlAttribute()), bukan URL statis.
+        $path     = $file->store('payment-proofs', self::proofDisk());
         $previous = null;
 
         // Kunci baris + cek ulang: $transaction dimuat di awal request, sementara
@@ -790,16 +824,22 @@ class PaymentService
     }
 
     /**
-     * Bukti lama bisa ada di 'r2_private' (sudah dimigrasikan/diunggah
-     * setelah cutover R2) ATAU masih di disk 'public' VPS (transaksi lama
-     * yang belum tersentuh storage:migrate-r2) — dicek dua-duanya supaya
+     * Bukti lama bisa ada di disk bukti privat (config payment.proof_disk; diunggah
+     * sejak Tahap 10) ATAU masih di disk 'public' VPS (transaksi lama
+     * yang belum dimigrasikan lewat payments:migrate-proofs) — dicek dua-duanya supaya
      * tidak meninggalkan berkas yatim di salah satu tempat selama masa
      * transisi.
      */
+    /** Nama disk bukti transfer (privat). */
+    public static function proofDisk(): string
+    {
+        return (string) config('payment.proof_disk', 'payment_proofs');
+    }
+
     private function deletePreviousProof(string $path): void
     {
-        if (Storage::disk('r2_private')->exists($path)) {
-            Storage::disk('r2_private')->delete($path);
+        if (Storage::disk(self::proofDisk())->exists($path)) {
+            Storage::disk(self::proofDisk())->delete($path);
 
             return;
         }
@@ -820,14 +860,20 @@ class PaymentService
                     ->send(new ManualTransferProofReceivedMail($transaction));
             }
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim tanda terima konfirmasi {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.payment.proof_customer_failed', $e, ['reference' => $transaction->reference]);
+        }
+
+        $adminEmail = config('mail-notifications.admin_email');
+
+        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
+            return;
         }
 
         try {
-            Mail::to(config('mail-notifications.admin_email'), config('mail-notifications.admin_name'))
+            Mail::to($adminEmail, config('mail-notifications.admin_name'))
                 ->send(new ManualTransferProofSubmittedMail($transaction));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim notifikasi bukti transfer untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.payment.proof_admin_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 
@@ -852,6 +898,13 @@ class PaymentService
             // malah dilunasi dan diteruskan ke provider.
             if (in_array($fresh->payment_status, self::CLOSED_STATUSES, true)) {
                 throw new RuntimeException('Transaksi ini sudah ditolak atau ditutup, tidak bisa disetujui.');
+            }
+
+            // Lapis kedua di belakang VipTransactionController::verifyPayment(): lunas hanya
+            // lewat keputusan atas bukti yang sudah dikirim pelanggan, bukan pesanan yang
+            // belum dibayar atau tanpa bukti (pemanggil lain tidak boleh melewati syarat ini).
+            if ($fresh->payment_status !== VipTransaction::PAY_AWAITING_VERIFICATION) {
+                throw new RuntimeException('Pesanan ini belum memiliki bukti transfer yang menunggu verifikasi, tidak bisa disetujui.');
             }
 
             $fresh->fill([
@@ -918,7 +971,7 @@ class PaymentService
                     ->send(new ManualTransferRejectedMail($transaction, $reason));
             }
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim notifikasi penolakan bukti transfer untuk {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.payment.rejected_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 
@@ -1130,9 +1183,8 @@ class PaymentService
     {
         $shouldFulfill = false;
         $refundReason  = null;
-        $lateFlashItem = null;
 
-        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$refundReason, &$lateFlashItem) {
+        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$refundReason) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -1164,14 +1216,6 @@ class PaymentService
             // lama yang tiba belakangan.
             if ($fresh->payment_status === VipTransaction::PAY_PAID && $status !== VipTransaction::PAY_REFUND) {
                 return;
-            }
-
-            // Lunas yang datang SETELAH EXPIRED/FAILED pada pesanan Flash Sale: harga
-            // tidak disentuh; hanya dicatat untuk pengecekan kuota di bawah.
-            if ($status === VipTransaction::PAY_PAID
-                && $fresh->flash_sale_item_id !== null
-                && in_array($fresh->payment_status, self::CLOSED_STATUSES, true)) {
-                $lateFlashItem = $fresh->flash_sale_item_id;
             }
 
             $fresh->fill([
@@ -1237,10 +1281,6 @@ class PaymentService
             );
         }
 
-        if ($lateFlashItem !== null) {
-            app(\App\Services\FlashSale\FlashSalePricing::class)->flagLateRevival($transaction, (int) $lateFlashItem);
-        }
-
         if (!$shouldFulfill) {
             return;
         }
@@ -1274,7 +1314,7 @@ class PaymentService
             Log::warning("Pembayaran lunas {$transaction->reference} belum diteruskan ke provider: {$e->getMessage()}");
         } catch (Throwable $e) {
             report($e);
-            Log::critical("Pembayaran lunas {$transaction->reference} GAGAL diteruskan ke provider: {$e->getMessage()}. Akan dicoba lagi oleh vipayment:reconcile bila aman.");
+            Log::critical("Pembayaran lunas {$transaction->reference} GAGAL diteruskan ke provider: {$e->getMessage()}. Akan dicoba lagi oleh rekonsiliasi provider (digiflazz:reconcile) bila aman.");
         }
     }
 }

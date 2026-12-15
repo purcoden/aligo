@@ -3,7 +3,7 @@
     $badge = 'MENUNGGU VERIFIKASI';
     $badgeSubtitle = 'Konfirmasi Transfer';
     $preheaderText = 'Konfirmasi pembayaran untuk pesanan ' . $transaction->reference . ' sudah kami terima dan sedang diperiksa admin.';
-    $waMessage = "Halo Aligo, saya ingin menanyakan status verifikasi transfer untuk pesanan {$transaction->reference}.";
+    $waMessage = "Halo FAVOR, saya ingin menanyakan status verifikasi transfer untuk pesanan {$transaction->reference}.";
 @endphp
 
 @extends('emails.layouts.base')
@@ -84,7 +84,7 @@
 
     <p style="margin:16px 0 0 0;color:#b6c3d4;">
         Bukti pembayaran sudah kami terima dan sedang diperiksa oleh admin. Proses verifikasi biasanya memerlukan
-        waktu sekitar 1&#8288;–&#8288;15&nbsp;menit. Setelah disetujui, pesanan akan otomatis diteruskan ke proses berikutnya.
+        waktu yang tidak dapat dipastikan. Setelah disetujui, pesanan akan diteruskan ke proses berikutnya dan Anda akan diberi tahu.
     </p>
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">

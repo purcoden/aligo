@@ -12,7 +12,7 @@
             ->first();
 
         $bankLabels = [
-            'bca' => 'BCA', 'bni' => 'BNI', 'bri' => 'BRI', 'mandiri' => 'Mandiri',
+            'bca' => 'BCA', 'blu' => 'blu by BCA Digital', 'bni' => 'BNI', 'bri' => 'BRI', 'mandiri' => 'Mandiri',
             'permata' => 'Permata', 'cimb' => 'CIMB Niaga', 'bsi' => 'BSI',
             'danamon' => 'Danamon', 'btn' => 'BTN', 'ocbc' => 'OCBC',
             'seabank' => 'SeaBank', 'jago' => 'Bank Jago', 'other' => 'Lainnya',

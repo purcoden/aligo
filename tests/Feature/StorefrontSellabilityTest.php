@@ -38,6 +38,7 @@ class StorefrontSellabilityTest extends TestCase
 
         Schema::create('vip_services', function (Blueprint $table) {
             $table->id();
+            $table->string('provider', 24)->default('digiflazz');
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('service_category_id')->nullable();
             $table->string('code', 64);
@@ -85,6 +86,7 @@ class StorefrontSellabilityTest extends TestCase
 
     public function test_joki_skus_are_never_sellable(): void
     {
+        config(['digiflazz.fulfillment_enabled' => true]);
         $cat = $this->category(1, ['name' => 'Mobile Legends']);
         $this->service(1, ['name' => 'diamonds', 'meta' => ['joki' => false]]);
         $this->service(1, ['name' => 'joki mythic', 'meta' => ['joki' => true]]);

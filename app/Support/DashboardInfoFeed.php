@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Article;
 use App\Models\Customer;
-use App\Services\FlashSale\FlashSalePricing;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +16,6 @@ use Throwable;
  * tetapi SETIAP entri punya sumber data nyata dan kondisi tampil:
  *
  *   PENTING  pesanan menunggu pembayaran/verifikasi   ← CustomerOrderSummary (hanya bila > 0)
- *   PROMO    Flash Sale berjalan                      ← FlashSalePricing (hanya bila ada)
  *   INFO     pengumuman layanan                       ← Article terbit berkategori "Pengumuman"
  *   INFO     metode pembayaran aktif                  ← PaymentChannelCatalog (pengaturan admin)
  *   INFO     bantuan & kontak                         ← config('storefront')
@@ -34,7 +32,7 @@ class DashboardInfoFeed
      * @param  array<string, mixed>  $summary  hasil CustomerOrderSummary::for()
      * @return array<int, array<string, mixed>>
      */
-    public static function build(Customer $customer, array $summary, ?string $ipHash = null): array
+    public static function build(Customer $customer, array $summary): array
     {
         $cfg = config('dashboard.info');
 
@@ -43,7 +41,6 @@ class DashboardInfoFeed
 
         $entries = array_merge(
             self::unpaid($summary),
-            self::flashSale($ipHash),
             self::announcements($articles, (int) $cfg['announcements_limit']),
             self::guides(),
             self::payment(),
@@ -86,38 +83,6 @@ class DashboardInfoFeed
         }
 
         return $entries;
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private static function flashSale(?string $ipHash): array
-    {
-        try {
-            $pricing = app(FlashSalePricing::class);
-            $best    = $pricing->bestByCategory($pricing->homepageItems(ipHash: $ipHash))->values();
-        } catch (Throwable) {
-            return [];
-        }
-
-        if ($best->isEmpty()) {
-            return [];
-        }
-
-        $lines = $best->take(3)->map(function ($item) {
-            $name = $item->service->serviceCategory->label ?? $item->service->name ?? 'Produk';
-
-            return $name . ': Rp ' . number_format((int) $item->promo_price, 0, ',', '.')
-                . ' (normal Rp ' . number_format((int) $item->compare_at_price, 0, ',', '.') . ', -' . $item->discount_percent . '%)';
-        })->all();
-
-        $ends = $best->first()->flashSale?->ends_at;
-
-        return [self::entry(
-            key: 'flash', badge: 'Promo', tone: 'promo', icon: 'flame',
-            date: null, dateLabel: $ends ? 'Berakhir ' . self::dateTime($ends) : 'Sedang berlangsung',
-            title: 'Flash Sale sedang berlangsung',
-            body: $lines,
-            link: ['href' => route('storefront.home'), 'label' => 'Lihat di beranda'],
-        )];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -286,7 +251,7 @@ class DashboardInfoFeed
         )];
     }
 
-    /** "+62 851-2360-7821" dari config('storefront.whatsapp.number') ("6285123607821"); null bila tidak valid. */
+    /** "0857-8125-6701" dari config('storefront.whatsapp.number') ("6285781256701"); null bila tidak valid. */
     public static function whatsappNumber(): ?string
     {
         $digits = preg_replace('/\D+/', '', (string) config('storefront.whatsapp.number'));
@@ -297,7 +262,7 @@ class DashboardInfoFeed
 
         $local = substr($digits, 2);
 
-        return '+62 ' . substr($local, 0, 3) . '-' . substr($local, 3, 4) . '-' . substr($local, 7);
+        return '0' . substr($local, 0, 3) . '-' . substr($local, 3, 4) . '-' . substr($local, 7);
     }
 
     public static function whatsappLink(): ?string

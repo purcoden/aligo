@@ -7,6 +7,8 @@ use App\Models\Customer;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Payment\PaymentService;
+use App\Services\Digiflazz\DigiflazzFulfillmentService;
+use App\Services\ProviderUnavailableException;
 use App\Services\Vipayment\OrderService;
 use App\Services\Vipayment\Reconciler;
 use App\Services\Vipayment\VipaymentClient;
@@ -146,12 +148,17 @@ class VipTransactionController extends Controller
             'customer_id'     => ['nullable', Rule::exists('customers', 'id')],
             'customer_name'   => 'nullable|string|max:120',
             'customer_phone'  => 'nullable|string|max:24',
+
+            // Order manual admin tidak punya bukti bayar pelanggan: alasan wajib sebagai jejak audit.
+            'reason'          => 'required|string|min:10|max:500',
         ], [
+            'reason.required' => 'Alasan order manual wajib diisi (minimal 10 karakter).',
+            'reason.min'      => 'Alasan order manual terlalu singkat (minimal 10 karakter).',
             'target.required' => 'Data tujuan wajib diisi.',
             'zone.required'   => 'Server wajib diisi.',
         ]);
 
-        $customer = $data['customer_id'] ? Customer::find($data['customer_id']) : null;
+        $customer = !empty($data['customer_id']) ? Customer::find($data['customer_id']) : null;
 
         $buyer = array_filter([
             'customer_id'    => $customer?->id,
@@ -177,7 +184,13 @@ class VipTransactionController extends Controller
         }
 
         try {
-            $transaction = $orders->place($service, $data, auth()->id(), $buyer);
+            $admin  = auth()->user();
+            $reason = trim((string) $data['reason']);
+
+            $transaction = $orders->place($service, $data, auth()->id(), $buyer + [
+                'note' => 'Order manual admin: ' . $reason,
+                'meta' => ['admin_manual' => ['reason' => $reason, 'by' => $admin->id, 'by_name' => $admin->name, 'at' => now()->toIso8601String()]],
+            ]);
         } catch (Throwable $e) {
             report($e);
 
@@ -193,12 +206,38 @@ class VipTransactionController extends Controller
 
         LogHelper::storeLog(
             'Order Layanan',
-            "Order {$transaction->reference} — {$transaction->service_name} ke {$transaction->target}."
+            "Order MANUAL ADMIN {$transaction->reference} — {$transaction->service_name} ke {$transaction->target}"
+            . " oleh {$admin->name} (#{$admin->id}). Alasan: {$reason}"
         );
 
         return response()->json([
             'message' => "Pesanan {$transaction->reference} terkirim.",
             'data'    => ['id' => $transaction->id, 'status' => $transaction->status],
+        ]);
+    }
+
+    /**
+     * Bukti transfer untuk admin. Disk bukti bersifat privat (tanpa URL publik),
+     * jadi berkas dialirkan lewat endpoint ini — di belakang login admin +
+     * checkAccess:transactions,view. Hanya gambar JPG/PNG/WebP yang dilayani
+     * (dicek dari isi berkas), selalu dengan nosniff dan tanpa cache.
+     */
+    public function paymentProof(VipTransaction $vipTransaction): \Symfony\Component\HttpFoundation\Response
+    {
+        $path = (string) $vipTransaction->payment_proof_path;
+        $disk = \Illuminate\Support\Facades\Storage::disk(PaymentService::proofDisk());
+
+        abort_if($path === '' || !$disk->exists($path), 404);
+
+        $mime = (string) $disk->mimeType($path);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true), 415);
+
+        return response($disk->get($path), 200, [
+            'Content-Type'            => $mime,
+            'Content-Disposition'     => 'inline; filename="bukti-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) $vipTransaction->reference) . '"',
+            'X-Content-Type-Options'  => 'nosniff',
+            'Cache-Control'           => 'private, no-store, max-age=0',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self' data:; sandbox",
         ]);
     }
 
@@ -403,6 +442,10 @@ class VipTransactionController extends Controller
      */
     public function retry(VipTransaction $vipTransaction, OrderService $orders): JsonResponse
     {
+        if ($vipTransaction->provider === VipService::PROVIDER_DIGIFLAZZ) {
+            return $this->retryDigiflazz($vipTransaction);
+        }
+
         if ($vipTransaction->trx_id !== null) {
             return response()->json([
                 'message' => 'Transaksi ini sudah pernah berhasil diteruskan ke provider.',
@@ -498,6 +541,12 @@ class VipTransactionController extends Controller
      */
     public function resolveDispatch(Request $request, VipTransaction $vipTransaction, OrderService $orders): JsonResponse
     {
+        // Digiflazz mengidempotenkan ref_id: keputusan operator tidak diperlukan, cukup cek status
+        // dengan ref_id yang sama (tidak pernah membuat transaksi baru).
+        if ($vipTransaction->provider === VipService::PROVIDER_DIGIFLAZZ) {
+            return $this->refreshDigiflazz($vipTransaction);
+        }
+
         $data = $request->validate([
             'outcome' => ['required', Rule::in(['received', 'not_received'])],
             'trx_id'  => ['nullable', 'string', 'max:64', 'regex:/^[\w\-.:]+$/'],
@@ -532,6 +581,14 @@ class VipTransactionController extends Controller
     /** Tarik status terbaru untuk satu transaksi, atas permintaan pengguna. */
     public function refresh(VipTransaction $vipTransaction, VipaymentClient $client, Reconciler $reconciler): JsonResponse
     {
+        if ($vipTransaction->provider === VipService::PROVIDER_DIGIFLAZZ) {
+            return $this->refreshDigiflazz($vipTransaction);
+        }
+
+        if (!VipaymentClient::isEnabled()) {
+            return response()->json(['message' => 'Provider VIP Reseller sudah tidak digunakan; status transaksi lama tidak diperbarui lagi.'], 422);
+        }
+
         if ($vipTransaction->trx_id === null) {
             return response()->json(['message' => 'Transaksi belum punya ID dari provider.'], 422);
         }
@@ -571,6 +628,10 @@ class VipTransactionController extends Controller
      */
     public function stock(VipService $vipService, VipaymentClient $client): JsonResponse
     {
+        if ($vipService->provider !== VipService::PROVIDER_VIPAYMENT || !VipaymentClient::isEnabled()) {
+            return response()->json(['message' => 'Cek stok per layanan tidak tersedia untuk provider ini. Stok Digiflazz mengikuti sinkronisasi katalog.'], 422);
+        }
+
         if ($vipService->kind !== VipService::KIND_GAME) {
             return response()->json(['message' => 'Cek stok hanya tersedia untuk katalog game.'], 422);
         }
@@ -614,6 +675,10 @@ class VipTransactionController extends Controller
      */
     public function nickname(Request $request, VipService $vipService, VipaymentClient $client): JsonResponse
     {
+        if (!VipaymentClient::isEnabled()) {
+            return response()->json(['message' => 'Cek ID belum tersedia (provider VIP Reseller sudah tidak digunakan).'], 422);
+        }
+
         $lookup = $vipService->nicknameLookup();
 
         if ($lookup === null) {
@@ -645,5 +710,59 @@ class VipTransactionController extends Controller
         $label = $result['country'] ? "{$result['nickname']} ({$result['country']})" : $result['nickname'];
 
         return response()->json(['message' => $label, 'nickname' => $result['nickname']]);
+    }
+
+    /**
+     * Kirim/cek ulang pesanan Digiflazz. Aman terhadap transaksi ganda: ref_id dan parameter
+     * order dibekukan; pengiriman ambigu dipulihkan dengan cek status ref_id yang SAMA.
+     */
+    private function retryDigiflazz(VipTransaction $vipTransaction): JsonResponse
+    {
+        if (!in_array($vipTransaction->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
+            return response()->json(['message' => 'Hanya transaksi yang sudah lunas atau input manual yang bisa dikirim ke provider.'], 422);
+        }
+
+        $lock = Cache::lock('vip-retry:' . $vipTransaction->id, 15);
+
+        if (!$lock->get()) {
+            return response()->json(['message' => 'Pengiriman ulang sedang diproses. Tunggu sebentar.'], 429);
+        }
+
+        try {
+            $result = app(DigiflazzFulfillmentService::class)->fulfill($vipTransaction);
+        } catch (VipaymentDispatchBlockedException $e) {
+            return response()->json(['message' => $e->getMessage(), 'needs_resolution' => false], 409);
+        } catch (ProviderUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'Pengiriman ke Digiflazz gagal. Coba lagi beberapa saat lagi.'], 422);
+        } finally {
+            $lock->release();
+        }
+
+        LogHelper::storeLog('Kirim Ulang Transaksi', "Transaksi {$result->reference} diproses ke Digiflazz — status: {$result->status}.");
+
+        return response()->json([
+            'message' => "Diproses ke Digiflazz. Status: {$result->status}.",
+            'status'  => $result->status,
+            'trx_id'  => $result->trx_id,
+        ]);
+    }
+
+    private function refreshDigiflazz(VipTransaction $vipTransaction): JsonResponse
+    {
+        try {
+            $result = app(DigiflazzFulfillmentService::class)->checkStatus($vipTransaction);
+        } catch (VipaymentDispatchBlockedException | ProviderUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'Status transaksi tidak dapat diperbarui saat ini. Coba lagi beberapa saat lagi.'], 422);
+        }
+
+        return response()->json(['message' => 'Status diperbarui: ' . $result->status, 'status' => $result->status]);
     }
 }

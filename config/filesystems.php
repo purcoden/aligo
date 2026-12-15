@@ -61,6 +61,30 @@ return [
         ],
 
         /*
+        | Bukti transfer pembayaran — disk LOKAL PRIVAT di VPS. Root default
+        | storage/app/private (di luar public/, tidak dilayani Nginx). Untuk
+        | persistensi lintas release set PAYMENT_PROOF_ROOT ke direktori di
+        | luar folder rilis (mis. /var/lib/favor/private). Tanpa 'url' dan
+        | 'serve' false: satu-satunya jalan baca adalah endpoint admin
+        | terotorisasi (transactions.payment-proof).
+        */
+        'payment_proofs' => [
+            'driver' => 'local',
+            'root' => env('PAYMENT_PROOF_ROOT', storage_path('app/private')),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+            'permissions' => [
+                'file' => ['public' => 0640, 'private' => 0640],
+                'dir' => ['public' => 0750, 'private' => 0750],
+            ],
+        ],
+
+        /*
+        | LEGACY: Cloudflare R2 TIDAK dipakai FAVOR (keputusan operasional
+        | Tahap 10). Disk r2_* dipertahankan hanya agar kode migrasi lama valid.
+        |
         | Cloudflare R2 — bucket PUBLIK (aset storefront: banner, artikel,
         | kategori layanan, produk legacy). R2 kompatibel S3, jadi driver
         | tetap 's3' dengan endpoint R2. 'url' diisi domain kustom R2

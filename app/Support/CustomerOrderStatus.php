@@ -5,119 +5,129 @@ namespace App\Support;
 use App\Models\VipTransaction;
 
 /**
- * Terjemahan status transaksi untuk pelanggan.
+ * Mapper terpusat terjemahan status transaksi & pembayaran ke Bahasa Indonesia
+ * untuk seluruh halaman pelanggan (Cek Transaksi, Papan Peringkat, Detail Pesanan,
+ * Halaman Pembayaran, dan Riwayat Dashboard).
  *
- * Status internal (`pending`, `waiting`, dst) adalah bahasa operasional —
- * mengekspos itu apa adanya ke pelanggan menimbulkan masalah nyata:
- * "Menunggu Konfirmasi" pada transaksi yang sudah dibayar terbaca seolah
- * pembayarannya belum diterima, padahal `pending` di sini justru berarti
- * SUDAH dibayar dan sedang diteruskan ke provider. TRX ID kosong juga bukan
- * informasi yang berguna bagi pelanggan — itu id internal milik provider,
- * dan kosongnya bisa berarti "baru beberapa detik" atau "admin sedang isi
- * saldo", dua hal yang buat pelanggan seharusnya terlihat sama: "sedang
- * diproses, tidak perlu tindakan apa pun dari kamu".
- *
- * Baik `pending` (baru lunas, belum diteruskan) maupun `pending` yang
- * sebenarnya macet menunggu saldo admin, DIBERI LABEL SAMA di sisi
- * pelanggan: "Diproses". Bedanya cuma soal berapa lama — dan itu memang
- * bukan sesuatu yang perlu diketahui pelanggan; yang perlu mereka tahu
- * hanya bahwa pembayarannya diterima dan pesanan sedang dikerjakan.
- *
- * Kolom TRX ID juga tidak lagi ditampilkan ke pelanggan (lihat
- * dashboard/partials/transaction-table.blade.php) — itu detail operasional
- * provider, bukan sesuatu yang pelanggan perlu tindak lanjuti.
+ * Nilai status asli di database (`pending`, `paid`, `processing`, `success`, `error`,
+ * `canceled`, `expired`, `refund`, dst.) TIDAK pernah diubah — kelas ini hanya
+ * menerjemahkannya secara konsisten ke label tampilan Bahasa Indonesia beserta tone warna.
  */
 class CustomerOrderStatus
 {
-    public const TONE_INFO    = 'info';
+    public const TONE_INFO = 'info';
+
     public const TONE_WARNING = 'warning';
+
     public const TONE_SUCCESS = 'success';
-    public const TONE_DANGER  = 'danger';
+
+    public const TONE_DANGER = 'danger';
 
     /**
+     * Terjemahkan satu nilai status (dari kolom status atau payment_status) ke label
+     * Bahasa Indonesia yang aman. Status tidak dikenal TIDAK pernah dikembalikan mentah.
+     *
+     * @return array{label: string, tone: string}
+     */
+    public static function translate(?string $status): array
+    {
+        $normalized = strtolower(trim((string) $status));
+
+        return match ($normalized) {
+            'unpaid', 'pending' => [
+                'label' => 'Menunggu Pembayaran',
+                'tone' => self::TONE_WARNING,
+            ],
+            'awaiting_verification' => [
+                'label' => 'Menunggu Verifikasi',
+                'tone' => self::TONE_INFO,
+            ],
+            'paid', 'manual' => [
+                'label' => 'Berhasil Dibayar',
+                'tone' => self::TONE_INFO,
+            ],
+            'waiting', 'processing' => [
+                'label' => 'Sedang Diproses',
+                'tone' => self::TONE_INFO,
+            ],
+            'success', 'completed' => [
+                'label' => 'Berhasil',
+                'tone' => self::TONE_SUCCESS,
+            ],
+            'failed', 'error' => [
+                'label' => 'Gagal',
+                'tone' => self::TONE_DANGER,
+            ],
+            'canceled', 'cancelled' => [
+                'label' => 'Dibatalkan',
+                'tone' => self::TONE_DANGER,
+            ],
+            'expired' => [
+                'label' => 'Kedaluwarsa',
+                'tone' => self::TONE_DANGER,
+            ],
+            'refund', 'refunded' => [
+                'label' => 'Dana Dikembalikan',
+                'tone' => self::TONE_INFO,
+            ],
+            'partial' => [
+                'label' => 'Diproses Sebagian',
+                'tone' => self::TONE_WARNING,
+            ],
+            default => [
+                'label' => 'Status Tidak Dikenal',
+                'tone' => self::TONE_INFO,
+            ],
+        };
+    }
+
+    /**
+     * Resolusi status tampilan Bahasa Indonesia untuk satu transaksi pelanggan
+     * dengan mempertimbangkan status pembayaran, kedaluwarsa, dan status pemrosesan.
+     *
      * @return array{label: string, tone: string}
      */
     public static function resolve(VipTransaction $transaction): array
     {
-        // Bukti transfer manual sudah diunggah dan menunggu admin — ini beda
-        // dari "belum bayar sama sekali" meski $transaction->status masih
-        // STATUS_UNPAID (order baru diteruskan ke provider setelah admin
-        // approve). Dicek lebih dulu supaya pelanggan tidak melihat "Menunggu
-        // Pembayaran" padahal mereka sudah transfer dan upload bukti.
-        if ($transaction->payment_status === VipTransaction::PAY_AWAITING_VERIFICATION) {
-            return [
-                'label' => 'Menunggu Verifikasi',
-                'tone'  => self::TONE_INFO,
-            ];
+        $payStatus = strtolower(trim((string) $transaction->payment_status));
+        $trxStatus = strtolower(trim((string) $transaction->status));
+
+        if ($payStatus === VipTransaction::PAY_AWAITING_VERIFICATION) {
+            return self::translate('awaiting_verification');
         }
 
-        // Pembayaran sudah masuk tetapi pemenuhannya butuh campur tangan tim
-        // kami (lihat App\Services\Payment\OrderAttention). Pelanggan hanya
-        // diberi tahu bahwa pesanannya sedang ditangani — tanpa penyebab,
-        // nama provider, atau rincian refund. Pesanan yang sudah selesai atau
-        // sudah dibatalkan tetap tampil apa adanya.
+        if ($payStatus === VipTransaction::PAY_REFUND || $trxStatus === 'refund' || $trxStatus === 'refunded') {
+            return self::translate('refunded');
+        }
+
+        if ($payStatus === VipTransaction::PAY_EXPIRED || $trxStatus === 'expired') {
+            return self::translate('expired');
+        }
+
+        if ($payStatus === VipTransaction::PAY_UNPAID
+            && $trxStatus === VipTransaction::STATUS_UNPAID
+            && $transaction->payment_expired_at !== null
+            && $transaction->payment_expired_at->isPast()) {
+            return self::translate('expired');
+        }
+
+        if ($payStatus === VipTransaction::PAY_FAILED) {
+            return self::translate('failed');
+        }
+
         if ($transaction->needs_attention
-            && !in_array($transaction->status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_CANCELED], true)) {
+            && ! in_array($trxStatus, [VipTransaction::STATUS_SUCCESS, 'completed', VipTransaction::STATUS_CANCELED, 'cancelled'], true)) {
             return [
-                'label' => 'Pesanan memerlukan penanganan',
-                'tone'  => self::TONE_WARNING,
+                'label' => 'Memerlukan Penanganan',
+                'tone' => self::TONE_WARNING,
             ];
         }
 
-        return match ($transaction->status) {
-            // warning (kuning), bukan info (biru) — ini satu-satunya status
-            // yang benar-benar butuh tindakan dari pelanggan (bayar), jadi
-            // warnanya sengaja beda dari status "sedang berjalan" lain.
-            VipTransaction::STATUS_UNPAID => [
-                'label' => 'Menunggu Pembayaran',
-                'tone'  => self::TONE_WARNING,
-            ],
+        if ($trxStatus === VipTransaction::STATUS_PENDING && in_array($payStatus, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
+            return self::translate('paid');
+        }
 
-            // pending & waiting: pembayaran sudah diterima. Bedanya cuma
-            // tahap internal (baru lunas vs sudah di tangan provider) — dari
-            // sisi pelanggan keduanya sama: sedang diproses.
-            VipTransaction::STATUS_PENDING => [
-                'label' => $transaction->payment_status === VipTransaction::PAY_PAID
-                    ? 'Pembayaran berhasil'
-                    : 'Pesanan sedang diproses',
-                'tone'  => self::TONE_INFO,
-            ],
-
-            VipTransaction::STATUS_WAITING => [
-                'label' => 'Pesanan sedang diproses',
-                'tone'  => self::TONE_INFO,
-            ],
-
-            // processing: provider sudah menerima dan mengerjakan pesanan.
-            // Dipisah labelnya dari pending/waiting supaya pelanggan yang
-            // memesan layanan berdurasi (follower, subscriber, joki) melihat
-            // pesanannya benar-benar bergerak maju, bukan diam di kata yang
-            // sama sejak awal.
-            VipTransaction::STATUS_PROCESSING => [
-                'label' => 'Pesanan sedang dikerjakan',
-                'tone'  => self::TONE_INFO,
-            ],
-
-            VipTransaction::STATUS_SUCCESS => [
-                'label' => 'Pesanan berhasil',
-                'tone'  => self::TONE_SUCCESS,
-            ],
-
-            VipTransaction::STATUS_ERROR => [
-                'label' => 'Pesanan belum berhasil diproses',
-                'tone'  => self::TONE_DANGER,
-            ],
-
-            VipTransaction::STATUS_CANCELED => [
-                'label' => 'Dibatalkan',
-                'tone'  => self::TONE_DANGER,
-            ],
-
-            default => [
-                'label' => 'Pesanan sedang diproses',
-                'tone'  => self::TONE_INFO,
-            ],
-        };
+        return self::translate($trxStatus);
     }
 
     /** Nama ikon (config('storefront.icons')) untuk nada status — dipakai dashboard. */
@@ -126,19 +136,13 @@ class CustomerOrderStatus
         return match ($tone) {
             self::TONE_SUCCESS => 'check',
             self::TONE_WARNING => 'clock',
-            self::TONE_DANGER  => 'ban',
-            default            => 'refresh',
+            self::TONE_DANGER => 'ban',
+            default => 'refresh',
         };
     }
 
     /**
-     * Apakah pelanggan masih bisa/perlu membayar pesanan ini? Dipakai dashboard
-     * untuk memilih tombol "Bayar" vs "Detail" di daftar transaksi.
-     *
-     * Hanya pesanan yang belum dibayar sama sekali, belum kedaluwarsa, dan belum
-     * ada bukti transfer yang menunggu verifikasi. Aturan kedaluwarsa sama dengan
-     * PaymentController::show() (`localExpired`); halaman tujuannya (/pembayaran/{ref})
-     * tetap yang memutuskan apa yang ditampilkan.
+     * Apakah pelanggan masih bisa/perlu membayar pesanan ini?
      */
     public static function needsPayment(VipTransaction $transaction): bool
     {
@@ -154,10 +158,7 @@ class CustomerOrderStatus
     }
 
     /**
-     * Grup filter untuk halaman riwayat. Key adalah nilai yang dikirim form,
-     * value adalah daftar status internal yang diwakilinya — 'diproses'
-     * mewakili DUA status internal (pending & waiting) sekaligus, karena
-     * dari sisi pelanggan keduanya memang satu hal yang sama.
+     * Grup filter untuk halaman riwayat dashboard pelanggan.
      *
      * @return array<string, array{label: string, statuses: array<int, string>}>
      */
@@ -165,27 +166,27 @@ class CustomerOrderStatus
     {
         return [
             'unpaid' => [
-                'label'    => 'Menunggu Pembayaran',
+                'label' => 'Menunggu Pembayaran',
                 'statuses' => [VipTransaction::STATUS_UNPAID],
             ],
             'processing' => [
-                'label'    => 'Diproses',
+                'label' => 'Sedang Diproses',
                 'statuses' => [VipTransaction::STATUS_PENDING, VipTransaction::STATUS_WAITING],
             ],
             'working' => [
-                'label'    => 'Sedang Dikerjakan',
+                'label' => 'Sedang Diproses',
                 'statuses' => [VipTransaction::STATUS_PROCESSING],
             ],
             'success' => [
-                'label'    => 'Selesai',
+                'label' => 'Berhasil',
                 'statuses' => [VipTransaction::STATUS_SUCCESS],
             ],
             'failed' => [
-                'label'    => 'Gagal',
+                'label' => 'Gagal',
                 'statuses' => [VipTransaction::STATUS_ERROR],
             ],
             'canceled' => [
-                'label'    => 'Dibatalkan',
+                'label' => 'Dibatalkan',
                 'statuses' => [VipTransaction::STATUS_CANCELED],
             ],
         ];

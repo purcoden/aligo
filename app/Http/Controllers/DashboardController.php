@@ -32,10 +32,11 @@ class DashboardController extends Controller
         // di migration vip_transactions.
         $stats = [
             'total_transaksi' => VipTransaction::count(),
-            'total_pendapatan' => VipTransaction::whereIn('payment_status', [
-                VipTransaction::PAY_PAID,
-                VipTransaction::PAY_MANUAL,
-            ])->sum('sell_price'),
+            // Omzet = pembayaran pelanggan yang diverifikasi. Order manual admin (PAY_MANUAL) tidak dibayar
+            // pelanggan lewat sistem, jadi dihitung terpisah di bawah.
+            'total_pendapatan' => VipTransaction::where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
+            'order_manual_admin' => VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->count(),
+            'nilai_manual_admin' => VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->sum('sell_price'),
             'perlu_verifikasi' => VipTransaction::where('payment_status', VipTransaction::PAY_AWAITING_VERIFICATION)->count(),
             'total_customer' => Customer::count(),
         ];

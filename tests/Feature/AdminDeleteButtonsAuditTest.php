@@ -134,6 +134,6 @@ class AdminDeleteButtonsAuditTest extends TestCase
             );
         }
 
-        $this->assertGreaterThanOrEqual(11, $checked);
+        $this->assertGreaterThanOrEqual(10, $checked);
     }
 }

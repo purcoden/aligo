@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\ServiceLabel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -24,7 +25,7 @@ class ServiceLabelFormatNominalNameTest extends TestCase
         ];
     }
 
-    /** @dataProvider bonusPatterns */
+    #[DataProvider('bonusPatterns')]
     public function test_pola_bonus_dirapikan(string $raw, string $expected): void
     {
         $this->assertSame($expected, ServiceLabel::formatNominalName($raw));
@@ -42,7 +43,7 @@ class ServiceLabelFormatNominalNameTest extends TestCase
         ];
     }
 
-    /** @dataProvider nonBonusPatterns */
+    #[DataProvider('nonBonusPatterns')]
     public function test_pola_non_bonus_tidak_berubah(?string $raw): void
     {
         $this->assertSame(ServiceLabel::clean($raw), ServiceLabel::formatNominalName($raw));

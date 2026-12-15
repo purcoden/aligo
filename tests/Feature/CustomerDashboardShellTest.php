@@ -113,13 +113,12 @@ class CustomerDashboardShellTest extends TestCase
 
         $html = $this->get('/calculator/winrate')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-js="site-header"', $html);
+        $this->assertStringContainsString('tgz-navbar', $html);
         $this->assertStringNotContainsString('ag-dash__side', $html);
         $this->assertStringNotContainsString('dashboard.css', $html);
 
-        // Dropdown akun di navbar publik: tautan nyata saja.
-        $this->assertStringContainsString('href="/dashboard/report"', $html);
-        $this->assertStringContainsString('href="/dashboard/profile"', $html);
+        // Tombol akun di navbar publik mengarah ke dashboard pelanggan.
+        $this->assertStringContainsString(route('storefront.dashboard.index'), $html);
         $this->assertStringNotContainsString('/dashboard/mutation', $html);
         $this->assertStringNotContainsString('/dashboard/affiliate', $html);
     }
@@ -128,7 +127,7 @@ class CustomerDashboardShellTest extends TestCase
     {
         $html = $this->get('/calculator/winrate')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-js="site-header"', $html);
+        $this->assertStringContainsString('tgz-navbar', $html);
         $this->assertStringNotContainsString('ag-dash', $html);
         $this->assertStringContainsString(route('storefront.login'), $html);
     }

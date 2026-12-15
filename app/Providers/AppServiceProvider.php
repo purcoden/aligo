@@ -2,10 +2,15 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\BrevoApiTransport;
+use App\Mail\Transport\ResendApiTransport;
+use App\Mail\Transport\ResendBrevoFailoverTransport;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use App\Models\Role;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL; // Tambahkan ini
 
 class AppServiceProvider extends ServiceProvider
@@ -23,8 +28,15 @@ class AppServiceProvider extends ServiceProvider
             \Illuminate\Support\Facades\Log::warning('APP_DEBUG=true terdeteksi di production dan dimatikan otomatis. Perbaiki .env server.');
         }
 
-        // Paksa HTTPS jika APP_URL menggunakan https (Ngrok)
-        if (str_contains(config('app.url'), 'https')) {
+        // Terapkan daftar trusted proxies dari config ter-cache (config/trustedproxies.php)
+        // supaya `php artisan config:cache` di production tidak mematikan TRUSTED_PROXIES.
+        $trustedProxies = config('trustedproxies.resolved', config('trustedproxies.private', ['127.0.0.0/8', '::1/128']));
+        if (is_array($trustedProxies) && $trustedProxies !== []) {
+            \Illuminate\Http\Middleware\TrustProxies::at($trustedProxies);
+        }
+
+        // Paksa HTTPS jika APP_URL menggunakan https://
+        if (str_starts_with(strtolower((string) config('app.url')), 'https://')) {
             URL::forceScheme('https');
         }
 
@@ -43,6 +55,58 @@ class AppServiceProvider extends ServiceProvider
         }
 
         \App\Models\User::observe(\App\Observers\ActivityObserver::class);
+
+        // Daftarkan custom Resend HTTP API (primary), Brevo HTTP API (fallback),
+        // dan orchestrator failover Resend -> Brevo (MAIL_MAILER=failover).
+        $makeResendTransport = static function (array $config = []): ResendApiTransport {
+            $resend = (array) config('services.resend', []);
+
+            return new ResendApiTransport(
+                apiKey: (string) ($config['key'] ?? $config['api_key'] ?? $resend['key'] ?? ''),
+                endpoint: (string) ($config['endpoint'] ?? $resend['endpoint'] ?? ResendApiTransport::DEFAULT_ENDPOINT),
+                timeout: max(1, (int) ($config['timeout'] ?? $resend['timeout'] ?? config('mail.mailers.smtp.timeout', 10))),
+                defaultFromEmail: (string) ($resend['from_email'] ?? config('mail.from.address', '')),
+                defaultFromName: (string) ($resend['from_name'] ?? config('mail.from.name', '')),
+                enforceRateLimit: (bool) ($config['enforce_rate_limit'] ?? true),
+            );
+        };
+
+        $makeBrevoTransport = static function (array $config = []): BrevoApiTransport {
+            $brevo = (array) config('services.brevo', []);
+
+            return new BrevoApiTransport(
+                apiKey: (string) ($config['api_key'] ?? $brevo['api_key'] ?? ''),
+                endpoint: (string) ($config['endpoint'] ?? $brevo['endpoint'] ?? BrevoApiTransport::DEFAULT_ENDPOINT),
+                timeout: max(1, (int) ($config['timeout'] ?? $brevo['timeout'] ?? config('mail.mailers.smtp.timeout', 10))),
+                enforceRateLimit: (bool) ($config['enforce_rate_limit'] ?? true),
+            );
+        };
+
+        Mail::extend('resend', $makeResendTransport);
+        Mail::extend('brevo', $makeBrevoTransport);
+        Mail::extend('resend_failover', function (array $config = []) use ($makeResendTransport, $makeBrevoTransport) {
+            return new ResendBrevoFailoverTransport(
+                primary: $makeResendTransport(['enforce_rate_limit' => false]),
+                fallback: $makeBrevoTransport(['enforce_rate_limit' => false]),
+                dedupTtlSeconds: max(30, (int) ($config['dedup_ttl_seconds'] ?? config('mail.mailers.failover.dedup_ttl_seconds', 300))),
+            );
+        });
+
+        // Catat denyut daemon queue worker (favor-queue.service) setiap >= 60 detik
+        // saat worker looping, agar ops:watchdog memantau worker tanpa jadwal queue:work ganda.
+        $lastQueueHeartbeat = 0;
+        Queue::looping(function () use (&$lastQueueHeartbeat): void {
+            $now = time();
+            if ($now - $lastQueueHeartbeat < 60 && ! $this->app->runningUnitTests()) {
+                return;
+            }
+
+            $lastQueueHeartbeat = $now;
+            \App\Support\Heartbeat::beat(\App\Support\Heartbeat::QUEUE_WORKER);
+        });
+
+        // Voucher dilepas bila pesanan mati sebelum dibayar (batal/kedaluwarsa/gagal/dihapus).
+        \App\Models\VipTransaction::observe(\App\Observers\VoucherReleaseObserver::class);
         View::composer(['users.index', 'users.modals', 'roles.index'], function ($view) {
             if (Auth::check()) {
                 $roles = Role::all();

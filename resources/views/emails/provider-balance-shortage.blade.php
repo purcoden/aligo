@@ -1,16 +1,16 @@
 @php
-    $emailTitle = 'Saldo VIP Reseller Perlu Diisi — ' . $transaction->reference;
+    $emailTitle = 'Saldo Provider Perlu Diisi — ' . $transaction->reference;
     $badge = 'SALDO KURANG';
     $badgeSubtitle = 'Notifikasi Internal';
-    $preheaderText = 'Saldo VIP Reseller tidak mencukupi untuk memproses pesanan ' . $transaction->reference . '.';
+    $preheaderText = 'Saldo provider tidak mencukupi untuk memproses pesanan ' . $transaction->reference . '.';
 @endphp
 
 @extends('emails.layouts.base')
 
 @section('content')
     <p style="margin:0 0 12px 0;color:#b6c3d4;">
-        Pesanan ini <strong style="color:#ffffff;">sudah dibayar pelanggan</strong> lewat Tripay, tetapi belum bisa
-        diteruskan ke VIP Reseller karena saldo reseller tidak mencukupi.
+        Pesanan ini <strong style="color:#ffffff;">sudah dibayar pelanggan</strong> dan diverifikasi, tetapi belum bisa
+        diteruskan ke provider karena saldo provider tidak mencukupi.
     </p>
     <p style="margin:0 0 16px 0;color:#b6c3d4;">
         Pesanan sengaja dibiarkan berstatus <strong style="color:#ffffff;">pending</strong>, bukan gagal — begitu

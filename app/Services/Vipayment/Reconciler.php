@@ -5,6 +5,7 @@ namespace App\Services\Vipayment;
 use App\Models\VipTransaction;
 use App\Models\VipWebhookLog;
 use App\Services\Payment\OrderAttention;
+use App\Support\SafeMailLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -237,6 +238,7 @@ class Reconciler
         $deadline = $budgetSeconds > 0 ? microtime(true) + $budgetSeconds : null;
 
         $transactions = VipTransaction::open()
+            ->where('provider', 'vipayment')   // transaksi Digiflazz punya rekonsiliasi sendiri
             ->whereNotNull('trx_id')
             ->where('created_at', '<=', $now->copy()->subSeconds($minAgeSeconds))
             ->where(function ($q) use ($now) {
@@ -337,6 +339,7 @@ class Reconciler
         $cutoff  = Carbon::now()->subSeconds($minAgeSeconds);
 
         VipTransaction::query()
+            ->where('provider', 'vipayment')
             ->where('payment_status', VipTransaction::PAY_PAID)
             ->whereNull('trx_id')
             // canceled ikut: lunas yang sempat berstatus batal (mis. EXPIRED lalu PAID)
@@ -495,7 +498,7 @@ class Reconciler
         try {
             $to = config('mail-notifications.admin_email');
 
-            if (filled($to)) {
+            if (config('mail-notifications.ops_alerts_enabled') && filled($to)) {
                 Mail::raw(
                     "Pesanan {$transaction->reference} sudah dibayar tetapi belum bisa diteruskan ke VIP Reseller.\n"
                     . 'Status pengiriman: ' . ($state ?? 'kosong') . "\n"
@@ -506,7 +509,7 @@ class Reconciler
                 );
             }
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim peringatan pesanan tertahan {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.reconciler.stuck_alert_failed', $e, ['reference' => $transaction->reference]);
         }
     }
 

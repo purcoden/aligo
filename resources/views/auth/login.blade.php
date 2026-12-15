@@ -7,9 +7,9 @@
     <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Login - Mamijekz</title>
+    <title>Login Admin - ALIGO</title>
 
-    <link rel="icon" href="{{ asset('assets/images/logo/favicon.png') }}" type="image/x-icon">
+    <link rel="icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
 
     <link rel="stylesheet" href="{{ asset('assets/vendor/animation/animate.min.css') }}">
     <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -21,7 +21,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/bootstrap/bootstrap.min.css') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="{{ asset('build/assets/style-Cuxwy5N_.css') }}" />
+    <link rel="stylesheet" href="{{ asset('assets/css/admin-theme.css') }}" />
 
     <style>
         /* KUNCI SUPAYA TIDAK ADA SCROLL (VERTICAL & HORIZONTAL) */
@@ -252,7 +252,7 @@
 
                             <div class="mb-3 text-center">
                                 <a class="logo" href="{{ url('/') }}">
-                                    <img alt="Logo" src="{{ asset('assets/images/logo/logo-aligo.webp') }}"
+                                    <img alt="ALIGO" src="{{ asset('assets/images/logo/logo-aligo.webp') }}"
                                         class="img-fluid logo-img">
                                 </a>
                             </div>
@@ -268,10 +268,10 @@
                                     </div>
 
                                     <div class="mb-3">
-                                        <label class="form-label" for="email">Alamat Email</label>
-                                        <input class="form-control @error('email') is-invalid @enderror" type="email"
+                                        <label class="form-label" for="email">Email atau Username</label>
+                                        <input class="form-control @error('email') is-invalid @enderror" type="text"
                                             name="email" id="email" value="{{ old('email') }}" required
-                                            autofocus placeholder="contoh@email.com">
+                                            autofocus placeholder="Email atau username">
                                         @error('email')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -301,7 +301,7 @@
                                 </form>
                             </div>
 
-                            <p class="mt-3 text-center text-secondary f-s-12 mb-0">Copyright ©2026 ALIGO </p>
+                            <p class="mt-3 text-center text-secondary f-s-12 mb-0">Copyright © {{ date('Y') }} ALIGO</p>
 
                         </div>
                     </div>

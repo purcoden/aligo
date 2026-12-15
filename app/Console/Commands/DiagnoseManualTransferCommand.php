@@ -24,8 +24,8 @@ use Throwable;
  *   1. Migrasi belum dijalankan — kolom transfer_* tidak ada, update()
  *      melempar QueryException (turunan RuntimeException, pesannya memuat
  *      SQLSTATE sehingga disaring SafeMessage).
- *   2. Disk 'r2_private' (Cloudflare R2) tidak bisa ditulis — kredensial R2
- *      salah/kedaluwarsa, atau bucket 'aligo-private' belum ada/berubah nama.
+ *   2. Disk bukti (payment.proof_disk, lokal privat VPS) tidak bisa ditulis —
+ *      direktori root tidak ada atau bukan milik user PHP-FPM.
  *
  * Sejak migrasi ke Cloudflare R2, bukti transfer TIDAK LAGI menyentuh disk
  * lokal ('public')/symlink public/storage sama sekali — lihat
@@ -149,34 +149,44 @@ class DiagnoseManualTransferCommand extends Command
 
     private function checkDiskWritable(): void
     {
+        $name  = \App\Services\Payment\PaymentService::proofDisk();
         $probe = 'payment-proofs/.diagnose-' . Str::random(8);
 
         try {
-            Storage::disk('r2_private')->put($probe, 'ok');
-            $written = Storage::disk('r2_private')->get($probe) === 'ok';
-            Storage::disk('r2_private')->delete($probe);
+            Storage::disk($name)->put($probe, 'ok');
+            $written = Storage::disk($name)->get($probe) === 'ok';
+            Storage::disk($name)->delete($probe);
         } catch (Throwable $e) {
             $this->bad(
-                'Disk "r2_private" (Cloudflare R2, bucket aligo-private) tidak bisa ditulis: ' . $e->getMessage(),
-                'Cek R2_PRIVATE_ACCESS_KEY_ID/R2_PRIVATE_SECRET_ACCESS_KEY/R2_ENDPOINT/R2_PRIVATE_BUCKET di .env,'
-                . ' dan jalankan `php artisan storage:diagnose-r2` untuk detail per-disk.'
+                "Disk bukti \"{$name}\" tidak bisa ditulis: " . $e->getMessage(),
+                'Pastikan direktori root disk (PAYMENT_PROOF_ROOT, default storage/app/private) ada dan dimiliki user PHP-FPM.'
             );
 
             return;
         }
 
         if (!$written) {
-            $this->bad(
-                'Berkas uji tertulis tapi tidak terbaca kembali.',
-                'Periksa konfigurasi disk "r2_private" di config/filesystems.php.'
-            );
+            $this->bad('Berkas uji tertulis tapi tidak terbaca kembali.', 'Periksa disk "' . $name . '" di config/filesystems.php.');
 
             return;
         }
 
-        $this->ok('Disk r2_private (Cloudflare R2) bisa ditulis dan dibaca.');
-    }
+        $this->ok("Disk bukti \"{$name}\" bisa ditulis dan dibaca.");
 
+        // Invariant keamanan: root bukti tidak boleh berada di bawah public/ dan disk tidak boleh punya URL.
+        $root   = (string) config("filesystems.disks.{$name}.root");
+        $public = realpath(public_path()) ?: public_path();
+        $real   = realpath($root) ?: $root;
+
+        $norm = fn (string $p) => str_replace(chr(92), '/', $p);
+        if ($root !== '' && str_starts_with($norm($real), $norm($public))) {
+            $this->bad("Root disk bukti ({$real}) berada di bawah public/ — berkas bisa diakses publik.", 'Pindahkan PAYMENT_PROOF_ROOT ke luar public/.');
+        }
+
+        if (filled(config("filesystems.disks.{$name}.url"))) {
+            $this->bad("Disk bukti \"{$name}\" punya 'url' publik.", "Hapus key 'url' dari disk tersebut.");
+        }
+    }
     private function checkMail(): void
     {
         $mailer = config('mail.default');

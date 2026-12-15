@@ -28,7 +28,7 @@ class OptimizeMediaCommand extends Command
     protected $signature = 'media:optimize
         {type=all : banner | service_category | article | all}
         {--dry-run : Hanya baca dan hitung; TIDAK menulis ke disk maupun database}
-        {--disk= : Disk sumber/tujuan (default config media.optimize.disk = r2_public)}
+        {--disk= : Disk sumber/tujuan (default config media.optimize.disk)}
         {--force : Proses ulang walau sumber tak berubah}
         {--verify : Periksa juga bahwa objek derivatif yang tercatat "ready" benar-benar ada di disk; proses ulang bila hilang}
         {--limit=0 : Batasi jumlah gambar yang diproses (0 = semua)}
@@ -52,7 +52,7 @@ class OptimizeMediaCommand extends Command
         }
 
         $dry  = (bool) $this->option('dry-run');
-        $disk = (string) ($this->option('disk') ?: config('media.optimize.disk', 'r2_public'));
+        $disk = (string) ($this->option('disk') ?: config('media.optimize.disk', 'public'));
 
         if ($this->option('quality') !== null && $this->option('quality') !== '') {
             config(['media.optimize.quality' => max(1, min(100, (int) $this->option('quality')))]);

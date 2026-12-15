@@ -16,7 +16,7 @@
             <div class="modal-body">
                 <div class="ios-note">
                     <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                    Pesanan langsung memotong saldo VIP Reseller dan tidak bisa dibatalkan.
+                    Pesanan langsung diteruskan ke provider (Digiflazz), memotong saldo provider, dan tidak bisa dibatalkan.
                     Pastikan data tujuan sudah benar.
                 </div>
 
@@ -38,6 +38,16 @@
                             placeholder="Nama pembeli">
                         <input type="text" id="ordGuestPhone" class="form-control" maxlength="24"
                             placeholder="No. WhatsApp">
+                    </div>
+                </div>
+
+                <div class="ios-group-title">Alasan Order Manual</div>
+                <div class="ios-group">
+                    <div class="ios-item">
+                        <label for="ordReason">Alasan / catatan (wajib)</label>
+                        <textarea id="ordReason" class="form-control" rows="2" maxlength="500"
+                            placeholder="Mis. kompensasi pesanan gagal #FAV-XXXX, pembayaran tunai di toko"></textarea>
+                        <span class="ios-hint">Order ini tidak dibayar lewat sistem, tidak dihitung sebagai omzet, dan tercatat atas nama Anda.</span>
                     </div>
                 </div>
 

@@ -201,7 +201,8 @@ class CustomerIdentityTest extends TestCase
         $row = collect($this->directory())->firstWhere('id', $c->id);
 
         $this->assertSame(4, $row['transactions_count']);
-        $this->assertSame(12000, $row['paid_total']);
+        // Order manual admin ('manual') dikecualikan dari total belanja pelanggan.
+        $this->assertSame(5000, $row['paid_total']);
     }
 
     public function test_migration_adds_columns_and_indexes_and_rolls_back_cleanly(): void

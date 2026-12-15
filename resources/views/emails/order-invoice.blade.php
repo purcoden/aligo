@@ -19,7 +19,7 @@
     $preheaderText = 'Pesanan ' . $transaction->reference . ' menunggu penyelesaian Rp'
         . number_format($transaction->payment_amount, 0, ',', '.')
         . ($transaction->payment_expired_at ? '. Batas waktu ' . $transaction->payment_expired_at->translatedFormat('d F Y, H:i') . ' WIB.' : '');
-    $waMessage = "Halo Aligo, saya ingin menanyakan pesanan dengan nomor referensi {$transaction->reference}.";
+    $waMessage = "Halo FAVOR, saya ingin menanyakan pesanan dengan nomor referensi {$transaction->reference}.";
 @endphp
 
 @extends('emails.layouts.base')
@@ -145,7 +145,7 @@
         <p style="margin:16px 0 0 0;font-size:12px;color:#8a9ab0;">
             Setelah {{ $isQrisManual ? 'memindai QRIS dan membayar' : 'melakukan transfer' }}, buka tautan di atas untuk
             mengunggah bukti pembayaran agar pesanan Anda dapat segera diproses oleh tim kami.
-            Pembayaran manual diverifikasi setelah bukti pembayaran kami terima, dengan estimasi verifikasi sekitar 1&#8288;–&#8288;15&nbsp;menit.
+            Pembayaran manual diverifikasi setelah bukti pembayaran kami terima, oleh admin secara manual; lama prosesnya tidak dapat dipastikan.
         </p>
     @else
         @if ($transaction->payment_expired_at)

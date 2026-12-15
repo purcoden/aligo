@@ -20,6 +20,16 @@ return [
 
     'resend' => [
         'key' => env('RESEND_API_KEY'),
+        'endpoint' => env('RESEND_API_ENDPOINT', 'https://api.resend.com/emails'),
+        'timeout' => max(1, (int) (env('RESEND_TIMEOUT') ?: env('MAIL_TIMEOUT', 10))),
+        'from_email' => env('RESEND_FROM_EMAIL') ?: env('MAIL_FROM_ADDRESS'),
+        'from_name' => env('RESEND_FROM_NAME') ?: env('MAIL_FROM_NAME'),
+    ],
+
+    'brevo' => [
+        'api_key' => env('BREVO_API_KEY'),
+        'endpoint' => env('BREVO_API_ENDPOINT', 'https://api.brevo.com/v3/smtp/email'),
+        'timeout' => max(1, (int) (env('BREVO_TIMEOUT') ?: env('MAIL_TIMEOUT', 10))),
     ],
 
     'ses' => [

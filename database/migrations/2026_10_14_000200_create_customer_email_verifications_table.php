@@ -28,7 +28,7 @@ return new class extends Migration
             $table->string('delivery_status', 12)->default('sent');   // sent | failed
             $table->string('delivery_error', 120)->nullable();         // nama kelas exception saja
             $table->timestamp('sent_at')->useCurrent();
-            $table->timestamp('expires_at');
+            $table->dateTime('expires_at');   // dateTime: portabel (MariaDB < 10.10 menolak TIMESTAMP NOT NULL tanpa default)
             $table->timestamp('consumed_at')->nullable();
             $table->timestamp('invalidated_at')->nullable();
             $table->string('ip', 45)->nullable();

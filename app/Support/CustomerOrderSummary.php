@@ -63,7 +63,7 @@ class CustomerOrderSummary
 
         $spent = (int) VipTransaction::query()
             ->where('customer_id', $customer->id)
-            ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL])
+            ->where('payment_status', VipTransaction::PAY_PAID)   // order manual admin bukan belanja pelanggan
             ->where('created_at', '>=', $spentFrom)
             ->sum('sell_price');
 

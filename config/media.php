@@ -15,6 +15,9 @@
 
 return [
 
+    // Disk aset publik (banner, kategori, artikel): 'public' = storage/app/public lewat symlink public/storage.
+    'disk' => env('MEDIA_DISK', 'public'),
+
     'banner' => [
         'folder'       => 'banners/original',
         'thumb_folder' => 'banners/thumbs',
@@ -107,7 +110,7 @@ return [
         'enabled' => (bool) env('MEDIA_OPTIMIZE_ENABLED', true),
         // false = frontend selalu memakai berkas asli (tombol darurat), derivatif tetap tersimpan.
         'serve'   => (bool) env('MEDIA_OPTIMIZE_SERVE', true),
-        'disk'    => env('MEDIA_OPTIMIZE_DISK', 'r2_public'),
+        'disk'    => env('MEDIA_OPTIMIZE_DISK', env('MEDIA_DISK', 'public')),
 
         // Kapan derivatif dibuat untuk unggahan Admin:
         //   queue  (default) = job di antrean `default` setelah original tersimpan; request Admin tidak menunggu.

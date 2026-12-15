@@ -23,8 +23,6 @@ use Illuminate\Support\Facades\Schema;
  */
 trait BuildsPaymentFixtures
 {
-    use BuildsFlashSaleSchema;
-
     /** Berapa kali endpoint ORDER provider dipanggil. */
     protected int $orderCalls = 0;
 
@@ -42,9 +40,9 @@ trait BuildsPaymentFixtures
             'vipayment.api_id'   => 'test-id',
             'vipayment.api_key'  => 'test-key',
             'vipayment.base_url' => 'https://vip.test/api',
-            'tripay.api_key'       => 'tp-api',
-            'tripay.private_key'   => 'tp-private',
-            'tripay.merchant_code' => 'T0001',
+            'tripay.api_key'       => '',
+            'tripay.private_key'   => '',
+            'tripay.merchant_code' => '',
             'tripay.is_production' => false,
             'tripay.callback_ips'  => [],
         ]);
@@ -107,6 +105,7 @@ trait BuildsPaymentFixtures
 
         Schema::create('vip_services', function (Blueprint $table) {
             $table->id();
+            $table->string('provider', 24)->default('digiflazz');
             $table->string('kind', 16)->default('game');
             $table->unsignedBigInteger('service_category_id')->nullable();
             $table->string('code', 64);
@@ -128,8 +127,6 @@ trait BuildsPaymentFixtures
             $table->timestamp('last_synced_at')->nullable();
             $table->timestamps();
         });
-
-        $this->buildFlashSaleSchema();
 
         Schema::create('customer_fulfillment_results', function (Blueprint $table) {
             $table->id();

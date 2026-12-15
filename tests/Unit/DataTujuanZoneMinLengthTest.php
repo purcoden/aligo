@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\DataTujuanField;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -26,7 +27,7 @@ class DataTujuanZoneMinLengthTest extends TestCase
         $this->assertSame(4, $spec['zoneMinLength']);
     }
 
-    /** @dataProvider nonNumericZonePresets */
+    #[DataProvider('nonNumericZonePresets')]
     public function test_non_numeric_zone_presets_have_no_min_length(string $key): void
     {
         $spec = DataTujuanField::spec($key);
@@ -44,7 +45,7 @@ class DataTujuanZoneMinLengthTest extends TestCase
         ];
     }
 
-    /** @dataProvider presetsWithoutZoneField */
+    #[DataProvider('presetsWithoutZoneField')]
     public function test_presets_without_a_zone_field_have_no_min_length(string $key): void
     {
         $spec = DataTujuanField::spec($key);

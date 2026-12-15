@@ -36,7 +36,20 @@ class ManualTransferAccount extends Model
 
     public function getLogoUrlAttribute(): string
     {
-        $file = config('payment_channels.bank_logos.' . $this->bank_code)
+        $code = strtolower(trim((string) $this->bank_code));
+        $name = (string) $this->bank_name;
+
+        // Rekening blu by BCA Digital yang terlanjur disimpan dengan bank_code
+        // 'bca' atau 'other' sebelum opsi 'blu' tersedia tetap memakai logo blu
+        // yang terpisah dari logo BCA reguler.
+        if (in_array($code, ['blu', 'blu_bca', 'bca_digital'], true)
+            || (in_array($code, ['', 'bca', 'other'], true) && preg_match('/\b(blu|blue\s*bca|bca\s*digital)\b/i', $name) === 1)) {
+            $file = config('payment_channels.bank_logos.blu', 'blu-bca.svg');
+
+            return asset('assets/images/payment/' . $file);
+        }
+
+        $file = config('payment_channels.bank_logos.' . $code)
             ?? config('payment_channels.bank_logos.other');
 
         return asset('assets/images/payment/' . $file);

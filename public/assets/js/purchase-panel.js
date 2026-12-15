@@ -139,15 +139,6 @@
     return file;
   }
 
-  /** Progres kuota Flash Sale pada kartu nominal; semua angka dari server (payload `flash`). */
-  function flashProgressHtml(flash) {
-    var quota = Number(flash.quota) || 0;
-    var pct = quota > 0 ? Math.min(100, Math.round((Number(flash.sold) || 0) / quota * 100)) : 100;
-    return '<div class="pp-flash-progress"><div class="pp-flash-progress__bar" role="presentation"><span style="width:' + pct + '%"></span></div>' +
-      '<div class="pp-flash-progress__meta"><p class="pp-flash-progress__text">' + formatIDR(Number(flash.sold) || 0) + ' / ' + formatIDR(quota) + ' terjual</p>' +
-      '<span class="pp-nominal-btn__stock pp-nominal-btn__flash">&#9889; -' + escapeHtml(flash.percent) + '%</span></div></div>';
-  }
-
   function nominalIconHtml(item, kind) {
     var file = nominalIconFile(item, kind);
     return file
@@ -279,6 +270,15 @@
       // diganti bila isi pesanan berubah.
       checkoutKey: null,
       checkoutFingerprint: null,
+      // Kode unik pembayaran manual (1..manualUniqueCodeMax): dihitung sekali
+      // untuk kombinasi nominal+jumlah+kanal manual aktif, dilipat langsung ke
+      // Total Transfer di ringkasan checkout, dan dikirim ke server sebagai
+      // preferred_unique_code agar nominal akhir konsisten di seluruh alur.
+      uniqueCode: null,
+      uniqueCodeKey: null,
+      // Voucher: potongan hanya dihitung bila hasil cek server masih cocok dengan produk,
+      // jumlah, dan email saat ini (key); server memvalidasi ulang saat checkout.
+      voucher: { code: '', ok: null, discount: 0, key: null, message: '', loading: false },
     };
 
     var hasZoneField = Boolean(detail.zoneLabel);
@@ -332,6 +332,44 @@
 
     /* ------------------------------------------------------- derived state */
 
+    /**
+     * Pemisahan tegas empat status UI produk:
+     * - outOfStock    : stok benar-benar habis -> kartu non-interaktif, tidak bisa dipilih.
+     * - orderLocked   : fulfillment provider belum aktif -> kartu TETAP bisa dipilih
+     *                   untuk eksplorasi & kelengkapan form; backend tetap menolak
+     *                   checkout saat fulfillment OFF.
+     * - selected      : nominal valid (!outOfStock) sedang dipilih pengguna.
+     * - checkoutReady : nominal valid dipilih DAN seluruh data wajib lengkap & valid.
+     */
+    function isOutOfStock(item) {
+      if (!item) return true;
+      return item.outOfStock !== undefined ? !!item.outOfStock : !!item.soldOut;
+    }
+
+    function isOrderLocked(item) {
+      return Boolean(item && item.orderLocked);
+    }
+
+    function isNominalSelected(item) {
+      return Boolean(
+        item &&
+        !isOutOfStock(item) &&
+        state.selectedNominal &&
+        String(state.selectedNominal.id) === String(item.id)
+      );
+    }
+
+    function isValidEmail(value) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+    }
+
+    function isValidPhone(value) {
+      var raw = String(value || '').trim();
+      if (!raw || !/^[0-9+\-\s()]+$/.test(raw)) return false;
+      var digits = raw.replace(/\D+/g, '');
+      return digits.length >= 8 && digits.length <= 20;
+    }
+
     function accountMissing() {
       return (!noTarget && !state.target.trim()) || (hasZoneField && !state.zone.trim());
     }
@@ -346,10 +384,24 @@
       return false;
     }
 
-    function total() {
+    function baseTotal() {
       if (!state.selectedNominal) return 0;
       // Harga Sosial Media per 1000 unit (priceUnit) — sama dengan VipService::sellPriceFor().
       return Math.ceil(state.selectedNominal.price * state.quantity / (state.selectedNominal.priceUnit || 1));
+    }
+
+    function voucherKey() {
+      return state.selectedNominal
+        ? [state.selectedNominal.id, state.quantity, (state.email || '').trim().toLowerCase()].join('|')
+        : null;
+    }
+
+    function voucherDiscount() {
+      return state.voucher.ok && state.voucher.key === voucherKey() ? state.voucher.discount : 0;
+    }
+
+    function total() {
+      return Math.max(0, baseTotal() - voucherDiscount());
     }
 
     /**
@@ -396,8 +448,81 @@
         : Boolean(state.paymentMethod);
     }
 
+    var serverUniqueCodes = Object.assign({}, detail.initialUniqueCodes || {});
+    var quoteFetchKey = null;
+
+    function manualScopeKey() {
+      if (!state.paymentGroup || !isManualPaymentGroup(state.paymentGroup)) return null;
+      if (state.paymentGroup === 'qris_manual') return 'qris_manual:0';
+      return state.manualAccountId ? ('manual_transfer:' + String(state.manualAccountId)) : null;
+    }
+
+    function fetchServerUniqueCode(scopeKey) {
+      if (!detail.quoteUrl || !state.selectedNominal || !scopeKey || quoteFetchKey === scopeKey) return;
+      quoteFetchKey = scopeKey;
+
+      var payload = {
+        service_id: state.selectedNominal.id,
+        quantity: state.quantity,
+        payment_group: state.paymentGroup,
+        payment_channel: state.paymentGroup === 'manual_transfer' ? 'manual' : state.paymentMethod,
+      };
+      if (state.paymentGroup === 'manual_transfer' && state.manualAccountId) {
+        payload.manual_transfer_account_id = state.manualAccountId;
+      }
+      if (state.voucher && state.voucher.code) {
+        payload.voucher_code = state.voucher.code;
+      }
+
+      fetch(detail.quoteUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': csrfToken(),
+        },
+        body: JSON.stringify(payload),
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (json) {
+          if (json && Number(json.unique_code) > 0) {
+            serverUniqueCodes[scopeKey] = Number(json.unique_code);
+            state.uniqueCode = Number(json.unique_code);
+            state.uniqueCodeKey = scopeKey;
+            renderOrderSummary();
+          }
+        })
+        .catch(function () { /* server tetap menentukan kode saat submit */ })
+        .finally(function () {
+          if (quoteFetchKey === scopeKey) quoteFetchKey = null;
+        });
+    }
+
+    function manualUniqueCode() {
+      if (!state.selectedNominal || !hasConcretePaymentChannel() || !isManualPaymentGroup(state.paymentGroup)) {
+        state.uniqueCode = null;
+        state.uniqueCodeKey = null;
+        return 0;
+      }
+      var scopeKey = manualScopeKey();
+      if (!scopeKey) return 0;
+
+      var reserved = Number(serverUniqueCodes[scopeKey] || 0);
+      if (reserved > 0) {
+        state.uniqueCode = reserved;
+        state.uniqueCodeKey = scopeKey;
+        return reserved;
+      }
+
+      // Belum ada di initialUniqueCodes -> minta reservasi resmi ke server.
+      fetchServerUniqueCode(scopeKey);
+      return state.uniqueCodeKey === scopeKey && state.uniqueCode ? state.uniqueCode : 0;
+    }
+
     function grandTotal() {
-      return hasConcretePaymentChannel() ? total() + estimateFee(state.paymentGroup) : total();
+      if (!hasConcretePaymentChannel()) return total();
+      return total() + estimateFee(state.paymentGroup) + manualUniqueCode();
     }
 
     function quantityBounds() {
@@ -753,11 +878,9 @@
         state.nickname = null;
       }
 
-      // Nominal tidak lagi terkunci oleh status akun/ID (lihat
-      // nominalLocked()), tapi tetap dirender ulang di sini karena nickname
-      // yang ditampilkan di ringkasan pesanan (state.nickname) baru saja
-      // direset di atas.
-      renderNominalStep();
+      // Perbarui ringkasan pesanan (termasuk nickname yang baru direset) dan
+      // status tombol checkout secara otomatis tanpa merender ulang grid nominal.
+      renderOrderSummary();
 
       if (!canCheckId || accountMissing()) {
         renderCheckStatus(null);
@@ -865,7 +988,7 @@
         })
         .then(function () {
           state.checking = false;
-          renderNominalStep();
+          renderOrderSummary();
 
           var stale = isStale(seq, requestedTarget, requestedZone);
           if (state.recheckPending || stale) {
@@ -960,13 +1083,21 @@
         if (visibleItems.length === 0) return '';
 
         var itemsHtml = visibleItems.map(function (item) {
-          var soldOut = !!item.soldOut;
-          var selected = !soldOut && state.selectedNominal && state.selectedNominal.id === item.id;
+          var outOfStock = isOutOfStock(item);
+          var orderLocked = isOrderLocked(item);
+          var selected = isNominalSelected(item);
+          var status = outOfStock ? 'out_of_stock' : (orderLocked ? 'order_locked' : 'available');
           return (
-            '<button type="button" class="pp-nominal-btn' + (selected ? ' is-selected' : '') +
-            (soldOut ? ' is-soldout' : '') + '"' + (soldOut ? ' disabled aria-disabled="true"' : '') +
+            '<button type="button" class="pp-nominal-btn' +
+            (selected ? ' is-selected' : '') +
+            (outOfStock ? ' is-soldout' : '') +
+            (orderLocked && !outOfStock ? ' is-order-locked' : '') + '"' +
+            (outOfStock ? ' disabled aria-disabled="true"' : '') +
             ' aria-pressed="' + (selected ? 'true' : 'false') +
-            '" data-nominal-id="' + escapeHtml(item.id) + '">' +
+            '" data-nominal-id="' + escapeHtml(item.id) +
+            '" data-nominal-status="' + status +
+            '" data-out-of-stock="' + (outOfStock ? 'true' : 'false') +
+            '" data-order-locked="' + (orderLocked ? 'true' : 'false') + '">' +
             (item.notice ? '<span class="pp-nominal-btn__note" title="' + escapeHtml(item.notice) + '">&#9432;</span>' : '') +
             '<div class="pp-nominal-btn__body">' +
             // item.badgesHtml: <svg> ikon pengganti emoji marketing provider,
@@ -980,18 +1111,16 @@
             '</p>' +
             '<p class="pp-nominal-btn__price">' +
             nominalIconHtml(item, detail.kind) + 'Rp ' + formatIDR(item.price) +
-            // Harga Flash Sale: item.price sudah harga promo yang akan ditagih
-            // (diputuskan server); coretan hanya tampilan.
-            (item.flash ? '<span class="pp-nominal-btn__orig">Rp ' + formatIDR(item.flash.originalPrice) + '</span>' : '') +
             '</p>' +
-            // Progres kuota Flash Sale (angka dari server): garis tipis di bawah harga.
-            (item.flash ? flashProgressHtml(item.flash) : '') +
             '</div>' +
             // Band bawah kartu 2-tone: selalu ada supaya tinggi & bentuk kartu
-            // seragam; badge hanya untuk nominal yang server nyatakan instan.
+            // seragam. Saat outOfStock tampil "Habis"; saat orderLocked (stok tersedia,
+            // fulfillment OFF) biarkan kosong/netral tanpa label status tambahan.
             '<div class="pp-nominal-btn__footer">' +
-            (soldOut
+            (outOfStock
               ? '<span class="pp-nominal-btn__soldout">Habis</span>'
+              : orderLocked
+              ? ''
               : lowStock(item)
               // Sisa stok hanya ditampilkan saat tinggal sedikit. Menulis
               // "Sisa 812" pada produk yang praktis tak terbatas tidak
@@ -1006,10 +1135,8 @@
         }).join('');
 
         return (
-          // group.flash: grup "Flash Sale" bentukan server (StorefrontController::
-          // nominalGroups) — tampil paling atas, sebelum nominal normal.
-          '<div class="pp-nominal-category' + (group.flash ? ' pp-nominal-category--flash' : '') + '">' +
-          '<h3 class="pp-nominal-category__label">' + (group.flash ? '&#9889; ' : '') + escapeHtml(group.label) + '</h3>' +
+          '<div class="pp-nominal-category">' +
+          '<h3 class="pp-nominal-category__label">' + escapeHtml(group.label) + '</h3>' +
           '<div class="pp-nominal-grid">' + itemsHtml + '</div>' +
           '</div>'
         );
@@ -1019,14 +1146,9 @@
         ? '<p class="ag-empty-state">Tidak ada nominal di rentang harga ini.</p>'
         : '';
 
-      // Jatah Flash Sale (1 IP = 1 pembelian) sudah terpakai: harga normal berlaku. Teks dari server.
-      var flashNote = detail.flashNotice
-        ? '<p class="pp-flash-notice">' + escapeHtml(detail.flashNotice) + '</p>'
-        : '';
-
       nominalStepEl.innerHTML =
         stepHeaderHtml(STEP_NOMINAL, 'Pilih nominal') +
-        '<div class="pp-step__body">' + flashNote + filterHtml + emptyNote +
+        '<div class="pp-step__body">' + filterHtml + emptyNote +
         '<div class="pp-nominal-categories">' + groupsHtml + '</div>' +
         '</div>';
 
@@ -1098,8 +1220,10 @@
 
     function selectNominal(id) {
       var found = findNominal(id);
-      // Produk habis tidak boleh terpilih (server juga menolaknya).
-      if (found && found.soldOut) return;
+      // Hanya nominal yang benar-benar kehabisan stok (outOfStock) yang tidak boleh dipilih.
+      // Status orderLocked (fulfillment OFF) tidak boleh menghalangi pemilihan nominal di UI;
+      // backend tetap menolak checkout ketika fulfillment OFF.
+      if (!found || isOutOfStock(found)) return;
       state.selectedNominal = found;
       state.quantity = clampQuantity(state.quantity);
 
@@ -1288,13 +1412,16 @@
      *  ringkas di header kartu saat panelnya tertutup — null bila grup ini
      *  belum (lengkap) dipilih. */
     function selectedItemLabel(group) {
+      if (group === 'qris_manual') {
+        return null;
+      }
       var rule = paymentChannels[group] || {};
       if (group === 'manual_transfer') {
         var acc = (rule.accounts || []).filter(function (a) { return a.id === state.manualAccountId; })[0];
         return acc ? acc.bank_name : null;
       }
       var m = (rule.methods || []).filter(function (x) { return x.code === state.paymentMethod; })[0];
-      return m ? m.label : null;
+      return m ? (m.label || null) : null;
     }
 
     /** Grid logo di dalam kartu grup yang sedang terbuka — bank VA/gerai/
@@ -1317,7 +1444,7 @@
           return {
             key: m.code,
             logo: m.logo,
-            label: m.label,
+            label: group === 'qris_manual' ? '' : (m.label || ''),
             price: total() + estimateFee(group, m.code),
             sub: blocked,
             disabled: Boolean(blocked),
@@ -1331,7 +1458,7 @@
           '" data-method-key="' + escapeHtml(item.key) + '"' + (item.disabled ? ' disabled aria-disabled="true"' : '') + '>' +
           '<span class="pp-pay-tile__logo-wrap"><img src="' + escapeHtml(item.logo) + '" alt="" class="pp-pay-tile__logo"></span>' +
           '<span class="pp-pay-tile__price">Rp ' + formatIDR(Math.round(item.price)) + '</span>' +
-          '<span class="pp-pay-tile__label">' + escapeHtml(item.label) + '</span>' +
+          (item.label ? '<span class="pp-pay-tile__label">' + escapeHtml(item.label) + '</span>' : '') +
           (item.sub ? '<span class="pp-pay-tile__sub">' + escapeHtml(item.sub) + '</span>' : '') +
           '</button>'
         );
@@ -1365,7 +1492,7 @@
           '" data-pay-group="' + group + '"' + (!eligible ? ' disabled' : '') + '>' +
           '<span class="pp-pay-card__text">' +
           '<span class="pp-pay-card__title">' + escapeHtml(rule.label) +
-          (rule.badge ? ' <span class="pp-pay-card__badge">' + escapeHtml(rule.badge) + '</span>' : '') + '</span>' +
+          (group !== 'qris_manual' && rule.badge ? ' <span class="pp-pay-card__badge">' + escapeHtml(rule.badge) + '</span>' : '') + '</span>' +
           (note ? '<span class="pp-pay-card__note">' + escapeHtml(note) + '</span>' : '') +
           '</span>' +
           PAY_CHEVRON +
@@ -1394,6 +1521,93 @@
 
     /* --------------------------------------------------- step: kontak */
 
+    /* ------------------------------------------------------------ voucher */
+
+    var voucherEl = null;
+
+    function voucherBlockHtml() {
+      return '<div class="pp-voucher" data-role="pp-voucher" style="margin-top:14px">' +
+        '<label for="ppVoucher" class="pp-field__label">Kode voucher (opsional)</label>' +
+        '<div style="display:flex;gap:8px">' +
+        '<input id="ppVoucher" type="text" data-role="pp-voucher-input" class="pp-input" maxlength="40" autocomplete="off" ' +
+        'autocapitalize="characters" placeholder="Masukkan kode voucher" value="' + escapeHtml(state.voucher.code) + '" style="flex:1;text-transform:uppercase">' +
+        '<button type="button" data-role="pp-voucher-apply" class="pp-input" style="width:auto;cursor:pointer;font-weight:600;white-space:nowrap">Pakai</button>' +
+        '</div><p class="pp-hint" data-role="pp-voucher-msg" aria-live="polite"></p></div>';
+    }
+
+    function renderVoucherMessage() {
+      if (!voucherEl) return;
+      var msg = voucherEl.querySelector('[data-role="pp-voucher-msg"]');
+      var btn = voucherEl.querySelector('[data-role="pp-voucher-apply"]');
+      btn.disabled = state.voucher.loading;
+      btn.textContent = state.voucher.loading ? 'Memeriksa...' : (voucherDiscount() > 0 ? 'Ganti' : 'Pakai');
+      msg.textContent = state.voucher.message || '';
+      msg.style.color = state.voucher.ok === true ? '#16a34a' : (state.voucher.ok === false ? '#ef4444' : '');
+    }
+
+    function applyVoucher(silent) {
+      var code = (state.voucher.code || '').trim();
+      if (!code) {
+        state.voucher = { code: '', ok: null, discount: 0, key: null, message: '', loading: false };
+        renderVoucherMessage();
+        renderOrderSummary();
+        return Promise.resolve();
+      }
+      if (!state.selectedNominal) {
+        state.voucher.ok = false;
+        state.voucher.message = 'Pilih produk terlebih dahulu.';
+        renderVoucherMessage();
+        return Promise.resolve();
+      }
+
+      var key = voucherKey();
+      state.voucher.loading = true;
+      if (!silent) state.voucher.message = '';
+      renderVoucherMessage();
+
+      return postJSON(detail.voucherUrl, {
+        code: code,
+        service_id: state.selectedNominal.id,
+        quantity: state.quantity,
+        email: (state.email || '').trim() || null,
+      }).then(function (body) {
+        if (key !== voucherKey()) return;   // pilihan berubah selama menunggu
+        state.voucher = body.valid
+          ? { code: body.code, ok: true, discount: body.discount, key: key, message: body.message, loading: false }
+          : { code: code, ok: false, discount: 0, key: null, message: body.message, loading: false };
+      }).catch(function (err) {
+        state.voucher = { code: code, ok: false, discount: 0, key: null, message: err.message, loading: false };
+      }).then(function () {
+        state.voucher.loading = false;
+        renderVoucherMessage();
+        renderOrderSummary();
+      });
+    }
+
+    // Produk/jumlah/email berubah: periksa ulang diam-diam supaya potongan selalu sesuai.
+    function revalidateVoucherIfStale() {
+      if (state.voucher.ok && !state.voucher.loading && state.voucher.key !== voucherKey() && state.selectedNominal) {
+        applyVoucher(true);
+      }
+    }
+
+    function wireVoucher(scope) {
+      voucherEl = scope.querySelector('[data-role="pp-voucher"]');
+      if (!voucherEl) return;
+      var input = voucherEl.querySelector('[data-role="pp-voucher-input"]');
+      input.addEventListener('input', function (e) {
+        state.voucher.code = e.target.value;
+        if (state.voucher.ok !== null) {   // kode diubah: hasil lama tidak berlaku
+          state.voucher.ok = null; state.voucher.discount = 0; state.voucher.key = null; state.voucher.message = '';
+          renderVoucherMessage();
+          renderOrderSummary();
+        }
+      });
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyVoucher(false); } });
+      voucherEl.querySelector('[data-role="pp-voucher-apply"]').addEventListener('click', function () { applyVoucher(false); });
+      renderVoucherMessage();
+    }
+
     function renderContactStep() {
       // Pelanggan yang sudah login tidak perlu mengisi ulang: kontaknya diambil
       // dari akun di server (CheckoutController mengabaikan field ini).
@@ -1403,7 +1617,9 @@
           '<div class="pp-step__body">' +
           '<div class="pp-note">Bukti pembayaran dikirim ke <strong>' + escapeHtml(customer.email) +
           '</strong>. Ubah lewat pengaturan akun bila perlu.</div>' +
+          voucherBlockHtml() +
           '</div>';
+        wireVoucher(contactStepEl);
         return;
       }
 
@@ -1417,11 +1633,22 @@
         '<div><label for="ppPhone" class="pp-field__label">No. WhatsApp</label>' +
         '<input id="ppPhone" type="tel" data-role="pp-phone" class="pp-input" placeholder="08xxxxxxxxxx" autocomplete="tel">' +
         '<p class="pp-hint">Nomor ini dihubungi bila pesanan bermasalah.</p></div>' +
-        '</div></div>';
+        '</div>' + voucherBlockHtml() + '</div>';
 
-      contactStepEl.querySelector('[data-role="pp-name"]').addEventListener('input', function (e) { state.name = e.target.value; });
-      contactStepEl.querySelector('[data-role="pp-email"]').addEventListener('input', function (e) { state.email = e.target.value; });
-      contactStepEl.querySelector('[data-role="pp-phone"]').addEventListener('input', function (e) { state.phone = e.target.value; });
+      contactStepEl.querySelector('[data-role="pp-name"]').addEventListener('input', function (e) {
+        state.name = e.target.value;
+        syncCheckoutButton();
+      });
+      contactStepEl.querySelector('[data-role="pp-email"]').addEventListener('input', function (e) {
+        state.email = e.target.value;
+        syncCheckoutButton();
+      });
+      contactStepEl.querySelector('[data-role="pp-email"]').addEventListener('change', function () { renderOrderSummary(); });
+      wireVoucher(contactStepEl);
+      contactStepEl.querySelector('[data-role="pp-phone"]').addEventListener('input', function (e) {
+        state.phone = e.target.value;
+        syncCheckoutButton();
+      });
     }
 
     /* -------------------------------------------------- ringkasan pesanan */
@@ -1440,6 +1667,8 @@
 
     function ctaSummaryHtml(nominal) {
       var fee = hasConcretePaymentChannel() ? estimateFee(state.paymentGroup) : 0;
+      var uniqueCode = manualUniqueCode();
+      var manualCta = isManualPaymentGroup(state.paymentGroup);
       var iconFile = nominalIconFile(nominal, detail.kind);
       var imgSrc = iconFile ? NOMINAL_ICON_BASE + iconFile : (detail.image || '');
       var imgHtml = imgSrc
@@ -1453,16 +1682,18 @@
         '<span class="pp-cta__info">' +
         (detail.name ? '<span class="pp-cta__game">' + escapeHtml(detail.name) + '</span>' : '') +
         '<span class="pp-cta__name">' + (nominal.badgesHtml || '') + escapeHtml(nominal.name) + '</span>' +
-        '<span class="pp-cta__price">Rp ' + formatIDR(grandTotal()) + '</span>' +
+        '<span class="pp-cta__price" data-role="pp-cta-price">Rp ' + formatIDR(grandTotal()) + '</span>' +
         '</span>' +
         '<svg class="pp-cta__chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
         '</button>' +
         '<dl class="pp-cta__details" id="ppCtaDetails"' + (ctaOpen ? '' : ' hidden') + '>' +
         '<div class="pp-cta__row"><dt>Harga</dt><dd>Rp ' + formatIDR(nominal.price) + '</dd></div>' +
+        (voucherDiscount() > 0 ? '<div class="pp-cta__row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd>-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
         '<div class="pp-cta__row"><dt>Jumlah</dt><dd>' + formatIDR(state.quantity) + '</dd></div>' +
-        '<div class="pp-cta__row"><dt>Biaya</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' +
-        '<div class="pp-cta__row pp-cta__row--total"><dt>Total Pembayaran</dt><dd>Rp ' + formatIDR(grandTotal()) + '</dd></div>' +
+        (!manualCta && fee > 0 ? '<div class="pp-cta__row" data-role="pp-cta-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' : '') +
+        (uniqueCode > 0 ? '<div class="pp-cta__row" data-role="pp-cta-unique-row"><dt>Kode Unik</dt><dd>Rp ' + formatIDR(uniqueCode) + '</dd></div>' : '') +
+        '<div class="pp-cta__row pp-cta__row--total"><dt>' + (manualCta ? 'Total Transfer' : 'Total Pembayaran') + '</dt><dd>Rp ' + formatIDR(grandTotal()) + '</dd></div>' +
         '</dl>'
       );
     }
@@ -1486,7 +1717,7 @@
       // diam basi (lihat bug: harga tidak ikut update saat metode pembayaran
       // berbiaya dipilih).
       var key = nominal
-        ? [nominal.id, state.quantity, state.paymentGroup, state.paymentMethod, state.manualAccountId].join('|')
+        ? [nominal.id, state.quantity, state.paymentGroup, state.paymentMethod, state.manualAccountId, manualUniqueCode()].join('|')
         : 'empty';
 
       // Desktop (>=1024px): label statis "Pesan sekarang" seperti sebelumnya.
@@ -1503,6 +1734,7 @@
         ctaSummaryEl.innerHTML = nominal ? ctaSummaryHtml(nominal) : '';
       }
       lastCtaKey = key;
+      syncCheckoutButton();
       measureCta();
     }
 
@@ -1524,6 +1756,7 @@
     }
 
     function renderOrderSummary() {
+      revalidateVoucherIfStale();
       renderStickyCta();
 
       if (!state.selectedNominal) {
@@ -1532,6 +1765,7 @@
       }
 
       var fee = hasConcretePaymentChannel() ? estimateFee(state.paymentGroup) : 0;
+      var uniqueCode = manualUniqueCode();
       var item = state.selectedNominal;
 
       // Gambar produk = ikon yang sama dengan kartu nominal (nominalIconFile);
@@ -1544,6 +1778,8 @@
           '" src="' + escapeHtml(imgSrc) + '" alt="" width="56" height="56">'
         : '';
 
+      var manualSummary = isManualPaymentGroup(state.paymentGroup);
+
       orderSummaryEl.innerHTML =
         '<div class="pp-order-summary__body">' +
         '<div class="pp-order-summary__head">' + imgHtml +
@@ -1554,27 +1790,42 @@
         (state.nickname ? '<p class="pp-order-summary__for">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
         '<dl class="pp-order-summary__rows">' +
         '<div class="pp-order-summary__row"><dt>Harga</dt><dd>Rp ' + formatIDR(item.price) + '</dd></div>' +
+        (voucherDiscount() > 0 ? '<div class="pp-order-summary__row" data-role="pp-voucher-row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
         '<div class="pp-order-summary__row"><dt>Jumlah</dt><dd>' + formatIDR(state.quantity) + '</dd></div>' +
-        '<div class="pp-order-summary__row"><dt>Biaya</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' +
+        (!manualSummary && fee > 0 ? '<div class="pp-order-summary__row" data-role="pp-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' : '') +
+        (uniqueCode > 0 ? '<div class="pp-order-summary__row" data-role="pp-unique-code-row"><dt>Kode Unik</dt><dd>Rp ' + formatIDR(uniqueCode) + '</dd></div>' : '') +
         '</dl>' +
-        '<div class="pp-order-summary__total"><span>Total Pembayaran</span>' +
-        '<span class="pp-order-summary__total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
+        '<div class="pp-order-summary__total"><span>' + (manualSummary ? 'Total Transfer' : 'Total Pembayaran') + '</span>' +
+        '<span class="pp-order-summary__total-value" data-role="pp-total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
         '</div>';
     }
 
     /* ------------------------------------------------------------ checkout */
 
+    function isCheckoutReady() {
+      return Boolean(state.selectedNominal) && !isOutOfStock(state.selectedNominal) && !validateBeforeOrder();
+    }
+
+    function syncCheckoutButton() {
+      if (!orderButtonEl) return;
+      var checkoutReady = isCheckoutReady();
+      var disabled = state.submitting || !checkoutReady;
+      orderButtonEl.disabled = disabled;
+      orderButtonEl.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+      orderButtonEl.setAttribute('data-checkout-ready', checkoutReady ? 'true' : 'false');
+      orderButtonEl.classList.toggle('is-disabled', !checkoutReady && !state.submitting);
+      orderButtonEl.classList.toggle('is-loading', state.submitting);
+    }
+
     function setSubmitting(value) {
       state.submitting = value;
-      if (!orderButtonEl) return;
-      orderButtonEl.disabled = value;
-      orderButtonEl.classList.toggle('is-loading', value);
+      syncCheckoutButton();
     }
 
     function validateBeforeOrder() {
       if (accountMissing()) return 'Isi data akun terlebih dahulu.';
       if (requireCheck && !state.idVerified) return 'ID belum terverifikasi. Periksa kembali data akun.';
-      if (!state.selectedNominal) return 'Pilih nominal terlebih dahulu.';
+      if (!state.selectedNominal || isOutOfStock(state.selectedNominal)) return 'Pilih nominal terlebih dahulu.';
       if (!state.paymentGroup) return 'Pilih metode pembayaran terlebih dahulu.';
       if (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) return 'Pilih rekening tujuan transfer.';
       if (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod) return 'Pilih metode pembayaran terlebih dahulu.';
@@ -1588,7 +1839,9 @@
       if (!customer) {
         if (!state.name.trim()) return 'Nama wajib diisi.';
         if (!state.email.trim()) return 'Email wajib diisi untuk pengiriman bukti pembayaran.';
+        if (!isValidEmail(state.email)) return 'Format email tidak valid.';
         if (!state.phone.trim()) return 'Nomor WhatsApp wajib diisi.';
+        if (!isValidPhone(state.phone)) return 'Format nomor WhatsApp tidak valid.';
       }
       return null;
     }
@@ -1629,8 +1882,8 @@
 
       if (!customer) {
         if (!state.name.trim()) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-name"]') };
-        if (!state.email.trim()) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-email"]') };
-        if (!state.phone.trim()) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-phone"]') };
+        if (!state.email.trim() || !isValidEmail(state.email)) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-email"]') };
+        if (!state.phone.trim() || !isValidPhone(state.phone)) return { step: contactStepEl, focus: contactStepEl.querySelector('[data-role="pp-phone"]') };
       }
       return null;
     }
@@ -1723,8 +1976,8 @@
         '<button type="button" class="pp-cc-modal__x" aria-label="Tutup">&times;</button>' +
         '</div>' +
         '<div class="pp-cc-modal__body">' +
-        '<p>Proses pembayaran manual memerlukan waktu sekitar 1&#8288;&ndash;&#8288;15&nbsp;menit setelah pembayaran dilakukan dan diverifikasi.</p>' +
-        '<p>Untuk proses yang lebih cepat, gunakan metode pembayaran lainnya yang tersedia.</p>' +
+        '<p>Pembayaran dilakukan secara manual. Setelah Anda mengunggah bukti pembayaran, admin memverifikasinya secara manual dan lama prosesnya tidak dapat dipastikan.</p>' +
+        '<p>Pastikan Anda mentransfer tepat sesuai nominal Total Transfer yang tertera. Pesanan baru diproses setelah pembayaran disetujui.</p>' +
         '</div>' +
         '</div>';
 
@@ -1762,6 +2015,13 @@
         return;
       }
 
+      // Kode voucher diisi tetapi belum dicek: tampilkan potongannya dulu, jangan diterapkan diam-diam.
+      if ((state.voucher.code || '').trim() && voucherDiscount() === 0) {
+        showToast('Klik "Pakai" untuk memeriksa voucher, atau kosongkan kolom voucher.');
+        if (voucherEl) voucherEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
       // Transfer manual: klik pertama pada sesi pemilihan grup ini cuma
       // membuka popup info waktu proses, TIDAK membuat order (tidak ada
       // setSubmitting/POST di jalur ini). Klik kedua (state.manualConfirmed
@@ -1794,11 +2054,15 @@
             manual_transfer_account_id: state.paymentGroup === 'manual_transfer' ? state.manualAccountId : null,
           };
 
-          // Pagar harga Flash Sale: server tetap menghitung sendiri dan menolak
-          // pesanan bila harganya sudah berbeda dari yang dilihat pembeli
-          // (promo berakhir / kuota habis di tengah jalan).
-          if (state.selectedNominal.flash) {
-            payload.expected_price = state.selectedNominal.price;
+          if (isManualPaymentGroup(state.paymentGroup)) {
+            var uniqueCode = manualUniqueCode();
+            if (uniqueCode > 0) {
+              payload.preferred_unique_code = uniqueCode;
+            }
+          }
+
+          if (voucherDiscount() > 0) {
+            payload.voucher_code = state.voucher.code;
           }
 
           if (!customer) {

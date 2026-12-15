@@ -7,7 +7,9 @@ use App\Models\Customer;
 use App\Models\CustomerEmailVerification as Verification;
 use App\Support\Registration\ClientKey;
 use App\Support\Registration\EmailPolicy;
+use App\Support\SafeMailLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -39,6 +41,44 @@ class EmailOtpService
         $lim    = config('registration.limits');
         $ip     = ClientKey::ip($request);
         $device = ClientKey::device($request);
+
+        // Kunci atomik per akun+tujuan & per email untuk mencegah race condition
+        // pada request OTP paralel (concurrent requests tidak bisa menembus cooldown/kuota).
+        $custLockKey  = 'otp-issue-lock:cust:' . $customer->getKey() . ':' . $purpose;
+        $emailLockKey = 'otp-issue-lock:email:' . sha1($email);
+
+        if (! Cache::add($custLockKey, 1, 10)) {
+            return OtpResult::make(OtpResult::COOLDOWN, 10);
+        }
+
+        if (! Cache::add($emailLockKey, 1, 10)) {
+            Cache::forget($custLockKey);
+
+            return OtpResult::make(OtpResult::COOLDOWN, 10);
+        }
+
+        try {
+            return $this->issueLocked($customer, $purpose, $email, $request, $cfg, $lim, $ip, $device);
+        } finally {
+            Cache::forget($emailLockKey);
+            Cache::forget($custLockKey);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $cfg
+     * @param  array<string, mixed>  $lim
+     */
+    private function issueLocked(
+        Customer $customer,
+        string $purpose,
+        string $email,
+        Request $request,
+        array $cfg,
+        array $lim,
+        string $ip,
+        ?string $device,
+    ): OtpResult {
 
         if (($left = $this->lockedFor($customer, $purpose)) > 0) {
             return OtpResult::make(OtpResult::LOCKED, $left);
@@ -89,7 +129,7 @@ class EmailOtpService
 
         $code = str_pad((string) random_int(0, (10 ** (int) $cfg['length']) - 1), (int) $cfg['length'], '0', STR_PAD_LEFT);
 
-        $row = Verification::query()->create([
+        $row = Verification::query()->forceCreate([
             'customer_id'     => $customer->getKey(),
             'purpose'         => $purpose,
             'email'           => $email,
@@ -113,12 +153,10 @@ class EmailOtpService
                 'invalidated_at'  => now(),
             ])->save();
 
-            Log::warning('registration.otp.send_failed', [
+            SafeMailLog::error('registration.otp.send_failed', $e, [
                 'customer_id' => $customer->getKey(),
                 'purpose'     => $purpose,
                 'domain'      => ClientKey::domainOnly($email),
-                'error'       => class_basename($e),
-                'detail'      => $this->scrub($e->getMessage()),
             ]);
 
             return OtpResult::make(OtpResult::SEND_FAILED);
@@ -314,13 +352,5 @@ class EmailOtpService
     private function hash(string $code, Customer $customer, string $purpose, string $email): string
     {
         return hash_hmac('sha256', $code . '|' . $customer->getKey() . '|' . $purpose . '|' . $email, (string) config('app.key'));
-    }
-
-    /** Buang alamat email dari pesan error sebelum dicatat; potong panjangnya. */
-    private function scrub(string $message): string
-    {
-        $message = preg_replace('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', '[email]', $message) ?? '';
-
-        return mb_substr(preg_replace('/\s+/', ' ', $message) ?? '', 0, 160);
     }
 }

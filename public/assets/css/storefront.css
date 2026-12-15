@@ -57,10 +57,15 @@
 }
 
 /* --- Tombol pesan ---------------------------------------------------------
-   Dinonaktifkan selama request checkout berjalan: klik ganda adalah cara
-   termudah membuat tagihan kembar (lihat Cache::lock di CheckoutController). */
+   Dinonaktifkan bila syarat checkout belum lengkap (not-allowed) atau selama
+   request checkout berjalan (progress) agar mencegah klik ganda. */
 .pp-order-btn:disabled {
-    opacity: .6;
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.pp-order-btn.is-loading:disabled {
+    opacity: .65;
     cursor: progress;
 }
 
@@ -179,7 +184,6 @@
     border-color: var(--ag-lime);
     color: var(--ag-lime-ink);
 }
-
 
 /* ==========================================================================
    DASHBOARD PELANGGAN
@@ -1653,7 +1657,6 @@ html {
     }
 }
 
-
 /* --- T. Leaderboard (/leaderboard) — mengikuti struktur XINNSTORE -------
    Eyebrow + judul + subtitle center, lalu grid papan peringkat:
    1 kolom (mobile) -> 2 (>=768px) -> 3 (>=1100px). Tiap papan = pill "Top 10 -
@@ -2132,7 +2135,6 @@ html {
     }
 }
 
-
 /* --- Target sentuh di HP (audit responsif) ---------------------------------
    Hanya <=767px; desktop tidak berubah. Tautan footer, ikon sosial, tab dan
    kolom isian panel beli dinaikkan ke ukuran sentuh yang nyaman (>=44px). */
@@ -2162,11 +2164,6 @@ html {
     }
 }
 
-
-/* --- Pengantar beranda (H1 + teks) -------------------------------------
-   Tepat di bawah banner utama, sebelum Flash Sale dan katalog. Teks biasa
-   yang terlihat penuh (bukan kartu, tidak disembunyikan), rata kiri sejajar
-   dengan tepi konten lain, lebar baca nyaman (~68ch) di desktop maupun mobile. */
 .ag-scope .ag-intro {
     padding-block: 32px 24px;
     text-align: left;
@@ -2242,7 +2239,6 @@ html {
 .ag-scope .product-about__faq details { max-width: 72ch; border-bottom: 1px solid var(--ag-line); padding-block: 10px; }
 .ag-scope .product-about__faq summary { cursor: pointer; font-size: 14px; font-weight: 600; }
 .ag-scope .product-about__faq details p { margin: 8px 0 0; }
-
 
 /* --- Legalitas & Informasi Usaha (footer) ------------------------------
    Lima kartu simetris: mobile 1 kolom; >=640px grid 6 kolom => 2 + 1 (tengah)

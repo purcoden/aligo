@@ -124,7 +124,7 @@
                 <h2>Butuh bantuan lain?</h2>
                 <div class="ag-contact-grid">
                     @include('store.partials.product-help', [
-                        'waMessage' => 'Halo Aligo, saya sudah baca FAQ tapi masih ada yang ingin saya tanyakan.',
+                        'waMessage' => 'Halo ALIGO, saya sudah baca FAQ tapi masih ada yang ingin saya tanyakan.',
                     ])
                 </div>
             </div>

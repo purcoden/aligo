@@ -1,9 +1,3 @@
-{{--
-    Branding minimal untuk layout bare: logo ALIGO (menuju beranda). Bukan header
-    storefront — tanpa navigasi, ticker, pencarian, atau drawer.
---}}
-<div class="ag-bare-brand">
-    <a href="{{ route('storefront.home') }}" class="ag-bare-brand__link" aria-label="{{ config('storefront.brand') }} — ke beranda">
-        <img src="{{ asset('assets/images/general/logo.webp') }}" alt="{{ config('storefront.brand') }}" width="360" height="324">
-    </a>
-</div>
+<a href="{{ route('storefront.home') }}" class="ag-bare-brand" aria-label="ALIGO">
+    <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO Top Up" height="52" style="height:52px;width:auto;object-fit:contain;">
+</a>

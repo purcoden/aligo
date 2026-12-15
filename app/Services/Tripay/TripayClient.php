@@ -2,6 +2,7 @@
 
 namespace App\Services\Tripay;
 
+use App\Support\DevSimulator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -34,6 +35,11 @@ class TripayClient
         return $this->apiKey !== '' && $this->privateKey !== '' && $this->merchantCode !== '';
     }
 
+    public function isSimulated(): bool
+    {
+        return !$this->isConfigured() && DevSimulator::isActive('tripay');
+    }
+
     public function isProduction(): bool
     {
         return (bool) config('tripay.is_production');
@@ -47,6 +53,32 @@ class TripayClient
      */
     public function createTransaction(array $payload): array
     {
+        if ($this->isSimulated()) {
+            $ref    = (string) ($payload['merchant_ref'] ?? ('DEV-' . time()));
+            $method = strtoupper((string) ($payload['method'] ?? 'QRIS'));
+            $amount = (int) ($payload['amount'] ?? 0);
+
+            return [
+                'reference'     => 'DEV-T-' . strtoupper(substr(md5($ref . microtime(true)), 0, 12)),
+                'merchant_ref'  => $ref,
+                'payment_method'=> $method,
+                'amount'        => $amount,
+                'status'        => 'UNPAID',
+                'pay_code'      => '8800' . substr(preg_replace('/\D/', '', md5($ref)), 0, 12),
+                'checkout_url'  => url('/pembayaran/' . $ref),
+                'expired_time'  => now()->addMinutes((int) config('tripay.expiry_minutes', 60))->timestamp,
+                'instructions'  => [
+                    [
+                        'title' => '[DEV SIMULATOR] Instruksi Pembayaran Lokal',
+                        'steps' => [
+                            'Ini adalah transaksi simulator development (tanpa panggilan API Tripay).',
+                            'Gunakan metode ini hanya untuk verifikasi alur lokal sebelum integrasi production.',
+                        ],
+                    ],
+                ],
+            ];
+        }
+
         $payload['signature'] = $this->transactionSignature(
             (string) $payload['merchant_ref'],
             (int) $payload['amount']
@@ -78,6 +110,13 @@ class TripayClient
      */
     public function transactionDetail(string $tripayReference): array
     {
+        if ($this->isSimulated()) {
+            return [
+                'reference' => $tripayReference,
+                'status'    => 'UNPAID',
+            ];
+        }
+
         $json = $this->send('get', 'transaction/detail', ['reference' => $tripayReference]);
 
         if (!data_get($json, 'success')) {
@@ -122,6 +161,19 @@ class TripayClient
      */
     public function paymentChannels(bool $fresh = false): ?array
     {
+        if ($this->isSimulated()) {
+            return [
+                ['code' => 'QRIS',     'name' => 'QRIS (Dev Simulator)',        'group' => 'E-Wallet',        'active' => true, 'minimum_amount' => 1000,  'maximum_amount' => 10000000],
+                ['code' => 'BRIVA',    'name' => 'BRI Virtual Account (Dev)',   'group' => 'Virtual Account', 'active' => true, 'minimum_amount' => 10000, 'maximum_amount' => 50000000],
+                ['code' => 'BCAVA',    'name' => 'BCA Virtual Account (Dev)',   'group' => 'Virtual Account', 'active' => true, 'minimum_amount' => 10000, 'maximum_amount' => 50000000],
+                ['code' => 'BNIVA',    'name' => 'BNI Virtual Account (Dev)',   'group' => 'Virtual Account', 'active' => true, 'minimum_amount' => 10000, 'maximum_amount' => 50000000],
+                ['code' => 'MANDIRIVA','name' => 'Mandiri VA (Dev)',            'group' => 'Virtual Account', 'active' => true, 'minimum_amount' => 10000, 'maximum_amount' => 50000000],
+                ['code' => 'DANA',     'name' => 'DANA (Dev Simulator)',        'group' => 'E-Wallet',        'active' => true, 'minimum_amount' => 1000,  'maximum_amount' => 10000000],
+                ['code' => 'OVO',      'name' => 'OVO (Dev Simulator)',         'group' => 'E-Wallet',        'active' => true, 'minimum_amount' => 1000,  'maximum_amount' => 10000000],
+                ['code' => 'ALFAMART', 'name' => 'Alfamart (Dev Simulator)',    'group' => 'Convenience Store','active' => true, 'minimum_amount' => 10000, 'maximum_amount' => 5000000],
+            ];
+        }
+
         if (!$this->isConfigured()) {
             return null;
         }

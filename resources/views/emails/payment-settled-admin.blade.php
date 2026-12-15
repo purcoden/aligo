@@ -2,13 +2,13 @@
     $emailTitle = 'Pembayaran Lunas — ' . $transaction->reference;
     $badge = 'LUNAS';
     $badgeSubtitle = 'Notifikasi Internal';
-    $preheaderText = 'Saldo VIP Reseller terpotong untuk pesanan ' . $transaction->reference . '.';
+    $preheaderText = 'Pesanan diteruskan ke provider untuk pesanan ' . $transaction->reference . '.';
 @endphp
 
 @extends('emails.layouts.base')
 
 @section('content')
-    <p style="margin:0 0 16px 0;color:#b6c3d4;">Pembayaran lunas dan saldo VIP Reseller sudah terpotong untuk pesanan ini.</p>
+    <p style="margin:0 0 16px 0;color:#b6c3d4;">Pembayaran sudah diverifikasi dan pesanan ini sudah diteruskan ke provider.</p>
 
     <table role="presentation" class="dtable" cellpadding="0" cellspacing="0">
         <tr>

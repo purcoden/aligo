@@ -189,6 +189,18 @@ class PaymentChannelCatalog
      */
     private static function gatewayChannelActive(array $method): bool
     {
-        return empty($method['tripay']) || self::resolveTripayCode($method) !== null;
+        if (empty($method['tripay'])) {
+            return true;
+        }
+
+        // FAVOR dibuka dengan transfer manual saja: tanpa kredensial Tripay (dan di luar simulator
+        // lokal) kanal gateway tidak bisa memproses apa pun, jadi tidak boleh ditawarkan ke pembeli.
+        $tripay = app(TripayClient::class);
+
+        if (!$tripay->isConfigured() && !$tripay->isSimulated()) {
+            return false;
+        }
+
+        return self::resolveTripayCode($method) !== null;
     }
 }

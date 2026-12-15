@@ -94,7 +94,6 @@
   border-bottom: 1px solid var(--ag-line);
 }
 
-
 .ag-dash__crumb {
   display: block;
   margin: 0;
@@ -154,8 +153,6 @@
   display: none;
   padding-top: 14px;
 }
-
-
 
 .ag-dash-nav {
   display: flex;
@@ -307,8 +304,6 @@
     border-right: 1px solid var(--ag-line);
   }
 
-
-
   .ag-dash__side .ag-dash-nav__label,
   .ag-dash__side .ag-dash-nav__text,
   .ag-dash__user-text {
@@ -367,8 +362,6 @@
   .ag-dash {
     grid-template-columns: var(--ag-dash-side) minmax(0, 1fr);
   }
-
-
 
   .ag-dash__side .ag-dash-nav__label {
     position: static;
@@ -991,7 +984,6 @@
 .ag-profile-head p {
   overflow-wrap: anywhere;
 }
-
 
 /* Badge status memakai palet status dashboard (satu arti per warna). */
 .ag-dash-body .ag-badge--success { background: rgba(var(--st-success), .14); color: rgb(var(--st-success)); }
@@ -1634,11 +1626,6 @@
   color: var(--ag-muted);
 }
 
-.ag-pcard__price--promo {
-  color: #f1b715;
-  font-weight: 600;
-}
-
 .ag-pcard__price s {
   margin-left: 4px;
   color: var(--ag-muted);
@@ -2264,7 +2251,6 @@ a.ag-pager__item:hover {
 .ag-legend__list {
   font-size: 13px;
 }
-
 
 /* Tombol & kolom isian di dashboard: ≥44px di layar sentuh. */
 @media (max-width: 1023px) {

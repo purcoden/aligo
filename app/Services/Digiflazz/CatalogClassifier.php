@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services\Digiflazz;
+
+use App\Models\CatalogFilter;
+use App\Models\ServiceCategory;
+use App\Models\VipService;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Menentukan Filter Katalog (Game / Pulsa / Lainnya) untuk kategori Digiflazz dan
+ * menyimpannya di service_categories.catalog_filter_id (mekanisme admin yang sudah ada).
+ * Game tidak pernah bercampur dengan pulsa atau e-wallet.
+ */
+class CatalogClassifier
+{
+    public const GAME = 'game';
+    public const PULSA = 'pulsa';
+    public const LAINNYA = 'lainnya';
+
+    /** @param array<int, string> $providerCategories kategori Digiflazz dari SKU di kategori ini */
+    public function filterKeyFor(string $kind, string $brand, array $providerCategories): string
+    {
+        $cfg = (array) config('digiflazz.catalog_filters');
+
+        if ($kind === VipService::KIND_GAME) {
+            return self::GAME;
+        }
+
+        if (in_array(mb_strtolower($brand), array_map('mb_strtolower', (array) ($cfg['game_voucher_brands'] ?? [])), true)) {
+            return self::GAME;
+        }
+
+        $pulsa = array_map('mb_strtolower', (array) ($cfg['pulsa_provider_categories'] ?? []));
+
+        foreach ($providerCategories as $pc) {
+            if (in_array(mb_strtolower((string) $pc), $pulsa, true)) {
+                return self::PULSA;
+            }
+        }
+
+        return self::LAINNYA;
+    }
+
+    /**
+     * Id filter berdasarkan key. Filter sistem (game, lainnya, ...) dibuat bila belum ada; filter
+     * "pulsa" (dibuat admin, bukan default sistem) dibuat bila hilang. Filter yang dipakai klasifikasi
+     * (game, pulsa) dipastikan AKTIF supaya tombolnya tampil dan pulsa tidak jatuh ke "Lainnya".
+     */
+    public function filterId(string $key): ?int
+    {
+        CatalogFilter::ensureDefaults();
+
+        $filter = CatalogFilter::where('key', $key)->first();
+
+        if ($filter === null && $key === self::PULSA) {
+            $filter = CatalogFilter::create(['label' => 'Pulsa', 'sort_order' => 2, 'is_active' => true]);
+        }
+
+        if ($filter !== null && in_array($key, [self::GAME, self::PULSA], true) && !$filter->is_active) {
+            $filter->update(['is_active' => true]);
+        }
+
+        return $filter?->id;
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, kind: string, current: ?string, target: string, changed: bool}>
+     */
+    public function plan(): array
+    {
+        $rows = [];
+        $categories = ServiceCategory::query()
+            ->whereHas('services', fn ($q) => $q->where('provider', VipService::PROVIDER_DIGIFLAZZ))
+            ->with('catalogFilter')
+            ->orderBy('kind')->orderBy('name')->get();
+
+        foreach ($categories as $c) {
+            $pcs = $c->services()->where('provider', VipService::PROVIDER_DIGIFLAZZ)->whereNotNull('provider_category')->distinct()->pluck('provider_category')->all();
+            $target = $this->filterKeyFor($c->kind, (string) $c->name, $pcs);
+            $current = $c->catalogFilter?->key;
+
+            $rows[] = ['id' => $c->id, 'name' => $c->name, 'kind' => $c->kind, 'current' => $current, 'target' => $target, 'changed' => $current !== $target];
+        }
+
+        return $rows;
+    }
+
+    /** @return int jumlah kategori yang diubah */
+    public function apply(): int
+    {
+        $changed = 0;
+
+        DB::transaction(function () use (&$changed) {
+            foreach ($this->plan() as $row) {
+                if ($row['changed'] && ($id = $this->filterId($row['target']))) {
+                    ServiceCategory::whereKey($row['id'])->update(['catalog_filter_id' => $id]);
+                    $changed++;
+                }
+            }
+        });
+
+        return $changed;
+    }
+}

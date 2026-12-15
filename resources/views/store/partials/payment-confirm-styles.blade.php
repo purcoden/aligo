@@ -2,12 +2,12 @@
     Gaya form konfirmasi transfer manual.
 
     SEMUA kelas di sini diawali .ag-cfm. Versi sebelumnya memakai .ag-field
-    dan .ag-field__label yang ternyata SUDAH dipakai aligo-ui.css untuk
+    dan .ag-field__label yang ternyata SUDAH dipakai ALIGO-ui.css untuk
     seluruh form storefront (lihat store/auth/login.blade.php) — menimpanya
     membuat warna teks input ikut tertimpa dan tulisan jadi tak terbaca di
     tema gelap.
 
-    Input memakai kelas .ag-input milik aligo-ui.css apa adanya, tidak
+    Input memakai kelas .ag-input milik ALIGO-ui.css apa adanya, tidak
     didefinisikan ulang: background, border, warna teks, dan focus ring-nya
     sudah benar untuk tema gelap. Yang ditambahkan di sini hanya yang memang
     belum ada — grid dua kolom, dropdown bank, dropzone berkas.
@@ -103,7 +103,7 @@
         Warnanya dicari lewat rantai variabel tema dulu, baru jatuh ke hex
         gelap yang cocok dengan kartu storefront bila tak satu pun terdefinisi.
         Selektor sengaja dibuat lebih spesifik (.ag-cfm__combo > ...) agar
-        menang atas aturan mana pun di aligo-ui.css tanpa !important.
+        menang atas aturan mana pun di ALIGO-ui.css tanpa !important.
     */
     .ag-cfm__combo > .ag-cfm__menu {
         position: absolute;

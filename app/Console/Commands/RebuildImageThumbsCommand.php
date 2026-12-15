@@ -30,7 +30,7 @@ class RebuildImageThumbsCommand extends Command
         {type=all : banner | service_category | article | all}
         {--dry-run : Tampilkan yang akan diproses (lebar nyata vs target) tanpa menulis apa pun}
         {--stale : Hanya bangun ulang thumbnail yang lebar nyatanya tidak sesuai target}
-        {--disk= : Disk media (default r2_public)}';
+        {--disk= : Disk media (default config media.disk)}';
 
     protected $description = 'Regenerasi thumbnail WebP gambar R2 sesuai config/media.php';
 
@@ -50,7 +50,7 @@ class RebuildImageThumbsCommand extends Command
             return self::INVALID;
         }
 
-        $diskName = (string) ($this->option('disk') ?: 'r2_public');
+        $diskName = (string) ($this->option('disk') ?: config('media.disk', 'public'));
         $disk     = Storage::disk($diskName);
         $failed   = 0;
 

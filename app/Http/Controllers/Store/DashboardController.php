@@ -8,7 +8,6 @@ use App\Support\Phone\RegistrationPhone;
 use App\Support\Registration\EmailPolicy;
 use App\Support\CustomerOrderSummary;
 use App\Support\DashboardInfoFeed;
-use App\Support\FlashSaleIp;
 use App\Models\Customer;
 use App\Models\VipTransaction;
 use App\Support\CustomerOrderStatus;
@@ -56,7 +55,7 @@ class DashboardController extends StorefrontController
             // Sumber & urutan yang sama dengan beranda publik (Banner aktif, priority).
             'banners'      => Banner::where('is_active', true)->orderBy('priority')->get(),
             'summary'      => $summary,
-            'feed'         => DashboardInfoFeed::build($customer, $summary, FlashSaleIp::hashFor($request->ip())),
+            'feed'         => DashboardInfoFeed::build($customer, $summary),
             'transactions' => VipTransaction::where('customer_id', $customer->id)->latest('id')->limit(5)->get(),
         ]);
     }
@@ -124,7 +123,7 @@ class DashboardController extends StorefrontController
         $to   = isset($filters['to']) ? Carbon::parse($filters['to']) : Carbon::today();
 
         $rows = VipTransaction::where('customer_id', $customer->id)
-            ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL])
+            ->where('payment_status', VipTransaction::PAY_PAID)   // order manual admin bukan pembayaran pelanggan
             ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->groupBy('date')
             ->orderByDesc('date')

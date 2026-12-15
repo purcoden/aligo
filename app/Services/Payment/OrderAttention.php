@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Mail\OpsAlertMail;
 use App\Models\VipTransaction;
+use App\Support\SafeMailLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -44,9 +45,6 @@ class OrderAttention
     /** Sukses di provider, tetapi hasil untuk pelanggan tidak dikenali parser. */
     public const RESULT_UNRECOGNIZED = 'result_unrecognized';
 
-    /** Lunas TERLAMBAT (setelah EXPIRED/FAILED) pada pesanan Flash Sale dan kuotanya sudah terpakai pembeli lain. */
-    public const FLASH_QUOTA_EXCEEDED = 'flash_quota_exceeded';
-
     /** Jeda minimal antar email peringatan untuk transaksi yang sama. */
     public const ALERT_INTERVAL_HOURS = 6;
 
@@ -64,7 +62,9 @@ class OrderAttention
         self::REFUND_AFTER_DISPATCH      => 'Pembayaran di-REFUND setelah order diteruskan ke provider. Barang mungkin sudah terkirim.',
         self::REFUND_BEFORE_DISPATCH     => 'Pembayaran di-REFUND sebelum order diteruskan; pesanan dibatalkan.',
         self::PAID_UNFULFILLED           => 'Pembayaran sudah diterima tetapi pesanan belum diteruskan ke provider dalam batas waktu wajar.',
-        self::FLASH_QUOTA_EXCEEDED       => 'Pembayaran Flash Sale diterima TERLAMBAT (setelah EXPIRED/FAILED) saat kuotanya sudah terpakai pembeli lain. Pesanan tetap dilayani pada harga promo yang sudah dibekukan; kuota Flash Sale kini terlampaui. Tidak ada tindakan otomatis.',
+        // Legacy: penanda yang sudah tersimpan di meta transaksi lama (fitur Flash Sale sudah dihapus);
+        // dipertahankan hanya agar riwayat tetap terbaca di panel admin. Tidak pernah dipasang lagi.
+        'flash_quota_exceeded'           => 'Pembayaran Flash Sale diterima TERLAMBAT (setelah EXPIRED/FAILED) saat kuotanya sudah terpakai pembeli lain. Pesanan tetap dilayani pada harga promo yang sudah dibekukan; kuota Flash Sale kini terlampaui. Tidak ada tindakan otomatis.',
         self::RESULT_UNRECOGNIZED        => 'Pesanan SUKSES di provider tetapi hasilnya tidak dikenali sistem, jadi belum tampil di halaman pelanggan. Ambil dari catatan provider di panel admin lalu kirim ke pelanggan.',
     ];
 
@@ -167,7 +167,7 @@ class OrderAttention
     {
         $to = config('mail-notifications.admin_email');
 
-        if (blank($to)) {
+        if (! config('mail-notifications.ops_alerts_enabled') || blank($to)) {
             return;
         }
 
@@ -186,7 +186,7 @@ class OrderAttention
                 $transaction->reference
             ));
         } catch (Throwable $e) {
-            Log::error("Gagal mengirim peringatan penanganan {$transaction->reference}: {$e->getMessage()}");
+            SafeMailLog::error('mail.ops.attention_alert_failed', $e, ['reference' => $transaction->reference, 'reason' => $reason]);
         }
     }
 }

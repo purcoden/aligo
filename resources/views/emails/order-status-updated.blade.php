@@ -5,8 +5,8 @@
     $badgeSubtitle = 'Status Pesanan';
     $preheaderText = 'Pesanan ' . $transaction->reference . ' ' . ($isSuccess ? 'sudah selesai diproses.' : 'tidak dapat diselesaikan.');
     $waMessage = $isSuccess
-        ? "Halo Aligo, saya ingin menanyakan pesanan dengan nomor referensi {$transaction->reference}."
-        : "Halo Aligo, pesanan saya dengan nomor referensi {$transaction->reference} gagal diproses. Mohon bantuannya.";
+        ? "Halo FAVOR, saya ingin menanyakan pesanan dengan nomor referensi {$transaction->reference}."
+        : "Halo FAVOR, pesanan saya dengan nomor referensi {$transaction->reference} gagal diproses. Mohon bantuannya.";
 @endphp
 
 @extends('emails.layouts.base')

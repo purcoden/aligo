@@ -29,7 +29,7 @@
                     <div class="ios-item">
                         <label for="bnLink">Link Tujuan</label>
                         <input type="url" id="bnLink" class="form-control" maxlength="2048"
-                            placeholder="https://aligo.id/promo">
+                            placeholder="https://contoh-domain.id/promo">
                         <span class="ios-hint">Boleh dikosongkan bila banner tidak dapat diklik.</span>
                     </div>
                 </div>

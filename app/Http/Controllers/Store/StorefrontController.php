@@ -6,16 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Banner;
 use App\Models\CatalogFilter;
-use App\Models\FlashSaleItem;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
-use App\Services\FlashSale\FlashSalePricing;
 use App\Services\Vipayment\VipaymentClient;
 use App\Services\Vipayment\VipaymentRejectedException;
 use App\Support\DataTujuanField;
 use App\Support\ProductInputResolver;
-use App\Support\FlashSaleIp;
 use App\Support\LeaderboardBoard;
 use App\Support\PaymentChannelCatalog;
 use App\Support\SearchKeywords;
@@ -25,14 +22,24 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
+use App\Support\CatalogGroups;
 use App\Support\CustomerValidation;
 
 class StorefrontController extends Controller
 {
+    public const SEARCH_INDEX_CACHE_KEY = 'storefront.search-index';
+
+    /** Hapus cache indeks pencarian publik setelah sinkronisasi atau perubahan katalog. */
+    public static function forgetSearchIndexCache(): void
+    {
+        Cache::forget(self::SEARCH_INDEX_CACHE_KEY);
+    }
+
     /**
      * Jendela "populer": transaksi sukses dalam N hari terakhir. Kategori tanpa
      * penjualan tetap ikut terambil (nilai 0) supaya section ini tidak kosong
@@ -40,7 +47,7 @@ class StorefrontController extends Controller
      */
     private const POPULAR_WINDOW_DAYS = 30;
 
-    private const POPULAR_LIMIT = 8;
+    private const POPULAR_LIMIT = 10;
 
     /** Kartu yang langsung terlihat per tab; sisanya disembunyikan sampai "Tampilkan Lainnya". */
     private const CATALOG_PAGE_SIZE = 18;
@@ -50,33 +57,51 @@ class StorefrontController extends Controller
 
     public function home(Request $request): View
     {
-        // Satu kali ambil: marquee DAN lencana di kartu katalog/populer memakai
-        // himpunan yang sama, jadi tidak mungkin saling berbeda dalam satu halaman.
-        $pricing    = app(FlashSalePricing::class);
-        $flashAll   = $pricing->homepageItems(includeSoldOut: true, ipHash: FlashSaleIp::hashFor($request->ip()))
-            ->sortBy(fn(FlashSaleItem $item) => $item->is_flash_sold_out ? 1 : 0)
-            ->values();
-        $flashItems = $flashAll->reject(fn(FlashSaleItem $item) => $item->is_flash_sold_out)->values();
+        $popular = $this->popularCategories();
 
         return view('store.home', [
-            'banners'     => Banner::where('is_active', true)->orderBy('priority')->get(),
-            'popular'     => $this->popularCategories(),
-            // Menggantikan section "Layanan Digital Terfavorit" (quickLinks() di bawah
-            // sengaja dibiarkan, datanya di config/storefront.php juga utuh). Kosong
-            // = Flash Sale tidak aktif/habis/berakhir -> section tidak dirender.
-            // Marquee: item yang kuotanya habis ikut tampil dengan state "Habis" (selama periode
-            // berjalan) tetapi hanya bila masih ada yang tersedia; kartu katalog/populer dan
-            // halaman produk hanya memakai yang tersedia ($flashItems).
-            'flashMarquee' => $flashItems->isEmpty() ? collect() : $flashAll,
-            'flashItems'  => $flashItems,
-            // id kategori => item Flash Sale terbaik; kartu katalog/populer menampilkan
-            // harga promo + coret + diskon dari item ini.
-            'flashByCategory' => $pricing->bestByCategory($flashItems),
-            'tabs'        => $this->catalogTabs(),
+            ...$this->homeCatalog($this->catalogTabs(), $popular),
+            'popularIsReal' => $this->popularIsReal($popular),
             'perPage'     => self::CATALOG_PAGE_SIZE,
             'articles'    => Article::published()->latestPublished()->limit(self::HOME_ARTICLES_LIMIT)->get(),
             'socialProof' => $this->socialProofPool(),
         ]);
+    }
+
+    /** Batas kartu pada section "Baru Dirilis". */
+    private const NEW_RELEASE_LIMIT = 12;
+
+    /**
+     * Susunan katalog beranda: section Terlaris dan Baru Dirilis (terpisah, di atas katalog utama)
+     * + filter "Top Up Langsung" (Semua, Game, E-Wallet, Pulsa, Paket Data, Voucher & Layanan).
+     * Pemetaan kategori -> filter ada di App\Support\CatalogGroups (config/storefront_catalog.php),
+     * berdasarkan jenis produk sebenarnya, bukan Filter Katalog admin. Filter tanpa produk
+     * disembunyikan; "Semua" selalu memuat seluruh produk tersedia. Tidak ada klaim penjualan karangan.
+     *
+     * @param  array<string, array{label: string, categories: Collection}>  $tabs  hasil catalogTabs()
+     * @return array{popular: Collection, newest: Collection, catalogFilters: array<int, array{key: string, label: string, categories: Collection}>}
+     */
+    protected function homeCatalog(array $tabs, Collection $popular): array
+    {
+        $all = collect($tabs)->flatMap(fn (array $t) => $t['categories'])->unique('id')->values();
+        $assigned = app(CatalogGroups::class)->assign($all);
+
+        $filters = [];
+        foreach (CatalogGroups::filters() as $key => $label) {
+            $categories = $key === CatalogGroups::SEMUA
+                ? $all
+                : $all->filter(fn (ServiceCategory $c) => in_array($key, $assigned[$c->id] ?? [], true))->values();
+
+            if ($categories->isNotEmpty()) {
+                $filters[] = ['key' => $key, 'label' => $label, 'categories' => $categories];
+            }
+        }
+
+        return [
+            'popular' => $popular->values(),
+            'newest' => $all->sortByDesc('id')->take(self::NEW_RELEASE_LIMIT)->values(),
+            'catalogFilters' => $filters,
+        ];
     }
 
     /**
@@ -140,7 +165,7 @@ class StorefrontController extends Controller
     }
 
     /**
-     * TIDAK dipakai lagi di beranda (diganti Flash Sale, lihat home()); dipertahankan
+     * TIDAK dipakai lagi di beranda (lihat home()); dipertahankan
      * bersama config('storefront.quicklinks') supaya bisa dihidupkan kembali.
      *
      * Chip "Layanan Digital Terfavorit" di beranda — daftar TETAP, sama
@@ -195,41 +220,83 @@ class StorefrontController extends Controller
      */
     public function search(Request $request): JsonResponse
     {
-        $items = Cache::remember('storefront.search-index', now()->addMinutes(10), function () {
+        $items = Cache::remember(self::SEARCH_INDEX_CACHE_KEY, now()->addMinutes(10), function () {
             return ServiceCategory::query()
                 ->storefront()
                 ->ordered()
-                ->with('catalogFilter') // cegah N+1 filter_label atas ratusan kategori
-                ->get()
-                ->map(fn(ServiceCategory $category) => [
-                    'name'  => $category->label,
-                    'slug'  => $category->slug,
-                    'kind'  => $category->filter_label,
-                    'image' => $category->display_image,
-                    'url'   => route('storefront.product', $category->slug),
-                    // Alias pencarian (singkatan, typo, mata uang in-game); lihat config/search_keywords.php.
-                    'keywords' => SearchKeywords::for([$category->name, $category->label]),
+                ->with([
+                    'catalogFilter', // cegah N+1 filter_label atas ratusan kategori
+                    // Hanya produk aktif & tersedia (displayable) yang ikut diindeks agar
+                    // produk nonaktif/habis tidak muncul sebagai hasil cari nama produk.
+                    'services' => fn($q) => $q->displayable()->select(['id', 'service_category_id', 'name', 'code', 'category', 'sell_price']),
                 ])
+                ->get()
+                ->map(function (ServiceCategory $category): array {
+                    $baseHaystack = ' ' . SearchKeywords::normalize(implode(' ', array_filter([
+                        $category->name,
+                        $category->label,
+                    ]))) . ' ';
+
+                    $keywords = [];
+                    foreach (SearchKeywords::for([$category->name, $category->label, $category->provider_brand]) as $kw) {
+                        $keywords[$kw] = true;
+                    }
+
+                    $brandNorm = SearchKeywords::normalize($category->provider_brand);
+                    if ($brandNorm !== '' && ! str_contains($baseHaystack, ' ' . $brandNorm . ' ')) {
+                        $keywords[$brandNorm] = true;
+                    }
+
+                    // Sertakan nama produk aktif & tersedia dari Digiflazz agar produk baru
+                    // langsung bisa ditemukan lewat pencarian publik berdasarkan namanya.
+                    $productKeywordsAdded = 0;
+                    foreach ($category->services as $service) {
+                        $serviceNorm = SearchKeywords::normalize(ServiceLabel::clean((string) $service->name));
+                        if ($serviceNorm === '' || isset($keywords[$serviceNorm]) || str_contains($baseHaystack, ' ' . $serviceNorm . ' ')) {
+                            continue;
+                        }
+                        $keywords[$serviceNorm] = true;
+                        $productKeywordsAdded++;
+                        if ($productKeywordsAdded >= 60) {
+                            break;
+                        }
+                    }
+
+                    $minPrice = $category->services->min('sell_price');
+
+                    return [
+                        'name'      => $category->label,
+                        'slug'      => $category->slug,
+                        'kind'      => $category->filter_label,
+                        'image'     => $category->display_image,
+                        'url'       => route('storefront.product', $category->slug),
+                        'min_price' => $minPrice !== null ? (int) $minPrice : null,
+                        'keywords'  => array_keys($keywords),
+                    ];
+                })
                 ->all();
         });
 
-        // Lencana Flash Sale ditempel DI LUAR cache (indeks di atas disimpan 10 menit):
-        // promo bisa berakhir/habis kapan saja, dan hasil cache basi akan menampilkan
-        // promo yang sudah tidak berlaku.
-        $pricing = app(FlashSalePricing::class);
-        $flash   = $pricing->bestByCategory($pricing->homepageItems(ipHash: FlashSaleIp::hashFor($request->ip())))
-            ->mapWithKeys(fn(FlashSaleItem $item) => [
-                $item->service->serviceCategory->slug => [
-                    'price'    => $item->promo_price,
-                    'original' => $item->compare_at_price,
-                    'percent'  => $item->discount_percent,
-                ],
-            ]);
+        $query = SearchKeywords::normalize((string) $request->query('q', ''));
+        if ($query !== '') {
+            $tokens = array_values(array_filter(explode(' ', $query)));
+            $items = array_values(array_filter($items, function (array $item) use ($tokens): bool {
+                $haystack = SearchKeywords::normalize(implode(' ', array_merge(
+                    [(string) ($item['name'] ?? ''), (string) ($item['slug'] ?? ''), (string) ($item['kind'] ?? '')],
+                    (array) ($item['keywords'] ?? []),
+                )));
 
-        return response()->json(array_map(
-            fn(array $row) => $row + ['flash' => $flash->get($row['slug'])],
-            $items
-        ));
+                foreach ($tokens as $token) {
+                    if (! str_contains($haystack, $token)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            }));
+        }
+
+        return response()->json($items)->header('Cache-Control', 'no-store, max-age=0');
     }
 
     /**
@@ -257,7 +324,10 @@ class StorefrontController extends Controller
         abort_unless($category->is_active, 404);
         abort_if($category->is_blocked_from_sale, 404);
 
-        $lookup = $category->services()->listable()->first()?->nicknameLookup();
+        // Cek ID memakai API nickname VIP Reseller (nonaktif). Digiflazz tidak menyediakannya.
+        $lookup = VipaymentClient::isEnabled()
+            ? $category->services()->listable()->first()?->nicknameLookup()
+            : null;
 
         if ($lookup === null) {
             return response()->json([
@@ -320,7 +390,7 @@ class StorefrontController extends Controller
 
         return view('store.product', [
             'category' => $category,
-            'detail'   => $this->purchasePayload($category, $services, FlashSaleIp::hashFor($request->ip())),
+            'detail'   => $this->purchasePayload($category, $services),
         ]);
     }
 
@@ -392,7 +462,7 @@ class StorefrontController extends Controller
             ->where('vip_transactions.status', VipTransaction::STATUS_SUCCESS)
             ->where('vip_transactions.created_at', '>=', now()->subDays(self::POPULAR_WINDOW_DAYS));
 
-        return ServiceCategory::query()
+        $all = ServiceCategory::query()
             ->storefront()
             ->select('service_categories.*')
             ->selectSub($sales, 'sales_count')
@@ -400,8 +470,32 @@ class StorefrontController extends Controller
             ->with('catalogFilter') // cegah N+1 subtitle (filter_label) di kartu
             ->orderByDesc('sales_count')
             ->orderBy('sort_order')
-            ->limit(self::POPULAR_LIMIT)
             ->get();
+
+        // Ada penjualan nyata: urut berdasarkan penjualan (data asli).
+        if ($all->contains(fn (ServiceCategory $c) => (int) $c->sales_count > 0)) {
+            return $all->take(self::POPULAR_LIMIT)->values();
+        }
+
+        // Belum ada data popularitas: JANGAN mengklaim "paling banyak dicari". Pakai kurasi
+        // redaksi (config storefront.featured_categories) dan label "Produk Pilihan".
+        $featured = array_map('mb_strtolower', (array) config('storefront.featured_categories', []));
+
+        return $all
+            ->filter(fn (ServiceCategory $c) => in_array(mb_strtolower($c->name), $featured, true))
+            ->sortBy(fn (ServiceCategory $c) => array_search(mb_strtolower($c->name), $featured, true))
+            ->take(self::POPULAR_LIMIT)
+            ->values();
+    }
+
+    /**
+     * true bila urutan populer berasal dari penjualan nyata (bukan kurasi).
+     *
+     * @param  SupportCollection<int, ServiceCategory>  $popular
+     */
+    protected function popularIsReal(SupportCollection $popular): bool
+    {
+        return $popular->contains(fn (ServiceCategory $c) => (int) $c->sales_count > 0);
     }
 
     /**
@@ -474,7 +568,7 @@ class StorefrontController extends Controller
         return VipService::query()
             ->selectRaw('MIN(sell_price)')
             ->whereColumn('vip_services.service_category_id', 'service_categories.id')
-            ->sellable();
+            ->displayable();   // harga tampilan; tidak berarti bisa dibeli
     }
 
     /**
@@ -485,10 +579,8 @@ class StorefrontController extends Controller
      * @param  Collection<int, VipService> $services
      * @return array<string, mixed>
      */
-    protected function purchasePayload(ServiceCategory $category, Collection $services, ?string $flashIpHash = null): array
+    protected function purchasePayload(ServiceCategory $category, Collection $services): array
     {
-        $pricing = app(FlashSalePricing::class);
-
         $customer = auth('customer')->user();
 
         // Kolom `server` pada vip_services adalah indeks server milik VIP
@@ -519,21 +611,26 @@ class StorefrontController extends Controller
             // Selama provider mendukung cek ID, daftar nominal ditahan sampai
             // ID terverifikasi — mencegah pesanan dibayar untuk ID yang salah
             // ketik, yang tidak bisa dibatalkan setelah diteruskan.
-            'nicknameUrl' => $lookup !== null ? route('storefront.check-id', $category->slug) : null,
-            'requireCheck' => $lookup !== null,
+            //
+            // Cek ID memakai API nickname VIP Reseller; endpoint checkId() menolak bila VIP nonaktif
+            // (Digiflazz tidak menyediakannya). Tanpa gerbang yang sama di sini, halaman tetap mewajibkan
+            // verifikasi yang mustahil dan pesanan game tidak bisa dibuat.
+            'nicknameUrl' => ($lookup !== null && VipaymentClient::isEnabled()) ? route('storefront.check-id', $category->slug) : null,
+            'requireCheck' => $lookup !== null && VipaymentClient::isEnabled(),
 
             'quantity'   => $this->quantityRules($category, $services),
-            'categories' => $this->nominalGroups($category, $services, $pricing->itemsFor($services, $flashIpHash)),
-
-            // Ada Flash Sale yang sah untuk produk ini, tetapi jatah "1 IP = 1 pembelian"
-            // pembeli ini sudah terpakai: harga normal berlaku (sama dengan yang ditagih
-            // checkout), dan alasannya dijelaskan di sini. Tanpa detail internal.
-            'flashNotice' => $pricing->isBlockedByIp($services, $flashIpHash)
-                ? 'Jatah Flash Sale untuk koneksi internet Anda pada periode ini sudah terpakai, jadi harga normal berlaku.'
-                : null,
+            'categories' => $this->nominalGroups($category, $services),
 
             'checkoutUrl' => route('storefront.checkout'),
+            'quoteUrl' => route('storefront.checkout-quote'),
+            'voucherUrl' => route('storefront.voucher-check'),
             'paymentChannels' => PaymentChannelCatalog::forStorefront(),
+            // Kode unik yang sudah direservasi oleh server untuk sesi checkout ini
+            // sejak halaman pertama kali dibuka (tetap sama saat refresh).
+            'initialUniqueCodes' => app(\App\Services\Payment\CheckoutUniqueCodeReservation::class)
+                ->reserveAllForCheckout(\App\Services\Payment\CheckoutUniqueCodeReservation::ownerIdFromRequest(request(), $customer)),
+            // Batas atas kode unik transfer manual (ditambahkan ke nominal saat pesanan dibuat); hanya untuk ringkasan checkout.
+            'manualUniqueCodeMax' => max(1, (int) config('payment.manual_unique_code_max', 999)),
             'customer'    => $customer ? [
                 'name'  => $customer->name,
                 'email' => $customer->email,
@@ -587,8 +684,8 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Kunci preset "Data Tujuan" yang berlaku untuk kategori ini. Aturannya ada di App\Support\ProductInputResolver
-     * (dipakai bersama asisten ALIGO supaya jawaban AI dan halaman produk tidak pernah berbeda).
+     * Kunci preset "Data Tujuan" yang berlaku untuk kategori ini.
+     * Aturannya ada di App\Support\ProductInputResolver.
      *
      * @param  Collection<int, VipService>          $services
      * @param  array{code: string, zone: bool}|null $lookup
@@ -627,7 +724,7 @@ class StorefrontController extends Controller
      * @param  Collection<int, VipService> $services
      * @return array<int, array{label: string, items: array<int, array<string, mixed>>}>
      */
-    private function nominalGroups(ServiceCategory $category, Collection $services, ?\Illuminate\Support\Collection $flashItems = null): array
+    private function nominalGroups(ServiceCategory $category, Collection $services): array
     {
         // Provider menjual nominal yang sama untuk beberapa region dengan nama
         // yang identik — "55 Diamonds (50 + 5 Bonus)" ada versi MLBR (Brazil),
@@ -660,47 +757,23 @@ class StorefrontController extends Controller
                         $category->kind === VipService::KIND_GAME
                             ? ServiceLabel::mlbbPassIcon($category->name, $service->name)
                             : null,
-                        ServiceLabel::showsInstantLabel($category),
-                        $flashItems?->get($service->id)
+                        ServiceLabel::showsInstantLabel($category)
                     ))
                     ->values()
                     ->all(),
             ]);
 
-        // Nominal yang sedang berharga Flash Sale dipindah ke grup khusus PALING ATAS
-        // (bukan digandakan, supaya satu nominal tidak punya dua tombol). Yang tidak
-        // lolos aturan Flash Sale (expired/kuota habis/dsb.) tidak punya `flash`
-        // sehingga tetap di grup aslinya dengan harga normal.
-        $flashRows = [];
-        $groups = $groups->map(function (array $group) use (&$flashRows) {
-            $group['items'] = array_values(array_filter($group['items'], function (array $item) use (&$flashRows) {
-                if ($item['flash'] === null) {
-                    return true;
-                }
-                $flashRows[] = $item;
-
-                return false;
-            }));
-
-            return $group;
-        })->filter(fn(array $group) => $group['items'] !== []);
-
         // Grup reguler (key kosong) selalu tampil PALING BAWAH — grup musiman
         // (Weekly Pass, Monthly Bundle, dll) lebih menarik untuk disorot lebih
         // dulu. sortBy stabil (PHP 8+), jadi urutan antar grup musiman sendiri
         // tetap mengikuti urutan kemunculan aslinya.
-        $sorted = $groups->sortBy(fn($group, string $key) => $key === '' ? 1 : 0)->values()->all();
-
-        if ($flashRows !== []) {
-            usort($flashRows, fn(array $a, array $b) => $a['price'] <=> $b['price']);
-            array_unshift($sorted, ['label' => 'Flash Sale', 'flash' => true, 'items' => $flashRows]);
-        }
+        $sorted = $groups->filter(fn(array $group) => $group['items'] !== [])->sortBy(fn($group, string $key) => $key === '' ? 1 : 0)->values()->all();
 
         return $sorted;
     }
 
     /** @return array<string, mixed> */
-    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false, ?FlashSaleItem $flash = null): array
+    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false): array
     {
         $notice = $service->accountNotice();
         $min = data_get($service->meta, 'min');
@@ -711,52 +784,43 @@ class StorefrontController extends Controller
         // formatNominalName() juga merapikan pola bonus ("28 Diamonds (25 + 3
         // Bonus)" -> "28 (25+3) Diamonds") — HANYA untuk kartu storefront ini;
         // admin/email/invoice/riwayat tetap pakai ServiceLabel::clean() biasa.
+        $outOfStock  = $service->is_out_of_stock;
+        $orderLocked = $service->is_order_locked;
+        $stockCount  = $service->provider === VipService::PROVIDER_DIGIFLAZZ
+            ? ($service->unlimited_stock ? null : ($service->stock !== null ? (int) $service->stock : null))
+            : ($service->stock_supported ? $service->stock : null);
+
         return [
-            'id'         => $service->id,
-            'name'       => ServiceLabel::formatNominalName($service->name),
-            'badgesHtml' => ServiceLabel::badgesHtml($service->name),
-            'variant'    => $ambiguous ? $service->code : null,
-            'isDiamond'  => $diamond,
-            'passIcon'   => $passIcon,
-            // Harga Flash Sale (bila ada) = harga yang akan ditagih OrderService::draft()
-            // — keduanya diputuskan FlashSalePricing. `price` selalu angka yang berlaku;
-            // `flash` hanya tambahan tampilan (harga coret) dan penanda pagar harga.
-            'price'      => $flash?->promo_price ?? $service->sell_price,
-            'flash'      => $flash === null ? null : [
-                'originalPrice' => $flash->compare_at_price,
-                'remaining'     => $flash->remaining($flash->sold_count),
-                'percent'       => $flash->discount_percent,
-                'sold'          => $flash->sold_count,
-                'quota'         => $flash->quota,
-            ],
+            'id'          => $service->id,
+            'name'        => ServiceLabel::formatNominalName($service->name),
+            'badgesHtml'  => ServiceLabel::badgesHtml($service->name),
+            'variant'     => $ambiguous ? $service->code : null,
+            'isDiamond'   => $diamond,
+            'passIcon'    => $passIcon,
+            'price'       => $service->sell_price,
             // Jumlah unit yang dicakup `price` (Sosial Media: per 1000 unit).
-            'priceUnit'  => $service->quantityUnit(),
+            'priceUnit'   => $service->quantityUnit(),
             // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku
             // (jam layanan, proses manual, dsb); null bila tak ada yang relevan.
             // Teks mentah provider tidak pernah dikirim ke klien.
-            'notice'     => $notice,
-            // Label "Pengiriman Instan" di band bawah kartu: game/topup/prepaid/
-            // voucher/streaming, kecuali sosmed/habis/joki/via-login (lihat
-            // 'instant' di bawah). Lihat ServiceLabel::showsInstantLabel().
-            'soldOut'    => $service->is_sold_out,
-            // Sisa unit dari putaran rotasi terakhir (App\Services\Vipayment\StockSync).
-            // null untuk layanan yang provider tidak melacak stoknya — mayoritas
-            // topup — dan itu BEDA dari nol. Kartu hanya memunculkan label bila
-            // angkanya ada; jumlah yang mengikat tetap diperiksa ulang ke provider
-            // saat checkout (OrderService::assertStock()).
-            'stock'      => $service->stock_supported ? $service->stock : null,
-            // Produk habis/joki/via-login tidak pernah berlabel "Pengiriman
-            // Instan". Deteksi joki/via-login sama dengan guard yang sudah
-            // dipakai App\Services\Fulfillment\FulfillmentMapping::resolve()
-            // ("Joki dan via-login tidak pernah menjadi hasil untuk pelanggan.") —
-            // bukan sistem klasifikasi baru.
-            'instant'    => ServiceLabel::instantEligible($instantAllowed, $service),
+            'notice'      => $notice,
+            // Pemisahan tegas antara stok habis vs transaksi terkunci (fulfillment OFF):
+            // produk tersedia tidak boleh dilabeli "Habis" hanya karena fulfillment belum dibuka.
+            'outOfStock'  => $outOfStock,
+            'orderLocked' => $orderLocked,
+            'status'      => $outOfStock ? 'out_of_stock' : ($orderLocked ? 'order_locked' : 'available'),
+            // Alias lama hanya mencerminkan ketersediaan stok (bukan kunci fulfillment).
+            'soldOut'     => $outOfStock,
+            // Sisa unit untuk produk berstok terbatas (null = unlimited / tidak dilacak).
+            'stock'       => $stockCount,
+            // Produk habis/terkunci/joki/via-login tidak pernah berlabel "Pengiriman Instan".
+            'instant'     => ServiceLabel::instantEligible($instantAllowed, $service),
             // Batas bawah jumlah = yang lebih besar antara meta.min provider dan
             // jumlah yang memenuhi minimum nilai pesanan (vipayment.social_min_order).
-            'min'        => $min === null && $service->minQuantityForMinOrder() <= 1
+            'min'         => $min === null && $service->minQuantityForMinOrder() <= 1
                 ? null
                 : max((int) $min, $service->minQuantityForMinOrder()),
-            'max'        => $max === null ? null : (int) $max,
+            'max'         => $max === null ? null : (int) $max,
         ];
     }
 
