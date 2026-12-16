@@ -47,4 +47,5 @@ public/error_log
 *.pem
 *.key
 *.p12
+*.enc
 _ide_helper.php

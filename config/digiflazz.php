@@ -23,12 +23,12 @@ return [
 
     'credentials' => [
         'development' => [
-            'username' => env('DIGIFLAZZ_DEVELOPMENT_USERNAME', env('DIGIFLAZZ_USERNAME')),
-            'api_key'  => env('DIGIFLAZZ_DEVELOPMENT_API_KEY', env('DIGIFLAZZ_API_KEY')),
+            'username' => env('DIGIFLAZZ_USERNAME'),
+            'api_key'  => env('DIGIFLAZZ_API_KEY'),
         ],
         'production' => [
-            'username' => env('DIGIFLAZZ_PRODUCTION_USERNAME', env('DIGIFLAZZ_PROD_USERNAME')),
-            'api_key'  => env('DIGIFLAZZ_PRODUCTION_API_KEY', env('DIGIFLAZZ_PROD_API_KEY')),
+            'username' => env('DIGIFLAZZ_PROD_USERNAME'),
+            'api_key'  => env('DIGIFLAZZ_PROD_API_KEY'),
         ],
     ],
 
