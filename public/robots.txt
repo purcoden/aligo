@@ -9,7 +9,6 @@ Disallow: /reset-password
 Disallow: /keluar
 Disallow: /katalog/cari
 Disallow: /invoices/cari
-Disallow: /asisten
 Disallow: /webhooks
 Disallow: /*/cek-id
 

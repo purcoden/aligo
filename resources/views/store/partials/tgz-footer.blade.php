@@ -18,7 +18,7 @@
         <div class="tgz-footer__brand-mobile">
             <div class="tgz-footer__brand-inner">
                 <a href="{{ route('storefront.home') }}" class="tgz-footer__logo" aria-label="{{ $brand }} Top Up">
-                    <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="{{ $brand }}" loading="lazy" draggable="false">
+                    <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="{{ $brand }}" loading="lazy" draggable="false">
                 </a>
                 <p class="tgz-footer__desc">
                     {{ $brand }} adalah layanan top up game, pulsa, dan paket data dengan harga bersaing. Pembayaran lewat transfer bank manual; pesanan diproses setelah pembayaran diverifikasi admin.
@@ -38,7 +38,7 @@
                 <div class="tgz-footer__brand-desktop">
                     <div class="tgz-footer__brand-inner">
                         <a href="{{ route('storefront.home') }}" class="tgz-footer__logo" aria-label="{{ $brand }} Top Up">
-                            <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="{{ $brand }}" loading="lazy" draggable="false">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="{{ $brand }}" loading="lazy" draggable="false">
                         </a>
                         <p class="tgz-footer__desc">
                             {{ $brand }} adalah layanan top up game, pulsa, dan paket data dengan harga bersaing. Pembayaran lewat transfer bank manual; pesanan diproses setelah pembayaran diverifikasi admin.

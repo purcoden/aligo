@@ -5,7 +5,6 @@
     Perilaku: public/assets/js/promo-carousel.js (panah, titik, swipe, autoplay).
 --}}
 @php($promoBanners = config('favor_banners', []))
-@php($promoBase = asset('assets/favor-topup/banners'))
 <div class="fpc" data-promo-carousel role="region" aria-roledescription="carousel" aria-label="Banner promosi ALIGO" tabindex="0">
     <div class="fpc__stage" data-role="stage">
         @foreach ($promoBanners as $i => $b)
@@ -13,8 +12,8 @@
                role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} dari {{ count($promoBanners) }}: {{ $b['title'] }}"
                draggable="false">
                 <picture>
-                    <source media="(max-width: 700px)" srcset="{{ $promoBase }}/banner-{{ $b['key'] }}-mobile.webp" width="1000" height="600">
-                    <img src="{{ $promoBase }}/banner-{{ $b['key'] }}-desktop.webp" width="1920" height="800"
+                    <source media="(max-width: 700px)" srcset="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-mobile.webp') }}" width="1000" height="600">
+                    <img src="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-desktop.webp') }}" width="1920" height="800"
                          alt="{{ $b['alt'] }}" draggable="false" decoding="async"
                          @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
                 </picture>

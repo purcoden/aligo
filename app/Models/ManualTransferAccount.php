@@ -46,13 +46,13 @@ class ManualTransferAccount extends Model
             || (in_array($code, ['', 'bca', 'other'], true) && preg_match('/\b(blu|blue\s*bca|bca\s*digital)\b/i', $name) === 1)) {
             $file = config('payment_channels.bank_logos.blu', 'blu-bca.svg');
 
-            return asset('assets/images/payment/' . $file);
+            return \App\Support\Media::publicUrl('assets/images/payment/' . $file) ?? asset('assets/images/payment/' . $file);
         }
 
         $file = config('payment_channels.bank_logos.' . $code)
             ?? config('payment_channels.bank_logos.other');
 
-        return asset('assets/images/payment/' . $file);
+        return \App\Support\Media::publicUrl('assets/images/payment/' . $file) ?? asset('assets/images/payment/' . $file);
     }
 
     public function scopeOrdered(Builder $query): Builder

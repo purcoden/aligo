@@ -78,7 +78,7 @@ class PaymentChannelCatalog
                     return array_filter([
                         'code'  => $code,
                         'label' => $method['label'],
-                        'logo'  => asset('assets/images/payment/' . $method['logo']),
+                        'logo'  => Media::publicUrl('assets/images/payment/' . $method['logo']) ?? asset('assets/images/payment/' . $method['logo']),
                         // Hanya dikirim bila berbeda dari biaya grup (Alfamart/Indomaret).
                         'fee'   => $fee !== $groupFee ? $fee : null,
                         // Batas nominal Tripay — berlaku untuk TOTAL tagihan

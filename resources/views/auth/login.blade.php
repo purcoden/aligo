@@ -9,7 +9,7 @@
 
     <title>Login Admin - ALIGO</title>
 
-    <link rel="icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
 
     <link rel="stylesheet" href="{{ asset('assets/vendor/animation/animate.min.css') }}">
     <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -252,7 +252,7 @@
 
                             <div class="mb-3 text-center">
                                 <a class="logo" href="{{ url('/') }}">
-                                    <img alt="ALIGO" src="{{ asset('assets/images/logo/logo-aligo.webp') }}"
+                                    <img alt="ALIGO" src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}"
                                         class="img-fluid logo-img">
                                 </a>
                             </div>

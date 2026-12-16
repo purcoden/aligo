@@ -70,10 +70,13 @@ class SecurityHeaders
     {
         $admin = $request->is('admin', 'admin/*');
 
-        $imgOrigins = array_filter(array_merge(
-            [$this->origin((string) config('filesystems.disks.r2_public.url'))],
+        $imgOrigins = array_values(array_unique(array_filter(array_merge(
+            [
+                $this->origin((string) config('filesystems.disks.r2.url')),
+                $this->origin((string) config('filesystems.disks.r2_public.url')),
+            ],
             (array) config('security.csp_extra_img_origins', [])
-        ));
+        ))));
 
         $img = trim("'self' data: blob: " . implode(' ', $imgOrigins));
 

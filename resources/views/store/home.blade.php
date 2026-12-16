@@ -10,7 +10,7 @@
     $newest = $newest ?? collect();
     $catalogFilters = $catalogFilters ?? [];
     $firstFilter = $catalogFilters[0]['key'] ?? null;
-    $hoverLogo = asset('assets/images/logo/logo-aligo.webp');
+    $hoverLogo = \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp');
 @endphp
 
 @push('head')

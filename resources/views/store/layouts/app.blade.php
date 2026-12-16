@@ -24,8 +24,8 @@
     <link rel="canonical" href="@yield('canonical', url()->current())">
     @include('store.partials.seo-meta')
 
-    <link rel="icon" href="{{ asset('assets/images/logo/favicon.png') }}" type="image/png">
-    <link rel="apple-touch-icon" href="{{ asset('assets/images/logo/favicon.png') }}">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}">
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
 

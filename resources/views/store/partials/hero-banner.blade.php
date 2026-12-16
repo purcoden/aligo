@@ -17,7 +17,7 @@
             // Banner lama (DB + banner-favor-topup) tidak dipakai lagi: lima banner promo
             // baru (config/favor_banners.php) menjadi isi slider di semua beranda.
             $dashBanners = collect(config('favor_banners', []))->map(fn ($b) => (object) [
-                'image_url' => asset('assets/favor-topup/banners/banner-'.$b['key'].'-desktop.webp'),
+                'image_url' => \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-'.$b['key'].'-desktop.webp'),
                 'srcset'    => null,
                 'title'     => $b['alt'],
                 'link'      => null,

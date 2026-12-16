@@ -30,6 +30,12 @@ class Media
         $relative = ltrim($path, '/');
 
         if (str_starts_with($relative, 'assets/') && is_file(public_path($relative))) {
+            $r2PublicUrl = rtrim((string) (config('filesystems.disks.r2.url') ?: config('filesystems.disks.r2_public.url')), '/');
+
+            if ($r2PublicUrl !== '') {
+                return $r2PublicUrl . '/' . $relative;
+            }
+
             return asset($relative);
         }
 

@@ -36,7 +36,7 @@
                 'name' => config('storefront.brand'),
                 'logo' => [
                     '@type' => 'ImageObject',
-                    'url' => asset('assets/images/logo/logo-aligo.webp'),
+                    'url' => \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp'),
                 ],
             ],
             'mainEntityOfPage' => [
@@ -86,7 +86,7 @@
                     @endif
                     <div class="ag-article__meta">
                         <span class="ag-article__author">
-                            <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
                             <span>Ditulis oleh <strong>Tim {{ config('storefront.brand') }}</strong></span>
                         </span>
                         <span aria-hidden="true">•</span>

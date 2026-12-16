@@ -7,7 +7,7 @@
 
 @php
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
-    $avatarUrl = asset('assets/topupgamez/ui/lb-avatar.gif');
+    $avatarUrl = \App\Support\Media::publicUrl('assets/topupgamez/ui/lb-avatar.gif');
 @endphp
 
 @push('head')
@@ -120,7 +120,7 @@
                             <h3>Ikuti sosial media kami!</h3>
                             <p>Dapatkan informasi promo dan update game terbaru setiap hari.</p>
                         </div>
-                        <img src="{{ asset('assets/topupgamez/ui/socialmedia.png') }}" alt="Sosial Media" loading="lazy">
+                        <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/socialmedia.png') }}" alt="Sosial Media" loading="lazy">
                     </div>
                 </aside>
             </div>

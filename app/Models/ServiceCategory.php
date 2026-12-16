@@ -198,7 +198,9 @@ class ServiceCategory extends Model
      */
     public function getDisplayImageAttribute(): string
     {
-        return $this->thumb_url ?? asset('assets/images/general/category-placeholder.svg');
+        return $this->thumb_url
+            ?? Media::publicUrl('assets/images/general/category-placeholder.svg')
+            ?? asset('assets/images/general/category-placeholder.svg');
     }
 
     /**

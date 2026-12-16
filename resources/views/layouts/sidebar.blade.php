@@ -22,7 +22,7 @@
 <nav>
     <div class="app-logo">
         <a class="logo d-inline-block" href="{{ route('dashboard') }}">
-            <img alt="ALIGO" src="{{ asset('assets/images/logo/logo-aligo.webp') }}" style="max-height: 44px; width: auto; object-fit: contain;">
+            <img alt="ALIGO" src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" style="max-height: 44px; width: auto; object-fit: contain;">
         </a>
         <span class="bg-light-primary toggle-semi-nav d-flex-center">
             <i class="ti ti-chevron-right"></i>

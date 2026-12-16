@@ -74,7 +74,7 @@
                             @if (!empty($notFound))
                                 <div class="tgz-trx-empty" role="status">
                                     <div class="tgz-trx-empty__art">
-                                        <img src="{{ asset('assets/topupgamez/ui/produk_empty.gif') }}" alt="Invoice Tidak Ditemukan" loading="eager">
+                                        <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/produk_empty.gif') }}" alt="Invoice Tidak Ditemukan" loading="eager">
                                     </div>
                                     <h2>Invoice Tidak Ditemukan</h2>
                                     <p>
@@ -218,14 +218,14 @@
                             <a href="{{ route('storefront.contact') }}" class="tgz-help-card__btn">Pusat Bantuan</a>
                         </div>
                         <div class="tgz-help-card__art">
-                            <img src="{{ asset('assets/topupgamez/ui/help_center.png') }}" alt="Pusat Bantuan" loading="lazy">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/help_center.png') }}" alt="Pusat Bantuan" loading="lazy">
                         </div>
                     </div>
 
                     {{-- Card 3: Social Media & Support Banner (exact TopupGamez 2:1 full-bleed top banner) --}}
                     <div class="tgz-social-card">
                         <div class="tgz-social-card__banner">
-                            <img src="{{ asset('assets/topupgamez/ui/socialmedia.png') }}" alt="Ikuti sosial media ALIGO" loading="lazy">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/socialmedia.png') }}" alt="Ikuti sosial media ALIGO" loading="lazy">
                         </div>
                         <div class="tgz-social-card__body">
                             <h3>Ikuti sosial media kami!</h3>

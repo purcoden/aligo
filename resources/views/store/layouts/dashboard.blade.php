@@ -36,8 +36,8 @@
 
     <title>@yield('title', 'Dashboard — ALIGO')</title>
 
-    <link rel="icon" type="image/webp" href="{{ asset('assets/images/logo/logo-aligo.webp') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/images/logo/logo-aligo.webp') }}">
+    <link rel="icon" type="image/webp" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}">
+    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}">
 
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
@@ -66,7 +66,7 @@
         {{-- Sidebar desktop (>=1280px) dan rail ikon (768-1279px). Disembunyikan di mobile. --}}
         <aside class="ag-dash__side">
             <a href="{{ route('storefront.dashboard.index') }}" class="fv-dash-brand" aria-label="Dashboard ALIGO">
-                <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo" loading="eager">
+                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo" loading="eager">
                 <span class="fv-dash-brand__wordmark">ALIGO</span>
                 <span class="fv-dash-brand__badge">Akun</span>
             </a>
@@ -127,7 +127,7 @@
         <div class="ag-dash-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu dashboard">
             <div class="fv-drawer-brand">
                 <span class="fv-drawer-brand__lockup">
-                    <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo">
+                    <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo">
                     <span class="fv-dash-brand__wordmark">ALIGO</span>
                 </span>
                 <button type="button" class="fv-drawer-close" data-role="mobile-drawer-close" aria-label="Tutup menu">

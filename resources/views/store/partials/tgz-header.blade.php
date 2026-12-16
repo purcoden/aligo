@@ -4,7 +4,7 @@
     <div class="tgz-navbar__top">
         <div class="tgz-shell tgz-navbar__top-inner">
             <a href="{{ route('storefront.home') }}" class="tgz-navbar__brand" aria-label="Beranda Top Up {{ config('storefront.brand', 'ALIGO') }}">
-                <img src="{{ asset('assets/images/logo/logo-aligo.webp') }}" alt="{{ config('storefront.brand', 'ALIGO') }}" height="40" loading="eager">
+                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="{{ config('storefront.brand', 'ALIGO') }}" height="40" loading="eager">
             </a>
 
             {{-- Inline Global Live Search Bar + Dropdown (terhubung langsung ke GET /katalog/cari) --}}
