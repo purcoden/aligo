@@ -1,0 +1,52 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Duitku Payment Gateway
+|--------------------------------------------------------------------------
+|
+| Konfigurasi persiapan integrasi Duitku sebagai payment gateway.
+| Default selalu sandbox (is_production = false) dan kredensial kosong
+| agar aman selama development lokal tanpa request keluar.
+|
+*/
+
+$isProduction = (bool) env('DUITKU_IS_PRODUCTION', false);
+
+return [
+
+    'merchant_code' => env('DUITKU_MERCHANT_CODE'),
+
+    'api_key' => env('DUITKU_API_KEY'),
+
+    'is_production' => $isProduction,
+
+    'mode' => env('DUITKU_MODE', $isProduction ? 'production' : 'sandbox'),
+
+    'base_url' => env(
+        'DUITKU_BASE_URL',
+        $isProduction
+            ? 'https://passport.duitku.com/webapi/api/merchant'
+            : 'https://sandbox.duitku.com/webapi/api/merchant',
+    ),
+
+    'callback_url' => env('DUITKU_CALLBACK_URL'),
+
+    'return_url' => env('DUITKU_RETURN_URL'),
+
+    'expiry_minutes' => max(15, (int) env('DUITKU_EXPIRY_MINUTES', 60)),
+
+    'timeout' => max(5, (int) env('DUITKU_TIMEOUT', 20)),
+
+    'channel_cache_minutes' => max(1, (int) env('DUITKU_CHANNEL_CACHE_MINUTES', 60)),
+
+    'callback_max_bytes' => max(1024, (int) env('DUITKU_CALLBACK_MAX_BYTES', 65536)),
+
+    'callback_ips' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('DUITKU_CALLBACK_IPS', ''))
+    ))),
+
+    'ca_bundle' => env('DUITKU_CA_BUNDLE'),
+
+];

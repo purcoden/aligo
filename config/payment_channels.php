@@ -25,13 +25,13 @@ return [
             'label'        => 'Virtual Account',
             'settings_key' => 'va_cstore',
             'methods'      => [
-                'bca'      => ['label' => 'BCA Virtual Account', 'logo' => 'bca-va.webp', 'tripay' => 'BCAVA'],
-                'bni'      => ['label' => 'BNI Virtual Account', 'logo' => 'bni-va.webp', 'tripay' => 'BNIVA'],
-                'bri'      => ['label' => 'BRI Virtual Account', 'logo' => 'bri-va.webp', 'tripay' => 'BRIVA'],
-                'mandiri'  => ['label' => 'Mandiri Virtual Account', 'logo' => 'mandiri-va.webp', 'tripay' => 'MANDIRIVA'],
-                'permata'  => ['label' => 'Permata Virtual Account', 'logo' => 'permata-va.webp', 'tripay' => 'PERMATAVA'],
-                'cimb'     => ['label' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb-niaga-va.webp', 'tripay' => 'CIMBVA'],
-                'maybank'  => ['label' => 'Maybank Virtual Account', 'logo' => 'maybank-va.webp', 'tripay' => 'MYBVA'],
+                'bca'      => ['label' => 'BCA Virtual Account', 'logo' => 'bca-va.webp', 'tripay' => 'BCAVA', 'duitku' => 'BC'],
+                'bni'      => ['label' => 'BNI Virtual Account', 'logo' => 'bni-va.webp', 'tripay' => 'BNIVA', 'duitku' => 'I1'],
+                'bri'      => ['label' => 'BRI Virtual Account', 'logo' => 'bri-va.webp', 'tripay' => 'BRIVA', 'duitku' => 'BR'],
+                'mandiri'  => ['label' => 'Mandiri Virtual Account', 'logo' => 'mandiri-va.webp', 'tripay' => 'MANDIRIVA', 'duitku' => 'M2'],
+                'permata'  => ['label' => 'Permata Virtual Account', 'logo' => 'permata-va.webp', 'tripay' => 'PERMATAVA', 'duitku' => 'BT'],
+                'cimb'     => ['label' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb-niaga-va.webp', 'tripay' => 'CIMBVA', 'duitku' => 'B1'],
+                'maybank'  => ['label' => 'Maybank Virtual Account', 'logo' => 'maybank-va.webp', 'tripay' => 'MYBVA', 'duitku' => 'VA'],
                 'sinarmas' => ['label' => 'Sinarmas Virtual Account', 'logo' => 'sinarmas-va.webp', 'tripay' => 'SMSVA'],
                 'muamalat' => ['label' => 'Muamalat Virtual Account', 'logo' => 'muamalat-va.webp', 'tripay' => 'MUAMALATVA'],
                 // Audit merchant T52862 (2026-09-30): keempat ini AKTIF di
@@ -40,9 +40,9 @@ return [
                 // diam-diam kehilangan 4 opsi VA yang pelanggan sebenarnya
                 // bisa pakai. Kode dikonfirmasi dari tabel channel admin
                 // (bukan ditebak dari dokumentasi umum).
-                'bsi'       => ['label' => 'BSI Virtual Account', 'logo' => 'bsi-va.webp', 'tripay' => 'BSIVA'],
+                'bsi'       => ['label' => 'BSI Virtual Account', 'logo' => 'bsi-va.webp', 'tripay' => 'BSIVA', 'duitku' => 'BV'],
                 'ocbc'      => ['label' => 'OCBC NISP Virtual Account', 'logo' => 'ocbc-va.webp', 'tripay' => 'OCBCVA'],
-                'danamon'   => ['label' => 'Danamon Virtual Account', 'logo' => 'danamon-va.webp', 'tripay' => 'DANAMONVA'],
+                'danamon'   => ['label' => 'Danamon Virtual Account', 'logo' => 'danamon-va.webp', 'tripay' => 'DANAMONVA', 'duitku' => 'DM'],
                 'otherbank' => ['label' => 'Other Bank Virtual Account', 'logo' => 'otherbank-va.webp', 'tripay' => 'OTHERBANKVA'],
             ],
         ],
@@ -51,8 +51,8 @@ return [
             'label'        => 'Gerai Retail',
             'settings_key' => 'va_cstore',
             'methods'      => [
-                'alfamart'  => ['label' => 'Alfamart', 'logo' => 'alfamart.webp', 'tripay' => 'ALFAMART'],
-                'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'tripay' => 'INDOMARET'],
+                'alfamart'  => ['label' => 'Alfamart', 'logo' => 'alfamart.webp', 'tripay' => 'ALFAMART', 'duitku' => 'FT'],
+                'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'tripay' => 'INDOMARET', 'duitku' => 'IR'],
                 // Sama seperti VA di atas: aktif di Tripay, belum dipetakan.
                 'alfamidi'  => ['label' => 'Alfamidi', 'logo' => 'alfamidi.webp', 'tripay' => 'ALFAMIDI'],
             ],
@@ -68,7 +68,7 @@ return [
                 | memakai kode lain). Kode persisnya terlihat di tabel channel
                 | halaman Pengaturan Pembayaran — sesuaikan urutan di sini.
                 */
-                'qris' => ['label' => 'QRIS (semua e-wallet & m-banking)', 'logo' => 'qris.webp', 'tripay' => ['QRIS2', 'QRISC', 'QRIS']],
+                'qris' => ['label' => 'QRIS (semua e-wallet & m-banking)', 'logo' => 'qris.webp', 'tripay' => ['QRIS2', 'QRISC', 'QRIS'], 'duitku' => ['SP', 'NQ', 'GQ', 'SQ']],
             ],
         ],
 
@@ -82,9 +82,9 @@ return [
             'label'        => 'E-Wallet',
             'settings_key' => 'ewallet',
             'methods'      => [
-                'ovo'       => ['label' => 'OVO', 'logo' => 'ovo.webp', 'tripay' => 'OVO'],
-                'dana'      => ['label' => 'DANA', 'logo' => 'dana.webp', 'tripay' => 'DANA'],
-                'shopeepay' => ['label' => 'ShopeePay', 'logo' => 'shopeepay.webp', 'tripay' => 'SHOPEEPAY'],
+                'ovo'       => ['label' => 'OVO', 'logo' => 'ovo.webp', 'tripay' => 'OVO', 'duitku' => 'OV'],
+                'dana'      => ['label' => 'DANA', 'logo' => 'dana.webp', 'tripay' => 'DANA', 'duitku' => 'DA'],
+                'shopeepay' => ['label' => 'ShopeePay', 'logo' => 'shopeepay.webp', 'tripay' => 'SHOPEEPAY', 'duitku' => 'SA'],
             ],
         ],
 

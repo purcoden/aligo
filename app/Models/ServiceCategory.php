@@ -223,7 +223,7 @@ class ServiceCategory extends Model
         return \Illuminate\Support\Facades\Cache::rememberForever('category-image-fit:' . md5($file . '|' . filemtime($file)), function () use ($file) {
             $size = @getimagesize($file);
 
-            return $size && $size[1] > 0 && ($size[0] / $size[1]) >= 1.15 ? 'contain' : 'cover';
+            return $size && $size[1] > 0 && ($size[0] / $size[1]) >= 0.95 ? 'contain' : 'cover';
         });
     }
 

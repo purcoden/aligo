@@ -14,7 +14,8 @@ use Throwable;
  */
 class Heartbeat
 {
-    public const TRIPAY_RECONCILE = 'tripay-reconcile';
+    public const TRIPAY_RECONCILE    = 'tripay-reconcile';
+    public const DUITKU_RECONCILE    = 'duitku-reconcile';
     public const VIP_PAID         = 'vipayment-paid';
     public const VIP_STATUS       = 'vipayment-status';
     public const DIGIFLAZZ_RECONCILE = 'digiflazz-reconcile';

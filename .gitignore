@@ -36,6 +36,15 @@ error_log
 */error_log
 public/error_log
 
-# Database dumps
+# Database dumps & local SQLite
 *.sql
+*.sqlite
+*.sqlite3
+
+# Environment & private keys
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
 _ide_helper.php

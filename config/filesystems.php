@@ -82,6 +82,25 @@ return [
         ],
 
         /*
+        | Cloudflare R2 — disk S3-compatible siap pakai untuk integrasi baru.
+        | Aktifkan hanya setelah kredensial R2_* diisi & diuji koneksinya.
+        | Selama development lokal, FILESYSTEM_DISK tetap 'local' dan
+        | MEDIA_DISK tetap 'public'.
+        */
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => env('R2_REGION', 'auto'),
+            'bucket' => env('R2_BUCKET'),
+            'url' => env('R2_URL', env('R2_PUBLIC_URL')),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'throw' => false,
+            'report' => false,
+        ],
+
+        /*
         | LEGACY: Cloudflare R2 TIDAK dipakai FAVOR (keputusan operasional
         | Tahap 10). Disk r2_* dipertahankan hanya agar kode migrasi lama valid.
         |

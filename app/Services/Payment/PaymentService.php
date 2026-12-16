@@ -5,11 +5,16 @@ namespace App\Services\Payment;
 use App\Mail\ManualTransferProofReceivedMail;
 use App\Mail\ManualTransferProofSubmittedMail;
 use App\Mail\ManualTransferRejectedMail;
+use App\Models\DuitkuCallback;
 use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
 use App\Models\TripayCallback;
 use App\Models\User;
 use App\Models\VipTransaction;
+use App\Services\Duitku\DuitkuAmbiguousException;
+use App\Services\Duitku\DuitkuCallbackRetryException;
+use App\Services\Duitku\DuitkuClient;
+use App\Services\Duitku\DuitkuException;
 use App\Services\Tripay\TripayAmbiguousException;
 use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
@@ -46,7 +51,7 @@ class PaymentService
 
     /** Kunci `meta` milik tagihan gateway — diganti tiap percobaan bayar. */
     private const GATEWAY_META_KEYS = [
-        'tripay_reference', 'va_number', 'va_bank', 'payment_code', 'store',
+        'tripay_reference', 'duitku_reference', 'va_number', 'va_bank', 'payment_code', 'store',
         'qr_string', 'qr_code_url', 'checkout_url', 'pay_url', 'instructions',
         self::CREATE_PENDING_KEY,
     ];
@@ -71,10 +76,15 @@ class PaymentService
     /** Status pembayaran yang sudah ditutup (gagal/kedaluwarsa). */
     private const CLOSED_STATUSES = [VipTransaction::PAY_FAILED, VipTransaction::PAY_EXPIRED];
 
+    private readonly DuitkuClient $duitku;
+
     public function __construct(
         private readonly TripayClient $tripay,
         private readonly OrderService $orders,
-    ) {}
+        ?DuitkuClient $duitku = null,
+    ) {
+        $this->duitku = $duitku ?? app(DuitkuClient::class);
+    }
 
     /**
      * Hitung biaya layanan & kelayakan minimal transaksi untuk satu grup
@@ -143,6 +153,10 @@ class PaymentService
 
         if ($group === VipTransaction::GROUP_QRIS_MANUAL) {
             return $this->beginQrisManual($transaction, $quote, $preferredUniqueCode, $reservationOwnerId);
+        }
+
+        if (PaymentChannelCatalog::activeGateway() === VipTransaction::GATEWAY_DUITKU) {
+            return $this->chargeWithDuitku($transaction, $group, $methodCode, $quote);
         }
 
         $method      = config("payment_channels.groups.{$group}.methods.{$methodCode}");
@@ -357,6 +371,10 @@ class PaymentService
      */
     public function recoverPendingCreate(VipTransaction $transaction): string
     {
+        if ($transaction->payment_gateway === VipTransaction::GATEWAY_DUITKU) {
+            return $this->recoverPendingDuitkuCreate($transaction);
+        }
+
         $merchantRef = (string) $transaction->payment_reference;
 
         if ($merchantRef === '' || !data_get($transaction->meta, self::CREATE_PENDING_KEY)) {
@@ -1028,11 +1046,15 @@ class PaymentService
     }
 
     /**
-     * Tarik status resmi satu transaksi langsung dari Tripay — jaring
-     * pengaman bila callback tidak pernah sampai (tripay:reconcile).
+     * Tarik status resmi satu transaksi langsung dari gateway (Duitku / Tripay) —
+     * jaring pengaman bila callback tidak pernah sampai.
      */
-    public function syncFromGateway(VipTransaction $transaction): ?TripayCallback
+    public function syncFromGateway(VipTransaction $transaction): TripayCallback|DuitkuCallback|null
     {
+        if ($transaction->payment_gateway === VipTransaction::GATEWAY_DUITKU) {
+            return $this->syncFromDuitku($transaction);
+        }
+
         $tripayReference = (string) data_get($transaction->meta, 'tripay_reference');
 
         if ($tripayReference === '') {
@@ -1316,5 +1338,483 @@ class PaymentService
             report($e);
             Log::critical("Pembayaran lunas {$transaction->reference} GAGAL diteruskan ke provider: {$e->getMessage()}. Akan dicoba lagi oleh rekonsiliasi provider (digiflazz:reconcile) bila aman.");
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Duitku Payment Gateway (API v2)
+    // ------------------------------------------------------------------
+
+    /**
+     * Terbitkan tagihan pembayaran lewat Duitku `/v2/inquiry`.
+     * Nominal selalu berasal dari $quote['total'] hasil perhitungan server.
+     *
+     * @param  array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string} $quote
+     * @return array<string, mixed>
+     */
+    private function chargeWithDuitku(VipTransaction $transaction, string $group, string $methodCode, array $quote): array
+    {
+        $method      = config("payment_channels.groups.{$group}.methods.{$methodCode}");
+        $channelCode = is_array($method) ? PaymentChannelCatalog::resolveDuitkuCode($method) : null;
+
+        if ($channelCode === null) {
+            throw new InvalidArgumentException("Metode pembayaran Duitku tidak dikenal: {$group}.{$methodCode}");
+        }
+
+        $attempt         = (int) $transaction->payment_attempt + 1;
+        $merchantOrderId = $transaction->reference . '-' . $attempt;
+        $expiryMinutes   = max(15, (int) config('duitku.expiry_minutes', 60));
+        $expiresAt       = Carbon::now()->addMinutes($expiryMinutes);
+
+        $callbackUrl = trim((string) config('duitku.callback_url', '')) ?: route('webhooks.duitku');
+        $returnUrl   = trim((string) config('duitku.return_url', '')) ?: route('storefront.payment.show', $transaction->reference);
+
+        try {
+            $data = $this->duitku->createTransaction([
+                'merchantOrderId'  => $merchantOrderId,
+                'paymentAmount'    => $quote['total'],
+                'paymentMethod'    => $channelCode,
+                'productDetails'   => \App\Support\ServiceLabel::clean($transaction->service_name) ?: 'Top Up ALIGO',
+                'merchantUserInfo' => $transaction->customer_name ?: 'Pelanggan ALIGO',
+                'customerVaName'   => $transaction->customer_name ?: 'Pelanggan ALIGO',
+                'email'            => $transaction->customer_email ?: (string) config('mail-notifications.admin_email', 'noreply@aligo.local'),
+                'phoneNumber'      => (string) ($transaction->customer_phone ?: ''),
+                'itemDetails'      => $this->duitkuItemDetails($transaction, $quote['total']),
+                'callbackUrl'      => $callbackUrl,
+                'returnUrl'        => $returnUrl,
+                'expiryPeriod'     => $expiryMinutes,
+            ]);
+        } catch (DuitkuAmbiguousException $e) {
+            $data = $this->recoverAmbiguousDuitkuCreate(
+                $transaction,
+                $e,
+                $merchantOrderId,
+                $attempt,
+                $group,
+                $methodCode,
+                $channelCode,
+                $quote,
+                $expiresAt
+            );
+        }
+
+        $meta = $this->extractDuitkuChannelMeta($data, $group, $methodCode);
+
+        $attributes = [
+            'payment_status'       => VipTransaction::PAY_UNPAID,
+            'payment_gateway'      => VipTransaction::GATEWAY_DUITKU,
+            'payment_group'        => $group,
+            'payment_channel_code' => $methodCode,
+            'payment_method'       => $channelCode,
+            'payment_reference'    => $merchantOrderId,
+            'payment_attempt'      => $attempt,
+            'payment_fee'          => $quote['fee'],
+            'payment_amount'       => $quote['total'],
+            'payment_expired_at'   => $expiresAt,
+            'status'               => VipTransaction::STATUS_UNPAID,
+            'meta'                 => array_merge(
+                array_diff_key($transaction->meta ?? [], array_flip(self::GATEWAY_META_KEYS)),
+                $meta
+            ),
+        ];
+
+        try {
+            $transaction->update($attributes);
+        } catch (Throwable $first) {
+            report($first);
+
+            try {
+                $transaction->update($attributes);
+            } catch (Throwable $second) {
+                report($second);
+
+                try {
+                    $transaction->update([
+                        'payment_status'       => VipTransaction::PAY_UNPAID,
+                        'payment_gateway'      => VipTransaction::GATEWAY_DUITKU,
+                        'payment_group'        => $group,
+                        'payment_channel_code' => $methodCode,
+                        'payment_method'       => $channelCode,
+                        'payment_reference'    => $merchantOrderId,
+                        'payment_attempt'      => $attempt,
+                        'payment_fee'          => $quote['fee'],
+                        'payment_amount'       => $quote['total'],
+                        'payment_expired_at'   => $expiresAt,
+                        'status'               => VipTransaction::STATUS_UNPAID,
+                        'meta'                 => array_merge($transaction->meta ?? [], [self::CREATE_PENDING_KEY => Carbon::now()->toIso8601String()]),
+                    ]);
+                } catch (Throwable $third) {
+                    report($third);
+                }
+
+                Log::critical("Tagihan Duitku {$merchantOrderId} (ref " . data_get($data, 'reference') . ") terbentuk tetapi gagal disimpan ke pesanan {$transaction->reference}. Periksa dengan duitku:reconcile.");
+
+                throw new PaymentPendingVerificationException($second);
+            }
+        }
+
+        return $meta;
+    }
+
+    /**
+     * Pemulihan saat `/v2/inquiry` Duitku timeout / 5xx (hasil ambigu).
+     * Cek `transactionStatus` sebelum memutuskan gagal atau menahan pesanan.
+     *
+     * @param  array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string} $quote
+     * @return array<string, mixed>
+     */
+    private function recoverAmbiguousDuitkuCreate(
+        VipTransaction $transaction,
+        DuitkuAmbiguousException $cause,
+        string $merchantOrderId,
+        int $attempt,
+        string $group,
+        string $methodCode,
+        string $channelCode,
+        array $quote,
+        Carbon $expiresAt
+    ): array {
+        try {
+            $status = $this->duitku->transactionStatus($merchantOrderId);
+            $code   = (string) ($status['statusCode'] ?? '');
+
+            if (in_array($code, ['00', '01'], true) && (int) ($status['amount'] ?? 0) === $quote['total']) {
+                return $status;
+            }
+
+            if ($code === '02') {
+                throw $cause;
+            }
+        } catch (DuitkuException) {
+            // Duitku eksplisit menyatakan order tidak ditemukan / ditolak: aman gagal biasa.
+            throw $cause;
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        // Masih belum bisa dipastikan: tahan pesanan agar duitku:reconcile / callback dapat memulihkan.
+        $transaction->update([
+            'payment_status'       => VipTransaction::PAY_UNPAID,
+            'payment_gateway'      => VipTransaction::GATEWAY_DUITKU,
+            'payment_group'        => $group,
+            'payment_channel_code' => $methodCode,
+            'payment_method'       => $channelCode,
+            'payment_reference'    => $merchantOrderId,
+            'payment_attempt'      => $attempt,
+            'payment_fee'          => $quote['fee'],
+            'payment_amount'       => $quote['total'],
+            'payment_expired_at'   => $expiresAt,
+            'status'               => VipTransaction::STATUS_UNPAID,
+            'meta'                 => array_merge(
+                array_diff_key($transaction->meta ?? [], array_flip(self::GATEWAY_META_KEYS)),
+                [self::CREATE_PENDING_KEY => Carbon::now()->toIso8601String()]
+            ),
+        ]);
+
+        Log::warning("Pembuatan tagihan Duitku {$merchantOrderId} ambigu; pesanan {$transaction->reference} ditahan untuk rekonsiliasi.");
+
+        throw new PaymentPendingVerificationException($cause);
+    }
+
+    /**
+     * Selesaikan pesanan Duitku yang ditahan karena `gateway_create_pending`.
+     */
+    private function recoverPendingDuitkuCreate(VipTransaction $transaction): string
+    {
+        $merchantOrderId = (string) $transaction->payment_reference;
+
+        if ($merchantOrderId === '' || !data_get($transaction->meta, self::CREATE_PENDING_KEY)) {
+            return 'unknown';
+        }
+
+        try {
+            $status = $this->duitku->transactionStatus($merchantOrderId);
+        } catch (DuitkuException) {
+            $status = null;
+        } catch (Throwable $e) {
+            report($e);
+
+            return 'unknown';
+        }
+
+        return DB::transaction(function () use ($transaction, $status) {
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if ($fresh === null || !data_get($fresh->meta, self::CREATE_PENDING_KEY) || $fresh->trx_id !== null) {
+                return 'unknown';
+            }
+
+            $meta = array_diff_key($fresh->meta ?? [], [self::CREATE_PENDING_KEY => true]);
+            $code = is_array($status) ? (string) ($status['statusCode'] ?? '') : '';
+
+            if ($status === null || $code === '02') {
+                $fresh->update([
+                    'payment_status' => VipTransaction::PAY_EXPIRED,
+                    'status'         => VipTransaction::STATUS_CANCELED,
+                    'note'           => 'Tagihan pembayaran Duitku tidak terbentuk atau kedaluwarsa.',
+                    'checkout_key'   => null,
+                    'meta'           => $meta,
+                ]);
+
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+
+                return 'absent';
+            }
+
+            $fresh->update([
+                'meta' => array_merge($meta, $this->extractDuitkuChannelMeta(
+                    $status,
+                    (string) $fresh->payment_group,
+                    (string) $fresh->payment_channel_code
+                )),
+            ]);
+
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+
+            return 'adopted';
+        });
+    }
+
+    /**
+     * @param  array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function extractDuitkuChannelMeta(array $data, string $group, string $methodCode): array
+    {
+        $vaNumber   = $data['vaNumber'] ?? null;
+        $qrString   = $data['qrString'] ?? null;
+        $paymentUrl = $data['paymentUrl'] ?? null;
+
+        return array_filter([
+            'duitku_reference' => $data['reference'] ?? null,
+            'va_number'        => $group === VipTransaction::GROUP_VIRTUAL_ACCOUNT ? $vaNumber : null,
+            'va_bank'          => $group === VipTransaction::GROUP_VIRTUAL_ACCOUNT ? $methodCode : null,
+            'payment_code'     => $group === VipTransaction::GROUP_CSTORE ? $vaNumber : null,
+            'store'            => $group === VipTransaction::GROUP_CSTORE ? $methodCode : null,
+            'qr_string'        => $group === VipTransaction::GROUP_QRIS ? $qrString : null,
+            'checkout_url'     => $paymentUrl,
+            'pay_url'          => $group === VipTransaction::GROUP_EWALLET ? $paymentUrl : null,
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    /**
+     * @return array<int, array{name: string, price: int, quantity: int}>
+     */
+    private function duitkuItemDetails(VipTransaction $transaction, int $grossAmount): array
+    {
+        $items = [[
+            'name'     => mb_substr(\App\Support\ServiceLabel::clean($transaction->service_name) ?: 'Top Up ALIGO', 0, 100),
+            'price'    => (int) $transaction->sell_price,
+            'quantity' => 1,
+        ]];
+
+        $fee = $grossAmount - (int) $transaction->sell_price;
+
+        if ($fee > 0) {
+            $items[] = [
+                'name'     => 'Biaya Layanan',
+                'price'    => $fee,
+                'quantity' => 1,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Proses callback Duitku (`POST /webhooks/duitku`).
+     * Verifikasi signature dilakukan sebelum menyimpan log (anti-flood).
+     *
+     * @param  array<string, mixed> $payload
+     */
+    public function handleDuitkuCallback(array $payload, ?string $ip = null): DuitkuCallback
+    {
+        $merchantCode    = isset($payload['merchantCode']) ? (string) $payload['merchantCode'] : null;
+        $amount          = $payload['amount'] ?? null;
+        $merchantOrderId = isset($payload['merchantOrderId']) ? (string) $payload['merchantOrderId'] : null;
+        $signature       = isset($payload['signature']) ? (string) $payload['signature'] : null;
+
+        if (!$this->duitku->verifyCallbackSignature($merchantCode, $amount, $merchantOrderId, $signature)) {
+            Log::warning('Callback Duitku ditolak: signature atau merchantCode tidak valid.', [
+                'ip'                => $ip,
+                'merchant_order_id' => $merchantOrderId,
+            ]);
+
+            return (new DuitkuCallback())->forceFill([
+                'merchant_order_id' => $merchantOrderId,
+                'event'             => 'callback',
+                'ip'                => $ip,
+                'signature_valid'   => false,
+                'note'              => 'Signature atau merchantCode tidak cocok.',
+            ]);
+        }
+
+        $log = $this->logDuitkuCallback($payload, [
+            'event'           => 'callback',
+            'ip'              => $ip,
+            'signature_valid' => true,
+        ]);
+
+        return $this->processDuitku($log, $payload, verified: false, deferFulfill: true);
+    }
+
+    /**
+     * Tarik status resmi satu transaksi langsung dari Duitku (`POST /transactionStatus`).
+     */
+    public function syncFromDuitku(VipTransaction $transaction): ?DuitkuCallback
+    {
+        $merchantOrderId = (string) $transaction->payment_reference;
+
+        if ($merchantOrderId === '') {
+            return null;
+        }
+
+        $detail = $this->duitku->transactionStatus($merchantOrderId);
+        $status = $this->resolveDuitkuStatus($detail, fromStatusApi: true);
+
+        if ($status === null
+            || ($status === $transaction->payment_status
+                && !($status === VipTransaction::PAY_PAID && $transaction->trx_id === null))) {
+            return null;
+        }
+
+        $log = $this->logDuitkuCallback($detail, [
+            'event'           => 'reconcile',
+            'ip'              => 'console',
+            'signature_valid' => true,
+        ]);
+
+        return $this->processDuitku($log, $detail, verified: true, deferFulfill: false);
+    }
+
+    /**
+     * @param  array<string, mixed> $payload
+     * @param  array<string, mixed> $extra
+     */
+    private function logDuitkuCallback(array $payload, array $extra): DuitkuCallback
+    {
+        // Jangan pernah simpan field sensitif bila ada.
+        $sanitized = $payload;
+        unset($sanitized['apiKey'], $sanitized['api_key']);
+
+        return DuitkuCallback::create($extra + [
+            'reference'         => data_get($sanitized, 'reference'),
+            'merchant_order_id' => data_get($sanitized, 'merchantOrderId'),
+            'result_code'       => data_get($sanitized, 'resultCode') ?? data_get($sanitized, 'statusCode'),
+            'payment_code'      => data_get($sanitized, 'paymentCode'),
+            'amount'            => is_numeric(data_get($sanitized, 'amount')) ? (int) data_get($sanitized, 'amount') : null,
+            'payload'           => $sanitized,
+        ]);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function processDuitku(DuitkuCallback $log, array $payload, bool $verified, bool $deferFulfill = false): DuitkuCallback
+    {
+        $merchantOrderId = trim((string) data_get($payload, 'merchantOrderId', ''));
+
+        $transaction = $merchantOrderId === ''
+            ? null
+            : VipTransaction::where('payment_reference', $merchantOrderId)
+                ->where('payment_gateway', VipTransaction::GATEWAY_DUITKU)
+                ->first();
+
+        if ($transaction === null) {
+            $log->update(['note' => 'Transaksi Duitku tidak ditemukan.']);
+
+            return $log;
+        }
+
+        $expectedRef = (string) data_get($transaction->meta, 'duitku_reference', '');
+        $incomingRef = trim((string) data_get($payload, 'reference', ''));
+
+        if ($expectedRef !== '' && $incomingRef !== '' && $expectedRef !== $incomingRef) {
+            $log->update(['note' => 'Reference Duitku tidak cocok dengan tagihan aktif.']);
+
+            return $log;
+        }
+
+        $status = $this->resolveDuitkuStatus($payload, fromStatusApi: $verified);
+
+        if ($status === null) {
+            $log->update(['applied' => true, 'note' => 'Status Duitku belum final (pending).']);
+
+            return $log;
+        }
+
+        if ($status === VipTransaction::PAY_PAID) {
+            if ((int) data_get($payload, 'amount') !== (int) $transaction->payment_amount) {
+                $log->update([
+                    'note' => 'Nominal Duitku (' . data_get($payload, 'amount') . ') tidak sama dengan tagihan (' . $transaction->payment_amount . ').',
+                ]);
+
+                return $log;
+            }
+
+            if (!$verified) {
+                try {
+                    $detail = $this->duitku->transactionStatus($merchantOrderId);
+                } catch (Throwable $e) {
+                    report($e);
+                    $log->update(['note' => 'Verifikasi ulang ke Duitku transactionStatus gagal.']);
+
+                    throw new DuitkuCallbackRetryException('Verifikasi ulang ke Duitku gagal.', 0, $e);
+                }
+
+                if ($this->resolveDuitkuStatus($detail, fromStatusApi: true) !== VipTransaction::PAY_PAID) {
+                    $log->update(['note' => 'Duitku transactionStatus tidak mengonfirmasi status lunas.']);
+
+                    return $log;
+                }
+
+                $detailOrderId = trim((string) data_get($detail, 'merchantOrderId', ''));
+                if ($detailOrderId !== '' && $detailOrderId !== (string) $transaction->payment_reference) {
+                    $log->update(['note' => 'merchantOrderId pada transactionStatus tidak cocok dengan tagihan.']);
+
+                    return $log;
+                }
+
+                if ((int) data_get($detail, 'amount') !== (int) $transaction->payment_amount) {
+                    $log->update([
+                        'note' => 'Nominal transactionStatus Duitku (' . data_get($detail, 'amount') . ') tidak sama dengan tagihan (' . $transaction->payment_amount . ').',
+                    ]);
+
+                    return $log;
+                }
+            }
+        }
+
+        $normalized = [
+            'payment_method_code' => data_get($payload, 'paymentCode') ?: $transaction->payment_method,
+            'paid_at'             => Carbon::now()->timestamp,
+        ];
+
+        $this->apply($transaction, $status, $normalized, $deferFulfill);
+
+        $log->update(['applied' => true, 'note' => 'Diterapkan sebagai ' . $status . '.']);
+
+        return $log;
+    }
+
+    /**
+     * Petakan kode status Duitku ke status pembayaran lokal.
+     * - Callback (`resultCode`): '00' => PAID, '01' => FAILED
+     * - Status API (`statusCode`): '00' => PAID, '02' => EXPIRED, '01' => null (pending)
+     *
+     * @param array<string, mixed> $payload
+     */
+    private function resolveDuitkuStatus(array $payload, bool $fromStatusApi): ?string
+    {
+        if ($fromStatusApi) {
+            return match ((string) data_get($payload, 'statusCode', '')) {
+                '00'    => VipTransaction::PAY_PAID,
+                '02'    => VipTransaction::PAY_EXPIRED,
+                default => null,
+            };
+        }
+
+        return match ((string) data_get($payload, 'resultCode', '')) {
+            '00'    => VipTransaction::PAY_PAID,
+            '01'    => VipTransaction::PAY_FAILED,
+            default => null,
+        };
     }
 }

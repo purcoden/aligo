@@ -55,6 +55,7 @@ class VipTransaction extends Model
     public const PAY_AWAITING_VERIFICATION = 'awaiting_verification';
 
     public const GATEWAY_TRIPAY = 'tripay';
+    public const GATEWAY_DUITKU = 'duitku';
 
     public const CHANNEL_WEB   = 'web';
     public const CHANNEL_ADMIN = 'admin';

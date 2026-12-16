@@ -290,8 +290,9 @@ class VipTransactionController extends Controller
                 'payment_reference'    => $vipTransaction->payment_reference,
                 'payment_expired_at'   => optional($vipTransaction->payment_expired_at)->format('d/m/Y H:i'),
                 'paid_at'              => optional($vipTransaction->paid_at)->format('d/m/Y H:i:s'),
-                'tripay' => $vipTransaction->payment_gateway === VipTransaction::GATEWAY_TRIPAY ? [
-                    'reference'    => data_get($vipTransaction->meta, 'tripay_reference'),
+                'tripay' => in_array($vipTransaction->payment_gateway, [VipTransaction::GATEWAY_TRIPAY, VipTransaction::GATEWAY_DUITKU], true) ? [
+                    'gateway'      => $vipTransaction->payment_gateway,
+                    'reference'    => data_get($vipTransaction->meta, 'duitku_reference') ?? data_get($vipTransaction->meta, 'tripay_reference'),
                     'pay_code'     => data_get($vipTransaction->meta, 'va_number') ?? data_get($vipTransaction->meta, 'payment_code'),
                     'checkout_url' => data_get($vipTransaction->meta, 'checkout_url'),
                     'can_sync'     => $vipTransaction->payment_status === VipTransaction::PAY_UNPAID,
@@ -359,13 +360,15 @@ class VipTransactionController extends Controller
      */
     public function syncPayment(VipTransaction $vipTransaction, PaymentService $payments): JsonResponse
     {
-        if ($vipTransaction->payment_gateway !== VipTransaction::GATEWAY_TRIPAY) {
-            return response()->json(['message' => 'Transaksi ini tidak dibayar lewat Tripay.'], 422);
+        if (!in_array($vipTransaction->payment_gateway, [VipTransaction::GATEWAY_TRIPAY, VipTransaction::GATEWAY_DUITKU], true)) {
+            return response()->json(['message' => 'Transaksi ini tidak dibayar lewat gateway otomatis (Duitku/Tripay).'], 422);
         }
 
         if ($vipTransaction->payment_status !== VipTransaction::PAY_UNPAID) {
             return response()->json(['message' => 'Status pembayaran sudah final.'], 422);
         }
+
+        $gatewayLabel = $vipTransaction->payment_gateway === VipTransaction::GATEWAY_DUITKU ? 'Duitku' : 'Tripay';
 
         try {
             $log = $payments->syncFromGateway($vipTransaction);
@@ -373,19 +376,23 @@ class VipTransactionController extends Controller
             report($e);
 
             return response()->json([
-                'message' => SafeMessage::forUser($e, 'Gagal menghubungi Tripay. Coba lagi beberapa saat lagi.'),
+                'message' => SafeMessage::forUser($e, "Gagal menghubungi {$gatewayLabel}. Coba lagi beberapa saat lagi."),
             ], 502);
         }
 
         if ($log === null) {
-            // null = tidak ada reference Tripay, ATAU Tripay belum melaporkan
-            // perubahan apa pun (reconcile tidak menulis log untuk itu).
-            if ((string) data_get($vipTransaction->meta, 'tripay_reference') === '') {
+            if ($vipTransaction->payment_gateway === VipTransaction::GATEWAY_TRIPAY
+                && (string) data_get($vipTransaction->meta, 'tripay_reference') === '') {
                 return response()->json(['message' => 'Transaksi ini belum punya reference Tripay.'], 422);
             }
 
+            if ($vipTransaction->payment_gateway === VipTransaction::GATEWAY_DUITKU
+                && (string) $vipTransaction->payment_reference === '') {
+                return response()->json(['message' => 'Transaksi ini belum punya merchantOrderId Duitku.'], 422);
+            }
+
             return response()->json([
-                'message'        => 'Status Tripay: belum ada perubahan, pembayaran masih menunggu.',
+                'message'        => "Status {$gatewayLabel}: belum ada perubahan, pembayaran masih menunggu.",
                 'payment_status' => $vipTransaction->fresh()->payment_status,
             ]);
         }

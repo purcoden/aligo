@@ -87,9 +87,9 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .product-hero__avatar {
-  width: 148px;
-  height: 148px;
-  margin-top: -74px;
+  width: 132px;
+  height: 176px;
+  margin-top: -88px;
   border-radius: 18px;
   border: 2px solid rgba(255, 255, 255, 0.16);
   background: var(--fp-surface-elevated);
@@ -103,9 +103,9 @@ body.ag-body.tgz-product {
     gap: 16px;
   }
   .tgz-product .product-hero__avatar {
-    width: 104px;
-    height: 104px;
-    margin-top: -52px;
+    width: 96px;
+    height: 128px;
+    margin-top: -64px;
     border-radius: 14px;
   }
 }

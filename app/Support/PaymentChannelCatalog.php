@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
+use App\Models\VipTransaction;
+use App\Services\Duitku\DuitkuClient;
 use App\Services\Tripay\TripayClient;
 
 /**
@@ -69,7 +71,9 @@ class PaymentChannelCatalog
                 ->map(function (array $method, string $code) use ($settings, $settingsKey, $groupFee) {
                     $fee = $settingsKey ? $settings->feeRuleFor($settingsKey, $code) : $groupFee;
 
-                    $limits = self::tripayLimits($method);
+                    $limits = self::activeGateway() === VipTransaction::GATEWAY_TRIPAY
+                        ? self::tripayLimits($method)
+                        : ['min' => null, 'max' => null];
 
                     return array_filter([
                         'code'  => $code,
@@ -180,27 +184,72 @@ class PaymentChannelCatalog
     }
 
     /**
-     * Metode Tripay tampil hanya bila kodenya aktif di akun merchant.
-     * Bila daftar channel tidak bisa diambil (Tripay down / belum dikonfigurasi),
-     * katalog statis tetap dipakai — checkout yang gagal akan menolak dengan
-     * pesan aman, lebih baik daripada semua kanal mendadak hilang.
+     * Gateway pembayaran otomatis yang aktif saat ini.
+     * Duitku diprioritaskan bila kredensialnya terisi; fallback ke Tripay
+     * bila Tripay dikonfigurasi/disimulasikan; null bila hanya pembayaran manual.
+     */
+    public static function activeGateway(): ?string
+    {
+        if (app(DuitkuClient::class)->isConfigured()) {
+            return VipTransaction::GATEWAY_DUITKU;
+        }
+
+        $tripay = app(TripayClient::class);
+
+        if ($tripay->isConfigured() || $tripay->isSimulated()) {
+            return VipTransaction::GATEWAY_TRIPAY;
+        }
+
+        return null;
+    }
+
+    /**
+     * Kode Duitku (`paymentMethod`) yang dipakai untuk satu metode.
+     * 'duitku' boleh string atau daftar kandidat — yang pertama aktif di akun
+     * merchant menang. Bila daftar channel tidak diketahui (Duitku sedang
+     * gangguan), kandidat pertama dipakai.
+     *
+     * @param array<string, mixed> $method
+     */
+    public static function resolveDuitkuCode(array $method): ?string
+    {
+        $candidates = array_values(array_filter((array) ($method['duitku'] ?? []), 'is_string'));
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        $active = app(DuitkuClient::class)->activeChannelCodes();
+
+        if ($active === null) {
+            return $candidates[0];
+        }
+
+        foreach ($candidates as $code) {
+            if (in_array(strtoupper($code), $active, true)) {
+                return strtoupper($code);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Metode gateway tampil hanya bila gateway aktif dan kodenya tersedia di
+     * akun merchant. Metode manual (tanpa kunci 'tripay'/'duitku') selalu lolos.
      *
      * @param array<string, mixed> $method
      */
     private static function gatewayChannelActive(array $method): bool
     {
-        if (empty($method['tripay'])) {
+        if (empty($method['tripay']) && empty($method['duitku'])) {
             return true;
         }
 
-        // FAVOR dibuka dengan transfer manual saja: tanpa kredensial Tripay (dan di luar simulator
-        // lokal) kanal gateway tidak bisa memproses apa pun, jadi tidak boleh ditawarkan ke pembeli.
-        $tripay = app(TripayClient::class);
-
-        if (!$tripay->isConfigured() && !$tripay->isSimulated()) {
-            return false;
-        }
-
-        return self::resolveTripayCode($method) !== null;
+        return match (self::activeGateway()) {
+            VipTransaction::GATEWAY_DUITKU => self::resolveDuitkuCode($method) !== null,
+            VipTransaction::GATEWAY_TRIPAY => self::resolveTripayCode($method) !== null,
+            default                        => false,
+        };
     }
 }

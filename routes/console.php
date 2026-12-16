@@ -89,6 +89,15 @@ if (filled(config('tripay.api_key')) && filled(config('tripay.private_key')) && 
         ->runInBackground();
 }
 
+// Jaring pengaman STATUS PEMBAYARAN Duitku: callback yang hilang dipulihkan
+// lewat POST /transactionStatus. Hanya dijadwalkan bila kredensial Duitku diisi.
+if (filled(config('duitku.merchant_code')) && filled(config('duitku.api_key'))) {
+    Schedule::command('duitku:reconcile')
+        ->everyTwoMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground();
+}
+
 // Transfer manual tidak punya expiry dari gateway mana pun; tanpa ini pesanan
 // yang ditinggal pelanggan berstatus "menunggu pembayaran" selamanya.
 // Cukup tiap 15 menit: batas waktunya dihitung dalam jam (default 24 jam),

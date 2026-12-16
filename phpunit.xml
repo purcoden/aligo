@@ -33,9 +33,20 @@
         <env name="TRIPAY_API_KEY" value="" force="true"/>
         <env name="TRIPAY_PRIVATE_KEY" value="" force="true"/>
         <env name="TRIPAY_MERCHANT_CODE" value="" force="true"/>
+        <env name="DUITKU_MERCHANT_CODE" value="" force="true"/>
+        <env name="DUITKU_API_KEY" value="" force="true"/>
+        <env name="DUITKU_IS_PRODUCTION" value="false" force="true"/>
         <env name="VIPAYMENT_API_ID" value="" force="true"/>
         <env name="VIPAYMENT_API_KEY" value="" force="true"/>
+        <env name="DIGIFLAZZ_USERNAME" value="" force="true"/>
+        <env name="DIGIFLAZZ_API_KEY" value="" force="true"/>
+        <env name="DIGIFLAZZ_PROD_USERNAME" value="" force="true"/>
+        <env name="DIGIFLAZZ_PROD_API_KEY" value="" force="true"/>
+        <env name="DIGIFLAZZ_WEBHOOK_SECRET" value="" force="true"/>
         <env name="DIGIFLAZZ_BASE_URL" value="https://api.digiflazz.com/v1" force="true"/>
+        <env name="DIGIFLAZZ_MODE" value="development" force="true"/>
+        <env name="DIGIFLAZZ_ALLOW_PRODUCTION" value="false" force="true"/>
+        <env name="DIGIFLAZZ_ALLOW_PRODUCTION_TRANSACTIONS" value="false" force="true"/>
         <env name="DIGIFLAZZ_FULFILLMENT_ENABLED" value="false" force="true"/>
         <env name="REGISTRATION_OTP_ENABLED" value="false" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>

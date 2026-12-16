@@ -470,3 +470,9 @@ Route::post('/webhooks/digiflazz', \App\Http\Controllers\Webhooks\DigiflazzWebho
 Route::post('/webhooks/tripay', TripayWebhookController::class)
     ->middleware('throttle:300,1,webhook-tripay:')
     ->name('webhooks.tripay');
+
+// Callback Duitku: diverifikasi lewat MD5(merchantCode + amount + merchantOrderId + apiKey).
+// Wajib dikecualikan dari CSRF di bootstrap/app.php.
+Route::post('/webhooks/duitku', \App\Http\Controllers\Webhooks\DuitkuWebhookController::class)
+    ->middleware('throttle:300,1,webhook-duitku:')
+    ->name('webhooks.duitku');

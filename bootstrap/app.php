@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhooks/vipayment',
             'webhooks/digiflazz',
             'webhooks/tripay',
+            'webhooks/duitku',
         ]);
 
         $middleware->prepend(\App\Http\Middleware\BlockAdminOnPublicTunnel::class);
