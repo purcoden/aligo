@@ -67,12 +67,18 @@ if (config('vipayment.enabled')) {
 
 }
 
-// Digiflazz: pengiriman pesanan lunas yang tertahan + cek status (ref_id yang sama).
+// Digiflazz: pengiriman pesanan lunas yang tertahan + cek status (ref_id yang sama),
+// serta sinkronisasi katalog berkala (1x/jam, menghormati batas 1x/5 menit Digiflazz).
 // Hanya terdaftar bila fulfillment dibuka (DIGIFLAZZ_FULFILLMENT_ENABLED=true).
 if (config('digiflazz.fulfillment_enabled')) {
     Schedule::command('digiflazz:reconcile')
         ->everyTwoMinutes()
         ->withoutOverlapping(10)
+        ->runInBackground();
+
+    Schedule::command('digiflazz:sync-catalog --apply')
+        ->hourly()
+        ->withoutOverlapping(15)
         ->runInBackground();
 }
 

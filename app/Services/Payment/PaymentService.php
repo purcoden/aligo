@@ -1628,12 +1628,25 @@ class PaymentService
      */
     public function handleDuitkuCallback(array $payload, ?string $ip = null): DuitkuCallback
     {
-        $merchantCode    = isset($payload['merchantCode']) ? (string) $payload['merchantCode'] : null;
-        $amount          = $payload['amount'] ?? null;
-        $merchantOrderId = isset($payload['merchantOrderId']) ? (string) $payload['merchantOrderId'] : null;
-        $signature       = isset($payload['signature']) ? (string) $payload['signature'] : null;
+        $merchantCode     = isset($payload['merchantCode']) ? (string) $payload['merchantCode'] : null;
+        $amount           = $payload['amount'] ?? null;
+        $merchantOrderId  = isset($payload['merchantOrderId']) ? (string) $payload['merchantOrderId'] : null;
+        $signature        = isset($payload['signature']) ? (string) $payload['signature'] : null;
+        $reference        = isset($payload['reference']) ? (string) $payload['reference'] : null;
+        $paymentCode      = isset($payload['paymentCode']) ? (string) $payload['paymentCode'] : null;
+        $resultCode       = isset($payload['resultCode']) ? (string) $payload['resultCode'] : null;
+        $publisherOrderId = isset($payload['publisherOrderId']) ? (string) $payload['publisherOrderId'] : null;
 
-        if (!$this->duitku->verifyCallbackSignature($merchantCode, $amount, $merchantOrderId, $signature)) {
+        if (!$this->duitku->verifyCallbackSignature(
+            $merchantCode,
+            $amount,
+            $merchantOrderId,
+            $signature,
+            $reference,
+            $paymentCode,
+            $resultCode,
+            $publisherOrderId
+        )) {
             Log::warning('Callback Duitku ditolak: signature atau merchantCode tidak valid.', [
                 'ip'                => $ip,
                 'merchant_order_id' => $merchantOrderId,
@@ -1726,7 +1739,7 @@ class PaymentService
         $expectedRef = (string) data_get($transaction->meta, 'duitku_reference', '');
         $incomingRef = trim((string) data_get($payload, 'reference', ''));
 
-        if ($expectedRef !== '' && $incomingRef !== '' && $expectedRef !== $incomingRef) {
+        if ($expectedRef !== '' && ($incomingRef === '' || !hash_equals($expectedRef, $incomingRef))) {
             $log->update(['note' => 'Reference Duitku tidak cocok dengan tagihan aktif.']);
 
             return $log;
@@ -1768,6 +1781,13 @@ class PaymentService
                 $detailOrderId = trim((string) data_get($detail, 'merchantOrderId', ''));
                 if ($detailOrderId !== '' && $detailOrderId !== (string) $transaction->payment_reference) {
                     $log->update(['note' => 'merchantOrderId pada transactionStatus tidak cocok dengan tagihan.']);
+
+                    return $log;
+                }
+
+                $detailRef = trim((string) data_get($detail, 'reference', ''));
+                if ($expectedRef !== '' && $detailRef !== '' && !hash_equals($expectedRef, $detailRef)) {
+                    $log->update(['note' => 'Reference pada transactionStatus tidak cocok dengan tagihan.']);
 
                     return $log;
                 }

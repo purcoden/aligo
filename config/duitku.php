@@ -36,6 +36,20 @@ return [
 
     'expiry_minutes' => max(15, (int) env('DUITKU_EXPIRY_MINUTES', 60)),
 
+    /*
+    | Versi formula signature HMAC-SHA256 Duitku (docs.duitku.com/api/id/):
+    |  - '2' (Direkomendasikan):
+    |      request  : HMAC-SHA256(merchantCode + merchantOrderId + paymentAmount + email + paymentMethod, apiKey)
+    |      callback : HMAC-SHA256(merchantCode + amount + merchantOrderId + reference + paymentCode + resultCode + publisherOrderId, apiKey)
+    |  - '1' (Legacy HMAC-SHA256):
+    |      request  : HMAC-SHA256(merchantCode + merchantOrderId + paymentAmount, apiKey)
+    |      callback : HMAC-SHA256(merchantCode + amount + merchantOrderId, apiKey)
+    | Metode MD5 dan SHA-256 biasa sudah deprecated per April 2026 dan tidak digunakan.
+    */
+    'signature_version' => in_array((string) env('DUITKU_SIGNATURE_VERSION', '2'), ['1', '2'], true)
+        ? (string) env('DUITKU_SIGNATURE_VERSION', '2')
+        : '2',
+
     'timeout' => max(5, (int) env('DUITKU_TIMEOUT', 20)),
 
     'channel_cache_minutes' => max(1, (int) env('DUITKU_CHANNEL_CACHE_MINUTES', 60)),

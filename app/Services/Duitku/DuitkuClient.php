@@ -11,13 +11,21 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Klien resmi Duitku Payment Gateway API v2.
+ * Klien resmi Duitku Payment Gateway API v2 (HMAC-SHA256).
  *
- * Endpoint (docs.duitku.com):
- *  - POST {base_url}/paymentmethod/getpaymentmethod (SHA-256 signature)
- *  - POST {base_url}/v2/inquiry                     (MD5 signature)
- *  - POST {base_url}/transactionStatus              (MD5 signature)
+ * Endpoint & formula signature resmi (https://docs.duitku.com/api/id/):
+ *  - POST {base_url}/paymentmethod/getpaymentmethod
+ *      HMAC-SHA256(merchantCode + amount + datetime, apiKey)
+ *  - POST {base_url}/v2/inquiry (signatureVersion = '2' direkomendasikan)
+ *      V2: HMAC-SHA256(merchantCode + merchantOrderId + paymentAmount + email + paymentMethod, apiKey)
+ *      V1: HMAC-SHA256(merchantCode + merchantOrderId + paymentAmount, apiKey)
+ *  - POST {base_url}/transactionStatus
+ *      HMAC-SHA256(merchantCode + merchantOrderId, apiKey)
+ *  - Callback (POST /webhooks/duitku, application/x-www-form-urlencoded)
+ *      V2: HMAC-SHA256(merchantCode + amount + merchantOrderId + reference + paymentCode + resultCode + publisherOrderId, apiKey)
+ *      V1: HMAC-SHA256(merchantCode + amount + merchantOrderId, apiKey)
  *
+ * Metode MD5 dan SHA-256 biasa sudah deprecated per April 2026.
  * API key tidak pernah ditulis ke log, exception, atau payload cache.
  */
 class DuitkuClient
@@ -37,6 +45,13 @@ class DuitkuClient
     public function merchantCode(): string
     {
         return trim((string) config('duitku.merchant_code', ''));
+    }
+
+    public function signatureVersion(): string
+    {
+        $version = trim((string) config('duitku.signature_version', '2'));
+
+        return in_array($version, ['1', '2'], true) ? $version : '2';
     }
 
     private function apiKey(): string
@@ -67,41 +82,41 @@ class DuitkuClient
         $this->assertConfigured();
 
         $merchantCode = $this->merchantCode();
-        $amount       = max(1000, $amount);
-        $datetime     = Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s');
-        $signature    = hash('sha256', $merchantCode . $amount . $datetime . $this->apiKey());
+        $amount = max(1000, $amount);
+        $datetime = Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s');
+        $signature = hash_hmac('sha256', $merchantCode.$amount.$datetime, $this->apiKey());
 
         $response = $this->postJson('/paymentmethod/getpaymentmethod', [
             'merchantCode' => $merchantCode,
-            'amount'       => $amount,
-            'datetime'     => $datetime,
-            'signature'    => $signature,
+            'amount' => $amount,
+            'datetime' => $datetime,
+            'signature' => $signature,
         ], ambiguousOnFailure: false);
 
         $code = (string) ($response['responseCode'] ?? '');
 
         if ($code !== '' && $code !== '00') {
-            throw new DuitkuException('Duitku menolak daftar metode pembayaran: ' . ($response['responseMessage'] ?? $code));
+            throw new DuitkuException('Duitku menolak daftar metode pembayaran: '.($response['responseMessage'] ?? $code));
         }
 
         $items = $response['paymentFee'] ?? [];
 
-        if (!is_array($items)) {
+        if (! is_array($items)) {
             return [];
         }
 
         $normalized = [];
 
         foreach ($items as $item) {
-            if (!is_array($item) || empty($item['paymentMethod'])) {
+            if (! is_array($item) || empty($item['paymentMethod'])) {
                 continue;
             }
 
             $normalized[] = [
                 'paymentMethod' => strtoupper(trim((string) $item['paymentMethod'])),
-                'paymentName'   => (string) ($item['paymentName'] ?? $item['paymentMethod']),
-                'paymentImage'  => (string) ($item['paymentImage'] ?? ''),
-                'totalFee'      => (int) ($item['totalFee'] ?? 0),
+                'paymentName' => (string) ($item['paymentName'] ?? $item['paymentMethod']),
+                'paymentImage' => (string) ($item['paymentImage'] ?? ''),
+                'totalFee' => (int) ($item['totalFee'] ?? 0),
             ];
         }
 
@@ -116,12 +131,12 @@ class DuitkuClient
      */
     public function activeChannelCodes(): ?array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return null;
         }
 
-        $cacheKey = self::CACHE_CHANNELS_KEY . ':' . md5($this->merchantCode() . '|' . $this->baseUrl());
-        $cached   = Cache::get($cacheKey);
+        $cacheKey = self::CACHE_CHANNELS_KEY.':'.md5($this->merchantCode().'|'.$this->baseUrl());
+        $cached = Cache::get($cacheKey);
 
         if (is_array($cached)) {
             return $cached;
@@ -129,7 +144,7 @@ class DuitkuClient
 
         try {
             $methods = $this->getPaymentMethods(10000);
-            $codes   = array_values(array_unique(array_map(
+            $codes = array_values(array_unique(array_map(
                 fn (array $m) => $m['paymentMethod'],
                 $methods
             )));
@@ -149,42 +164,47 @@ class DuitkuClient
     /**
      * Buat transaksi pembayaran baru di Duitku (`POST /v2/inquiry`).
      *
-     * Signature resmi: md5(merchantCode + merchantOrderId + paymentAmount + apiKey)
+     * Signature resmi (HMAC-SHA256 lowercase hex):
+     *  - V2 (signatureVersion='2'): hash_hmac('sha256', merchantCode + merchantOrderId + paymentAmount + email + paymentMethod, apiKey)
+     *  - V1 (signatureVersion='1'): hash_hmac('sha256', merchantCode + merchantOrderId + paymentAmount, apiKey)
      *
-     * @param  array<string, mixed> $params
+     * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
     public function createTransaction(array $params): array
     {
         $this->assertConfigured();
 
-        $merchantCode    = $this->merchantCode();
+        $merchantCode = $this->merchantCode();
         $merchantOrderId = trim((string) ($params['merchantOrderId'] ?? ''));
-        $paymentAmount   = (int) ($params['paymentAmount'] ?? 0);
-        $paymentMethod   = strtoupper(trim((string) ($params['paymentMethod'] ?? '')));
+        $paymentAmount = (int) ($params['paymentAmount'] ?? 0);
+        $paymentMethod = strtoupper(trim((string) ($params['paymentMethod'] ?? '')));
+        $email = trim((string) ($params['email'] ?? ''));
+        $signatureVersion = $this->signatureVersion();
 
         if ($merchantOrderId === '' || $paymentAmount <= 0 || $paymentMethod === '') {
             throw new DuitkuException('Parameter transaksi Duitku tidak lengkap.');
         }
 
-        $signature = $this->inquirySignature($merchantOrderId, $paymentAmount);
+        $signature = $this->inquirySignature($merchantOrderId, $paymentAmount, $email, $paymentMethod, $signatureVersion);
 
         $payload = [
-            'merchantCode'     => $merchantCode,
-            'paymentAmount'    => $paymentAmount,
-            'paymentMethod'    => $paymentMethod,
-            'merchantOrderId'  => $merchantOrderId,
-            'productDetails'   => mb_substr((string) ($params['productDetails'] ?? 'Pembayaran ALIGO'), 0, 255),
-            'additionalParam'  => (string) ($params['additionalParam'] ?? ''),
+            'merchantCode' => $merchantCode,
+            'paymentAmount' => $paymentAmount,
+            'paymentMethod' => $paymentMethod,
+            'merchantOrderId' => $merchantOrderId,
+            'productDetails' => mb_substr((string) ($params['productDetails'] ?? 'Pembayaran ALIGO'), 0, 255),
+            'additionalParam' => (string) ($params['additionalParam'] ?? ''),
             'merchantUserInfo' => mb_substr((string) ($params['merchantUserInfo'] ?? ''), 0, 255),
-            'customerVaName'   => mb_substr((string) ($params['customerVaName'] ?? 'Pelanggan ALIGO'), 0, 20),
-            'email'            => (string) ($params['email'] ?? ''),
-            'phoneNumber'      => (string) ($params['phoneNumber'] ?? ''),
-            'itemDetails'      => $params['itemDetails'] ?? [],
-            'callbackUrl'      => (string) ($params['callbackUrl'] ?? ''),
-            'returnUrl'        => (string) ($params['returnUrl'] ?? ''),
-            'signature'        => $signature,
-            'expiryPeriod'     => max(15, (int) ($params['expiryPeriod'] ?? config('duitku.expiry_minutes', 60))),
+            'customerVaName' => mb_substr((string) ($params['customerVaName'] ?? 'Pelanggan ALIGO'), 0, 20),
+            'email' => $email,
+            'phoneNumber' => (string) ($params['phoneNumber'] ?? ''),
+            'itemDetails' => $params['itemDetails'] ?? [],
+            'callbackUrl' => (string) ($params['callbackUrl'] ?? ''),
+            'returnUrl' => (string) ($params['returnUrl'] ?? ''),
+            'signature' => $signature,
+            'signatureVersion' => $signatureVersion,
+            'expiryPeriod' => max(15, (int) ($params['expiryPeriod'] ?? config('duitku.expiry_minutes', 60))),
         ];
 
         $response = $this->postJson('/v2/inquiry', $payload, ambiguousOnFailure: true);
@@ -202,7 +222,7 @@ class DuitkuClient
     /**
      * Cek status transaksi resmi di Duitku (`POST /transactionStatus`).
      *
-     * Signature resmi: md5(merchantCode + merchantOrderId + apiKey)
+     * Signature resmi: hash_hmac('sha256', merchantCode + merchantOrderId, apiKey)
      * statusCode: 00 = Success, 01 = Process/Pending, 02 = Canceled/Expired
      *
      * @return array<string, mixed>
@@ -218,15 +238,15 @@ class DuitkuClient
         }
 
         $merchantCode = $this->merchantCode();
-        $signature    = $this->statusSignature($merchantOrderId);
+        $signature = $this->statusSignature($merchantOrderId);
 
         $response = $this->postJson('/transactionStatus', [
-            'merchantCode'    => $merchantCode,
+            'merchantCode' => $merchantCode,
             'merchantOrderId' => $merchantOrderId,
-            'signature'       => $signature,
+            'signature' => $signature,
         ], ambiguousOnFailure: false);
 
-        if (!isset($response['statusCode'])) {
+        if (! isset($response['statusCode'])) {
             throw new DuitkuException('Respons transactionStatus Duitku tidak valid.');
         }
 
@@ -234,51 +254,88 @@ class DuitkuClient
     }
 
     /**
-     * Verifikasi signature callback Duitku (fail-closed).
+     * Verifikasi signature callback Duitku (fail-closed, timing-safe).
      *
-     * Formula resmi Duitku: md5(merchantCode + amount + merchantOrderId + apiKey)
+     * Formula resmi Duitku (HMAC-SHA256 lowercase hex):
+     *  - V2: hash_hmac('sha256', merchantCode + amount + merchantOrderId + reference + paymentCode + resultCode + publisherOrderId, apiKey)
+     *  - V1: hash_hmac('sha256', merchantCode + amount + merchantOrderId, apiKey)
      */
     public function verifyCallbackSignature(
         ?string $merchantCode,
         string|int|null $amount,
         ?string $merchantOrderId,
-        ?string $signature
+        ?string $signature,
+        ?string $reference = null,
+        ?string $paymentCode = null,
+        ?string $resultCode = null,
+        ?string $publisherOrderId = null,
+        ?string $version = null
     ): bool {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return false;
         }
 
-        $merchantCode    = trim((string) $merchantCode);
-        $amountStr       = trim((string) $amount);
+        $merchantCode = trim((string) $merchantCode);
+        $amountStr = trim((string) $amount);
         $merchantOrderId = trim((string) $merchantOrderId);
-        $signature       = strtolower(trim((string) $signature));
+        $signature = strtolower(trim((string) $signature));
 
         if ($merchantCode === '' || $amountStr === '' || $merchantOrderId === '' || $signature === '') {
             return false;
         }
 
-        if (!hash_equals($this->merchantCode(), $merchantCode)) {
+        if (! hash_equals($this->merchantCode(), $merchantCode)) {
             return false;
         }
 
-        $expected = strtolower(md5($merchantCode . $amountStr . $merchantOrderId . $this->apiKey()));
+        $ver = $version ?? $this->signatureVersion();
+
+        if ($ver === '2') {
+            $referenceStr = trim((string) ($reference ?? ''));
+            $paymentCodeStr = trim((string) ($paymentCode ?? ''));
+            $resultCodeStr = trim((string) ($resultCode ?? ''));
+            $publisherOrderIdStr = (string) ($publisherOrderId ?? '');
+
+            if ($referenceStr === '' || $paymentCodeStr === '' || $resultCodeStr === '') {
+                return false;
+            }
+
+            $stringToSign = $merchantCode.$amountStr.$merchantOrderId.$referenceStr.$paymentCodeStr.$resultCodeStr.$publisherOrderIdStr;
+        } elseif ($ver === '1') {
+            $stringToSign = $merchantCode.$amountStr.$merchantOrderId;
+        } else {
+            return false;
+        }
+
+        $expected = strtolower(hash_hmac('sha256', $stringToSign, $this->apiKey()));
 
         return hash_equals($expected, $signature);
     }
 
-    public function inquirySignature(string $merchantOrderId, int $paymentAmount): string
-    {
-        return md5($this->merchantCode() . $merchantOrderId . $paymentAmount . $this->apiKey());
+    public function inquirySignature(
+        string $merchantOrderId,
+        int $paymentAmount,
+        string $email = '',
+        string $paymentMethod = '',
+        ?string $version = null
+    ): string {
+        $ver = $version ?? $this->signatureVersion();
+
+        $stringToSign = $ver === '1'
+            ? $this->merchantCode().$merchantOrderId.$paymentAmount
+            : $this->merchantCode().$merchantOrderId.$paymentAmount.$email.$paymentMethod;
+
+        return hash_hmac('sha256', $stringToSign, $this->apiKey());
     }
 
     public function statusSignature(string $merchantOrderId): string
     {
-        return md5($this->merchantCode() . $merchantOrderId . $this->apiKey());
+        return hash_hmac('sha256', $this->merchantCode().$merchantOrderId, $this->apiKey());
     }
 
     private function assertConfigured(): void
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             throw new DuitkuException('Kredensial Duitku (DUITKU_MERCHANT_CODE / DUITKU_API_KEY) belum dikonfigurasi.');
         }
     }
@@ -299,30 +356,30 @@ class DuitkuClient
     }
 
     /**
-     * @param  array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
     private function postJson(string $path, array $payload, bool $ambiguousOnFailure): array
     {
-        $url = $this->baseUrl() . $path;
+        $url = $this->baseUrl().$path;
 
         try {
             $response = $this->http()->post($url, $payload);
         } catch (ConnectionException $e) {
             throw new DuitkuAmbiguousException('Koneksi ke Duitku terputus atau timeout.', 0, $e);
         } catch (Throwable $e) {
-            $msg = 'Gagal menghubungi Duitku: ' . $this->redact($e->getMessage());
+            $msg = 'Gagal menghubungi Duitku: '.$this->redact($e->getMessage());
             throw $ambiguousOnFailure ? new DuitkuAmbiguousException($msg, 0, $e) : new DuitkuException($msg, 0, $e);
         }
 
         $status = $response->status();
-        $json   = $response->json();
+        $json = $response->json();
 
         if ($status >= 500) {
             throw new DuitkuAmbiguousException("Duitku mengembalikan HTTP {$status}.");
         }
 
-        if (!is_array($json)) {
+        if (! is_array($json)) {
             $msg = "Respons Duitku bukan JSON valid (HTTP {$status}).";
             throw $ambiguousOnFailure ? new DuitkuAmbiguousException($msg) : new DuitkuException($msg);
         }

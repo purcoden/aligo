@@ -15,10 +15,10 @@ class DuitkuWebhookController extends Controller
     /**
      * Endpoint callback resmi Duitku (POST /webhooks/duitku).
      *
-     * Duitku mengirim payload form-urlencoded (atau JSON) berisi:
+     * Duitku mengirim payload application/x-www-form-urlencoded (atau JSON) berisi:
      * merchantCode, amount, merchantOrderId, productDetail, additionalParam,
      * paymentCode, resultCode (00 = sukses, 01 = gagal), merchantUserId,
-     * reference, signature (md5(merchantCode + amount + merchantOrderId + apiKey)).
+     * reference, publisherOrderId, signature (HMAC-SHA256 sesuai signatureVersion).
      *
      * Verifikasi signature dilakukan sebelum menyimpan log agar endpoint publik
      * tidak bisa di-spam. Kegagalan sementara dibalas 503 agar Duitku mengirim ulang.
@@ -33,12 +33,12 @@ class DuitkuWebhookController extends Controller
 
         $allowedIps = (array) config('duitku.callback_ips', []);
 
-        if ($allowedIps !== [] && !IpUtils::checkIp((string) $request->ip(), $allowedIps)) {
+        if ($allowedIps !== [] && ! IpUtils::checkIp((string) $request->ip(), $allowedIps)) {
             return response()->json(['success' => false, 'message' => 'IP tidak diizinkan.'], 403);
         }
 
         $payload = $request->post();
-        if (!is_array($payload) || $payload === []) {
+        if (! is_array($payload) || $payload === []) {
             $decoded = json_decode($request->getContent(), true);
             $payload = is_array($decoded) ? $decoded : $request->all();
         }
@@ -54,7 +54,7 @@ class DuitkuWebhookController extends Controller
             );
         }
 
-        if (!$log->signature_valid) {
+        if (! $log->signature_valid) {
             return response()->json(['success' => false, 'message' => 'Invalid signature'], 403);
         }
 
