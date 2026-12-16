@@ -108,7 +108,7 @@ class SitemapGenerator
     /** @return array{static:int, products:int, articles:int, total:int} */
     public function stats(): array
     {
-        $static   = count(self::STATIC_PAGES);
+        $static = count(self::STATIC_PAGES);
         $products = $this->productQuery()->count();
         $articles = $this->articleQuery()->count();
 
@@ -119,10 +119,10 @@ class SitemapGenerator
     {
         $urls = $this->urls()->map(fn (array $u) => $this->entry($u));
 
-        return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n"
-            . $urls->implode("\n") . "\n"
-            . '</urlset>' . "\n";
+        return '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"
+            .$urls->implode("\n")."\n"
+            .'</urlset>'."\n";
     }
 
     /**
@@ -141,8 +141,14 @@ class SitemapGenerator
             $changed[$key] = ! is_file($path) || File::get($path) !== $content;
 
             if ($changed[$key]) {
-                File::put("{$path}.tmp", $content);
-                File::move("{$path}.tmp", $path);
+                if (is_writable($dir)) {
+                    File::put("{$path}.tmp", $content);
+                    File::move("{$path}.tmp", $path);
+                } else {
+                    // Fallback saat direktori public tidak writable oleh www-data tetapi
+                    // berkas target (sitemap.xml / robots.txt) sudah writable dengan LOCK_EX.
+                    File::put($path, $content, true);
+                }
             }
         }
 
@@ -152,14 +158,14 @@ class SitemapGenerator
     public function robots(): string
     {
         return "User-agent: *\nAllow: /\n"
-            . collect(self::DISALLOW)->map(fn ($p) => "Disallow: {$p}")->implode("\n")
-            . "\n\nSitemap: {$this->base}/sitemap.xml\n";
+            .collect(self::DISALLOW)->map(fn ($p) => "Disallow: {$p}")->implode("\n")
+            ."\n\nSitemap: {$this->base}/sitemap.xml\n";
     }
 
     private function urls(): Collection
     {
         $static = collect(self::STATIC_PAGES)->map(fn ($p) => [
-            'loc' => $p[0] === '/' ? $this->base . '/' : $this->base . $p[0],
+            'loc' => $p[0] === '/' ? $this->base.'/' : $this->base.$p[0],
             'lastmod' => null, 'changefreq' => $p[1], 'priority' => $p[2],
         ]);
 
@@ -200,9 +206,9 @@ class SitemapGenerator
 
     private function entry(array $u): string
     {
-        $lines = ['  <url>', '    <loc>' . htmlspecialchars($u['loc'], ENT_XML1) . '</loc>'];
+        $lines = ['  <url>', '    <loc>'.htmlspecialchars($u['loc'], ENT_XML1).'</loc>'];
         if ($u['lastmod']) {
-            $lines[] = '    <lastmod>' . $u['lastmod']->toAtomString() . '</lastmod>';
+            $lines[] = '    <lastmod>'.$u['lastmod']->toAtomString().'</lastmod>';
         }
         $lines[] = "    <changefreq>{$u['changefreq']}</changefreq>";
         $lines[] = "    <priority>{$u['priority']}</priority>";
