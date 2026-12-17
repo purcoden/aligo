@@ -86,7 +86,7 @@
                     @endif
                     <div class="ag-article__meta">
                         <span class="ag-article__author">
-                            <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="" width="32" height="32" class="ag-article__avatar">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}" alt="" width="32" height="32" class="ag-article__avatar">
                             <span>Ditulis oleh <strong>Tim {{ config('storefront.brand') }}</strong></span>
                         </span>
                         <span aria-hidden="true">•</span>

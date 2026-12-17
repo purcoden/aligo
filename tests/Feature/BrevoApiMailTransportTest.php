@@ -130,7 +130,7 @@ class BrevoApiMailTransportTest extends TestCase
 
         $mailMessage = (new CustomerResetPassword('token-123'))->toMail($customer);
 
-        $this->assertSame('Reset Kata Sandi — FAVOR', $mailMessage->subject);
+        $this->assertSame('Reset Kata Sandi — ALIGO', $mailMessage->subject);
     }
 
     public function test_http_error_throws_transport_exception_and_never_leaks_api_key(): void

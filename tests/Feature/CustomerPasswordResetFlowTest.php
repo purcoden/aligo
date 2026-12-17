@@ -68,7 +68,7 @@ class CustomerPasswordResetFlowTest extends TestCase
         Notification::assertSentTo($this->customer, CustomerResetPassword::class, function (CustomerResetPassword $notification): bool {
             $mail = $notification->toMail($this->customer);
 
-            return $mail->subject === 'Reset Kata Sandi — FAVOR'
+            return $mail->subject === 'Reset Kata Sandi — ALIGO'
                 && str_contains($mail->viewData['url'] ?? '', '/reset-password/'.$notification->token);
         });
     }
@@ -257,7 +257,7 @@ class CustomerPasswordResetFlowTest extends TestCase
             $data = $req->data();
 
             return $req->url() === BrevoApiTransport::DEFAULT_ENDPOINT
-                && ($data['subject'] ?? '') === 'Reset Kata Sandi — FAVOR'
+                && ($data['subject'] ?? '') === 'Reset Kata Sandi — ALIGO'
                 && str_contains((string) ($data['htmlContent'] ?? ''), '/reset-password/');
         });
     }

@@ -18,6 +18,7 @@ use App\Support\DataTujuanField;
 use App\Support\PaymentChannelCatalog;
 use App\Support\SafeMailLog;
 use App\Support\SafeMessage;
+use App\Support\TransactionalMailIdempotency;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -625,8 +626,11 @@ class CheckoutController extends Controller
     {
         try {
             if ($transaction->customer_email) {
-                Mail::to($transaction->customer_email)
-                    ->send(new OrderInvoiceMail($transaction));
+                TransactionalMailIdempotency::sendOnce(
+                    TransactionalMailIdempotency::EVENT_ORDER_CREATED,
+                    $transaction,
+                    fn () => Mail::to($transaction->customer_email)->send(new OrderInvoiceMail($transaction)),
+                );
             }
         } catch (Throwable $e) {
             SafeMailLog::error('mail.checkout.invoice_failed', $e, ['reference' => $transaction->reference]);

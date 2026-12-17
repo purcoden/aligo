@@ -9,7 +9,8 @@
 
     <title>Login Admin - ALIGO</title>
 
-    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}" type="image/png">
 
     <link rel="stylesheet" href="{{ asset('assets/vendor/animation/animate.min.css') }}">
     <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -69,12 +70,38 @@
             justify-content: center;
             align-items: center;
             padding: 1.5rem;
+            background: #090C11;
+            color: #F5F5F5;
         }
 
         /* CARD FORM DIBATASI LEBARNYA AGAR RAPI DI DESKTOP DAN BISA MEMBUNGKUS CONTENT */
         .form_container {
             width: 100%;
             max-width: 420px;
+            background: #181F27;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 14px;
+            padding: 1.75rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        }
+
+        .form_container h3,
+        .form_container .form-label {
+            color: #F5F5F5;
+        }
+
+        .form_container .text-secondary {
+            color: #B7B4B4 !important;
+        }
+
+        .form_container .form-control {
+            background: #313C4C;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #F5F5F5;
+        }
+
+        .form_container .form-control::placeholder {
+            color: #B7B4B4;
         }
 
         /* UKURAN LOGO */
@@ -206,7 +233,7 @@
             flex: 1 !important;
             border: none !important;
             background: transparent !important;
-            color: #007aff !important;
+            color: #0050C1 !important;
             font-size: 15px !important;
             padding: 12px 0 !important;
             outline: none !important;
@@ -236,8 +263,23 @@
         }
 
         .form-control:focus {
-            box-shadow: none;
-            border-color: #0d6efd;
+            box-shadow: 0 0 0 3px rgba(0, 80, 193, 0.35);
+            border-color: #0050C1;
+            background: #313C4C;
+            color: #F5F5F5;
+        }
+
+        .btn-primary {
+            background-color: #C6C62A !important;
+            border-color: #C6C62A !important;
+            color: #10242C !important;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background-color: #D7D73C !important;
+            border-color: #D7D73C !important;
+            color: #10242C !important;
         }
     </style>
 </head>

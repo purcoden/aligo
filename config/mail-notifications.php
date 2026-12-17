@@ -8,7 +8,7 @@
 
 return [
     'admin_email' => env('MAIL_ADMIN_ADDRESS', ''),
-    'admin_name' => env('MAIL_ADMIN_NAME', 'Admin FAVOR'),
+    'admin_name' => env('MAIL_ADMIN_NAME', 'Admin ALIGO'),
 
     /*
     | Saklar kebijakan email: saat go-live hanya 5 email pelanggan yang aktif

@@ -10,27 +10,45 @@
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
 @endphp
 
-    <section class="product-hero">
+    <section class="product-hero" aria-labelledby="main-title">
+        {{-- 1. Top Banner Full-Width (340px desktop, 224px tablet/mobile) --}}
         <div class="product-hero__banner">
-            {{-- Backdrop atmosfer produk (menggunakan artwork produk yang diblur halus
-                 dengan vignette gelap ALIGO agar bersih tanpa banner ALIGO). --}}
             <img class="product-hero__banner-img"
-                 src="{{ $detail['image'] }}"
-                 alt=""
-                 aria-hidden="true"
+                 src="{{ \App\Support\Media::publicUrl('assets/images/product-hero.webp') . $assetVer('assets/images/product-hero.webp') }}"
+                 width="2880" height="512"
+                 alt="Banner Top Up ALIGO"
                  fetchpriority="high" decoding="async">
         </div>
-        <div class="ag-shell product-hero__inner">
-            <div class="product-hero__avatar">
-                <img src="{{ $detail['image'] }}" alt="{{ $category->label }}">
-            </div>
-            <div class="product-hero__meta">
-                <h1 class="product-hero__title">{{ $category->label }}</h1>
-                <p class="product-hero__publisher">{{ $category->subtitle }}</p>
-                <div class="product-hero__badges">
-                    <span class="product-hero__badge"><x-ag-icon name="bolt" />Proses otomatis</span>
-                    <span class="product-hero__badge"><x-ag-icon name="headset" />Bantuan 24 jam</span>
-                    <span class="product-hero__badge"><x-ag-icon name="shield" />Pembayaran aman</span>
+
+        {{-- 2. Order-Header Graphic Bar (watermark ALIGO TOP UP + sudut grafis + overlapping 3D product card) --}}
+        <div class="product-hero__header"
+             style="background-image: url('{{ \App\Support\Media::publicUrl('assets/images/order-header-bg-aligo.webp') . $assetVer('assets/images/order-header-bg-aligo.webp') }}');">
+            <div class="ag-shell product-hero__inner">
+                <div class="product-hero__row">
+                    <div class="product-hero__avatar-outer">
+                        <div class="product-hero__avatar-wrap">
+                            <div class="product-hero__avatar">
+                                <img src="{{ $detail['image'] }}" alt="{{ $category->label }}" decoding="async">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="product-hero__meta">
+                        <h1 id="main-title" class="product-hero__title">{{ $category->label }}</h1>
+                        <p class="product-hero__publisher">{{ $category->subtitle }}</p>
+
+                        <div class="product-hero__badges product-hero__badges--desktop">
+                            <span class="product-hero__badge product-hero__badge--bolt"><x-ag-icon name="bolt" />Proses Cepat</span>
+                            <span class="product-hero__badge product-hero__badge--chat"><x-ag-icon name="headset" />Layanan Chat 24/7</span>
+                            <span class="product-hero__badge product-hero__badge--shield"><x-ag-icon name="shield" />Pembayaran Aman!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-hero__badges product-hero__badges--mobile">
+                    <span class="product-hero__badge product-hero__badge--bolt"><x-ag-icon name="bolt" />Proses Cepat</span>
+                    <span class="product-hero__badge product-hero__badge--chat"><x-ag-icon name="headset" />Layanan Chat 24/7</span>
+                    <span class="product-hero__badge product-hero__badge--shield"><x-ag-icon name="shield" />Pembayaran Aman!</span>
                 </div>
             </div>
         </div>

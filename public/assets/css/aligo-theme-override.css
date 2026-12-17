@@ -1,25 +1,26 @@
 /* ==========================================================================
-   ALIGO THEME OVERRIDE — Sidebar & Header
-   Palet warna diambil dari logo: navy (#0B1F3F), biru (#1E6FD9),
-   cyan (#22C1E8), pink/magenta aksen (#E91E8C)
-   Cara pakai: include file ini SETELAH stylesheet utama template
+   ALIGO ADMIN THEME OVERRIDE — Sidebar & Header (VEINSTORE Color System)
+   Reverse-Engineered via REA: #090C11 Canvas, #121721 Sidebar, #181F27 Card,
+   #2E3B48 Muted, #313C4C Input, #C6C62A Vein Gold (#10242C Ink), #0050C1 Ring
    ========================================================================== */
 
 :root {
-    --aligo-navy: #0B1F3F;
-    --aligo-navy-light: #12294f;
-    --aligo-blue: #1E6FD9;
-    --aligo-cyan: #22C1E8;
-    --aligo-pink: #E91E8C;
-    --aligo-text-light: rgba(255, 255, 255, 0.85);
-    --aligo-text-muted: rgba(255, 255, 255, 0.55);
-    --aligo-border: rgba(255, 255, 255, 0.08);
+    --aligo-navy: #121721;
+    --aligo-navy-light: #181F27;
+    --aligo-blue: #0050C1;
+    --aligo-cyan: #C6C62A;
+    --aligo-gold: #C6C62A;
+    --aligo-gold-ink: #10242C;
+    --aligo-pink: #B42D6C;
+    --aligo-text-light: #F5F5F5;
+    --aligo-text-muted: #B7B4B4;
+    --aligo-border: rgba(255, 255, 255, 0.09);
 }
 
 /* ---------------- SIDEBAR (nav) ---------------- */
 
 nav {
-    background: linear-gradient(180deg, var(--aligo-navy) 0%, #081627 100%) !important;
+    background: linear-gradient(180deg, #121721 0%, #090C11 100%) !important;
     border-right: 1px solid var(--aligo-border);
 }
 
@@ -30,40 +31,40 @@ nav .app-logo {
 
 nav .toggle-semi-nav {
     background: rgba(255, 255, 255, 0.08) !important;
-    color: #fff;
+    color: #F5F5F5;
 }
 
-/* Profile block */
 nav .nav-profile {
     border-bottom: 1px solid var(--aligo-border);
 }
 
 nav .nav-profile h6 {
-    color: #fff !important;
+    color: #F5F5F5 !important;
     font-weight: 600;
 }
 
 nav .nav-profile p.text-muted {
-    color: var(--aligo-cyan) !important;
+    color: #C6C62A !important;
 }
 
 nav .nav-profile .bg-pink {
-    background: linear-gradient(135deg, var(--aligo-pink), var(--aligo-blue)) !important;
-    box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.15);
+    background: linear-gradient(135deg, #C6C62A, #A9A920) !important;
+    color: #10242C !important;
+    box-shadow: 0 0 0 3px rgba(198, 198, 42, 0.18);
 }
 
 nav .nav-profile .bg-blue {
-    background: #F8CD2D !important;
-    border-color: var(--aligo-navy) !important;
+    background: #C6C62A !important;
+    border-color: #121721 !important;
 }
 
 nav .nav-profile a[role="button"] i {
-    color: #F8CD2D;
+    color: #C6C62A;
     transition: color .15s ease;
 }
 
 nav .nav-profile a[role="button"]:hover i {
-    color: #fff;
+    color: #F5F5F5;
 }
 
 /* Nav menu items */
@@ -75,38 +76,38 @@ nav .nav-profile a[role="button"]:hover i {
 }
 
 .app-nav .main-nav>li>a:hover {
-    background: rgba(255, 255, 255, 0.06) !important;
-    color: #fff !important;
+    background: #2E3B48 !important;
+    color: #FFFFFF !important;
 }
 
 .app-nav .main-nav>li>a svg,
 .app-nav .main-nav>li>a i {
-    color: var(--aligo-cyan);
+    color: #C6C62A;
 }
 
 /* Active state */
 .app-nav .main-nav>li.no-sub.active>a,
 .app-nav .main-nav>li.active>a {
-    background: linear-gradient(90deg, var(--aligo-blue), var(--aligo-cyan)) !important;
-    color: #fff !important;
-    box-shadow: 0 4px 14px rgba(30, 111, 217, 0.35);
+    background: #C6C62A !important;
+    color: #10242C !important;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(198, 198, 42, 0.30);
 }
 
 .app-nav .main-nav>li.active>a svg,
 .app-nav .main-nav>li.active>a i {
-    color: #fff !important;
+    color: #10242C !important;
 }
 
 /* Submenu */
 .app-nav .main-nav ul.collapse {
-    background: rgba(0, 0, 0, 0.18) !important;
+    background: rgba(9, 12, 17, 0.45) !important;
     border-radius: 10px;
     margin: 4px 10px 6px !important;
     padding: 6px !important;
     list-style: none;
 }
 
-/* reset li — template mungkin punya border/bg default di sini yang bikin efek "pill" ganda */
 .app-nav .main-nav ul.collapse>li {
     background: transparent !important;
     border: none !important;
@@ -129,25 +130,24 @@ nav .nav-profile a[role="button"]:hover i {
 }
 
 .app-nav .main-nav ul.collapse>li>a:hover {
-    color: #fff !important;
-    background: rgba(255, 255, 255, 0.08) !important;
+    color: #F5F5F5 !important;
+    background: #2E3B48 !important;
 }
 
 .app-nav .main-nav ul.collapse>li.active>a {
-    color: #fff !important;
+    color: #C6C62A !important;
     font-weight: 600;
-    background: rgba(34, 193, 232, 0.18) !important;
-    box-shadow: inset 2px 0 0 var(--aligo-cyan);
+    background: rgba(198, 198, 42, 0.14) !important;
+    box-shadow: inset 2px 0 0 #C6C62A;
 }
 
 .app-nav .main-nav ul.collapse>li.active>a:hover {
-    background: rgba(34, 193, 232, 0.25) !important;
+    background: rgba(198, 198, 42, 0.22) !important;
 }
 
-/* Parent toggle icon (chevron) rotation state look */
 .app-nav .main-nav>li>a[aria-expanded="true"] {
-    background: rgba(255, 255, 255, 0.06) !important;
-    color: #fff !important;
+    background: #181F27 !important;
+    color: #F5F5F5 !important;
     box-shadow: none !important;
     border: none !important;
     outline: none !important;
@@ -162,9 +162,9 @@ nav .nav-profile a[role="button"]:hover i {
 /* ---------------- HEADER ---------------- */
 
 .header-main {
-    background: #fff;
-    border-bottom: 1px solid #EEF1F6;
-    box-shadow: 0 2px 10px rgba(11, 31, 63, 0.04);
+    background: #121721;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
     position: relative;
     z-index: 5;
 }
@@ -176,12 +176,12 @@ nav .nav-profile a[role="button"]:hover i {
     left: 0;
     right: 0;
     height: 3px;
-    background: linear-gradient(90deg, var(--aligo-blue), var(--aligo-cyan), var(--aligo-pink));
+    background: linear-gradient(90deg, #C6C62A, #0050C1);
 }
 
 .header-toggle {
-    color: var(--aligo-navy);
-    background: #F3F6FB;
+    color: #F5F5F5;
+    background: #181F27;
     border-radius: 10px;
     width: 38px;
     height: 38px;
@@ -192,50 +192,52 @@ nav .nav-profile a[role="button"]:hover i {
 }
 
 .header-toggle:hover {
-    background: #E8EEF9;
+    background: #2E3B48;
+    color: #C6C62A;
 }
 
 .header-right .sun-logo {
-    background: #F3F6FB !important;
-    color: var(--aligo-navy);
+    background: #181F27 !important;
+    color: #F5F5F5;
     transition: transform .15s ease, box-shadow .15s ease;
 }
 
 .header-right .sun-logo:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(11, 31, 63, 0.12);
+    background: #2E3B48 !important;
+    color: #C6C62A;
 }
 
 .header-right li a .sun-logo.text-danger {
-    background: #FDECEF !important;
-    color: var(--aligo-pink) !important;
+    background: rgba(180, 45, 108, 0.18) !important;
+    color: #F9A8D4 !important;
 }
 
 .header-right li a .sun-logo.text-danger:hover {
-    background: var(--aligo-pink) !important;
-    color: #fff !important;
+    background: #B42D6C !important;
+    color: #F5F5F5 !important;
 }
 
-/* Dipakai di banyak modul (manual-transfer, payment-settings, users, dst)
-   sebagai tombol aksi utama — sebelumnya tanpa definisi CSS sama sekali
-   sehingga jatuh ke default abu-abu Bootstrap. */
+/* Primary Action Button (VEINSTORE Vein Gold #C6C62A + #10242C ink) */
 .btn-ios-pink-shadow {
-    background: var(--aligo-pink);
-    border: 1px solid var(--aligo-pink);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(233, 30, 140, 0.28);
+    background: #C6C62A;
+    border: 1px solid #C6C62A;
+    color: #10242C;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(198, 198, 42, 0.28);
     transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 
 .btn-ios-pink-shadow:hover {
-    background: #d31680;
-    border-color: #d31680;
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(233, 30, 140, 0.35);
+    background: #D7D73C;
+    border-color: #D7D73C;
+    color: #10242C;
+    box-shadow: 0 6px 16px rgba(198, 198, 42, 0.36);
     transform: translateY(-1px);
 }
 
 .btn-ios-pink-shadow:active {
+    background: #A9A920;
     transform: translateY(0);
 }
 

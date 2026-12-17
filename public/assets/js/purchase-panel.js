@@ -1119,16 +1119,9 @@
             '<div class="pp-nominal-btn__footer">' +
             (outOfStock
               ? '<span class="pp-nominal-btn__soldout">Habis</span>'
-              : orderLocked
-              ? ''
               : lowStock(item)
-              // Sisa stok hanya ditampilkan saat tinggal sedikit. Menulis
-              // "Sisa 812" pada produk yang praktis tak terbatas tidak
-              // memberi informasi apa pun dan menggeser badge instan.
               ? '<span class="pp-nominal-btn__stock">Sisa ' + formatIDR(item.stock) + '</span>'
-              : item.instant
-              ? '<span class="pp-nominal-btn__instant">' + (detail.instantIconHtml || '') + 'Pengiriman Instan</span>'
-              : '') +
+              : '<span class="pp-nominal-btn__instant"><img src="/assets/images/icons/lightning.gif" alt="" class="pp-nominal-btn__instant-gif" width="16" height="16" loading="lazy" decoding="async"><span class="pp-nominal-btn__instant-text">Pengiriman <strong>INSTAN</strong></span></span>') +
             '</div>' +
             '</button>'
           );

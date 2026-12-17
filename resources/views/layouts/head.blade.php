@@ -7,8 +7,9 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
-    <link rel="shortcut icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" type="image/webp">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}" type="image/png">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
 
     <title>@yield('title', 'Dashboard') - ALIGO</title>
 

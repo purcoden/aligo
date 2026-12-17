@@ -1,6 +1,5 @@
 /* ==========================================================================
-   FAVOR LEGAL PAGES (Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund)
-   Scoped strictly to .favor-legal-main
+   ALIGO LEGAL PAGES — VEINSTORE COLOR SYSTEM (Scoped to .favor-legal-main)
    ========================================================================== */
 
 .favor-legal-main {
@@ -16,8 +15,8 @@
 }
 
 .favor-legal-hero {
-  background: linear-gradient(135deg, rgba(235, 178, 59, 0.14) 0%, rgba(17, 17, 17, 0.96) 55%, #000000 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, #181F27 0%, #121721 60%, #090C11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
   padding: 28px 28px 24px;
   display: flex;
@@ -31,9 +30,9 @@
   width: fit-content;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(235, 178, 59, 0.16);
-  border: 1px solid rgba(235, 178, 59, 0.4);
-  color: #F5C542;
+  background: rgba(198, 198, 42, 0.16);
+  border: 1px solid rgba(198, 198, 42, 0.45);
+  color: #C6C62A;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -45,14 +44,14 @@
   font-size: 28px;
   font-weight: 800;
   line-height: 1.25;
-  color: #ffffff;
+  color: #F5F5F5;
 }
 
 .favor-legal-lead {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.84);
+  color: #E2E8F0;
 }
 
 .favor-legal-meta {
@@ -63,13 +62,13 @@
   gap: 12px;
   margin-top: 6px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .favor-legal-updated {
   margin: 0;
   font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.62);
+  color: #B7B4B4;
 }
 
 .favor-legal-tabs {
@@ -85,27 +84,29 @@
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(17, 17, 17, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #F5F5F5;
+  background: #2E3B48;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   text-decoration: none;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .favor-legal-tab:hover {
-  border-color: #EBB23B;
-  color: #ffffff;
+  border-color: rgba(198, 198, 42, 0.55);
+  background: #313C4C;
+  color: #FFFFFF;
 }
 
 .favor-legal-tab.is-active {
-  background: #EBB23B;
-  border-color: #EBB23B;
-  color: #ffffff;
+  background: #C6C62A;
+  border-color: #C6C62A;
+  color: #10242C;
+  font-weight: 700;
 }
 
 .favor-legal-toc {
-  background: #111111;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 12px;
   padding: 18px 22px;
 }
@@ -116,7 +117,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.72);
+  color: #C6C62A;
 }
 
 .favor-legal-toc__list {
@@ -134,18 +135,18 @@
   gap: 6px;
   font-size: 13.5px;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.88);
+  color: #F5F5F5;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
 .favor-legal-toc__list a:hover {
-  color: #F5C542;
+  color: #C6C62A;
 }
 
 .favor-legal-card {
-  background: #111111;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 14px;
   padding: 28px;
   display: flex;
@@ -156,7 +157,7 @@
 .favor-legal-section {
   scroll-margin-top: 84px;
   padding-bottom: 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .favor-legal-section:last-child {
@@ -169,7 +170,7 @@
   font-size: 18px;
   font-weight: 700;
   line-height: 1.35;
-  color: #ffffff;
+  color: #F5F5F5;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -180,8 +181,8 @@
   align-items: center;
   padding: 2px 9px;
   border-radius: 6px;
-  background: rgba(235, 178, 59, 0.16);
-  color: #F5C542;
+  background: #C6C62A;
+  color: #10242C;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -191,14 +192,14 @@
   margin: 14px 0 8px;
   font-size: 14.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.94);
+  color: #F5F5F5;
 }
 
 .favor-legal-section p {
   margin: 0 0 10px;
   font-size: 14px;
   line-height: 1.72;
-  color: rgba(255, 255, 255, 0.82);
+  color: #E2E8F0;
 }
 
 .favor-legal-section p:last-child {
@@ -217,34 +218,34 @@
 .favor-legal-section li {
   font-size: 14px;
   line-height: 1.68;
-  color: rgba(255, 255, 255, 0.82);
+  color: #E2E8F0;
 }
 
 .favor-legal-section strong {
-  color: #ffffff;
+  color: #F5F5F5;
   font-weight: 600;
 }
 
 .favor-legal-section a {
-  color: #F5C542;
+  color: #C6C62A;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .favor-legal-section a:hover {
-  color: #ffffff;
+  color: #D7D73C;
 }
 
 .favor-legal-note {
   margin-top: 12px;
   padding: 14px 16px;
   border-radius: 10px;
-  background: rgba(235, 178, 59, 0.08);
-  border-left: 3px solid #EBB23B;
+  background: rgba(198, 198, 42, 0.10);
+  border-left: 3px solid #C6C62A;
   font-size: 13.5px;
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.88);
+  color: #F5F5F5;
 }
 
 @media (max-width: 767.98px) {

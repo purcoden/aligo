@@ -43,8 +43,8 @@ class OrderStatusUpdatedMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->transaction->status === VipTransaction::STATUS_SUCCESS
-            ? "Pesanan Berhasil — {$this->transaction->reference}"
-            : "Pesanan Gagal Diproses — {$this->transaction->reference}";
+            ? "Top-Up Berhasil — {$this->transaction->reference} | ALIGO"
+            : "Top-Up Gagal — {$this->transaction->reference} | ALIGO";
 
         return new Envelope(subject: $subject);
     }
@@ -61,11 +61,12 @@ class OrderStatusUpdatedMail extends Mailable
         return new Content(
             view: 'emails.order-status-updated',
             with: [
-                'transaction' => $this->transaction,
-                'invoiceUrl'  => route('storefront.invoices.search', ['reference' => $this->transaction->reference]),
-                'result'      => $this->result(),
-                'resultUrl'   => app(OrderAccess::class)->signedUrl($this->transaction),
-                'includeSecrets' => (bool) config('fulfillment_results.email_include_secrets', true),
+                'transaction'     => $this->transaction,
+                'invoiceUrl'      => route('storefront.invoices.search', ['reference' => $this->transaction->reference]),
+                'refundPolicyUrl' => url('/refund-policy'),
+                'result'          => $this->result(),
+                'resultUrl'       => app(OrderAccess::class)->signedUrl($this->transaction),
+                'includeSecrets'  => (bool) config('fulfillment_results.email_include_secrets', true),
             ],
         );
     }

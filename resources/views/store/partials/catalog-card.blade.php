@@ -15,4 +15,5 @@
     <div class="tgz-pcard__footer">
         <p class="tgz-pcard__title">{{ $category->label }}</p>
     </div>
+    <img class="tgz-pcard__snow" src="{{ asset('assets/images/decor/card-snow.svg') }}" alt="" aria-hidden="true" draggable="false">
 </a>

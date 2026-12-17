@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\VipTransaction;
+use App\Support\TransactionalMailIdempotency;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -35,7 +36,7 @@ class OrderFulfilledMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Pesanan {$this->transaction->reference} Sedang Diproses — FAVOR",
+            subject: "Pembayaran Berhasil — {$this->transaction->reference} | ALIGO",
         );
     }
 
@@ -43,7 +44,11 @@ class OrderFulfilledMail extends Mailable
     {
         return new Content(
             view: 'emails.order-fulfilled',
-            with: ['transaction' => $this->transaction],
+            with: [
+                'transaction'        => $this->transaction,
+                'invoiceUrl'         => route('storefront.invoices.search', ['reference' => $this->transaction->reference]),
+                'paymentMethodLabel' => TransactionalMailIdempotency::paymentMethodLabel($this->transaction),
+            ],
         );
     }
 }

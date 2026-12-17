@@ -181,23 +181,38 @@ class RoleController extends Controller
 
     public function editJson($id)
     {
+        $role  = Role::findOrFail($id);
+        $actor = auth()->user();
+
+        if (!$actor?->canManageRole($role)) {
+            return response()->json([
+                'error'   => 'Akses Ditolak',
+                'message' => 'Anda tidak dapat mengelola role dengan hak akses yang lebih besar dari hak akses Anda sendiri.',
+            ], 403);
+        }
+
         return response()->json([
-            'role' => Role::findOrFail($id),
-            'permissions' => RolePermission::where('role_id', $id)->get()
+            'role' => $role,
+            'permissions' => RolePermission::where('role_id', $role->id)->get()
         ]);
     }
 
     private function syncPermissions($role, $permissions)
     {
         $actor   = auth()->user();
-        $isAdmin = $actor?->role?->name === 'Administrator';
+        $isAdmin = (bool) $actor?->isAdministrator();
 
         if ($permissions) {
             foreach ($permissions as $modId => $acts) {
+                $module = Module::find($modId);
+                if ($module === null) {
+                    continue;
+                }
+
                 // Non-Administrator hanya boleh memberi izin yang dia sendiri
                 // punya — mencegah eskalasi lewat modul Roles.
                 if (!$isAdmin) {
-                    $slug = Module::find($modId)?->slug;
+                    $slug = $module->slug;
                     $acts = array_filter(
                         (array) $acts,
                         fn($v, $act) => $slug !== null
@@ -209,7 +224,7 @@ class RoleController extends Controller
 
                 RolePermission::create([
                     'role_id' => $role->id,
-                    'module_id' => $modId,
+                    'module_id' => $module->id,
                     'can_view' => isset($acts['view']),
                     'can_create' => isset($acts['create']),
                     'can_edit' => isset($acts['edit']),

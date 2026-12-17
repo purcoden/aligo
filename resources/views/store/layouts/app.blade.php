@@ -16,7 +16,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#13161C">
+    <meta name="theme-color" content="#090C11">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'ALIGO — Top Up Game & Produk Digital Otomatis 24 Jam')</title>
@@ -24,8 +24,11 @@
     <link rel="canonical" href="@yield('canonical', url()->current())">
     @include('store.partials.seo-meta')
 
-    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}" type="image/png">
-    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-48x48.png') }}" type="image/png" sizes="48x48">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-32x32.png') }}" type="image/png" sizes="32x32">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-16x16.png') }}" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/seo/apple-touch-icon.png') }}">
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
 

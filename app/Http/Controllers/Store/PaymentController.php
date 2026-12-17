@@ -170,18 +170,33 @@ class PaymentController extends Controller
         ]);
     }
 
-    /** http(s) saja, dan bukan host lokal/IP privat (URL berasal dari data transaksi, tetap dijaga). */
+    /** http(s) saja, dan bukan host lokal/IP privat (termasuk IPv6 bracket & resolusi DNS). */
     private function isSafeRemoteUrl(string $url): bool
     {
         $parts = parse_url($url);
-        $host = strtolower($parts['host'] ?? '');
+        $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
 
-        if (!in_array($parts['scheme'] ?? '', ['http', 'https'], true) || $host === '' || $host === 'localhost') {
+        if (!in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+            || $host === ''
+            || $host === 'localhost'
+            || str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.internal')) {
             return false;
         }
 
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             return (bool) filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        }
+
+        // Bila DNS berhasil meresolve hostname, pastikan tidak ada satupun IP private/reserved.
+        $resolved = @gethostbynamel($host);
+        if (is_array($resolved)) {
+            foreach ($resolved as $ip) {
+                if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                    return false;
+                }
+            }
         }
 
         return true;

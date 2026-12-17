@@ -49,7 +49,9 @@ class PaymentUxCopyTest extends TestCase
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('Transfer Bank Manual', $html);
+        $this->assertStringContainsString('aligo-footer', $html);
+        $this->assertStringContainsString('Konfirmasi Pembayaran', $html);
+        $this->assertStringContainsString(route('storefront.payment-confirmation'), $html);
 
         foreach (['pay-qris', 'pay-ovo', 'pay-gopay', 'pay-shopeepay', 'pay-alfamart', 'pay-indomaret', '-va"', 'pay-bca', 'pay-bri', 'pay-bni', 'metode pembayaran lengkap'] as $claim) {
             $this->assertStringNotContainsString($claim, $html, "Footer tidak boleh memuat klaim: $claim");

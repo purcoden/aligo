@@ -295,7 +295,7 @@ class ResendBrevoFailoverMailTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(function (Request $r): bool {
             return $r->url() === ResendApiTransport::DEFAULT_ENDPOINT
-                && ($r->data()['subject'] ?? null) === 'Reset Kata Sandi — FAVOR';
+                && ($r->data()['subject'] ?? null) === 'Reset Kata Sandi — ALIGO';
         });
     }
 

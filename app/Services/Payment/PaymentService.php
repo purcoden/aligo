@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Mail\ManualTransferProofReceivedMail;
 use App\Mail\ManualTransferProofSubmittedMail;
 use App\Mail\ManualTransferRejectedMail;
+use App\Mail\OrderFulfilledMail;
 use App\Models\DuitkuCallback;
 use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
@@ -21,6 +22,7 @@ use App\Services\Vipayment\OrderService;
 use App\Support\SafeMailLog;
 use App\Services\Vipayment\VipaymentDispatchBlockedException;
 use App\Support\PaymentChannelCatalog;
+use App\Support\TransactionalMailIdempotency;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -901,8 +903,9 @@ class PaymentService
     public function approveManualTransfer(VipTransaction $transaction, User $admin): void
     {
         $shouldFulfill = false;
+        $justPaid = false;
 
-        DB::transaction(function () use ($transaction, $admin, &$shouldFulfill) {
+        DB::transaction(function () use ($transaction, $admin, &$shouldFulfill, &$justPaid) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -940,10 +943,15 @@ class PaymentService
             ]);
 
             $shouldFulfill = $fresh->trx_id === null;
+            $justPaid = true;
             $fresh->save();
 
             $transaction->setRawAttributes($fresh->getAttributes(), true);
         });
+
+        if ($justPaid && !$transaction->is_final) {
+            $this->notifyPaymentPaid($transaction);
+        }
 
         if (!$shouldFulfill) {
             return;
@@ -1204,13 +1212,21 @@ class PaymentService
     private function apply(VipTransaction $transaction, string $status, array $payload, bool $deferFulfill = false): void
     {
         $shouldFulfill = false;
+        $justPaid      = false;
         $refundReason  = null;
 
-        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$refundReason) {
+        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$justPaid, &$refundReason) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
             if ($fresh === null) {
+                return;
+            }
+
+            // Cegah race condition: callback/status dari percobaan pembayaran lama
+            // tidak boleh menimpa transaksi yang sudah berpindah ke payment_reference baru.
+            $expectedPaymentRef = (string) $transaction->payment_reference;
+            if ($expectedPaymentRef !== '' && (string) $fresh->payment_reference !== $expectedPaymentRef) {
                 return;
             }
 
@@ -1251,6 +1267,7 @@ class PaymentService
                 $paidAt         = (int) data_get($payload, 'paid_at');
                 $fresh->paid_at = $paidAt > 0 ? Carbon::createFromTimestamp($paidAt, config('app.timezone')) : Carbon::now();
                 $shouldFulfill  = $fresh->trx_id === null;
+                $justPaid       = true;
             }
 
             if (in_array($status, self::CLOSED_STATUSES, true)
@@ -1303,6 +1320,10 @@ class PaymentService
             );
         }
 
+        if ($justPaid && !$transaction->is_final) {
+            $this->notifyPaymentPaid($transaction);
+        }
+
         if (!$shouldFulfill) {
             return;
         }
@@ -1322,6 +1343,28 @@ class PaymentService
         }
 
         $this->fulfillSafely($transaction);
+    }
+
+    /**
+     * Kirim email konfirmasi pembayaran berhasil ke pelanggan tepat sekali
+     * setelah pembayaran tervalidasi lunas (idempoten).
+     */
+    private function notifyPaymentPaid(VipTransaction $transaction): void
+    {
+        if (blank($transaction->customer_email)) {
+            return;
+        }
+
+        try {
+            TransactionalMailIdempotency::sendOnce(
+                TransactionalMailIdempotency::EVENT_PAYMENT_PAID,
+                $transaction,
+                fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)
+                    ->send(new OrderFulfilledMail($transaction)),
+            );
+        } catch (Throwable $e) {
+            SafeMailLog::error('mail.payment.paid_customer_failed', $e, ['reference' => $transaction->reference]);
+        }
     }
 
     /**

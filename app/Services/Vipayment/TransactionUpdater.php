@@ -7,6 +7,7 @@ use App\Models\VipTransaction;
 use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
 use App\Support\SafeMailLog;
+use App\Support\TransactionalMailIdempotency;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -141,17 +142,34 @@ class TransactionUpdater
             return;
         }
 
-        // Sekali per transaksi (jalur respons order dan jalur callback/polling
-        // sama-sama boleh memanggil ini).
-        if ($transaction->status === VipTransaction::STATUS_SUCCESS
-            && !app(FulfillmentOutcome::class)->claimNotification($transaction)) {
-            return;
+        $isSuccess = $transaction->status === VipTransaction::STATUS_SUCCESS;
+        $event = $isSuccess
+            ? TransactionalMailIdempotency::EVENT_TOPUP_SUCCESS
+            : TransactionalMailIdempotency::EVENT_TOPUP_FAILED;
+
+        $claimedOutcome = false;
+        if ($isSuccess) {
+            if (!app(FulfillmentOutcome::class)->claimNotification($transaction)) {
+                return;
+            }
+            $claimedOutcome = true;
         }
 
         try {
-            Mail::to($transaction->customer_email, $transaction->buyer_name)
-                ->send(new OrderStatusUpdatedMail($transaction));
+            $sent = TransactionalMailIdempotency::sendOnce(
+                $event,
+                $transaction,
+                fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)
+                    ->send(new OrderStatusUpdatedMail($transaction)),
+            );
+
+            if (! $sent && $claimedOutcome) {
+                app(FulfillmentOutcome::class)->releaseNotification($transaction);
+            }
         } catch (Throwable $e) {
+            if ($claimedOutcome) {
+                app(FulfillmentOutcome::class)->releaseNotification($transaction);
+            }
             SafeMailLog::error('mail.transaction.final_status_failed', $e, ['reference' => $transaction->reference]);
         }
     }

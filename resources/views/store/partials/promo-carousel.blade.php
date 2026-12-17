@@ -1,7 +1,6 @@
 {{--
-    Carousel banner promo ALIGO (5 konsep, config/favor_banners.php).
-    Mode tengah: slide aktif di tengah, tetangga mengintip di kiri-kanan (desktop).
-    Rasio slide ditetapkan CSS (12:5 desktop, 5:3 mobile) sehingga tidak ada layout shift.
+    Carousel banner promo ALIGO (5 slot, config/favor_banners.php).
+    Full-width mengikuti container utama dengan rasio 1916:709 (desktop & mobile) tanpa side-peek, tanpa blur, tanpa cropping.
     Perilaku: public/assets/js/promo-carousel.js (panah, titik, swipe, autoplay).
 --}}
 @php($promoBanners = config('favor_banners', []))
@@ -12,8 +11,8 @@
                role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} dari {{ count($promoBanners) }}: {{ $b['title'] }}"
                draggable="false">
                 <picture>
-                    <source media="(max-width: 700px)" srcset="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-mobile.webp') }}" width="1000" height="600">
-                    <img src="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-desktop.webp') }}" width="1920" height="800"
+                    <source media="(max-width: 700px)" srcset="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-mobile.webp') }}" width="958" height="355">
+                    <img src="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-desktop.webp') }}" width="1916" height="709"
                          alt="{{ $b['alt'] }}" draggable="false" decoding="async"
                          @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
                 </picture>

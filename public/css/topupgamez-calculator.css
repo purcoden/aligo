@@ -1,6 +1,5 @@
 /* ==========================================================================
-   TOPUPGAMEZ CALCULATORS (Win Rate, Magic Wheel, Zodiac)
-   Scoped strictly to body.tgz-calculator
+   ALIGO CALCULATORS — VEINSTORE COLOR SYSTEM (Scoped to body.tgz-calculator)
    ========================================================================== */
 
 .tgz-calc-main {
@@ -9,8 +8,8 @@
 }
 
 .tgz-calc-card {
-  background: var(--tgz-bg-secondary);
-  border: 1px solid var(--tgz-border-secondary);
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 12px;
   padding: 22px;
   display: flex;
@@ -22,7 +21,7 @@
   margin: 0;
   font-size: 17px;
   font-weight: 700;
-  color: #ffffff;
+  color: #F5F5F5;
 }
 
 .tgz-calc-field {
@@ -34,43 +33,41 @@
 .tgz-calc-field label {
   font-size: 13.5px;
   font-weight: 600;
-  color: #ffffff;
+  color: #F5F5F5;
 }
 
 .tgz-calc-field input[type="number"] {
   width: 100%;
   padding: 11px 14px;
   border-radius: 10px;
-  border: 1px solid var(--tgz-card-secondary);
-  background: var(--tgz-third);
-  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #313C4C;
+  color: #F5F5F5;
   font-size: 14px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tgz-calc-field input[type="number"]:focus {
   outline: none;
-  border-color: var(--tgz-primary);
-  box-shadow: 0 0 0 3px rgba(235, 178, 59, 0.22);
+  border-color: #0050C1;
+  box-shadow: 0 0 0 3px rgba(0, 80, 193, 0.35);
 }
 
-/* Result box (exact bg-custom-card-primary #262626) */
 .tgz-calc-result {
   padding: 16px 18px;
   border-radius: 10px;
-  background: var(--tgz-card-primary);
-  border: 1px solid var(--tgz-card-secondary);
-  color: #ffffff;
+  background: #121721;
+  border: 1px solid #363636;
+  color: #F5F5F5;
   font-size: 14.5px;
   font-weight: 700;
   line-height: 1.5;
 }
 
 .tgz-calc-result strong {
-  color: var(--tgz-primary);
+  color: #C6C62A;
 }
 
-/* Magenta Range Slider (Magic Wheel & Zodiac) */
 .tgz-slider-wrap {
   padding: 10px 4px;
 }
@@ -81,7 +78,7 @@
   width: 100%;
   height: 8px;
   border-radius: 999px;
-  background: var(--tgz-card-secondary);
+  background: #2E3B48;
   outline: none;
   cursor: pointer;
 }
@@ -92,9 +89,9 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--tgz-primary);
-  border: 3px solid #ffffff;
-  box-shadow: 0 0 12px var(--tgz-primary-glow);
+  background: #C6C62A;
+  border: 3px solid #10242C;
+  box-shadow: 0 0 12px rgba(198, 198, 42, 0.45);
   cursor: pointer;
 }
 
@@ -102,9 +99,9 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--tgz-primary);
-  border: 3px solid #ffffff;
-  box-shadow: 0 0 12px var(--tgz-primary-glow);
+  background: #C6C62A;
+  border: 3px solid #10242C;
+  box-shadow: 0 0 12px rgba(198, 198, 42, 0.45);
   cursor: pointer;
 }
 
@@ -121,13 +118,13 @@
 .tgz-calc-stat {
   padding: 14px 16px;
   border-radius: 10px;
-  background: var(--tgz-third);
-  border: 1px solid var(--tgz-border-secondary);
+  background: #121721;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .tgz-calc-stat__label {
   font-size: 12.5px;
-  color: var(--tgz-text-secondary);
+  color: #B7B4B4;
   margin: 0 0 4px;
 }
 
@@ -135,14 +132,13 @@
   margin: 0;
   font-size: 18px;
   font-weight: 800;
-  color: #ffffff;
+  color: #F5F5F5;
 }
 
 .tgz-calc-stat__val--accent {
-  color: var(--tgz-primary);
+  color: #C6C62A;
 }
 
-/* Outline CTA button (exact win-rate-D3AFglZE.js) */
 .tgz-calc-cta {
   display: inline-flex;
   align-items: center;
@@ -150,17 +146,19 @@
   width: 100%;
   padding: 11px 18px;
   border-radius: 10px;
-  border: 1.5px solid var(--tgz-primary);
-  background: transparent;
-  color: #ffffff;
+  border: 1.5px solid #C6C62A;
+  background: #C6C62A;
+  color: #10242C;
   font-size: 14px;
   font-weight: 700;
+  cursor: pointer;
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tgz-calc-cta:hover {
-  background: var(--tgz-primary);
-  box-shadow: 0 10px 24px -10px var(--tgz-primary-glow);
+  background: #D7D73C;
+  border-color: #D7D73C;
+  box-shadow: 0 10px 24px -10px rgba(198, 198, 42, 0.42);
 }
 
 .tgz-calculator .tgz-reseller-card {
@@ -171,8 +169,6 @@
   padding: 20px;
 }
 
-
-/* ---------- MOBILE-FIRST REFINEMENTS (375px / 390px / 768px) ---------- */
 body.ag-body.tgz-calculator {
   overflow-x: clip;
 }

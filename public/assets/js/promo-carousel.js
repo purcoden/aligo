@@ -24,12 +24,13 @@
 
         function layout(extra) {
             var w = slides[0].offsetWidth;
-            var gap = parseFloat(getComputedStyle(root).getPropertyValue('--fpc-gap')) || 16;
+            var parsedGap = parseFloat(getComputedStyle(root).getPropertyValue('--fpc-gap'));
+            var gap = isNaN(parsedGap) ? 0 : parsedGap;
             slides.forEach(function (s, i) {
                 var d = circ(i);
                 var vis = Math.abs(d) <= 1;
                 s.style.transform = 'translate3d(' + (d * (w + gap) + (extra || 0)) + 'px,0,0)';
-                s.style.opacity = d === 0 ? '1' : (vis ? '.45' : '0');
+                s.style.opacity = vis ? '1' : '0';
                 s.style.zIndex = d === 0 ? '2' : '1';
                 s.classList.toggle('is-active', d === 0);
                 s.tabIndex = d === 0 ? 0 : -1;

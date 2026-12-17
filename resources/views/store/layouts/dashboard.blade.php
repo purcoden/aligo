@@ -36,8 +36,9 @@
 
     <title>@yield('title', 'Dashboard — ALIGO')</title>
 
-    <link rel="icon" type="image/webp" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}">
-    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/seo/apple-touch-icon.png') }}">
 
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>

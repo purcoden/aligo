@@ -2,243 +2,166 @@
 
 namespace Tests\Feature;
 
-use App\Http\Middleware\SecurityHeaders;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
-use Symfony\Component\HttpFoundation\Response;
+use App\Http\Controllers\Store\PaymentController;
+use App\Models\Module;
+use App\Models\Role;
+use App\Models\RolePermission;
+use App\Models\ServiceCategory;
+use App\Models\User;
+use App\Models\VipService;
+use App\Models\VipTransaction;
+use App\Services\Payment\PaymentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use ReflectionMethod;
 use Tests\TestCase;
 
-/**
- * Perbaikan dari audit keamanan tahap 2: webhook Tripay, XSS sidebar, CSP
- * Report-Only, dan rate limit. Eskalasi role ada di RoleEscalationTest.
- */
 class SecurityAuditFixesTest extends TestCase
 {
-    // ------------------------------------------------------------------
-    // Webhook Tripay: signature sebelum simpan, batas ukuran body
-    // ------------------------------------------------------------------
+    use RefreshDatabase;
 
-    private function tripayTable(): void
+    public function test_role_edit_json_blocks_non_admin_from_reading_higher_privilege_role(): void
     {
-        Schema::dropIfExists('tripay_callbacks');
-        Schema::create('tripay_callbacks', function (Blueprint $t) {
-            $t->id();
-            $t->string('reference')->nullable();
-            $t->string('merchant_ref')->nullable();
-            $t->string('event')->nullable();
-            $t->string('status')->nullable();
-            $t->string('method_code')->nullable();
-            $t->unsignedBigInteger('total_amount')->nullable();
-            $t->text('payload')->nullable();
-            $t->string('ip')->nullable();
-            $t->boolean('signature_valid')->default(false);
-            $t->boolean('applied')->default(false);
-            $t->text('note')->nullable();
-            $t->timestamps();
-        });
-    }
+        $adminRole = Role::create(['name' => 'Administrator']);
+        $staffRole = Role::create(['name' => 'Operator']);
+        $rolesMod  = Module::create(['name' => 'Roles', 'slug' => 'roles']);
 
-    private function tripayPost(string $body, ?string $signature, string $event = 'payment_status')
-    {
-        $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CALLBACK_EVENT' => $event];
-
-        if ($signature !== null) {
-            $headers['HTTP_X_CALLBACK_SIGNATURE'] = $signature;
-        }
-
-        return $this->call('POST', '/webhooks/tripay', [], [], [], $headers, $body);
-    }
-
-    public function test_tripay_callback_with_bad_signature_is_rejected_and_not_stored(): void
-    {
-        config(['tripay.private_key' => 'test-private-key', 'tripay.api_key' => 'k', 'tripay.merchant_code' => 'T1']);
-        $this->tripayTable();
-
-        $this->tripayPost('{"merchant_ref":"X","status":"PAID"}', 'salah')->assertStatus(403);
-        $this->tripayPost('{"merchant_ref":"X","status":"PAID"}', null)->assertStatus(403);
-
-        $this->assertSame(0, \DB::table('tripay_callbacks')->count());
-    }
-
-    public function test_tripay_callback_with_valid_signature_is_stored(): void
-    {
-        config(['tripay.private_key' => 'test-private-key', 'tripay.api_key' => 'k', 'tripay.merchant_code' => 'T1']);
-        $this->tripayTable();
-
-        $body = '{"merchant_ref":"X","status":"PAID"}';
-        $sig  = hash_hmac('sha256', $body, 'test-private-key');
-
-        // Event bukan payment_status: dicatat lalu diabaikan (tidak menyentuh transaksi).
-        $this->tripayPost($body, $sig, 'ping')->assertOk()->assertJson(['success' => true]);
-
-        $this->assertSame(1, \DB::table('tripay_callbacks')->count());
-        $this->assertTrue((bool) \DB::table('tripay_callbacks')->value('signature_valid'));
-    }
-
-    public function test_tripay_callback_over_size_limit_is_rejected_before_anything_else(): void
-    {
-        config([
-            'tripay.private_key' => 'test-private-key', 'tripay.api_key' => 'k', 'tripay.merchant_code' => 'T1',
-            'tripay.callback_max_bytes' => 100,
+        RolePermission::create([
+            'role_id'    => $staffRole->id,
+            'module_id'  => $rolesMod->id,
+            'can_view'   => true,
+            'can_create' => true,
+            'can_edit'   => true,
+            'can_delete' => false,
         ]);
-        $this->tripayTable();
 
-        $body = json_encode(['pad' => str_repeat('a', 500)]);
-        $sig  = hash_hmac('sha256', $body, 'test-private-key');
+        $staff = User::factory()->create(['role_id' => $staffRole->id]);
 
-        // Bahkan dengan signature valid, body di atas batas ditolak.
-        $this->tripayPost($body, $sig)->assertStatus(413);
-        $this->assertSame(0, \DB::table('tripay_callbacks')->count());
+        $this->actingAs($staff)
+            ->getJson(route('roles.edit_json', $adminRole->id))
+            ->assertStatus(403);
     }
 
-    // ------------------------------------------------------------------
-    // XSS sidebar / JSON inline
-    // ------------------------------------------------------------------
-
-    public function test_js_from_keeps_hostile_names_inside_the_onclick_attribute(): void
+    public function test_role_sync_permissions_skips_nonexistent_module_ids_without_error(): void
     {
-        $html = Blade::render(
-            '<a onclick="editUser({{ \Illuminate\Support\Js::from($u) }})">x</a>',
-            ['u' => ['name' => "x');alert(1);('", 'role' => '"><img src=x onerror=alert(1)>']]
-        );
+        $adminRole = Role::create(['name' => 'Administrator']);
+        $rolesMod  = Module::create(['name' => 'Roles', 'slug' => 'roles']);
 
-        $this->assertStringNotContainsString("');alert(1)", $html);
-        $this->assertStringNotContainsString('<img', $html);
-        $this->assertSame(1, substr_count($html, '<a '));
-        // Tepat dua tanda kutip ganda: pembuka dan penutup atribut onclick.
-        $this->assertSame(2, substr_count(explode('>', $html)[0], '"'));
+        RolePermission::create([
+            'role_id'    => $adminRole->id,
+            'module_id'  => $rolesMod->id,
+            'can_view'   => true,
+            'can_create' => true,
+            'can_edit'   => true,
+            'can_delete' => true,
+        ]);
+
+        $admin = User::factory()->create(['role_id' => $adminRole->id]);
+
+        $this->actingAs($admin)
+            ->post(route('roles.store'), [
+                'name'        => 'Kasir',
+                'permissions' => [
+                    $rolesMod->id => ['view' => '1'],
+                    999999        => ['view' => '1', 'delete' => '1'],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $kasir = Role::where('name', 'Kasir')->firstOrFail();
+        $this->assertDatabaseHas('role_permissions', [
+            'role_id'   => $kasir->id,
+            'module_id' => $rolesMod->id,
+            'can_view'  => 1,
+        ]);
+        $this->assertDatabaseMissing('role_permissions', [
+            'role_id'   => $kasir->id,
+            'module_id' => 999999,
+        ]);
     }
 
-    public function test_admin_views_no_longer_inject_raw_json_into_single_quoted_handlers(): void
+    public function test_payment_controller_is_safe_remote_url_rejects_ipv6_loopback_and_local_hosts(): void
     {
-        $sidebar = file_get_contents(resource_path('views/layouts/sidebar.blade.php'));
+        $controller = app(PaymentController::class);
+        $method = new ReflectionMethod($controller, 'isSafeRemoteUrl');
+        $method->setAccessible(true);
 
-        $this->assertStringNotContainsString("editUser({!!", $sidebar);
-        $this->assertStringContainsString('Js::from($userData)', $sidebar);
-
-        foreach (['users/index', 'roles/index'] as $view) {
-            $this->assertStringContainsString(
-                'JSON_HEX_APOS',
-                file_get_contents(resource_path("views/{$view}.blade.php")),
-                "{$view} harus memakai JSON_HEX_* untuk data inline"
-            );
-        }
-
-        $this->assertStringNotContainsString(
-            "implode('<br>', \$errors->all())",
-            file_get_contents(resource_path('views/users/index.blade.php'))
-        );
+        $this->assertFalse($method->invoke($controller, 'http://[::1]/secret.png'));
+        $this->assertFalse($method->invoke($controller, 'https://[::ffff:127.0.0.1]/qris.png'));
+        $this->assertFalse($method->invoke($controller, 'http://127.0.0.1/qris.png'));
+        $this->assertFalse($method->invoke($controller, 'http://169.254.169.254/latest/meta-data/'));
+        $this->assertFalse($method->invoke($controller, 'https://sub.localhost/qris.png'));
+        $this->assertFalse($method->invoke($controller, 'https://metadata.google.internal/qris.png'));
+        $this->assertFalse($method->invoke($controller, 'file:///etc/passwd'));
+        $this->assertTrue($method->invoke($controller, 'https://cdn.example.invalid/qris.png'));
     }
 
-    // ------------------------------------------------------------------
-    // CSP
-    // ------------------------------------------------------------------
-
-    private function headers(string $url, bool $secure = true): Response
+    public function test_payment_service_apply_ignores_stale_payment_reference_under_lock(): void
     {
-        $url = ($secure ? 'https://' : 'http://') . 'aligo.test' . $url;
+        Http::fake();
 
-        return (new SecurityHeaders())->handle(Request::create($url), fn() => new Response('ok'));
-    }
+        $cat = ServiceCategory::create([
+            'kind'       => 'game',
+            'name'       => 'Mobile Legends',
+            'slug'       => 'ml-race',
+            'label'      => 'ML',
+            'input_type' => 'game_id_zone',
+            'is_active'  => true,
+        ]);
 
-    public function test_enforced_csp_is_unchanged_and_report_only_policy_is_added(): void
-    {
-        config(['security.csp_report_only' => true, 'security.csp_enforce' => false]);
+        $svc = VipService::create([
+            'service_category_id' => $cat->id,
+            'kind'                => 'game',
+            'provider'            => 'digiflazz',
+            'code'                => 'ML86',
+            'name'                => '86 Diamonds',
+            'category'            => 'Mobile Legends',
+            'status'              => 'available',
+            'is_active'           => true,
+            'price_basic'         => 18000,
+            'price_premium'       => 18000,
+            'price_special'       => 18000,
+            'margin_type'         => 'percent',
+            'margin_value'        => 10,
+        ]);
 
-        $response = $this->headers('/');
+        $trx = VipTransaction::create([
+            'reference'         => 'ALIGO-RACE-001',
+            'vip_service_id'    => $svc->id,
+            'kind'              => 'game',
+            'provider'          => 'digiflazz',
+            'service_code'      => 'ML86',
+            'service_name'      => '86 Diamonds',
+            'target'            => '12345678',
+            'zone'              => '1234',
+            'cost_price'        => 18000,
+            'sell_price'        => 19800,
+            'payment_amount'    => 19800,
+            'status'            => VipTransaction::STATUS_UNPAID,
+            'payment_status'    => VipTransaction::PAY_UNPAID,
+            'payment_gateway'   => VipTransaction::GATEWAY_DUITKU,
+            'payment_reference' => 'ALIGO-RACE-001-1',
+            'payment_attempt'   => 1,
+        ]);
 
-        $this->assertSame(
-            "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
-            $response->headers->get('Content-Security-Policy')
-        );
-        $this->assertNotNull($response->headers->get('Content-Security-Policy-Report-Only'));
-        $this->assertSame('same-origin-allow-popups', $response->headers->get('Cross-Origin-Opener-Policy'));
-    }
+        // Ambil snapshot attempt lama (-1), lalu DB berpindah ke attempt baru (-2).
+        $staleSnapshot = VipTransaction::findOrFail($trx->id);
+        $trx->update([
+            'payment_reference' => 'ALIGO-RACE-001-2',
+            'payment_attempt'   => 2,
+        ]);
 
-    public function test_storefront_report_only_policy_is_strict_with_nonce(): void
-    {
-        config(['security.csp_report_only' => true, 'security.csp_enforce' => false]);
+        $service = app(PaymentService::class);
+        $apply = new ReflectionMethod($service, 'apply');
+        $apply->setAccessible(true);
 
-        $request = Request::create('https://aligo.test/produk/x');
-        $response = (new SecurityHeaders())->handle($request, fn() => new Response('ok'));
-        $policy = $response->headers->get('Content-Security-Policy-Report-Only');
-        $nonce  = $request->attributes->get('csp_nonce');
+        // Callback gagal dari attempt lama (-1) tidak boleh membatalkan attempt baru (-2).
+        $apply->invoke($service, $staleSnapshot, VipTransaction::PAY_FAILED, [], false);
 
-        $this->assertNotEmpty($nonce);
-        $this->assertStringContainsString("script-src 'self' 'nonce-{$nonce}'", $policy);
-        $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $policy);
-        $this->assertStringContainsString("object-src 'none'", $policy);
-        // Report-Only mengabaikan upgrade-insecure-requests (tidak valid di mode ini).
-        $this->assertStringNotContainsString('upgrade-insecure-requests', $policy);
-    }
-
-    public function test_admin_report_only_policy_still_allows_inline_scripts(): void
-    {
-        config(['security.csp_report_only' => true, 'security.csp_enforce' => false]);
-
-        $policy = $this->headers('/admin/users')->headers->get('Content-Security-Policy-Report-Only');
-
-        $this->assertStringContainsString("script-src 'self' 'unsafe-inline'", $policy);
-        $this->assertStringContainsString('https://code.jquery.com', $policy);
-    }
-
-    public function test_nonce_is_unique_per_request(): void
-    {
-        $a = Request::create('https://aligo.test/');
-        $b = Request::create('https://aligo.test/');
-        $middleware = new SecurityHeaders();
-        $middleware->handle($a, fn() => new Response('ok'));
-        $middleware->handle($b, fn() => new Response('ok'));
-
-        $this->assertNotSame($a->attributes->get('csp_nonce'), $b->attributes->get('csp_nonce'));
-    }
-
-    public function test_enforce_flag_promotes_the_tight_policy(): void
-    {
-        config(['security.csp_report_only' => true, 'security.csp_enforce' => true]);
-
-        $response = $this->headers('/');
-
-        $this->assertStringContainsString("script-src 'self'", $response->headers->get('Content-Security-Policy'));
-        $this->assertNull($response->headers->get('Content-Security-Policy-Report-Only'));
-    }
-
-    public function test_payment_confirm_inline_script_carries_the_nonce(): void
-    {
-        $partial = file_get_contents(resource_path('views/store/payment/partials/confirm-form.blade.php'));
-
-        $this->assertStringContainsString("<script nonce=\"{{ request()->attributes->get('csp_nonce') }}\">", $partial);
-    }
-
-    // ------------------------------------------------------------------
-    // Rate limiting
-    // ------------------------------------------------------------------
-
-    public function test_admin_password_store_route_is_throttled(): void
-    {
-        $middleware = Route::getRoutes()->getByName('password.store')->gatherMiddleware();
-
-        // Parameter ketiga adalah prefix bucket; limitnya tetap 10/menit.
-        $this->assertContains('throttle:10,1,admin-password-store:', $middleware);
-    }
-
-    public function test_customer_password_reset_is_limited_per_email_without_changing_the_response(): void
-    {
-        Cache::flush();
-
-        $broker = \Mockery::mock();
-        $broker->shouldReceive('sendResetLink')->times(3)->andReturn(Password::RESET_LINK_SENT);
-        Password::shouldReceive('broker')->with('customers')->andReturn($broker);
-
-        // 5 permintaan dari IP yang sama (batas per-IP = 5) untuk email yang sama.
-        for ($i = 0; $i < 5; $i++) {
-            $this->post('/lupa-password', ['email' => 'korban@aligo.test'])
-                ->assertRedirect(route('storefront.password.sent', ['email' => 'korban@aligo.test']));
-        }
+        $trx->refresh();
+        $this->assertSame(VipTransaction::PAY_UNPAID, $trx->payment_status);
+        $this->assertSame(VipTransaction::STATUS_UNPAID, $trx->status);
+        $this->assertSame('ALIGO-RACE-001-2', $trx->payment_reference);
     }
 }

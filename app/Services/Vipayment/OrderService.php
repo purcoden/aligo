@@ -11,6 +11,7 @@ use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
 use App\Models\VipTransaction;
 use App\Support\SafeMailLog;
+use App\Support\TransactionalMailIdempotency;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -625,7 +626,11 @@ class OrderService
             // Pesanan yang sudah `success` mendapat email hasil (OrderStatusUpdatedMail);
             // "sedang diproses" di atasnya hanya menambah noise.
             if ($transaction->customer_email && !$alreadySucceeded) {
-                Mail::to($transaction->customer_email)->send(new OrderFulfilledMail($transaction));
+                TransactionalMailIdempotency::sendOnce(
+                    TransactionalMailIdempotency::EVENT_PAYMENT_PAID,
+                    $transaction,
+                    fn () => Mail::to($transaction->customer_email)->send(new OrderFulfilledMail($transaction)),
+                );
             }
         } catch (Throwable $e) {
             SafeMailLog::error('mail.order.fulfilled_customer_failed', $e, ['reference' => $transaction->reference]);

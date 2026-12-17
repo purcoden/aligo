@@ -192,13 +192,15 @@ class ServiceCategory extends Model
     }
 
     /**
-     * Selalu mengembalikan gambar yang bisa dipasang di <img>. Placeholder-nya
-     * SVG lokal berukuran 400x600 (rasio 2:3, sama dengan kartu katalog), jadi
-     * kategori tanpa gambar tidak merusak tinggi baris grid.
+     * Selalu mengembalikan gambar yang bisa dipasang di <img>. Jika kategori belum
+     * memiliki image_path (atau produk baru hasil sync), resolver akan memetakan
+     * ke kartu resmi brand/template kategori ALIGO (750x1000, rasio 3:4) sebelum
+     * jatuh ke placeholder SVG lokal.
      */
     public function getDisplayImageAttribute(): string
     {
         return $this->thumb_url
+            ?? \App\Support\CatalogImageResolver::resolveUrl($this)
             ?? Media::publicUrl('assets/images/general/category-placeholder.svg')
             ?? asset('assets/images/general/category-placeholder.svg');
     }

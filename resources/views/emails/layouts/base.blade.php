@@ -1,33 +1,21 @@
 @php
     /*
-    | Kerangka HTML bersama untuk SEMUA email Aligo — dipakai lewat
-    | @extends('emails.layouts.base'), bukan komponen mail::message Markdown.
-    | Setiap email pemanggil mengisi:
-    |   $emailTitle      : <title> tab email (wajib)
-    |   $badge            : label besar di kop kanan, mis. "INVOICE" (wajib)
-    |   $badgeSubtitle     : sub-label di bawah badge (opsional)
-    |   $preheaderText    : teks preview singkat di inbox (opsional)
-    |   $waMessage        : teks WhatsApp siap-kirim (opsional). Kalau diisi,
-    |                       footer menampilkan tombol "Chat via WhatsApp" ke
-    |                       config('mail-notifications.whatsapp_number') dengan
-    |                       pesan ini sudah terisi otomatis. TIDAK diisi untuk
-    |                       email notifikasi INTERNAL admin — WhatsApp CTA
-    |                       hanya relevan untuk email yang dibaca pelanggan.
-    |   @section('content'): isi utama.
-    |
-    | Satu sumber kebenaran styling supaya SEMUA email Aligo konsisten —
-    | jangan salin blok <style> ini ke view lain, extend layout ini.
+    | Kerangka HTML bersama untuk SEMUA email ALIGO — VEINSTORE Color System (REA)
+    | Canvas #090C11, Header/Footer #121721, Card #181F27, Accent #C6C62A (#10242C ink)
     */
-    $waNumber = config('mail-notifications.whatsapp_number');
-    $waLink = $waMessage ?? null;
-    $waHref = $waLink ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode($waLink) : null;
+    $brandName    = config('storefront.brand', 'ALIGO');
+    $supportEmail = config('storefront.email', 'halo@aligo.id');
+    $logoUrl      = trim((string) config('mail-notifications.logo_url', ''));
+    $waNumber     = config('mail-notifications.whatsapp_number');
+    $waLink       = $waMessage ?? null;
+    $waHref       = ($waLink && $waNumber) ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode($waLink) : null;
 @endphp
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="id">
 
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="x-apple-disable-message-reformatting" />
     <meta name="color-scheme" content="dark" />
     <meta name="supported-color-schemes" content="dark" />
@@ -42,7 +30,9 @@
             margin: 0;
             padding: 0;
             width: 100% !important;
-            background: #05070c;
+            background-color: #090C11;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
         }
 
         img {
@@ -55,50 +45,60 @@
 
         table {
             border-collapse: collapse !important;
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
         }
 
         a {
-            color: #8a2be2;
+            color: #C6C62A;
         }
 
         .lbl {
-            color: #b6c3d4;
+            color: #B7B4B4;
         }
 
         .badge {
             display: inline-block;
             padding: 4px 12px;
             border-radius: 999px;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
             font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.5px;
         }
 
         .badge-success {
-            background: rgba(0, 230, 118, 0.14);
-            color: #00e676;
+            background-color: #0E2A1B;
+            color: #4ADE80;
+            border: 1px solid #22C55E;
         }
 
         .badge-error {
-            background: rgba(239, 68, 68, 0.14);
-            color: #ff6b6b;
+            background-color: #2E1120;
+            color: #F9A8D4;
+            border: 1px solid #B42D6C;
         }
 
         .badge-pending {
-            background: rgba(245, 158, 11, 0.14);
-            color: #f59e0b;
+            background-color: #2D2509;
+            color: #FACC15;
+            border: 1px solid #EAB308;
         }
 
-        /* Tabel label/nilai dipakai di seluruh email — satu gaya konsisten.
-           Tanpa garis pemisah antar-baris: ritme dijaga lewat padding, bukan border. */
+        .badge-info {
+            background-color: #0E1F3A;
+            color: #BFDBFE;
+            border: 1px solid #3B82F6;
+        }
+
         .dtable {
             width: 100%;
             border-collapse: separate !important;
             border-spacing: 0;
-            background: #0f1422;
+            background-color: #121721;
+            border: 1px solid #363636;
             border-radius: 12px;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
             font-size: 13.5px;
             line-height: 1.55;
             table-layout: fixed;
@@ -113,47 +113,47 @@
         }
 
         .dtable tr:first-child td {
-            padding-top: 20px;
+            padding-top: 18px;
         }
 
         .dtable tr:last-child td {
-            padding-bottom: 20px;
+            padding-bottom: 18px;
         }
 
         .dtable td.k {
-            color: #b6c3d4;
-            width: 32%;
+            color: #B7B4B4;
+            width: 36%;
             padding-right: 12px;
         }
 
         .dtable td.v {
-            color: #ffffff;
+            color: #F5F5F5;
             font-weight: 600;
             text-align: right;
             padding-left: 12px;
         }
 
         .dtable tr.total td {
-            background: #161c2e;
-            padding-top: 16px;
-            padding-bottom: 16px;
-            font-weight: bold;
+            background-color: #2E3B48;
+            padding-top: 15px;
+            padding-bottom: 15px;
+            font-weight: 700;
         }
 
         .dtable tr.total td.k {
-            border-radius: 0 0 0 12px;
+            color: #F5F5F5;
         }
 
         .dtable tr.total td.v {
-            color: #00e676;
-            font-size: 15px;
-            border-radius: 0 0 12px 0;
+            color: #C6C62A;
+            font-size: 15.5px;
         }
 
         .panel {
-            background: #0f1422;
+            background-color: #121721;
+            border: 1px solid #363636;
             border-radius: 12px;
-            padding: 20px;
+            padding: 18px 20px;
             margin: 16px 0;
             overflow-wrap: break-word;
             word-break: normal;
@@ -169,105 +169,72 @@
 
         .cta-btn a {
             display: inline-block;
-            padding: 13px 30px;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            padding: 13px 28px;
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
             font-size: 14px;
-            font-weight: bold;
-            color: #ffffff;
+            font-weight: 700;
+            color: #10242C;
             text-decoration: none;
             border-radius: 8px;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.3px;
         }
 
         @media only screen and (max-width:620px) {
-            .wrap {
-                width: 100% !important;
-            }
-
-            .px {
-                padding-left: 22px !important;
-                padding-right: 22px !important;
-            }
-
-            .stack {
-                display: block !important;
-                width: 100% !important;
-            }
-
-            .stack-val {
-                padding-top: 4px !important;
-                padding-left: 0 !important;
-                text-align: left !important;
-            }
-
-            .btn a {
-                display: block !important;
-            }
-
-            .dtable td.k {
-                display: block !important;
-                width: 100% !important;
-                box-sizing: border-box;
-                padding: 10px 20px 0 20px !important;
-            }
-
-            .dtable td.v {
-                display: block !important;
-                width: 100% !important;
-                box-sizing: border-box;
-                text-align: left !important;
-                padding: 2px 20px 10px 20px !important;
-            }
-
-            .dtable tr:first-child td.k {
-                padding-top: 18px !important;
-            }
-
-            .dtable tr:last-child td.v {
-                padding-bottom: 18px !important;
-            }
-
-            .dtable tr.total td.k {
-                padding-top: 14px !important;
-                padding-bottom: 0 !important;
-                border-radius: 0 !important;
-            }
-
-            .dtable tr.total td.v {
-                padding-top: 2px !important;
-                padding-bottom: 16px !important;
-                border-radius: 0 0 12px 12px !important;
-            }
+            .wrap { width: 100% !important; }
+            .px { padding-left: 20px !important; padding-right: 20px !important; }
+            .stack { display: block !important; width: 100% !important; }
+            .stack-val { padding-top: 4px !important; padding-left: 0 !important; text-align: left !important; }
+            .btn a { display: block !important; text-align: center !important; }
+            .dtable td.k { display: block !important; width: 100% !important; box-sizing: border-box; padding: 10px 18px 0 18px !important; }
+            .dtable td.v { display: block !important; width: 100% !important; box-sizing: border-box; text-align: left !important; padding: 2px 18px 10px 18px !important; }
+            .dtable tr:first-child td.k { padding-top: 16px !important; }
+            .dtable tr:last-child td.v { padding-bottom: 16px !important; }
+            .dtable tr.total td.k { padding-top: 14px !important; padding-bottom: 0 !important; }
+            .dtable tr.total td.v { padding-top: 2px !important; padding-bottom: 14px !important; }
         }
     </style>
 </head>
 
-<body style="margin:0;padding:0;background:#05070c;">
+<body style="margin:0;padding:0;background-color:#090C11;">
 
     <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
-        {{ $preheaderText ?? '' }}
+        {{ $preheaderText ?? '' }}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
     </div>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#05070c;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#090C11;">
         <tr>
             <td align="center" style="padding:24px 12px 36px 12px;">
 
                 <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0"
-                    style="width:600px;max-width:600px;background:#090c15;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+                    style="width:600px;max-width:600px;background-color:#181F27;border:1px solid #363636;border-radius:14px;overflow:hidden;">
 
-                    <!-- HEADER -->
+                    <!-- BRAND ACCENT BAR (Vein Gold #C6C62A) -->
                     <tr>
-                        <td class="px" style="background:#0f172a;padding:26px 32px;">
+                        <td style="height:4px;line-height:4px;font-size:1px;background-color:#C6C62A;">&nbsp;</td>
+                    </tr>
+
+                    <!-- HEADER (#121721) -->
+                    <tr>
+                        <td class="px" style="background-color:#121721;padding:24px 32px;border-bottom:1px solid #363636;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="left" style="vertical-align:middle;">
-                                        <img src="{{ config('mail-notifications.logo_url') }}" width="120"
-                                            alt="{{ config('app.name') }}" style="display:block;border:0;" />
+                                        @if ($logoUrl !== '')
+                                            <img src="{{ $logoUrl }}" width="124" alt="{{ $brandName }}"
+                                                style="display:block;border:0;max-width:124px;height:auto;" />
+                                        @else
+                                            <span style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:2.5px;color:#F5F5F5;display:inline-block;">
+                                                {{ $brandName }}
+                                            </span>
+                                            <span style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:1.2px;color:#C6C62A;display:block;margin-top:2px;">
+                                                TOP UP GAME &amp; VOUCHER DIGITAL
+                                            </span>
+                                        @endif
                                     </td>
-                                    <td align="right" style="vertical-align:middle;font-family:'Segoe UI',Arial,sans-serif;">
-                                        <span style="font-size:22px;font-weight:900;color:#ffffff;letter-spacing:1.5px;display:block;">{{ $badge }}</span>
+                                    <td align="right" style="vertical-align:middle;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+                                        <span style="font-size:16px;font-weight:800;color:#F5F5F5;letter-spacing:1px;display:block;">{{ $badge }}</span>
                                         @isset($badgeSubtitle)
-                                            <span style="font-size:12px;color:#b6c3d4;letter-spacing:0.5px;display:block;margin-top:2px;">{{ $badgeSubtitle }}</span>
+                                            <span style="font-size:11.5px;color:#B7B4B4;letter-spacing:0.3px;display:block;margin-top:2px;">{{ $badgeSubtitle }}</span>
                                         @endisset
                                     </td>
                                 </tr>
@@ -275,35 +242,35 @@
                         </td>
                     </tr>
 
-                    <!-- ISI -->
+                    <!-- ISI (#181F27) -->
                     <tr>
-                        <td class="px" style="padding:32px 32px 12px 32px;background:#090c15;font-family:'Segoe UI',Arial,sans-serif;font-size:14.5px;line-height:1.7;word-wrap:break-word;overflow-wrap:break-word;color:#e2e8f0;">
+                        <td class="px" style="padding:30px 32px 16px 32px;background-color:#181F27;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.7;word-wrap:break-word;overflow-wrap:break-word;color:#F5F5F5;">
                             @yield('content')
                         </td>
                     </tr>
 
-                    <!-- WHATSAPP CTA (hanya email pelanggan yang mengisi $waMessage) -->
+                    <!-- WHATSAPP CTA -->
                     @if ($waHref)
                         <tr>
-                            <td class="px" style="padding:12px 32px 8px 32px;background:#090c15;">
+                            <td class="px" style="padding:10px 32px 22px 32px;background-color:#181F27;">
                                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                                    style="background:#0f1422;border-radius:12px;">
+                                    style="background-color:#121721;border:1px solid #363636;border-radius:12px;">
                                     <tr>
-                                        <td style="padding:20px;" valign="middle">
+                                        <td style="padding:18px 20px;" valign="middle">
                                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                                 <tr>
-                                                    <td style="font-family:'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.6;color:#cbd5e1;">
-                                                        Butuh bantuan cepat? Tim kami siap membantu lewat WhatsApp.
+                                                    <td style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#B7B4B4;">
+                                                        Butuh bantuan terkait pesanan Anda? Tim dukungan {{ $brandName }} siap membantu melalui WhatsApp.
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td style="padding-top:14px;">
+                                                    <td style="padding-top:12px;">
                                                         <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn">
                                                             <tr>
-                                                                <td align="center" style="border-radius:8px;background:#25d366;">
+                                                                <td align="center" style="border-radius:8px;background-color:#22C55E;">
                                                                     <a href="{{ $waHref }}" target="_blank"
-                                                                        style="display:inline-block;padding:12px 26px;font-family:'Segoe UI',Arial,sans-serif;font-size:13.5px;font-weight:bold;color:#06210f;text-decoration:none;border-radius:8px;letter-spacing:0.3px;">
-                                                                        Chat via WhatsApp
+                                                                        style="display:inline-block;padding:11px 24px;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:13.5px;font-weight:700;color:#052E16;text-decoration:none;border-radius:8px;">
+                                                                        Hubungi Bantuan via WhatsApp
                                                                     </a>
                                                                 </td>
                                                             </tr>
@@ -318,17 +285,20 @@
                         </tr>
                     @endif
 
+                    <!-- FOOTER (#121721) -->
                     <tr>
-                        <td class="px" style="padding:12px 32px 0 32px;background:#090c15;font-size:1px;line-height:1px;">&nbsp;</td>
-                    </tr>
-
-                    <!-- FOOTER -->
-                    <tr>
-                        <td class="px" style="padding:24px 32px;background:#06080e;">
+                        <td class="px" style="padding:22px 32px;background-color:#121721;border-top:1px solid #363636;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
-                                    <td align="center" style="font-family:'Segoe UI',Arial,sans-serif;font-size:13px;letter-spacing:3px;color:#cbd5e1;font-weight:600;">
-                                        <a href="{{ config('app.url') }}" target="_blank" style="color:#cbd5e1;text-decoration:none;">{{ config('storefront.brand', 'FAVOR') }}</a>
+                                    <td align="center" style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2.5px;color:#F5F5F5;font-weight:700;">
+                                        <a href="{{ config('app.url') }}" target="_blank" style="color:#F5F5F5;text-decoration:none;">{{ $brandName }}</a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td align="center" style="padding-top:8px;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#B7B4B4;">
+                                        Bantuan: <a href="mailto:{{ $supportEmail }}" style="color:#C6C62A;text-decoration:none;">{{ $supportEmail }}</a>
+                                        &nbsp;&bull;&nbsp;
+                                        <a href="{{ config('app.url') }}" target="_blank" style="color:#C6C62A;text-decoration:none;">{{ preg_replace('#^https?://#', '', (string) config('app.url')) }}</a>
                                     </td>
                                 </tr>
                             </table>
@@ -337,13 +307,12 @@
 
                 </table>
 
-                <!-- Legal Notice -->
                 <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
                     <tr>
-                        <td class="px" align="center" style="padding:16px 32px 0 32px;">
-                            <p style="margin:0;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.7;color:#7d8da3;">
-                                Email ini dikirim otomatis oleh {{ config('app.name') }}. Mohon tidak membalas email ini —
-                                gunakan tombol WhatsApp di atas atau hubungi kami lewat situs untuk bantuan lebih lanjut.
+                        <td class="px" align="center" style="padding:16px 24px 0 24px;">
+                            <p style="margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:11.5px;line-height:1.7;color:#B7B4B4;">
+                                Email ini dikirim otomatis oleh sistem {{ $brandName }}. Mohon tidak membalas email ini secara langsung —
+                                gunakan tombol bantuan di atas atau hubungi {{ $supportEmail }}.
                             </p>
                         </td>
                     </tr>

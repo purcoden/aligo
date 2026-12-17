@@ -121,13 +121,16 @@ class ProductStockAndFulfillmentLockTest extends TestCase
         // Tombol checkout awal harus disabled (belum memilih nominal & belum melengkapi data).
         $res->assertSee('data-role="pp-order-button" disabled aria-disabled="true" data-checkout-ready="false"', false);
 
-        // Frontend script tidak menampilkan "Habis" maupun "Segera Dibuka" saat orderLocked (netral),
-        // hanya memblokir pemilihan saat outOfStock, dan menyinkronkan status checkoutReady.
+        // Frontend script tidak menampilkan "Habis" maupun "Segera Dibuka" saat orderLocked,
+        // hanya memblokir pemilihan saat outOfStock, merender badge Pengiriman INSTAN untuk item tersedia,
+        // dan menyinkronkan status checkoutReady.
         $js = (string) file_get_contents(public_path('assets/js/purchase-panel.js'));
+        $normalizedJs = str_replace("\r\n", "\n", $js);
         $this->assertStringNotContainsString('Segera Dibuka', $js);
         $this->assertStringNotContainsString('pp-nominal-btn__locked', $js);
         $this->assertStringContainsString('pp-nominal-btn__soldout">Habis</span>', $js);
-        $this->assertStringContainsString("(outOfStock\n              ? '<span class=\"pp-nominal-btn__soldout\">Habis</span>'\n              : orderLocked\n              ? ''", str_replace("\r\n", "\n", $js));
+        $this->assertStringContainsString("(outOfStock\n              ? '<span class=\"pp-nominal-btn__soldout\">Habis</span>'\n              : lowStock(item)\n              ? '<span class=\"pp-nominal-btn__stock\">Sisa ' + formatIDR(item.stock) + '</span>'\n              : '<span class=\"pp-nominal-btn__instant\">", $normalizedJs);
+        $this->assertStringContainsString('/assets/images/icons/lightning.gif', $js);
         $this->assertStringContainsString('if (!found || isOutOfStock(found)) return;', $js);
         $this->assertStringContainsString("(outOfStock ? ' disabled aria-disabled=\"true\"' : '')", $js);
         $this->assertStringContainsString('function isCheckoutReady()', $js);

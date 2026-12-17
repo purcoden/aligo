@@ -94,6 +94,20 @@ class FulfillmentOutcome
         }
     }
 
+    /**
+     * Lepas klaim notifikasi bila transport email gagal melempar exception,
+     * agar retry/reconcile berikutnya masih dapat mengirim email hasil.
+     */
+    public function releaseNotification(VipTransaction $transaction): void
+    {
+        try {
+            CustomerFulfillmentResult::where('vip_transaction_id', $transaction->getKey())
+                ->update(['notified_at' => null]);
+        } catch (Throwable) {
+            // Jangan menutupi exception transport asli.
+        }
+    }
+
     private function flagUnparsed(VipTransaction $transaction, MappingDecision $decision): void
     {
         try {

@@ -1,157 +1,293 @@
 /* ==========================================================================
-   FAVOR PRODUCT DETAIL — PREMIUM REDESIGN (Scoped strictly to body.tgz-product)
-   Brand Identity: FAVOR / TopupGamez Dark System
-     - Background: #000000 & #111111
-     - Elevated Cards: #171717 / #262626 / #262626
-     - Primary Accent: Magenta #EBB23B (hover #D49B27)
-     - Borders: Subtle translucent white rgba(255, 255, 255, 0.08)
-     - Zero ALIGO yellow (#EBB23B / #F5C542) or lime green (#EBB23B / #F5C542)
+   ALIGO PRODUCT DETAIL — VEINSTORE COLOR SYSTEM (Scoped to body.tgz-product)
+   Reverse-Engineered from https://www.veinstore.id/id-id via REA:
+     - Canvas:        #090C11 (--background)
+     - Secondary/Nav: #121721 (--secondary)
+     - Cards/Steps:   #181F27 (--card)
+     - Popover:       #171B1C (--popover)
+     - Muted Pills:   #2E3B48 (--muted)
+     - Input/Nominal: #313C4C (--input / --order-variant / --order-header)
+     - Primary Gold:  #C6C62A (--primary) with #10242C ink (--primary-foreground)
+     - Focus Ring:    #0050C1 (--ring)
+     - Text:          #F5F5F5 (primary), #B7B4B4 (secondary)
+     - Border:        #363636 / rgba(255, 255, 255, 0.10)
    ========================================================================== */
 
 body.ag-body.tgz-product {
-  --ag-bg: #13161C;
-  --ag-bg-soft: #1A222C;
-  --ag-panel: #1A222C;
-  --ag-panel-2: #242E3C;
-  --ag-line: rgba(49, 60, 76, 0.52);
-  --ag-line-strong: rgba(148, 163, 184, 0.22);
-  --ag-nominal-top: #242E3C;
-  --ag-nominal-foot: #1D2026;
-  --ag-nominal-foot-soldout: #13161C;
-  --ag-nominal-divider: rgba(49, 60, 76, 0.45);
-  --ag-text: #F8FAFC;
-  --ag-muted: #94A3B8;
-  --ag-lime: #E5B038;
-  --ag-lime-ink: #13161C;
-  --ag-blue: #E5B038;
-  --ag-amber: #F0C14B;
-  --ag-pink: #E5B038;
+  --ag-bg: #090C11;
+  --ag-bg-soft: #121721;
+  --ag-panel: #181F27;
+  --ag-panel-2: #313C4C;
+  --ag-line: rgba(255, 255, 255, 0.10);
+  --ag-line-strong: #363636;
+  --ag-nominal-top: #313C4C;
+  --ag-nominal-foot: #181F27;
+  --ag-nominal-foot-soldout: #121721;
+  --ag-nominal-divider: rgba(255, 255, 255, 0.12);
+  --ag-text: #F5F5F5;
+  --ag-muted: #B7B4B4;
+  --ag-lime: #C6C62A;
+  --ag-lime-ink: #10242C;
+  --ag-blue: #3B82F6;
+  --ag-amber: #EAB308;
+  --ag-pink: #B42D6C;
 
-  --fp-bg: #13161C;
-  --fp-surface: #1A222C;
-  --fp-surface-elevated: #242E3C;
-  --fp-card: #313C4C;
-  --fp-card-alt: #393E47;
-  --fp-accent: #E5B038;
-  --fp-accent-hover: #F0C14B;
-  --fp-accent-soft: rgba(229, 176, 56, 0.14);
-  --fp-accent-border: rgba(229, 176, 56, 0.48);
-  --fp-accent-text: #F0C14B;
-  --fp-border: rgba(49, 60, 76, 0.52);
-  --fp-border-strong: rgba(148, 163, 184, 0.22);
-  --fp-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.55);
+  --fp-bg: #090C11;
+  --fp-surface: #181F27;
+  --fp-surface-elevated: #2E3B48;
+  --fp-card: #181F27;
+  --fp-card-alt: #313C4C;
+  --fp-accent: #C6C62A;
+  --fp-accent-hover: #D7D73C;
+  --fp-accent-ink: #10242C;
+  --fp-accent-soft: rgba(198, 198, 42, 0.14);
+  --fp-accent-border: rgba(198, 198, 42, 0.55);
+  --fp-accent-text: #C6C62A;
+  --fp-ring: #0050C1;
+  --fp-border: rgba(255, 255, 255, 0.10);
+  --fp-border-strong: #363636;
+  --fp-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.65);
+
   background-color: var(--fp-bg);
-  color: #F8FAFC;
+  color: #F5F5F5;
 }
 
-/* ---------- PRODUCT HERO (Cinematic Ambient Backdrop + Clean Identity) ---------- */
+/* ---------- PRODUCT HERO ---------- */
 .tgz-product .product-hero {
   position: relative;
-  background: var(--fp-bg);
-  border-bottom: 1px solid var(--fp-border);
-  overflow: hidden;
+  background: #090C11;
+  border-bottom: 0;
+  overflow: visible;
 }
 
+/* 1. Top Full-Width Banner */
 .tgz-product .product-hero__banner {
   position: relative;
-  height: clamp(160px, 24vw, 240px);
-  background: #111111;
+  width: 100%;
+  height: 224px;
+  background: #090C11;
   overflow: hidden;
+  z-index: 0;
+}
+
+@media (min-width: 1024px) {
+  .tgz-product .product-hero__banner {
+    height: 340px;
+  }
 }
 
 .tgz-product .product-hero__banner .product-hero__banner-img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
-  transform: scale(1.14);
-  filter: blur(22px) saturate(1.15) brightness(0.45);
+  object-position: center center;
 }
 
-.tgz-product .product-hero__banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(60% 90% at 15% 15%, rgba(229, 176, 56, 0.18) 0%, transparent 65%),
-    linear-gradient(180deg, rgba(19, 22, 28, 0.25) 0%, rgba(19, 22, 28, 0.84) 72%, #13161C 100%);
-  pointer-events: none;
+/* 2. Order-Header Graphic Bar (VEINSTORE --order-header #313C4C / #121721 blend) */
+.tgz-product .product-hero__header {
+  position: relative;
+  width: 100%;
+  min-height: 128px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  background-color: #121721;
+  background-size: 1600px auto;
+  background-position: 50% 0%;
+  background-repeat: repeat-x;
+  overflow: visible;
+  z-index: 5;
+}
+
+@media (min-width: 1024px) {
+  .tgz-product .product-hero__header {
+    min-height: 160px;
+  }
 }
 
 .tgz-product .product-hero__inner {
   position: relative;
-  z-index: 2;
-  max-width: 1240px;
-  padding: 0 24px 28px;
-  gap: 24px;
+  z-index: 6;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: block;
+}
+
+.tgz-product .product-hero__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .tgz-product .product-hero__row {
+    gap: 16px;
+  }
+}
+
+/* Overlapping 3D Perspective Product Card */
+.tgz-product .product-hero__avatar-outer {
+  display: flex;
+  align-items: flex-start;
+  flex: 0 0 auto;
+}
+
+.tgz-product .product-hero__avatar-wrap {
+  position: relative;
+  top: -64px;
+  perspective: 400px;
+  overflow: visible;
+  z-index: 20;
 }
 
 .tgz-product .product-hero__avatar {
-  width: 132px;
-  height: 176px;
-  margin-top: -88px;
-  border-radius: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  background: var(--fp-surface-elevated);
-  box-shadow: 0 18px 38px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(235, 178, 59, 0.25);
+  position: relative;
+  width: 128px;
+  height: 128px;
+  margin-top: 0;
+  margin-bottom: -56px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: #181F27;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.80);
   overflow: hidden;
+  transform-origin: left center;
+  transform: rotateY(20deg) rotateX(-4deg);
+  z-index: 20;
 }
 
-@media (max-width: 767px) {
-  .tgz-product .product-hero__inner {
-    padding: 0 16px 22px;
-    gap: 16px;
+.tgz-product .product-hero__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+@media (min-width: 768px) {
+  .tgz-product .product-hero__avatar-wrap {
+    top: -112px;
   }
   .tgz-product .product-hero__avatar {
-    width: 96px;
-    height: 128px;
-    margin-top: -64px;
-    border-radius: 14px;
+    width: 224px;
+    height: 224px;
+    margin-bottom: -80px;
+    border-radius: 16px;
+  }
+}
+
+.tgz-product .product-hero__meta {
+  padding: 14px 0;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .tgz-product .product-hero__meta {
+    padding: 0;
   }
 }
 
 .tgz-product .product-hero__title {
-  color: #FFFFFF;
-  font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  line-height: 1.2;
+  color: #F5F5F5;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 24px;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .tgz-product .product-hero__title {
+    font-size: 19px;
+    line-height: 28px;
+  }
 }
 
 .tgz-product .product-hero__publisher {
-  color: #A1A1AA;
-  font-size: 14px;
+  color: #B7B4B4;
+  font-size: 12px;
   font-weight: 500;
-  margin-top: 4px;
+  line-height: 18px;
+  margin: 2px 0 0;
 }
 
-.tgz-product .product-hero__badges {
-  display: flex;
+@media (min-width: 640px) {
+  .tgz-product .product-hero__publisher {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+/* Inline Feature Items (matching VEINSTORE yellow bolt + blue chat/shield) */
+.tgz-product .product-hero__badges--desktop {
+  display: none;
+  margin-top: 16px;
+  gap: 18px;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px 10px;
-  margin-top: 14px;
+}
+
+.tgz-product .product-hero__badges--mobile {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  padding: 2px 0 12px;
+}
+
+@media (min-width: 768px) {
+  .tgz-product .product-hero__badges--desktop {
+    display: flex;
+  }
+  .tgz-product .product-hero__badges--mobile {
+    display: none;
+  }
 }
 
 .tgz-product .product-hero__badge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  color: #E4E4E7;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  color: #F5F5F5;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .tgz-product .product-hero__badge {
+    font-size: 12.5px;
+    line-height: 24px;
+    gap: 8px;
+  }
 }
 
 .tgz-product .product-hero__badge svg {
-  width: 14px;
-  height: 14px;
-  color: var(--fp-accent) !important;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
+
+@media (min-width: 768px) {
+  .tgz-product .product-hero__badge svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.tgz-product .product-hero__badge--bolt svg { color: #EAB308 !important; }
+.tgz-product .product-hero__badge--chat svg { color: #3B82F6 !important; }
+.tgz-product .product-hero__badge--shield svg { color: #3B82F6 !important; }
 
 /* ---------- MAIN PANEL LAYOUT ---------- */
 .tgz-product .product-panel {
@@ -180,7 +316,7 @@ body.ag-body.tgz-product {
 
 /* ---------- MOBILE TABS (Transaksi / Keterangan) ---------- */
 .tgz-product .pp-tabs {
-  background: var(--fp-surface);
+  background: #181F27;
   border: 1px solid var(--fp-border);
   border-radius: 12px;
   padding: 4px;
@@ -188,7 +324,7 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .pp-tab {
-  color: #A1A1AA;
+  color: #B7B4B4;
   border-radius: 9px;
   font-weight: 600;
   font-size: 13.5px;
@@ -196,48 +332,53 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .pp-tab.is-active {
-  background: var(--fp-accent) !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 6px 18px -6px rgba(235, 178, 59, 0.65);
+  background: #C6C62A !important;
+  color: #10242C !important;
+  font-weight: 700;
+  box-shadow: 0 6px 16px -6px rgba(198, 198, 42, 0.35);
 }
 
-/* ---------- STEP CARDS (Premium Dark Containers) ---------- */
+/* ---------- STEP CARDS (Exact VEINSTORE #181F27 Card + Flush Top-Left #C6C62A Number Box) ---------- */
 .tgz-product .pp-step {
-  background: var(--fp-surface);
-  border: 1px solid var(--fp-border);
-  border-radius: 16px;
-  box-shadow: var(--fp-shadow);
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.65);
   overflow: hidden;
 }
 
 .tgz-product .pp-step__header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 54px;
-  padding: 12px 18px;
-  background: rgba(255, 255, 255, 0.025);
-  border-bottom: 1px solid var(--fp-border);
+  gap: 14px;
+  min-height: 44px;
+  padding: 0 16px 0 0;
+  background: #1B232D;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .tgz-product .pp-step__number {
-  width: 30px;
-  height: 30px;
-  align-self: center;
-  border-radius: 9px;
-  background: var(--fp-accent) !important;
-  color: #FFFFFF !important;
-  font-size: 13px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  border-radius: 0;
+  background: #C6C62A !important;
+  color: #10242C !important;
+  font-size: 15px;
   font-weight: 800;
-  box-shadow: 0 6px 16px -6px rgba(235, 178, 59, 0.7);
+  box-shadow: none;
 }
 
 .tgz-product .pp-step__title {
   margin: 0;
-  color: #FFFFFF;
-  font-size: 15.5px;
+  color: #F5F5F5;
+  font-size: 14.5px;
   font-weight: 700;
-  letter-spacing: -0.005em;
+  letter-spacing: 0.005em;
 }
 
 .tgz-product .pp-step__body {
@@ -246,18 +387,24 @@ body.ag-body.tgz-product {
 
 @media (max-width: 767px) {
   .tgz-product .pp-step__header {
-    padding: 11px 14px;
+    padding: 0 14px 0 0;
+    gap: 12px;
+  }
+  .tgz-product .pp-step__number {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
   }
   .tgz-product .pp-step__body {
     padding: 14px;
   }
 }
 
-/* ---------- FORM INPUTS, LABELS, HINTS & COMBOBOX ---------- */
+/* ---------- FORM INPUTS, LABELS, HINTS & COMBOBOX (VEINSTORE #313C4C Input) ---------- */
 .tgz-product .pp-field__label {
   display: block;
   margin-bottom: 6px;
-  color: #D4D4D8;
+  color: #F5F5F5;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -268,75 +415,76 @@ body.ag-body.tgz-product {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
-  border: 1px solid var(--fp-border-strong);
-  background: var(--fp-bg) !important;
-  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #313C4C !important;
+  color: #F5F5F5;
   font-size: 14px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tgz-product .pp-input::placeholder {
-  color: #71717A;
+  color: #B7B4B4;
 }
 
 .tgz-product .pp-input:focus,
 .tgz-product .pp-combo__btn:focus-visible {
   outline: none;
-  border-color: var(--fp-accent) !important;
-  box-shadow: 0 0 0 3px rgba(235, 178, 59, 0.20) !important;
+  border-color: #0050C1 !important;
+  box-shadow: 0 0 0 3px rgba(0, 80, 193, 0.35) !important;
 }
 
 .tgz-product .pp-combo__list {
-  background: var(--fp-surface-elevated);
-  border: 1px solid var(--fp-border-strong);
+  background: #171B1C;
+  border: 1px solid #363636;
   border-radius: 12px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
 }
 
 .tgz-product .pp-combo__opt {
   border-radius: 8px;
-  color: #E4E4E7;
+  color: #F5F5F5;
 }
 
 .tgz-product .pp-combo__opt:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: #2E3B48;
 }
 
 .tgz-product .pp-combo__opt[aria-selected="true"] {
-  background: var(--fp-accent) !important;
-  color: #FFFFFF !important;
-  font-weight: 600;
+  background: #C6C62A !important;
+  color: #10242C !important;
+  font-weight: 700;
 }
 
 .tgz-product .pp-hint {
-  color: #A1A1AA;
+  color: #B7B4B4;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .tgz-product .pp-check-id__status.is-ok {
-  color: #EBB23B !important;
+  color: #22C55E !important;
+  font-weight: 600;
 }
 
-/* Info / Notice boxes (no yellow!) */
+/* Info / Notice boxes */
 .tgz-product .pp-note,
 .tgz-product .pp-account-notice {
-  background: rgba(235, 178, 59, 0.08) !important;
-  border: 1px solid rgba(235, 178, 59, 0.28) !important;
-  color: #E4E4E7 !important;
+  background: rgba(59, 130, 246, 0.12) !important;
+  border: 1px solid rgba(59, 130, 246, 0.32) !important;
+  color: #BFDBFE !important;
   border-radius: 10px;
 }
 
 .tgz-product .pp-account-notice__icon,
 .tgz-product .pp-account-notice__title {
-  color: var(--fp-accent-text) !important;
+  color: #C6C62A !important;
 }
 
 /* ---------- PRICE FILTER CHIPS ---------- */
 .tgz-product .pp-price-filter__chip {
-  background: var(--fp-surface-elevated);
-  border: 1px solid var(--fp-border);
-  color: #D4D4D8;
+  background: #2E3B48;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F5F5F5;
   border-radius: 999px;
   font-weight: 600;
   font-size: 12px;
@@ -344,111 +492,262 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .pp-price-filter__chip:hover {
-  border-color: var(--fp-accent-border);
+  border-color: rgba(198, 198, 42, 0.50);
+  background: #313C4C;
   color: #FFFFFF;
 }
 
 .tgz-product .pp-price-filter__chip.is-active {
-  background: var(--fp-accent) !important;
-  border-color: var(--fp-accent) !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 6px 16px -6px rgba(235, 178, 59, 0.65);
+  background: #C6C62A !important;
+  border-color: #C6C62A !important;
+  color: #10242C !important;
+  font-weight: 700;
+  box-shadow: 0 6px 14px -6px rgba(198, 198, 42, 0.35);
 }
 
-/* ---------- NOMINAL / PACKAGE CARDS ---------- */
+/* ---------- NOMINAL / PACKAGE CARDS (VEINSTORE #313C4C Base + #C6C62A Gold Accent) ---------- */
 .tgz-product .pp-nominal-category__label {
-  color: #E4E4E7;
-  font-size: 13.5px;
+  color: #F5F5F5;
+  font-size: 14px;
   font-weight: 700;
+  line-height: 24px;
   letter-spacing: 0.01em;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .tgz-product .pp-nominal-grid {
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  .tgz-product .pp-nominal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tgz-product .pp-nominal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .tgz-product .pp-nominal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .tgz-product .pp-nominal-btn {
-  background: var(--fp-surface-elevated) !important;
-  border: 1px solid var(--fp-border) !important;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  padding: 0;
+  text-align: left;
+  background-color: #2B3543 !important;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px) !important;
+  background-size: 8px 8px !important;
+  background-position: 0 0 !important;
+  background-repeat: repeat !important;
+  border: 0 !important;
   border-radius: 12px !important;
+  color: #F5F5F5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  cursor: pointer;
+  transition: box-shadow 0.22s ease, transform 0.22s ease, background-color 0.22s ease;
 }
 
 .tgz-product .pp-nominal-btn:hover:not(:disabled) {
-  border-color: var(--fp-accent-border) !important;
-  background: #202024 !important;
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.75);
+  background-color: #313C4C !important;
+  box-shadow: 0 0 0 2px #181F27, 0 0 0 4px #C6C62A, 0 12px 24px -10px rgba(198, 198, 42, 0.32) !important;
+  transform: translateY(-2px);
 }
 
 .tgz-product .pp-nominal-btn.is-selected {
-  border-color: var(--fp-accent) !important;
-  background: linear-gradient(180deg, rgba(235, 178, 59, 0.14) 0%, rgba(235, 178, 59, 0.06) 100%), #171717 !important;
-  box-shadow: 0 0 0 1px var(--fp-accent), 0 12px 26px -14px rgba(235, 178, 59, 0.65) !important;
+  background-color: #313C4C !important;
+  background-image: linear-gradient(180deg, rgba(198, 198, 42, 0.14) 0%, rgba(43, 53, 67, 0.10) 100%), radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 8px 8px !important;
+  box-shadow: 0 0 0 2px #181F27, 0 0 0 4px #C6C62A, 0 14px 28px -10px rgba(198, 198, 42, 0.42) !important;
+}
+
+.tgz-product .pp-nominal-btn.is-soldout,
+.tgz-product .pp-nominal-btn:disabled {
+  opacity: 0.5;
+  filter: grayscale(0.85);
+  cursor: not-allowed;
 }
 
 .tgz-product .pp-nominal-btn__body {
-  padding: 13px 14px 11px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  flex: 1 1 auto;
 }
 
 .tgz-product .pp-nominal-btn__name {
-  color: #FFFFFF;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.35;
+  margin: 0;
+  color: #F5F5F5;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  padding-right: 18px;
 }
 
 .tgz-product .pp-nominal-btn__variant {
-  color: #A1A1AA;
-  font-size: 11.5px;
+  display: inline-block;
+  margin-left: 4px;
+  color: #B7B4B4;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .tgz-product .pp-nominal-btn__price {
-  color: var(--fp-accent-text) !important;
-  font-size: 14.5px;
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #C6C62A !important;
+  font-size: 14px;
   font-weight: 700;
-  margin-top: 6px;
+  line-height: 21px;
+}
+
+@media (min-width: 768px) {
+  .tgz-product .pp-nominal-btn__price {
+    gap: 10px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+.tgz-product .pp-nominal-btn__icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+@media (min-width: 768px) {
+  .tgz-product .pp-nominal-btn__icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.tgz-product .pp-nominal-btn:hover:not(:disabled) .pp-nominal-btn__icon {
+  transform: rotate(12deg) scale(1.05);
 }
 
 .tgz-product .pp-nominal-btn.is-selected .pp-nominal-btn__price {
-  color: #FFFFFF !important;
+  color: #E2E24E !important;
+}
+
+.tgz-product .pp-nominal-btn__note {
+  position: absolute;
+  bottom: 42px;
+  right: 8px;
+  z-index: 3;
+  color: #B7B4B4;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .tgz-product .pp-nominal-btn__footer {
-  min-height: 34px;
-  padding: 6px 12px;
-  background: rgba(0, 0, 0, 0.48) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 9px;
+  border-radius: 0 0 12px 12px;
+  background: #202834 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 .tgz-product .pp-nominal-btn.is-selected .pp-nominal-btn__footer {
-  background: rgba(235, 178, 59, 0.14) !important;
-  border-top-color: rgba(235, 178, 59, 0.30) !important;
+  background: #253040 !important;
+  border-top-color: rgba(198, 198, 42, 0.40) !important;
 }
 
+/* Exact VEINSTORE White "Pengiriman INSTAN" Pill with Animated lightning.gif */
 .tgz-product .pp-nominal-btn__instant {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
-  color: #D4D4D8 !important;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 5px;
+  background: #FFFFFF !important;
+  border: 0 !important;
+  color: #10242C !important;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+.tgz-product .pp-nominal-btn__instant-gif {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.tgz-product .pp-nominal-btn__instant-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.tgz-product .pp-nominal-btn__instant-text strong {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  color: #10242C;
 }
 
 .tgz-product .pp-nominal-btn__instant-icon {
-  color: var(--fp-accent) !important;
+  width: 12px;
+  height: 12px;
+  color: #A9A920 !important;
+}
+
+.tgz-product .pp-nominal-btn__soldout {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #B42D6C !important;
+  color: #F5F5F5 !important;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .tgz-product .pp-nominal-btn__stock,
 .tgz-product .pp-badge {
-  background: var(--fp-accent-soft) !important;
-  border: 1px solid rgba(235, 178, 59, 0.36) !important;
-  color: var(--fp-accent-text) !important;
+  background: rgba(198, 198, 42, 0.16) !important;
+  border: 1px solid rgba(198, 198, 42, 0.45) !important;
+  color: #E2E24E !important;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .tgz-product .pp-nominal-btn__badge,
 .tgz-product .ag-svc-badge {
-  color: var(--fp-accent) !important;
+  color: #C6C62A !important;
 }
 
 /* ---------- QUANTITY CONTROLS ---------- */
@@ -456,22 +755,27 @@ body.ag-body.tgz-product {
   height: 44px;
   width: 44px;
   border-radius: 10px;
-  border: 1px solid var(--fp-border-strong);
-  background: var(--fp-surface-elevated);
-  color: #FFFFFF;
+  border: 1px solid #363636;
+  background: #2E3B48;
+  color: #F5F5F5;
+}
+
+.tgz-product .pp-btn:hover {
+  background: #313C4C;
+  border-color: rgba(198, 198, 42, 0.55);
 }
 
 .tgz-product .pp-btn--primary {
-  background: var(--fp-accent) !important;
-  border-color: var(--fp-accent) !important;
-  color: #FFFFFF !important;
+  background: #C6C62A !important;
+  border-color: #C6C62A !important;
+  color: #10242C !important;
 }
 
 .tgz-product .pp-btn--primary:hover {
-  background: var(--fp-accent-hover) !important;
+  background: #D7D73C !important;
 }
 
-/* ---------- PAYMENT METHOD ACCORDION & TILES ---------- */
+/* ---------- PAYMENT METHOD ACCORDION & TILES (VEINSTORE --payment-card-background #313C4C) ---------- */
 .tgz-product .pp-pay-accordion {
   display: flex;
   flex-direction: column;
@@ -479,43 +783,44 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .pp-pay-card {
-  background: var(--fp-surface-elevated);
-  border: 1px solid var(--fp-border);
-  border-radius: 12px;
+  background: #2B3543;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
   overflow: hidden;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tgz-product .pp-pay-card.is-selected {
-  border-color: var(--fp-accent) !important;
-  box-shadow: 0 0 0 1px rgba(235, 178, 59, 0.35);
+  border-color: #C6C62A !important;
+  box-shadow: 0 0 0 1px rgba(198, 198, 42, 0.35);
 }
 
 .tgz-product .pp-pay-card__head {
-  padding: 13px 15px;
-  background: rgba(255, 255, 255, 0.02);
-  color: #FFFFFF;
+  padding: 13px 16px;
+  background: #121721;
+  color: #F5F5F5;
 }
 
 .tgz-product .pp-pay-card__title {
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-size: 14px;
   font-weight: 700;
 }
 
 .tgz-product .pp-pay-card__note {
-  color: #A1A1AA;
+  color: #B7B4B4;
   font-size: 12px;
 }
 
 .tgz-product .pp-pay-card.is-selected .pp-pay-card__note {
-  color: var(--fp-accent-text) !important;
+  color: #C6C62A !important;
+  font-weight: 600;
 }
 
 .tgz-product .pp-pay-card__badge {
-  background: var(--fp-accent-soft) !important;
-  border: 1px solid rgba(235, 178, 59, 0.35) !important;
-  color: var(--fp-accent-text) !important;
+  background: rgba(198, 198, 42, 0.16) !important;
+  border: 1px solid rgba(198, 198, 42, 0.45) !important;
+  color: #C6C62A !important;
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 700;
@@ -525,28 +830,28 @@ body.ag-body.tgz-product {
 .tgz-product .pp-pay-card__grid {
   padding: 12px 14px 14px;
   gap: 10px;
-  border-top: 1px solid var(--fp-border);
-  background: rgba(0, 0, 0, 0.32);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #121721;
 }
 
 .tgz-product .pp-pay-tile {
-  background: var(--fp-surface);
-  border: 1px solid var(--fp-border);
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 10px;
   padding: 12px;
   transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
 
 .tgz-product .pp-pay-tile:hover:not(:disabled) {
-  border-color: var(--fp-accent-border);
-  background: #171717;
+  border-color: rgba(198, 198, 42, 0.55);
+  background: #212B37;
   transform: translateY(-1px);
 }
 
 .tgz-product .pp-pay-tile.is-selected {
-  border-color: var(--fp-accent) !important;
-  background: rgba(235, 178, 59, 0.12) !important;
-  box-shadow: 0 0 0 1px var(--fp-accent), 0 8px 20px -12px rgba(235, 178, 59, 0.65) !important;
+  border-color: #C6C62A !important;
+  background: rgba(198, 198, 42, 0.12) !important;
+  box-shadow: 0 0 0 1px #C6C62A, 0 8px 20px -12px rgba(198, 198, 42, 0.32) !important;
 }
 
 .tgz-product .pp-pay-tile__logo-wrap {
@@ -556,33 +861,33 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .pp-pay-tile__price {
-  color: var(--fp-accent-text) !important;
+  color: #C6C62A !important;
   font-weight: 700;
 }
 
 .tgz-product .pp-pay-tile.is-selected .pp-pay-tile__price {
-  color: #FFFFFF !important;
+  color: #F5F5F5 !important;
 }
 
 .tgz-product .pp-pay-tile__label {
-  color: #E4E4E7;
+  color: #F5F5F5;
   font-weight: 600;
 }
 
 .tgz-product .pp-pay-tile__sub {
-  color: #A1A1AA;
+  color: #B7B4B4;
 }
 
 /* Legacy featured/option payment selectors fallback */
 .tgz-product .pp-payment-featured,
 .tgz-product .pp-payment-option.is-selected {
-  border-color: var(--fp-accent) !important;
-  background: var(--fp-accent-soft) !important;
+  border-color: #C6C62A !important;
+  background: rgba(198, 198, 42, 0.12) !important;
 }
 
 .tgz-product .pp-payment-featured__badge {
-  background: var(--fp-accent) !important;
-  color: #13161C !important;
+  background: #C6C62A !important;
+  color: #10242C !important;
 }
 
 /* ---------- SIDEBAR: HELP CARD, ORDER SUMMARY & PRIMARY CTA ---------- */
@@ -591,129 +896,134 @@ body.ag-body.tgz-product {
   align-items: center;
   gap: 14px;
   padding: 16px 18px;
-  background: var(--fp-surface);
-  border: 1px solid var(--fp-border);
-  border-radius: 16px;
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
   box-shadow: var(--fp-shadow);
   text-decoration: none;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .tgz-product .product-help-card:hover {
-  border-color: var(--fp-accent-border);
-  background: #171717;
+  border-color: rgba(198, 198, 42, 0.55);
+  background: #212B37;
 }
 
 .tgz-product .product-help-card svg {
-  width: 38px;
-  height: 38px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--fp-accent-soft);
-  border: 1px solid rgba(235, 178, 59, 0.30);
-  color: var(--fp-accent) !important;
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  color: #F5F5F5 !important;
   flex: none;
 }
 
 .tgz-product .product-help-card__title {
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-size: 14px;
   font-weight: 700;
 }
 
 .tgz-product .product-help-card__body {
-  color: #A1A1AA;
+  color: #B7B4B4;
   font-size: 12px;
   margin-top: 2px;
 }
 
-/* Order Summary Card */
+/* Order Summary Card (Exact VEINSTORE Dashed Empty Container #121721) */
 .tgz-product .pp-order-summary {
-  background: var(--fp-surface);
-  border: 1px dashed var(--fp-border-strong);
-  border-radius: 16px;
-  padding: 22px 18px;
-  box-shadow: var(--fp-shadow);
-  color: #A1A1AA;
+  background: #121721;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 28px 18px;
+  box-shadow: none;
+  color: #B7B4B4;
+  text-align: center;
 }
 
 .tgz-product .pp-order-summary:has(.pp-order-summary__body) {
+  background: #181F27;
   border-style: solid;
-  border-color: var(--fp-border);
+  border-color: rgba(255, 255, 255, 0.10);
   text-align: left;
   padding: 18px;
+  box-shadow: var(--fp-shadow);
 }
 
 .tgz-product .pp-order-summary__img {
   border-radius: 10px;
-  border: 1px solid var(--fp-border);
-  background: var(--fp-surface-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #2E3B48;
 }
 
 .tgz-product .pp-order-summary__game {
-  color: #A1A1AA;
+  color: #B7B4B4;
   font-size: 11.5px;
   font-weight: 600;
 }
 
 .tgz-product .pp-order-summary__name {
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-size: 14px;
   font-weight: 700;
 }
 
 .tgz-product .pp-order-summary__for {
-  color: #D4D4D8;
+  color: #E2E8F0;
   font-size: 12px;
 }
 
 .tgz-product .pp-order-summary__row dt {
-  color: #A1A1AA;
+  color: #B7B4B4;
 }
 
 .tgz-product .pp-order-summary__row dd {
-  color: #E4E4E7;
+  color: #F5F5F5;
   font-weight: 600;
 }
 
 .tgz-product .pp-order-summary__total {
-  border-top: 1px solid var(--fp-border);
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
   padding-top: 12px;
   margin-top: 12px;
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-weight: 700;
 }
 
 .tgz-product .pp-order-summary__total-value {
-  color: var(--fp-accent-text) !important;
+  color: #C6C62A !important;
   font-size: 17px;
   font-weight: 800;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
-/* Primary Order / Checkout CTA Button */
+/* Primary Order / Checkout CTA Button (Vein Gold #C6C62A + #10242C ink) */
 .tgz-product .pp-order-btn {
   width: 100%;
   height: 48px;
   border-radius: 12px;
   border: none;
-  background: var(--fp-accent) !important;
-  color: #13161C !important;
+  background: #C6C62A !important;
+  color: #10242C !important;
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.01em;
-  box-shadow: 0 10px 24px -10px rgba(229, 176, 56, 0.45);
+  box-shadow: 0 8px 20px -8px rgba(198, 198, 42, 0.45);
   transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
 .tgz-product .pp-order-btn:hover:not(:disabled) {
-  background: var(--fp-accent-hover) !important;
-  color: #13161C !important;
+  background: #D7D73C !important;
+  color: #10242C !important;
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px -10px rgba(229, 176, 56, 0.58);
+  box-shadow: 0 10px 24px -8px rgba(198, 198, 42, 0.55);
 }
 
 .tgz-product .pp-order-btn:active:not(:disabled) {
-  background: #C9921D !important;
+  background: #A9A920 !important;
   transform: translateY(0);
 }
 
@@ -735,43 +1045,58 @@ body.ag-body.tgz-product {
 /* Mobile Sticky CTA Container */
 @media (max-width: 1023px) {
   .tgz-product .pp-cta {
-    background: rgba(26, 34, 44, 0.94) !important;
-    border-top: 1px solid var(--fp-border-strong) !important;
+    background: rgba(18, 23, 33, 0.96) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    color: #F5F5F5;
   }
   .tgz-product .pp-cta[data-state="selected"] {
-    background: rgba(26, 34, 44, 0.96) !important;
-    border-color: var(--fp-border-strong) !important;
+    background: rgba(18, 23, 33, 0.98) !important;
+    border-color: rgba(198, 198, 42, 0.30) !important;
   }
   .tgz-product .pp-cta__price,
   .tgz-product .pp-cta__row--total dd {
-    color: var(--fp-accent-text) !important;
+    color: #C6C62A !important;
   }
 }
 
-/* ---------- DESCRIPTION & FAQ CARDS ---------- */
+/* ---------- DESCRIPTION & FAQ CARDS (Exact VEINSTORE Accent Header Bar) ---------- */
 .tgz-product .product-description {
-  background: var(--fp-surface);
-  border: 1px solid var(--fp-border);
-  border-radius: 16px;
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
   box-shadow: var(--fp-shadow);
   overflow: hidden;
 }
 
 .tgz-product .product-description__title {
-  padding: 14px 18px;
-  background: rgba(255, 255, 255, 0.025);
-  border-bottom: 1px solid var(--fp-border);
-  color: #FFFFFF;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px 0 58px;
+  background: #1B232D;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F5F5F5;
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+}
+
+.tgz-product .product-description__title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  background: #C6C62A;
 }
 
 .tgz-product .product-description__body {
   padding: 18px;
-  color: #D4D4D8;
+  color: #E2E8F0;
   font-size: 13.5px;
   line-height: 1.7;
 }
@@ -786,17 +1111,17 @@ body.ag-body.tgz-product {
   height: 20px;
   top: 2px;
   border-radius: 6px;
-  background: var(--fp-accent-soft) !important;
-  border: 1px solid rgba(235, 178, 59, 0.32);
-  color: var(--fp-accent-text) !important;
+  background: rgba(198, 198, 42, 0.16) !important;
+  border: 1px solid rgba(198, 198, 42, 0.40);
+  color: #C6C62A !important;
   font-size: 11px;
   font-weight: 700;
 }
 
 /* SEO About & FAQ Section */
 .tgz-product .product-about {
-  border-top: 1px solid var(--fp-border);
-  background: #000000;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #090C11;
   padding: 40px 0 56px;
 }
 
@@ -806,14 +1131,14 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .product-about h2 {
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-size: 20px;
   font-weight: 700;
   margin-bottom: 12px;
 }
 
 .tgz-product .product-about h3 {
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-size: 16px;
   font-weight: 700;
   margin: 22px 0 10px;
@@ -821,7 +1146,7 @@ body.ag-body.tgz-product {
 
 .tgz-product .product-about p,
 .tgz-product .product-about ul {
-  color: #A1A1AA;
+  color: #B7B4B4;
   font-size: 14px;
   line-height: 1.75;
 }
@@ -833,19 +1158,19 @@ body.ag-body.tgz-product {
 }
 
 .tgz-product .product-about__faq details {
-  background: var(--fp-surface);
-  border: 1px solid var(--fp-border);
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 14px 16px;
   transition: border-color 0.2s ease;
 }
 
 .tgz-product .product-about__faq details[open] {
-  border-color: var(--fp-accent-border);
+  border-color: rgba(198, 198, 42, 0.55);
 }
 
 .tgz-product .product-about__faq summary {
-  color: #FFFFFF;
+  color: #F5F5F5;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -853,47 +1178,47 @@ body.ag-body.tgz-product {
 
 .tgz-product .product-about__faq details p {
   margin: 10px 0 0;
-  color: #D4D4D8;
+  color: #E2E8F0;
   font-size: 13.5px;
 }
 
 /* ---------- MANUAL PAYMENT MODAL & TOAST ---------- */
 .tgz-product .pp-cc-modal__box {
-  background: var(--fp-surface);
-  border: 1px solid var(--fp-border-strong);
+  background: #171B1C;
+  border: 1px solid #363636;
   border-radius: 16px;
-  color: #FFFFFF;
+  color: #F5F5F5;
 }
 
 .tgz-product .pp-cc-modal__head {
-  border-bottom: 1px solid var(--fp-border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .tgz-product .pp-toast {
-  background: var(--fp-surface-elevated) !important;
-  border: 1px solid var(--fp-accent) !important;
-  color: #FFFFFF !important;
+  background: #181F27 !important;
+  border: 1px solid #C6C62A !important;
+  color: #F5F5F5 !important;
   border-radius: 12px;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.70);
 }
 
 .tgz-product .pp-order-summary__note {
   margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--fp-border);
-  background: rgba(229, 176, 56, 0.08);
-  color: #D4D4D8;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(198, 198, 42, 0.10);
+  color: #E2E8F0;
   font-size: 12.5px;
   line-height: 1.5;
 }
 
-.tgz-product .pp-order-summary__total-value {
-  text-align: right;
-  overflow-wrap: anywhere;
+.tgz-product .pp-cta__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #B7B4B4;
 }
-
-.tgz-product .pp-cta__note{margin:8px 0 0;font-size:12px;line-height:1.45;color:#D4D4D8}
 
 .tgz-product .pp-nominal-btn.is-order-locked,
 .tgz-product .pp-nominal-btn.is-locked {

@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\VipTransaction;
+use App\Support\TransactionalMailIdempotency;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -25,7 +26,7 @@ class OrderInvoiceMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Tagihan Pesanan {$this->transaction->reference} — FAVOR",
+            subject: "Pesanan Dibuat — {$this->transaction->reference} | ALIGO",
         );
     }
 
@@ -34,8 +35,9 @@ class OrderInvoiceMail extends Mailable
         return new Content(
             view: 'emails.order-invoice', // GUNAKAN 'view' BUKAN 'markdown'
             with: [
-                'transaction' => $this->transaction,
-                'payUrl'      => route('storefront.payment.show', $this->transaction->reference),
+                'transaction'        => $this->transaction,
+                'payUrl'             => route('storefront.payment.show', $this->transaction->reference),
+                'paymentMethodLabel' => TransactionalMailIdempotency::paymentMethodLabel($this->transaction),
             ],
         );
     }

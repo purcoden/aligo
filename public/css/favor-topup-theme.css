@@ -1,632 +1,918 @@
+/* ==========================================================================
+   ALIGO — GLOBAL COLOR SYSTEM (Reverse-Engineered from VEINSTORE via REA)
+   Exact VEINSTORE Design Tokens:
+     - --background:       #090C11  (Main Page Canvas)
+     - --secondary:        #121721  (Navbar, Footer, Sidebar, Mobile Nav)
+     - --card:             #181F27  (Cards, Panels, Containers)
+     - --popover:          #171B1C  (Dropdowns, Modals, Popovers)
+     - --muted:            #2E3B48  (Inactive Pills, Secondary Buttons)
+     - --input:            #313C4C  (Search Bar, Inputs, Nominal/Payment Base)
+     - --primary:          #C6C62A  (Vein Gold Primary Accent & Active States)
+     - --primary-fg:       #10242C  (High-Contrast Dark Ink on Primary Gold)
+     - --ring:             #0050C1  (Cobalt Focus Ring & Info Support)
+     - --foreground:       #F5F5F5  (Primary Crisp Off-White Text)
+     - --accent:           #B7B4B4  (Secondary Neutral Silver Text)
+     - --border:           #363636  (Subtle Structural Borders)
+     - --success:          #22C55E  | --warning: #EAB308
+     - --info:             #3B82F6  | --destructive: #B42D6C
+   ========================================================================== */
 
-:root {
-  /* Audited TopupGamez Layered Dark Surfaces */
-  --fv-bg: #13161C;
-  --fv-third: #1D2026;
-  --fv-surface: #1A222C;
-  --fv-surface-glass: rgba(26, 34, 44, 0.88);
-  --fv-footer: #1A222C;
-  --fv-card: #1A222C;
-  --fv-card-primary: #393E47;
+:root,
+body.ag-body,
+body.tgz-page,
+body.ag-body.tgz-page {
+  /* Core VEINSTORE Tokens */
+  --vs-bg: #090C11;
+  --vs-secondary: #121721;
+  --vs-card: #181F27;
+  --vs-popover: #171B1C;
+  --vs-muted: #2E3B48;
+  --vs-input: #313C4C;
+  --vs-primary: #C6C62A;
+  --vs-primary-hover: #D7D73C;
+  --vs-primary-deep: #A9A920;
+  --vs-primary-fg: #10242C;
+  --vs-ring: #0050C1;
+  --vs-text: #F5F5F5;
+  --vs-text-soft: #E2E8F0;
+  --vs-text-muted: #B7B4B4;
+  --vs-border: #363636;
+  --vs-border-soft: rgba(255, 255, 255, 0.10);
+  --vs-border-strong: rgba(255, 255, 255, 0.18);
+
+  /* Semantic Status */
+  --vs-success: #22C55E;
+  --vs-warning: #EAB308;
+  --vs-info: #3B82F6;
+  --vs-info-fg: #BFDBFE;
+  --vs-destructive: #B42D6C;
+
+  /* Mapped ALIGO / Legacy Storefront Tokens */
+  --aligo-primary: #C6C62A;
+  --aligo-primary-hover: #D7D73C;
+  --aligo-primary-deep: #A9A920;
+  --aligo-primary-ink: #10242C;
+  --aligo-secondary: #121721;
+  --aligo-accent: #C6C62A;
+  --aligo-ring: #0050C1;
+
+  --fv-bg: #090C11;
+  --fv-bg-alt: #121721;
+  --fv-surface: #181F27;
+  --fv-elevated: #2E3B48;
   --fv-card-secondary: #313C4C;
-  --fv-elevated: #242E3C;
-  --fv-hover: #3B4759;
+  --fv-card-hover: #212B37;
+  --fv-gold: #C6C62A;
+  --fv-gold-hover: #D7D73C;
+  --fv-gold-deep: #A9A920;
+  --fv-gold-bright: #E2E24E;
+  --fv-gold-ink: #10242C;
+  --fv-gold-soft: rgba(198, 198, 42, 0.14);
+  --fv-gold-glow: 0 6px 20px -6px rgba(198, 198, 42, 0.38);
+  --fv-text: #F5F5F5;
+  --fv-text-soft: #E2E8F0;
+  --fv-text-muted: #B7B4B4;
+  --fv-border: rgba(255, 255, 255, 0.10);
+  --fv-border-strong: rgba(255, 255, 255, 0.18);
+  --fv-border-gold: rgba(198, 198, 42, 0.55);
 
-  /* Audited TopupGamez Subtle Borders */
-  --fv-border: rgba(49, 60, 76, 0.52);
-  --fv-border-strong: rgba(148, 163, 184, 0.22);
-  --fv-border-gold: rgba(229, 176, 56, 0.52);
-  --fv-border-gold-strong: #E5B038;
+  --tgz-bg: #090C11;
+  --tgz-bg-secondary: #181F27;
+  --tgz-third: #121721;
+  --tgz-primary: #C6C62A;
+  --tgz-primary-hover: #D7D73C;
+  --tgz-primary-glow: rgba(198, 198, 42, 0.32);
+  --tgz-secondary: #181F27;
+  --tgz-card-primary: #181F27;
+  --tgz-card-secondary: #2E3B48;
+  --tgz-border-primary: rgba(255, 255, 255, 0.10);
+  --tgz-border-secondary: #363636;
+  --tgz-text: #F5F5F5;
+  --tgz-text-secondary: #B7B4B4;
+  --tgz-danger: #B42D6C;
 
-  /* Refined FAVOR Gold Accent (Replaces TopupGamez #E017D0 Pink/Magenta) */
-  --fv-gold: #E5B038;
-  --fv-gold-bright: #F0C14B;
-  --fv-gold-deep: #C9921D;
-  --fv-gold-ink: #13161C;
-  --fv-gold-soft: rgba(229, 176, 56, 0.14);
-  --fv-gold-soft-hover: rgba(229, 176, 56, 0.22);
-  --fv-gold-track: rgba(229, 176, 56, 0.20);
-  --fv-gold-glow: 0 6px 20px rgba(229, 176, 56, 0.20);
-  --fv-gold-ring: 0 0 0 3px rgba(229, 176, 56, 0.24);
-
-  /* Comfortable Text Contrast Hierarchy */
-  --fv-text: #F8FAFC;
-  --fv-text-soft: #CBD5E1;
-  --fv-muted: #94A3B8;
-  --fv-subtle: #64748B;
-
-  /* Map legacy storefront tokens cleanly */
-  --tgz-bg: var(--fv-bg);
-  --tgz-header: var(--fv-surface);
-  --tgz-header-sub: var(--fv-surface);
-  --tgz-card: var(--fv-card);
-  --tgz-card-2: var(--fv-card-secondary);
-  --tgz-primary: var(--fv-gold);
-  --tgz-primary-hover: var(--fv-gold-bright);
-  --tgz-primary-ink: var(--fv-gold-ink);
-  --tgz-border: var(--fv-border);
-  --tgz-text: var(--fv-text);
-  --tgz-muted: var(--fv-muted);
-
-  --ag-bg: var(--fv-bg);
-  --ag-bg-soft: var(--fv-surface);
-  --ag-panel: var(--fv-card);
-  --ag-panel-2: var(--fv-elevated);
-  --ag-text: var(--fv-text);
-  --ag-muted: var(--fv-muted);
-  --ag-line: var(--fv-border);
-  --ag-line-strong: var(--fv-border-strong);
-  --ag-card-border: var(--fv-border);
-  --ag-card-border-hover: var(--fv-border-gold);
-  --ag-lime: var(--fv-gold);
-  --ag-lime-ink: var(--fv-gold-ink);
-  --ag-link: var(--fv-gold);
-
-  /* Monochrome + Gold Status Tokens */
-  --st-success: 229, 176, 56;
-  --st-warning: 240, 193, 75;
-  --st-info: 203, 213, 225;
-  --st-danger: 148, 163, 184;
-  --st-neutral: 148, 163, 184;
+  --ag-bg: #090C11;
+  --ag-bg-soft: #121721;
+  --ag-panel: #181F27;
+  --ag-panel-2: #313C4C;
+  --ag-text: #F5F5F5;
+  --ag-muted: #B7B4B4;
+  --ag-line: rgba(255, 255, 255, 0.10);
+  --ag-line-strong: rgba(255, 255, 255, 0.18);
+  --ag-lime: #C6C62A;
+  --ag-lime-ink: #10242C;
+  --ag-blue: #3B82F6;
+  --ag-amber: #EAB308;
+  --ag-pink: #B42D6C;
 }
 
-/* --- Base Canvas & Focus/Selection States -------------------------------- */
-
+/* ---------- GLOBAL CANVAS & TYPOGRAPHY ---------- */
+html,
+body,
 body.ag-body,
-body.ag-scope,
-body.tgz-page,
-.tgz-page main.ag-main,
-.tgz-home {
-  background-color: var(--fv-bg) !important;
-  color: var(--fv-text);
+body.ag-body.tgz-page,
+body.ag-body.tgz-home,
+body.ag-body.tgz-invoices,
+body.ag-body.tgz-leaderboard,
+body.ag-body.tgz-calculator,
+body.ag-body.tgz-legal {
+  background-color: #090C11 !important;
+  color: #F5F5F5 !important;
   color-scheme: dark;
 }
 
-.ag-scope :focus-visible {
-  outline: 2px solid var(--fv-gold);
-  outline-offset: 2px;
+.ag-main,
+main.tgz-home-main,
+main.tgz-trx-main,
+main.tgz-calc-main,
+main.tgz-lb-main,
+main.favor-legal-main {
+  background-color: #090C11;
+  color: #F5F5F5;
 }
 
-.ag-scope .tgz-nav-search__input:focus,
-.ag-scope .tgz-nav-search__input:focus-visible {
-  outline: none !important;
+a {
+  color: #C6C62A;
+}
+
+a:hover {
+  color: #D7D73C;
+}
+
+/* ---------- NAVBAR / HEADER (Exact VEINSTORE sticky bg-secondary/80 #121721 + backdrop-blur 8px) ---------- */
+/* At scroll top over #090C11: rgba(18, 23, 33, 0.80) renders as exact #10141D.
+   When scrolled over content: semi-transparent glass blur identical to VEINSTORE. */
+.tgz-navbar,
+.ag-header {
+  position: sticky;
+  top: 0;
+  background: rgba(18, 23, 33, 0.80) !important;
+  background-color: rgba(18, 23, 33, 0.80) !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(54, 54, 54, 0.25) !important;
   box-shadow: none !important;
-}
-
-.ag-scope ::selection {
-  background: var(--fv-gold);
-  color: var(--fv-gold-ink);
-}
-
-.ag-scope button:disabled,
-.ag-scope input:disabled,
-.ag-scope select:disabled,
-.ag-scope [aria-disabled="true"] {
-  opacity: 0.48 !important;
-  cursor: not-allowed !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* --- Navbar (TopupGamez Frosted #1A222C + FAVOR Gold Active Accent) ------ */
-
-.tgz-navbar {
-  background-color: var(--fv-surface-glass) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--fv-border) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  transition: background-color 0.3s ease;
 }
 
 .tgz-navbar__top,
-.tgz-navbar__sub {
-  background-color: transparent !important;
-  border-color: var(--fv-border) !important;
-}
-
-.tgz-navbar__brand img {
-  height: 40px;
-  width: auto;
-  object-fit: contain;
-}
-
-.tgz-nav-iconbtn {
+.tgz-navbar__row--top {
   background: transparent !important;
-  border: 1px solid var(--fv-border) !important;
-  color: var(--fv-gold) !important;
-  border-radius: 10px !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+  border-bottom: 1px solid rgba(54, 54, 54, 0.25) !important;
 }
 
-.tgz-nav-iconbtn:hover {
-  background: rgba(229, 176, 56, 0.08) !important;
-  border-color: var(--fv-border-gold) !important;
-  box-shadow: 0 0 0 1px rgba(229, 176, 56, 0.35) !important;
-  color: var(--fv-gold-bright) !important;
+.tgz-navbar__sub {
+  background: transparent !important;
+  border-bottom: 0 !important;
 }
 
-.tgz-nav-link {
-  color: var(--fv-text) !important;
-  border-bottom: 2px solid transparent !important;
-  transition: color 0.18s ease, border-color 0.18s ease !important;
+/* Preserve original ALIGO logo colors with zero tinted glow */
+.tgz-navbar__brand img {
+  filter: none !important;
 }
 
-.tgz-nav-link:hover {
-  color: var(--fv-gold-bright) !important;
-  border-bottom-color: var(--fv-border-gold) !important;
+/* Search bar (Exact VEINSTORE bg-input/80 #313C4C + focus:border-primary #C6C62A) */
+.tgz-nav-search__field,
+.tgz-search__box,
+.tgz-search__input {
+  background: rgba(49, 60, 76, 0.82) !important;
+  border: 1px solid rgba(245, 245, 245, 0.10) !important;
+  color: #F5F5F5 !important;
 }
 
-.tgz-nav-link.is-active {
-  color: var(--fv-gold) !important;
-  border-bottom-color: var(--fv-gold) !important;
+.tgz-nav-search__input {
+  background: transparent !important;
+  border: 0 !important;
+  color: #F5F5F5 !important;
 }
 
-/* --- Hero & Content Section Containers ----------------------------------- */
-
-.tgz-home > .tgz-shell:first-child {
-  padding-top: 20px;
-  padding-bottom: 24px;
+.tgz-nav-search__input::placeholder,
+.tgz-search__input::placeholder {
+  color: rgba(183, 180, 180, 0.82) !important;
 }
 
-.tgz-hero__dot {
-  background: var(--fv-card-primary) !important;
+.tgz-nav-search__field:focus-within,
+.tgz-search__box:focus-within,
+.tgz-search__input:focus {
+  background: #313C4C !important;
+  border-color: #C6C62A !important;
+  box-shadow: 0 0 0 2px rgba(198, 198, 42, 0.25) !important;
 }
 
-.tgz-hero__dot.is-active {
-  background: var(--fv-gold) !important;
+.tgz-nav-search__icon,
+.tgz-search__icon {
+  color: #B7B4B4 !important;
 }
 
-.tgz-reseller-card,
-.tgz-side-card,
-.tgz-trx-card,
-.tgz-lb-card,
-.tgz-calc-card,
-.tgz-legal-card,
-.ag-scope .ag-card,
-.ag-scope .ag-table-wrap,
-.ag-scope .ag-article__widget {
-  background: var(--fv-surface) !important;
-  border: 1px solid var(--fv-border) !important;
+.tgz-nav-search__field:focus-within .tgz-nav-search__icon {
+  color: #C6C62A !important;
 }
 
-.ag-scope .ag-news__card {
-  background: var(--fv-surface) !important;
-  border: 1px solid var(--fv-border) !important;
-  border-radius: 12px !important;
-  overflow: hidden;
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+.tgz-nav-search__clear {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #F5F5F5 !important;
 }
 
-.ag-scope .ag-news__card:hover {
-  border-color: var(--fv-gold) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+.tgz-nav-search__clear:hover {
+  background: rgba(198, 198, 42, 0.25) !important;
+  color: #C6C62A !important;
 }
 
-.ag-scope .ag-article__widget {
-  background: var(--fv-surface) !important;
-  border: 1px solid var(--fv-border) !important;
-  border-radius: 14px !important;
+/* Search live dropdown (VEINSTORE --popover #171B1C) */
+.tgz-nav-search__dropdown,
+.tgz-search__dropdown {
+  background: #171B1C !important;
+  border: 1px solid #363636 !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72) !important;
 }
 
-.ag-scope .ag-article__latest a,
-.ag-scope .ag-article__topup a {
-  background: var(--fv-elevated) !important;
-  border: 1px solid var(--fv-border) !important;
-  border-radius: 10px !important;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+.tgz-search-modal__hint {
+  color: #B7B4B4 !important;
 }
 
-.ag-scope .ag-article__latest a:hover,
-.ag-scope .ag-article__topup a:hover {
-  background: var(--fv-card-primary) !important;
-  border-color: var(--fv-border-gold) !important;
+.tgz-search-modal__item {
+  background: #181F27 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F5F5F5 !important;
 }
 
-.ag-scope .ag-article__cat {
-  background: var(--fv-gold-soft) !important;
-  color: var(--fv-gold-bright) !important;
-  border: 1px solid rgba(229, 176, 56, 0.36) !important;
+.tgz-search-modal__item:hover,
+.tgz-search-modal__item:focus-visible,
+.tgz-search__item:hover {
+  background: #2E3B48 !important;
+  border-color: rgba(198, 198, 42, 0.55) !important;
 }
 
-.tgz-trx-hero {
-  background: linear-gradient(135deg, #1A222C 0%, #242E3C 100%) !important;
-  border: 1px solid var(--fv-border) !important;
+.tgz-search-modal__item img {
+  background: #090C11 !important;
 }
 
-/* Search Pill & Modals (TopupGamez bg-custom-bg-secondary #1A222C) */
-.tgz-search-pill,
-.tgz-dmenu-dialog,
-.tgz-dropdown__menu {
-  background: var(--fv-surface) !important;
-  border: 1px solid var(--fv-border) !important;
-  color: var(--fv-text) !important;
+.tgz-search-modal__meta strong,
+.tgz-search__item-title {
+  color: #F5F5F5 !important;
 }
 
-.tgz-search-pill:focus-within {
-  border-color: var(--fv-gold) !important;
-  box-shadow: var(--fv-gold-ring) !important;
+.tgz-search-modal__meta small,
+.tgz-search__item-sub {
+  color: #B7B4B4 !important;
 }
 
-/* Category Tabs (TopupGamez bg-custom-card-secondary #313C4C -> Active Gold) */
-.tgz-tab {
-  background: var(--fv-card-secondary) !important;
-  border: 1px solid transparent !important;
-  color: var(--fv-text) !important;
-  border-radius: 10px !important;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+/* Navbar links & VEIN GOLD active underline (matching VEINSTORE text-primary + h-[2px] bg-primary) */
+.tgz-navlink,
+.tgz-sublink {
+  color: #E2E8F0 !important;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
-.tgz-tab:hover {
-  background: var(--fv-hover) !important;
-  border-color: var(--fv-border-gold) !important;
+.tgz-navlink:hover,
+.tgz-sublink:hover,
+.tgz-navlink:focus-visible,
+.tgz-sublink:focus-visible {
   color: #FFFFFF !important;
 }
 
-.tgz-tab.is-active {
-  background: var(--fv-gold) !important;
-  color: var(--fv-gold-ink) !important;
-  border-color: transparent !important;
-  font-weight: 700 !important;
+.tgz-navlink.is-active,
+.tgz-sublink.is-active {
+  color: #C6C62A !important;
+  border-bottom-color: #C6C62A !important;
 }
 
-.tgz-tab.is-active:hover {
-  background: var(--fv-gold-bright) !important;
-  color: var(--fv-gold-ink) !important;
+.tgz-navlink.is-active svg,
+.tgz-sublink.is-active svg {
+  color: #C6C62A !important;
 }
 
-/* --- Selective Primary CTAs (Dark Ink #13161C on Refined Gold #E5B038) --- */
+.tgz-navlink::after {
+  background: #C6C62A !important;
+}
 
+/* Navbar icon buttons (VEINSTORE border-border/50 bg-transparent hover:bg-muted) */
+.tgz-icon-btn,
+.tgz-menu-btn,
+.tgz-nav-iconbtn,
+.tgz-lang-pill {
+  background: rgba(24, 31, 39, 0.75) !important;
+  border: 1px solid #363636 !important;
+  color: #F5F5F5 !important;
+}
+
+.tgz-icon-btn:hover,
+.tgz-menu-btn:hover,
+.tgz-nav-iconbtn:hover,
+.tgz-nav-iconbtn:focus-visible {
+  background: #2E3B48 !important;
+  border-color: rgba(198, 198, 42, 0.55) !important;
+  color: #C6C62A !important;
+}
+
+.tgz-nav-gridbtn {
+  background: rgba(24, 31, 39, 0.75) !important;
+  border: 1px solid #363636 !important;
+  color: #C6C62A !important;
+}
+
+.tgz-nav-gridbtn:hover,
+.tgz-nav-gridbtn.is-open {
+  background: #2E3B48 !important;
+  border-color: #C6C62A !important;
+  box-shadow: 0 0 0 1px rgba(198, 198, 42, 0.40) !important;
+  color: #C6C62A !important;
+}
+
+/* Desktop Grid Popup Modal (.tgz-dmenu-dialog — VEINSTORE --popover #171B1C + --card #181F27) */
+.tgz-dmenu-backdrop {
+  background: rgba(9, 12, 17, 0.72) !important;
+  backdrop-filter: blur(4px);
+}
+
+.tgz-dmenu-dialog {
+  background: #171B1C !important;
+  border: 1px solid #363636 !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72) !important;
+}
+
+.tgz-dmenu-close {
+  color: #B7B4B4 !important;
+}
+
+.tgz-dmenu-close:hover,
+.tgz-dmenu-close:focus-visible {
+  background: #2E3B48 !important;
+  color: #C6C62A !important;
+}
+
+.tgz-dmenu-dialog .tgz-menu-group__title {
+  color: #B7B4B4 !important;
+}
+
+.tgz-dmenu-dialog .tgz-menu-card {
+  background: #181F27 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F5F5F5 !important;
+}
+
+.tgz-dmenu-dialog .tgz-menu-card:hover,
+.tgz-dmenu-dialog .tgz-menu-card:focus-visible,
+.tgz-dmenu-dialog .tgz-menu-card.is-active {
+  background: #2E3B48 !important;
+  border-color: rgba(198, 198, 42, 0.55) !important;
+  color: #FFFFFF !important;
+}
+
+.tgz-dmenu-dialog .tgz-menu-card__icon {
+  color: #C6C62A !important;
+}
+
+.tgz-dmenu-dialog .tgz-menu-card__label {
+  color: #F5F5F5 !important;
+}
+
+/* Kalkulator Inline Dropdown Wrapper (transparent!) & Popup Menu (--popover #171B1C) */
+.tgz-dropdown {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.tgz-dropdown__menu,
+.tgz-menu-popover,
+.ag-dropdown {
+  background: #171B1C !important;
+  border: 1px solid #363636 !important;
+  color: #F5F5F5 !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72) !important;
+}
+
+.tgz-dropdown__item {
+  color: #F5F5F5 !important;
+}
+
+.tgz-dropdown__item:hover,
+.tgz-dropdown__item.is-active,
+.tgz-menu-popover a:hover {
+  background: rgba(198, 198, 42, 0.14) !important;
+  color: #FFFFFF !important;
+}
+
+.tgz-dropdown__icon {
+  color: #C6C62A !important;
+}
+
+.tgz-dropdown__item small,
+.tgz-dropdown__desc {
+  color: #B7B4B4 !important;
+}
+
+.tgz-auth-btn,
 .tgz-btn-login,
 .tgz-reseller-card__btn,
-.tgz-trx-search-btn,
-.tgz-help-btn,
-.tgz-calc-btn,
-.ag-scope .ag-btn--primary,
-.ag-scope .ag-btn-primary,
-.tgz-product .pp-cta-btn,
-.tgz-product .pp-submit-btn,
-.tgz-product .pp-submit,
-.tgz-product .pp-pay-btn,
-.tgz-product button[type="submit"],
-.tgz-product [data-role="checkout-btn"],
-.tgz-product [data-role="order-btn"] {
-  background: var(--fv-gold) !important;
-  color: var(--fv-gold-ink) !important;
-  border-color: transparent !important;
-  font-weight: 700;
-  transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+.tgz-btn--primary,
+.ag-btn--primary {
+  background: #C6C62A !important;
+  border: 1px solid #C6C62A !important;
+  color: #10242C !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 18px -6px rgba(198, 198, 42, 0.35);
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
 
+.tgz-auth-btn:hover,
 .tgz-btn-login:hover,
 .tgz-reseller-card__btn:hover,
-.tgz-trx-search-btn:hover,
-.tgz-help-btn:hover,
-.tgz-calc-btn:hover,
-.ag-scope .ag-btn--primary:hover,
-.ag-scope .ag-btn-primary:hover,
-.tgz-product .pp-cta-btn:hover,
-.tgz-product .pp-submit-btn:hover,
-.tgz-product .pp-submit:hover,
-.tgz-product .pp-pay-btn:hover,
-.tgz-product button[type="submit"]:hover {
-  background: var(--fv-gold-bright) !important;
-  color: var(--fv-gold-ink) !important;
-  box-shadow: var(--fv-gold-glow);
+.tgz-btn--primary:hover,
+.ag-btn--primary:hover {
+  background: #D7D73C !important;
+  border-color: #D7D73C !important;
+  color: #10242C !important;
+  box-shadow: 0 8px 22px -6px rgba(198, 198, 42, 0.45);
 }
 
+.tgz-auth-btn:active,
 .tgz-btn-login:active,
 .tgz-reseller-card__btn:active,
-.tgz-trx-search-btn:active,
-.tgz-help-btn:active,
-.tgz-calc-btn:active,
-.ag-scope .ag-btn--primary:active,
-.ag-scope .ag-btn-primary:active {
-  background: var(--fv-gold-deep) !important;
-  color: var(--fv-gold-ink) !important;
-  transform: translateY(1px);
+.tgz-btn--primary:active,
+.ag-btn--primary:active {
+  background: #A9A920 !important;
+  color: #10242C !important;
 }
 
-.tgz-product .pp-step-num,
-.tgz-product .pp-step__num,
-.tgz-product .pp-step-badge,
-.tgz-product .pp-badge-num,
-.tgz-product .pp-num {
-  background: var(--fv-gold) !important;
-  color: var(--fv-gold-ink) !important;
+.tgz-showmore-btn {
+  border-color: rgba(198, 198, 42, 0.55) !important;
+  color: #C6C62A !important;
 }
 
-.tgz-mnav__fab,
-.tgz-mnav__fab svg {
-  background: var(--fv-gold) !important;
-  color: var(--fv-gold-ink) !important;
-  border-color: var(--fv-bg) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(229, 176, 56, 0.28) !important;
+.tgz-showmore-btn:hover {
+  background: #C6C62A !important;
+  border-color: #C6C62A !important;
+  color: #10242C !important;
 }
 
-.tgz-mnav {
-  background: rgba(26, 34, 44, 0.96) !important;
-  border-top: 1px solid var(--fv-border) !important;
+.tgz-nav-gridbtn {
+  color: #C6C62A !important;
+  border-color: rgba(198, 198, 42, 0.35) !important;
 }
 
-/* Secondary / Outline Buttons & Form Inputs */
-.ag-scope .ag-btn--ghost,
-.ag-scope .ag-btn--outline {
-  background: var(--fv-card-secondary);
-  border: 1px solid var(--fv-border-strong);
-  color: var(--fv-text);
+.tgz-sublink.is-active {
+  color: #C6C62A !important;
+  border-bottom-color: #C6C62A !important;
 }
 
-.ag-scope .ag-btn--ghost:hover,
-.ag-scope .ag-btn--outline:hover {
-  background: var(--fv-hover);
-  border-color: var(--fv-border-gold);
-  color: #FFFFFF;
+.tgz-auth-btn--outline,
+.ag-btn--outline,
+.ag-btn--ghost {
+  background: transparent !important;
+  border: 1px solid #363636 !important;
+  color: #F5F5F5 !important;
 }
 
-.ag-scope .ag-input,
-.ag-scope .ag-select,
-.ag-scope textarea.ag-input {
-  background: var(--fv-elevated);
-  border-color: var(--fv-border-strong);
-  color: var(--fv-text);
+.tgz-auth-btn--outline:hover,
+.ag-btn--outline:hover,
+.ag-btn--ghost:hover {
+  background: #2E3B48 !important;
+  border-color: rgba(198, 198, 42, 0.55) !important;
+  color: #FFFFFF !important;
 }
 
-.ag-scope .ag-input:focus,
-.ag-scope .ag-select:focus,
-.ag-scope textarea.ag-input:focus {
-  border-color: var(--fv-gold);
-  box-shadow: var(--fv-gold-ring);
+/* Clean primary & outline CTA buttons */
+
+/* ---------- HERO BANNER CAROUSEL ---------- */
+.tgz-hero {
+  background: #090C11 !important;
 }
 
-/* Monochrome + Refined Gold Badges */
-.ag-scope .ag-badge--success,
-.ag-scope .ag-badge--warning {
-  background: var(--fv-gold-soft);
-  color: var(--fv-gold-bright);
-  border: 1px solid rgba(229, 176, 56, 0.36);
+.tgz-hero__arrow {
+  background: #C6C62A !important;
+  border: 1px solid rgba(198, 198, 42, 0.65) !important;
+  color: #10242C !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
-.ag-scope .ag-badge--info,
-.ag-scope .ag-badge--danger,
-.ag-scope .ag-badge--neutral {
-  background: var(--fv-card-secondary);
-  color: var(--fv-text-soft);
-  border: 1px solid var(--fv-border-strong);
+.tgz-hero__arrow:hover {
+  background: #D7D73C !important;
+  color: #10242C !important;
 }
 
-.ag-scope .ag-form-error,
-.ag-scope .ag-notice-alert,
-.ag-scope .ag-form-success {
-  background: var(--fv-gold-soft);
-  border-color: var(--fv-border-gold);
-  color: var(--fv-gold-bright);
+.tgz-hero__dot {
+  background: rgba(255, 255, 255, 0.30) !important;
 }
 
-.ag-scope .ag-news__cat,
-.ag-scope .ag-article__latest-cat {
-  background: var(--fv-gold);
-  color: var(--fv-gold-ink);
+.tgz-hero__dot.is-active,
+.tgz-hero-dot.is-active,
+.fpc__dot.is-active {
+  background: #C6C62A !important;
 }
 
-/* Floating WhatsApp Button is styled globally in public/css/floating-whatsapp.css */
+/* ---------- SECTION HEADINGS & SUBTITLES ---------- */
+.tgz-section__title,
+.tgz-home h2,
+.tgz-home h3 {
+  color: #F5F5F5 !important;
+}
 
-/* ==========================================================================
-   ORGANIC ASYMMETRIC FOOTER WAVE
-   Seamless transition from #13161C canvas into #1A222C footer via currentColor.
-   ========================================================================== */
+.tgz-section__sub,
+.tgz-home .tgz-section__head p,
+.tgz-section-sub {
+  color: #B7B4B4 !important;
+}
 
-.tgz-footer-wave {
-  position: relative;
+/* ---------- POPULAR / TERLARIS CARDS ---------- */
+.tgz-popular-card,
+.tgz-popcard {
+  background: #181F27 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F5F5F5 !important;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tgz-popular-card:hover,
+.tgz-popcard:hover {
+  border-color: rgba(198, 198, 42, 0.65) !important;
+  box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(198, 198, 42, 0.35);
+  transform: translateY(-2px);
+}
+
+.tgz-popular-card__title,
+.tgz-popcard__title {
+  color: #F5F5F5 !important;
+}
+
+.tgz-popular-card__sub,
+.tgz-popcard__sub {
+  color: #B7B4B4 !important;
+}
+
+/* ---------- CATEGORY TABS & CATALOG SEARCH (Exact VEINSTORE Pill Style) ---------- */
+.tgz-tab,
+.tgz-cat-btn {
+  background: #2E3B48 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F5F5F5 !important;
+  font-weight: 600;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.tgz-tab:hover,
+.tgz-cat-btn:hover {
+  background: #313C4C !important;
+  border-color: rgba(198, 198, 42, 0.45) !important;
+  color: #FFFFFF !important;
+}
+
+.tgz-tab.is-active,
+.tgz-cat-btn.is-active {
+  background: #C6C62A !important;
+  border-color: #C6C62A !important;
+  color: #10242C !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 18px -6px rgba(198, 198, 42, 0.38);
+}
+
+.tgz-catalog-search input {
+  background: #313C4C !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #F5F5F5 !important;
+}
+
+.tgz-catalog-search input::placeholder {
+  color: #B7B4B4 !important;
+}
+
+.tgz-catalog-search input:focus {
+  border-color: #0050C1 !important;
+  box-shadow: 0 0 0 2px rgba(0, 80, 193, 0.35) !important;
+}
+
+/* ---------- PRODUCT CATALOG CARDS ---------- */
+.tgz-pcard,
+.tgz-card {
+  background: #181F27 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F5F5F5 !important;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tgz-pcard:hover,
+.tgz-card:hover {
+  border-color: rgba(198, 198, 42, 0.65) !important;
+  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(198, 198, 42, 0.35);
+  transform: translateY(-2px);
+}
+
+.tgz-pcard__title,
+.tgz-pcard__name,
+.tgz-card__title {
+  color: #F5F5F5 !important;
+}
+
+.tgz-pcard__sub,
+.tgz-card__sub {
+  color: #B7B4B4 !important;
+}
+
+/* Promo / Reseller Card */
+.tgz-reseller-card {
+  background: #181F27 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #F5F5F5 !important;
+}
+
+.tgz-reseller-card__content h1 {
+  color: #F5F5F5 !important;
+}
+
+.tgz-reseller-card__content h2 {
+  color: #B7B4B4 !important;
+}
+
+/* ---------- GENERIC CARDS, MODALS, ALERTS, BADGES ---------- */
+.ag-card {
+  background: #181F27 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #F5F5F5 !important;
+}
+
+.ag-note {
+  background: rgba(59, 130, 246, 0.12) !important;
+  border: 1px solid rgba(59, 130, 246, 0.32) !important;
+  color: #BFDBFE !important;
+}
+
+.ag-badge--success,
+.badge-success {
+  background: rgba(34, 197, 94, 0.16) !important;
+  color: #4ADE80 !important;
+  border: 1px solid rgba(34, 197, 94, 0.40) !important;
+}
+
+.ag-badge--warning,
+.badge-warning {
+  background: rgba(234, 179, 8, 0.16) !important;
+  color: #FACC15 !important;
+  border: 1px solid rgba(234, 179, 8, 0.42) !important;
+}
+
+.ag-badge--danger,
+.badge-danger {
+  background: rgba(180, 45, 108, 0.22) !important;
+  color: #F9A8D4 !important;
+  border: 1px solid rgba(180, 45, 108, 0.50) !important;
+}
+
+.ag-badge--info,
+.badge-info {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #BFDBFE !important;
+  border: 1px solid rgba(59, 130, 246, 0.40) !important;
+}
+
+/* ---------- FOOTER (Pixel-Accurate NESSTA TOPUP Composition + ALIGO Brand & VEINSTORE Palette) ---------- */
+.aligo-footer-art {
   width: 100%;
+  background: #090C11;
   overflow: hidden;
   line-height: 0;
-  background: var(--fv-bg) !important;
-  color: var(--fv-footer) !important;
-  margin-top: 0 !important;
-  padding-top: 24px;
-  margin-bottom: -2px !important;
-  pointer-events: none;
+  margin: 24px 0 0;
+  padding: 0;
 }
 
-.tgz-footer-wave svg {
+.aligo-footer-art img {
   display: block;
   width: 100%;
-  height: 104px;
+  height: auto;
 }
 
-@media (max-width: 1024px) {
-  .tgz-footer-wave svg {
-    height: 76px;
+@media (max-width: 767px) {
+  .aligo-footer-art {
+    margin-top: 16px;
   }
 }
 
-@media (max-width: 640px) {
-  .tgz-footer-wave {
-    padding-top: 12px;
-  }
-
-  .tgz-footer-wave svg {
-    height: 52px;
-  }
-}
-
-.tgz-footer {
-  background: var(--fv-footer) !important;
+.tgz-footer,
+footer.tgz-footer,
+footer.aligo-footer {
+  background: #090C11 !important;
   border-top: 0 !important;
+  color: #B7B4B4 !important;
+  padding: 0 !important;
   margin-top: 0 !important;
 }
 
-.tgz-footer__bottom {
-  border-top-color: var(--fv-border) !important;
+.aligo-footer__inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 52px 24px 32px;
 }
 
-.tgz-footer__logo img {
+.aligo-footer__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+
+@media (min-width: 768px) {
+  .aligo-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .aligo-footer__grid {
+    grid-template-columns: 1.55fr 1.25fr 0.85fr 0.9fr;
+    gap: 36px;
+  }
+}
+
+.aligo-footer__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.aligo-footer__logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.aligo-footer__logo img {
   height: 44px;
   width: auto;
   object-fit: contain;
+  display: block;
 }
 
-/* --- 1. Product Catalog Grid (Games, Pulsa, Paket Data, Baru Dirilis) ---- */
-
-.tgz-pgrid {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 12px !important;
+.aligo-footer__desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #B7B4B4;
+  max-width: 400px;
 }
 
-@media (min-width: 768px) {
-  .tgz-pgrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 16px !important;
-  }
+.aligo-footer__socials {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
 }
 
-@media (min-width: 1024px) {
-  .tgz-pgrid {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    gap: 16px !important;
-  }
+.aligo-footer__social {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F5F5F5 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
-@media (min-width: 1280px) {
-  .tgz-pgrid {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    gap: 16px !important;
-  }
+.aligo-footer__social:hover {
+  background: #2E3B48;
+  border-color: rgba(198, 198, 42, 0.55);
+  color: #C6C62A !important;
+  transform: translateY(-1px);
 }
 
-/* --- 2. Popular / Trending Carousel Cards -------------------------------- */
-
-.tgz-pop-track {
-  gap: 12px !important;
+.aligo-footer__col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.tgz-pop-track .tgz-pcard {
-  flex: 0 0 calc((100% - 24px) / 3) !important;
-  min-width: 112px !important;
-  max-width: 210px !important;
+.aligo-footer__heading {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #C6C62A !important;
+  letter-spacing: 0.01em;
 }
 
-@media (min-width: 768px) {
-  .tgz-pop-track {
-    gap: 16px !important;
-  }
-
-  .tgz-pop-track .tgz-pcard {
-    flex: 0 0 180px !important;
-  }
+.aligo-footer__wa-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #181F27;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #F5F5F5 !important;
+  text-decoration: none;
+  max-width: 290px;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
 }
 
-@media (min-width: 1024px) {
-  .tgz-pop-track .tgz-pcard {
-    flex: 0 0 192px !important;
-  }
+.aligo-footer__wa-card:hover {
+  background: #212B37;
+  border-color: rgba(198, 198, 42, 0.55);
+  color: #FFFFFF !important;
+  transform: translateY(-1px);
 }
 
-@media (min-width: 1280px) {
-  .tgz-pop-track .tgz-pcard {
-    flex: 0 0 200px !important;
-  }
+.aligo-footer__wa-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
-/* --- 3. Unified Product Card (.tgz-pcard — Exact TopupGamez #1A222C) ----- */
-
-.tgz-pcard {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 0 !important;
-  height: 100% !important;
-  padding: 0 !important;
-  border-radius: 10px !important;
-  background: var(--fv-surface) !important;
-  border: 1px solid var(--fv-border) !important;
-  overflow: hidden !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24) !important;
-  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease !important;
+.aligo-footer__wa-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.16);
+  color: #22C55E;
+  flex: none;
 }
 
-.tgz-pcard:hover {
-  border-color: var(--fv-gold) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(229, 176, 56, 0.22) !important;
+.aligo-footer__wa-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #F5F5F5;
 }
 
-.tgz-pcard__media {
-  position: relative !important;
-  width: 100% !important;
-  aspect-ratio: 4 / 5 !important;
-  overflow: hidden !important;
-  border-radius: 9px 9px 0 0 !important;
-  background: var(--fv-third) !important;
+.aligo-footer__wa-chevron {
+  color: #B7B4B4;
+  flex: none;
+  transition: transform 0.16s ease, color 0.16s ease;
 }
 
-@media (min-width: 768px) {
-  .tgz-pcard__media {
-    aspect-ratio: 3 / 4 !important;
-  }
+.aligo-footer__wa-card:hover .aligo-footer__wa-chevron {
+  color: #C6C62A;
+  transform: translateX(2px);
 }
 
-.tgz-pcard__poster {
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  transition: transform 0.3s ease !important;
+.aligo-footer__hours {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #B7B4B4;
 }
 
-.tgz-pcard:hover .tgz-pcard__poster {
-  transform: scale(1.05) !important;
+.aligo-footer__hours svg {
+  color: #C6C62A;
+  flex: none;
 }
 
-.tgz-pcard__hover {
-  background: linear-gradient(to top, rgba(229, 176, 56, 0.68) 0%, rgba(19, 22, 28, 0.16) 60%, transparent 100%) !important;
+.aligo-footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.tgz-pcard__logo {
-  max-height: 44px !important;
-  width: auto !important;
-  object-fit: contain !important;
+.aligo-footer__links--compact {
+  margin-top: 2px;
+  gap: 8px;
 }
 
-.tgz-pcard__footer {
-  width: 100% !important;
-  height: 44px !important;
-  padding: 6px 8px !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
-  flex-shrink: 0 !important;
-  background: var(--fv-surface) !important;
+.aligo-footer__links a {
+  color: #E2E8F0 !important;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-decoration: none;
+  width: fit-content;
+  transition: color 0.15s ease;
 }
 
-.tgz-pcard__title {
-  margin: 0 !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  line-height: 1.3 !important;
-  color: var(--fv-text) !important;
-  display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important;
-  line-clamp: 2 !important;
-  -webkit-box-orient: vertical !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  word-break: break-word !important;
+.aligo-footer__links a:hover {
+  color: #C6C62A !important;
 }
 
-@media (min-width: 768px) {
-  .tgz-pcard__footer {
-    height: 46px !important;
-    padding: 6px 10px !important;
-  }
-
-  .tgz-pcard__title {
-    font-size: 13.5px !important;
-  }
+.aligo-footer__bottom {
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid #171B23;
+  text-align: center;
 }
 
+.aligo-footer__bottom p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #B7B4B4;
+}
+
+/* ---------- SCROLLBAR ---------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #090C11;
+}
+::-webkit-scrollbar-thumb {
+  background: #2E3B48;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #313C4C;
+}

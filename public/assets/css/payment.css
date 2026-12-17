@@ -602,7 +602,7 @@
 .pp-pay-tile__price {
   font-size: 12px;
   font-weight: 700;
-  color: #f1b715;
+  color: var(--aligo-accent, #38BDF8);
   line-height: 1.2;
 }
 
