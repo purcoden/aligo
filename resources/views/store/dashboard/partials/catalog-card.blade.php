@@ -20,5 +20,5 @@
     @if (! empty($category->min_price))
         <span class="ag-pcard__price">Mulai Rp {{ number_format((int) $category->min_price, 0, ',', '.') }}</span>
     @endif
-    <img class="ag-pcard__snow" src="{{ asset('assets/images/decor/card-snow.svg') }}" alt="" aria-hidden="true" draggable="false">
+    <img class="ag-pcard__snow" src="{{ \App\Support\Media::publicUrl('assets/images/decor/card-snow.svg') }}" alt="" aria-hidden="true" draggable="false">
 </a>

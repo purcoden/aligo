@@ -82,7 +82,6 @@
         </script>
     @endif
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}{{ $assetVer('assets/css/payment.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $assetVer('css/topupgamez-home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-product.css') }}{{ $assetVer('css/topupgamez-product.css') }}">
 @endpush
 

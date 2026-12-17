@@ -11,7 +11,6 @@
 
 @push('head')
     @include('store.partials.invoice-result-styles')
-    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $assetVer('css/topupgamez-home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-invoices.css') }}{{ $assetVer('css/topupgamez-invoices.css') }}">
 @endpush
 

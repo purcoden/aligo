@@ -13,10 +13,6 @@
     $hoverLogo = \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp');
 @endphp
 
-@push('head')
-    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}?v={{ @filemtime(public_path('css/topupgamez-home.css')) }}">
-@endpush
-
 @section('content')
     <main class="ag-main tgz-home">
         {{-- ======================= BANNER CAROUSEL ======================= --}}

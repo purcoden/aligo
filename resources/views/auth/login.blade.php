@@ -10,7 +10,10 @@
     <title>Login Admin - ALIGO</title>
 
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/images/logo/favicon.png') }}" type="image/png">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-48x48.png') }}" type="image/png" sizes="48x48">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-32x32.png') }}" type="image/png" sizes="32x32">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-16x16.png') }}" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/seo/apple-touch-icon.png') }}">
 
     <link rel="stylesheet" href="{{ asset('assets/vendor/animation/animate.min.css') }}">
     <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -35,6 +38,8 @@
             padding: 0;
             overflow: hidden !important;
             box-sizing: border-box;
+            background-color: #090C11;
+            color: #F5F5F5;
         }
 
         *,
@@ -74,34 +79,61 @@
             color: #F5F5F5;
         }
 
-        /* CARD FORM DIBATASI LEBARNYA AGAR RAPI DI DESKTOP DAN BISA MEMBUNGKUS CONTENT */
-        .form_container {
+        /* CARD FORM DIBATASI LEBARNYA AGAR RAPI DI DESKTOP DAN BISA MEMBUNGKUS CONTENT
+           Specificity disamakan dengan admin-theme.css (.login-form-container .form_container)
+           agar background kartu tidak tertimpa menjadi putih. */
+        .login-form-container .form_container {
             width: 100%;
             max-width: 420px;
             background: #181F27;
-            border: 1px solid rgba(255, 255, 255, 0.10);
+            background-color: #181F27;
+            border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 14px;
             padding: 1.75rem;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
         }
 
-        .form_container h3,
-        .form_container .form-label {
-            color: #F5F5F5;
+        .login-form-container .form_container .app-form {
+            padding: 0;
         }
 
-        .form_container .text-secondary {
-            color: #B7B4B4 !important;
+        .login-form-container .form_container h3 {
+            color: #F8FAFC;
+            font-weight: 700;
         }
 
-        .form_container .form-control {
-            background: #313C4C;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: #F5F5F5;
+        .login-form-container .form_container p,
+        .login-form-container .form_container .text-secondary {
+            color: #CBD5E1 !important;
         }
 
-        .form_container .form-control::placeholder {
-            color: #B7B4B4;
+        .login-form-container .form_container .form-label {
+            color: #F1F5F9;
+            font-weight: 500;
+        }
+
+        .login-form-container .form_container .form-control {
+            background: #232C3B;
+            background-color: #232C3B;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #F8FAFC;
+        }
+
+        .login-form-container .form_container .form-control::placeholder {
+            color: #94A3B8 !important;
+            opacity: 1 !important;
+        }
+
+        .login-form-container .form_container .form-control:focus {
+            background: #232C3B;
+            background-color: #232C3B;
+            border-color: #38BDF8;
+            color: #F8FAFC;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+        }
+
+        .login-form-container .form_container #togglePassword {
+            color: #CBD5E1 !important;
         }
 
         /* UKURAN LOGO */

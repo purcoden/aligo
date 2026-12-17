@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && npm run build:storefront",
+        "build:storefront": "node scripts/build-storefront-assets.mjs",
         "dev": "vite"
     },
     "devDependencies": {

@@ -11,7 +11,6 @@
 @endphp
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $assetVer('css/topupgamez-home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-invoices.css') }}{{ $assetVer('css/topupgamez-invoices.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-leaderboard.css') }}{{ $assetVer('css/topupgamez-leaderboard.css') }}">
 @endpush
