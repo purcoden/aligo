@@ -63,6 +63,57 @@ return [
     'price_rounding' => (int) env('DIGIFLAZZ_PRICE_ROUNDING', 100),
 
     /*
+    | Kebijakan margin kompetitif per brand / kategori provider (digiflazz:apply-pricing-policy).
+    | Prioritas resolusi: sku_overrides -> brand_overrides -> provider_category_rules -> fallback.
+    | Seluruh harga dibulatkan ke atas kelipatan `price_rounding` (Rp100) dan dijaga >= modal + min_profit_rp.
+    */
+    'pricing_policy' => [
+        'min_profit_rp' => 200,
+
+        'sku_overrides' => [
+            // Pulsa mikro Telkomsel 2.000: modal Rp2.105 -> flat Rp800 + pembulatan Rp100 = Rp3.000 (laba Rp895 / 42,52%)
+            'pre34880578' => ['type' => 'flat', 'value' => 800, 'tier' => 'pulsa_mikro'],
+        ],
+
+        'brand_overrides' => [
+            // Override spesifik per brand (case-insensitive)
+            'Valorant'           => ['type' => 'percent', 'value' => 7.0,  'tier' => 'valorant'],
+            'Steam Wallet (IDR)' => ['type' => 'percent', 'value' => 5.0,  'tier' => 'steam_wallet'],
+
+            // Game populer (target 7-9% -> 8%)
+            'MOBILE LEGENDS'              => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'FREE FIRE'                   => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'PUBG MOBILE'                 => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Genshin Impact'              => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Honkai Star Rail'            => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Honor of Kings'              => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Call of Duty MOBILE'         => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Magic Chess'                 => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'GARENA'                      => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'FC Mobile'                   => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Delta Force'                 => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'Zenless Zone Zero'           => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+            'League of Legends Wild Rift' => ['type' => 'percent', 'value' => 8.0, 'tier' => 'game_populer'],
+        ],
+
+        'provider_category_rules' => [
+            'Games'              => ['type' => 'percent', 'value' => 9.5,  'tier' => 'game_lainnya'],
+            'E-Money'            => ['type' => 'flat',    'value' => 2000, 'tier' => 'ewallet'],
+            'Pulsa'              => ['type' => 'flat',    'value' => 1500, 'tier' => 'pulsa'],
+            'Data'               => ['type' => 'percent', 'value' => 6.0,  'tier' => 'paket_data'],
+            'Voucher'            => ['type' => 'percent', 'value' => 7.0,  'tier' => 'voucher'],
+            'PLN'                => ['type' => 'percent', 'value' => 3.0,  'tier' => 'utilitas'],
+            'TV'                 => ['type' => 'percent', 'value' => 3.0,  'tier' => 'utilitas'],
+            'Gas'                => ['type' => 'percent', 'value' => 3.0,  'tier' => 'utilitas'],
+            'Paket SMS & Telpon' => ['type' => 'percent', 'value' => 5.0,  'tier' => 'utilitas'],
+            'Aktivasi Voucher'   => ['type' => 'percent', 'value' => 5.0,  'tier' => 'utilitas'],
+            'Masa Aktif'         => ['type' => 'percent', 'value' => 5.0,  'tier' => 'utilitas'],
+        ],
+
+        'fallback' => ['type' => 'percent', 'value' => 10.0, 'tier' => 'default'],
+    ],
+
+    /*
     | Pemetaan nama kategori Digiflazz -> gambar LOKAL di public/assets (digiflazz:assign-category-images).
     | Hanya gambar yang benar-benar sesuai dengan produk. Kategori yang tidak ada di sini
     | (Aniimo, Heartopia, K-VISION dan GOL, Pertamina Gas) memang belum punya gambar lokal.
