@@ -175,6 +175,7 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
         $this->assertStringNotContainsString('alice.secret@gmail.com', $html);
         $this->assertStringNotContainsString('081374928111', $html);
         $this->assertStringNotContainsString('Alice Rahmawati', $html);
+        $this->assertStringContainsString('***ce Rahmawati', $html);
         $this->assertStringNotContainsString('Citra', $html);
         $this->assertStringContainsString('2 transaksi', $html);
         $this->assertStringContainsString('150.000', $html);
