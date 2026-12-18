@@ -39,6 +39,9 @@
         <env name="DUITKU_IS_PRODUCTION" value="false" force="true"/>
         <env name="VIPAYMENT_API_ID" value="" force="true"/>
         <env name="VIPAYMENT_API_KEY" value="" force="true"/>
+        <env name="VIP_RESELLER_ENABLED" value="false" force="true"/>
+        <env name="VIP_RESELLER_API_ID" value="" force="true"/>
+        <env name="VIP_RESELLER_API_KEY" value="" force="true"/>
         <env name="DIGIFLAZZ_USERNAME" value="" force="true"/>
         <env name="DIGIFLAZZ_API_KEY" value="" force="true"/>
         <env name="DIGIFLAZZ_PROD_USERNAME" value="" force="true"/>

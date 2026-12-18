@@ -78,7 +78,7 @@
     // item.isDiamond (ServiceLabel::mentionsDiamond, per item).
   ];
   var DIAMOND_ICON_FILE = 'aligo-diamond-icon.webp';
-  var DEBOUNCE_CHECK_MS = 600;
+  var DEBOUNCE_CHECK_MS = 800;
   // Filter rentang harga baru ditampilkan kalau satu grup nominal punya lebih
   // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu
   // difilter sama sekali.
@@ -771,20 +771,40 @@
       // di bawah). Baris status ada di markup dari awal tapi kosong/hidden —
       // hanya terisi setelah cek yang sungguhan selesai, tidak pernah
       // menampilkan info sebelum ada hasil.
+      // Pengecekan username berjalan otomatis (debounce 800 ms) begitu seluruh
+      // field wajib terisi. Tidak ada tombol manual Cek Username.
       var statusHtml = canCheckId
-        ? '<p class="pp-check-id__status" data-role="pp-check-id-status" hidden></p>'
+        ? '<p class="pp-check-id__status" data-role="pp-check-id-status" style="margin-top:10px;margin-bottom:0;" hidden></p>'
         : '';
 
-      // Voucher/kode: tidak ada field yang perlu diisi, hanya keterangan.
+      var guide = detail.accountGuide && typeof detail.accountGuide === 'object' ? detail.accountGuide : null;
+      var guideIconBtn = guide
+        ? '<button type="button" class="pp-guide-trigger" data-role="pp-guide-open" ' +
+            'aria-label="Panduan pengisian data akun" title="Panduan" ' +
+            'style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;' +
+            'border-radius:9999px;border:1px solid rgba(56,189,248,0.6);background:rgba(56,189,248,0.12);color:#38BDF8;' +
+            'font-size:11px;font-weight:700;line-height:1;cursor:pointer;vertical-align:middle;padding:0;">i</button>'
+        : '';
+
+      // Voucher/kode: tidak ada field yang perlu diisi; panduan hanya melalui tombol modal Panduan.
       var fieldsHtml = noTarget
-        ? '<p class="pp-hint">' + escapeHtml(detail.idTooltip
-            || 'Kode dikirim otomatis ke Riwayat Pesanan dan email setelah pembayaran dikonfirmasi.') + '</p>'
+        ? (guide
+            ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                '<button type="button" class="pp-guide-trigger" data-role="pp-guide-open" ' +
+                  'style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;' +
+                  'border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.1);color:#38BDF8;' +
+                  'font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;">' +
+                  '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:9999px;border:1px solid currentColor;font-size:10px;font-weight:700;">i</span>' +
+                  'Panduan</button>' +
+              '</div>'
+            : '')
         : '<div class="pp-field-grid">' +
             '<div>' +
-            '<label for="ppTarget" class="pp-field__label">' + escapeHtml(detail.idLabel) + '</label>' +
+            '<label for="ppTarget" class="pp-field__label" style="display:inline-flex;align-items:center;">' +
+              '<span>' + escapeHtml(detail.idLabel) + '</span>' + guideIconBtn +
+            '</label>' +
             '<input id="ppTarget" type="text" data-role="pp-target" class="pp-input" autocomplete="off" placeholder="' +
             escapeHtml(detail.idPlaceholder || 'Masukkan ' + detail.idLabel) + '">' +
-            (detail.idTooltip ? '<p class="pp-hint">' + escapeHtml(detail.idTooltip) + '</p>' : '') +
             '</div>' +
             zoneFieldHtml() +
           '</div>';
@@ -801,6 +821,13 @@
         '</div>';
 
       renderAccountNotice();
+
+      var guideBtn = accountStepEl.querySelector('[data-role="pp-guide-open"]');
+      if (guideBtn && guide) {
+        guideBtn.addEventListener('click', function () {
+          openAccountGuideModal(guide);
+        });
+      }
 
       var targetInput = accountStepEl.querySelector('[data-role="pp-target"]');
       if (targetInput) {
@@ -823,6 +850,100 @@
           onAccountFieldChanged();
         });
       }
+    }
+
+    function openAccountGuideModal(guide) {
+      var existing = document.getElementById('pp-account-guide-modal');
+      if (existing) existing.remove();
+
+      var fields = Array.isArray(guide.fields) ? guide.fields : [];
+      var steps = Array.isArray(guide.steps) ? guide.steps : [];
+
+      var fieldsHtml = fields.length
+        ? '<div style="margin-bottom:14px;">' +
+            '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94A3B8;margin-bottom:6px;">Data yang Diperlukan</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+              fields.map(function (f) {
+                return '<span style="display:inline-block;padding:4px 10px;border-radius:9999px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#E0F2FE;font-size:12px;font-weight:600;">' + escapeHtml(f) + '</span>';
+              }).join('') +
+            '</div>' +
+          '</div>'
+        : '';
+
+      var exampleHtml = guide.example
+        ? '<div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#0B101B;border:1px solid rgba(148,163,184,0.2);">' +
+            '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94A3B8;margin-bottom:4px;">Contoh Pengisian</div>' +
+            '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#38BDF8;word-break:break-word;">' + escapeHtml(guide.example) + '</div>' +
+          '</div>'
+        : '';
+
+      var stepsHtml = steps.length
+        ? '<div style="margin-bottom:14px;">' +
+            '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94A3B8;margin-bottom:8px;">Cara Menemukan Data Akun</div>' +
+            '<ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:#E2E8F0;font-size:13.5px;line-height:1.55;">' +
+              steps.map(function (s) {
+                return '<li>' + escapeHtml(s) + '</li>';
+              }).join('') +
+            '</ol>' +
+          '</div>'
+        : '';
+
+      var noteHtml = guide.note
+        ? '<div style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#FDE68A;font-size:12.5px;line-height:1.5;">' +
+            '<strong style="color:#FBBF24;">Catatan:</strong> ' + escapeHtml(guide.note) +
+          '</div>'
+        : '';
+
+      var overlay = document.createElement('div');
+      overlay.id = 'pp-account-guide-modal';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'pp-guide-modal-title');
+      overlay.style.cssText =
+        'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;' +
+        'padding:16px;background:rgba(5,8,15,0.78);backdrop-filter:blur(4px);';
+
+      overlay.innerHTML =
+        '<div data-role="pp-guide-card" style="width:100%;max-width:480px;max-height:88vh;overflow-y:auto;' +
+          'border-radius:16px;background:#121722;border:1px solid #263044;box-shadow:0 24px 60px rgba(0,0,0,0.55);' +
+          'color:#F8FAFC;font-family:inherit;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #1E293B;">' +
+            '<div>' +
+              '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#38BDF8;">Panduan</div>' +
+              '<h3 id="pp-guide-modal-title" style="margin:2px 0 0;font-size:16px;font-weight:700;color:#F8FAFC;">' + escapeHtml(guide.title || 'Panduan Data Akun') + '</h3>' +
+            '</div>' +
+            '<button type="button" data-role="pp-guide-close" aria-label="Tutup panduan" ' +
+              'style="width:32px;height:32px;border-radius:8px;border:1px solid #263044;background:#1A2233;color:#CBD5E1;font-size:18px;line-height:1;cursor:pointer;">&times;</button>' +
+          '</div>' +
+          '<div style="padding:18px 20px;">' +
+            fieldsHtml +
+            exampleHtml +
+            stepsHtml +
+            noteHtml +
+          '</div>' +
+          '<div style="padding:12px 20px 16px;display:flex;justify-content:flex-end;border-top:1px solid #1E293B;">' +
+            '<button type="button" data-role="pp-guide-close" ' +
+              'style="padding:8px 18px;border-radius:8px;border:none;background:#2563EB;color:#FFFFFF;font-size:13px;font-weight:600;cursor:pointer;">Mengerti</button>' +
+          '</div>' +
+        '</div>';
+
+      function closeModal() {
+        document.removeEventListener('keydown', onKeyDown);
+        overlay.remove();
+      }
+      function onKeyDown(e) {
+        if (e.key === 'Escape') closeModal();
+      }
+
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closeModal();
+      });
+      var closeBtns = overlay.querySelectorAll('[data-role="pp-guide-close"]');
+      for (var i = 0; i < closeBtns.length; i++) {
+        closeBtns[i].addEventListener('click', closeModal);
+      }
+      document.addEventListener('keydown', onKeyDown);
+      document.body.appendChild(overlay);
     }
 
     // Ikon peringatan (inline SVG, sejalan dengan ikon lain di storefront —
@@ -964,7 +1085,7 @@
 
       state.checking = true;
       state.recheckPending = false;
-      renderCheckStatus({ type: 'loading', message: 'Mengecek ID...' });
+      renderCheckStatus({ type: 'loading', message: 'Memeriksa username...' });
 
       postJSON(detail.nicknameUrl, { target: requestedTarget, zone: requestedZone || null })
         .then(function (body) {
@@ -973,18 +1094,18 @@
           if (body.found === false) {
             state.idVerified = false;
             state.nickname = null;
-            renderCheckStatus({ type: 'error', message: body.message || 'ID tujuan tidak ditemukan. Periksa lagi ID yang Anda masukkan.' });
+            renderCheckStatus({ type: 'error', message: body.message || 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.' });
           } else {
             state.idVerified = true;
             state.nickname = body.nickname || null;
-            renderCheckStatus({ type: 'ok', message: body.message || body.nickname });
+            renderCheckStatus({ type: 'ok', message: 'Username ditemukan: ' + (body.message || body.nickname) + ' — Pastikan username sesuai akun Anda.' });
           }
         })
         .catch(function (err) {
           if (isStale(seq, requestedTarget, requestedZone)) return;
           state.idVerified = false;
           state.nickname = null;
-          renderCheckStatus({ type: 'error', message: (err && err.message) || 'Cek ID sedang tidak bisa dilakukan. Coba lagi sebentar lagi.' });
+          renderCheckStatus({ type: 'error', message: (err && err.message) || 'Layanan pengecekan username sedang bermasalah. Coba lagi sebentar lagi.' });
         })
         .then(function () {
           state.checking = false;

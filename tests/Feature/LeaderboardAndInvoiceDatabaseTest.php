@@ -175,10 +175,24 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
         $this->assertStringNotContainsString('alice.secret@gmail.com', $html);
         $this->assertStringNotContainsString('081374928111', $html);
         $this->assertStringNotContainsString('Alice Rahmawati', $html);
-        $this->assertStringContainsString('***ce Rahmawati', $html);
+        $this->assertStringContainsString('Al*** Ra*******', $html);
         $this->assertStringNotContainsString('Citra', $html);
         $this->assertStringContainsString('2 transaksi', $html);
         $this->assertStringContainsString('150.000', $html);
+    }
+
+    public function test_leaderboard_name_masking_rules_handle_all_cases(): void
+    {
+        $this->assertSame('Ac**** Go****', LeaderboardBoard::lightMaskName('Achmad Gozali'));
+        $this->assertSame('Ju*****', LeaderboardBoard::lightMaskName('Julaiha'));
+        $this->assertSame('Ha******', LeaderboardBoard::lightMaskName('Hartanto'));
+        $this->assertSame('Mo** Nu* Ha******', LeaderboardBoard::lightMaskName('Moch Nur Hartanto'));
+        $this->assertSame('Al*', LeaderboardBoard::lightMaskName('Ali'));
+        $this->assertSame('Li', LeaderboardBoard::lightMaskName('Li'));
+        $this->assertSame('Pe*******', LeaderboardBoard::lightMaskName('   '));
+        $this->assertSame('Éd***** Ño**', LeaderboardBoard::lightMaskName('Édouard Ñoño'));
+        // Idempoten: tidak ada masking ganda
+        $this->assertSame('Ac**** Go****', LeaderboardBoard::lightMaskName(LeaderboardBoard::lightMaskName('Achmad Gozali')));
     }
 
     public function test_invoice_page_does_not_leak_other_users_transactions_to_guests(): void

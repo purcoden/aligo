@@ -318,6 +318,25 @@ class CheckoutController extends Controller
             throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia untuk dipesan.']);
         }
 
+        // Validasi nickname VIP Reseller (maks. 5 menit, server-side) khusus game aktif.
+        // Produk pulsa, e-wallet, data, voucher, dan non-game tidak terpengaruh.
+        if ($service->kind === VipService::KIND_GAME) {
+            $nickLookup = $service->nicknameLookup();
+            if ($nickLookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($nickLookup['code'])) {
+                $ownerKey = \App\Services\VipReseller\VipResellerNicknameService::ownerKeyFromRequest($request);
+                $targetVal = trim((string) $data['target']);
+                $zoneVal = isset($data['zone']) && trim((string) $data['zone']) !== '' ? trim((string) $data['zone']) : null;
+                $verified = app(\App\Services\VipReseller\VipResellerNicknameService::class)
+                    ->hasValidVerification($ownerKey, $nickLookup['code'], $targetVal, $zoneVal);
+
+                if (! $verified) {
+                    throw ValidationException::withMessages([
+                        'target' => 'Silakan cek dan konfirmasi username game terlebih dahulu (berlaku 5 menit).',
+                    ]);
+                }
+            }
+        }
+
         // Batas per kontak (email & nomor WA), di luar throttle per IP: mencegah
         // endpoint ini dipakai membanjiri satu alamat/nomor dengan email tagihan
         // dan menumpuk tagihan tak berbayar di Tripay.

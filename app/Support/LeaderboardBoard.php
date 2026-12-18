@@ -165,31 +165,31 @@ class LeaderboardBoard
     }
 
     /**
-     * Masking ringan nama customer leaderboard:
-     * - Multi-kata: maks. 3 karakter awal diganti "***", bagian belakang dipertahankan
-     *   (mis. "Achmad Gozali" -> "***mad Gozali", "Ade Setiawan" -> "*** Setiawan").
-     * - Satu kata: tampilkan 3 karakter awal + "***" (mis. "julaiha" -> "jul***").
+     * Standardisasi sensor nama customer leaderboard (privasi publik):
+     * - Setiap kata mempertahankan maksimal 2 karakter pertama; sisanya diganti "*".
+     * - Kata 1–2 karakter tetap utuh; spasi antar kata dipertahankan.
+     * - Aman untuk nama kosong, Unicode, dan idempoten (tidak terjadi masking ganda).
      */
     public static function lightMaskName(string $name): string
     {
         $clean = trim((string) preg_replace('/\s+/u', ' ', $name));
         if ($clean === '') {
-            return 'Pel***';
+            return 'Pe*******';
         }
 
-        $parts = explode(' ', $clean);
-        if (count($parts) === 1) {
-            $len = mb_strlen($clean);
-            $keep = $len > 3 ? 3 : max(1, $len - 1);
+        $parts = preg_split('/\s+/u', $clean) ?: [];
+        $masked = [];
 
-            return mb_substr($clean, 0, $keep) . '***';
+        foreach ($parts as $word) {
+            $len = mb_strlen($word, 'UTF-8');
+            if ($len <= 2) {
+                $masked[] = $word;
+                continue;
+            }
+
+            $masked[] = mb_substr($word, 0, 2, 'UTF-8') . str_repeat('*', $len - 2);
         }
 
-        $first = $parts[0];
-        $rest = implode(' ', array_slice($parts, 1));
-        $firstLen = mb_strlen($first);
-        $maskedFirst = $firstLen > 3 ? '***' . mb_substr($first, 3) : '***';
-
-        return $maskedFirst . ' ' . $rest;
+        return implode(' ', $masked);
     }
 }

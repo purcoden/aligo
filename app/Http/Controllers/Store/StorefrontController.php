@@ -319,14 +319,17 @@ class StorefrontController extends Controller
      * config('vipayment.nickname'). Karena pemetaan itu per kategori, satu
      * layanan mana pun di kategori ini sudah cukup untuk mendapatkannya.
      */
-    public function checkId(Request $request, ServiceCategory $category, VipaymentClient $client): JsonResponse
+    public function checkId(Request $request, ServiceCategory $category, \App\Services\VipReseller\VipResellerNicknameService $nicknameService): JsonResponse
     {
         abort_unless($category->is_active, 404);
         abort_if($category->is_blocked_from_sale, 404);
 
-        // Cek ID memakai API nickname VIP Reseller (nonaktif). Digiflazz tidak menyediakannya.
-        $lookup = VipaymentClient::isEnabled()
+        // Cek ID memakai layanan khusus VIP Reseller (terpisah dari fulfillment Digiflazz).
+        $candidate = \App\Services\VipReseller\VipResellerNicknameService::isEnabled()
             ? $category->services()->listable()->first()?->nicknameLookup()
+            : null;
+        $lookup = ($candidate !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($candidate['code']))
+            ? $candidate
             : null;
 
         if ($lookup === null) {
@@ -344,7 +347,7 @@ class StorefrontController extends Controller
         ]), CustomerValidation::attributes());
 
         try {
-            $result = $client->gameNickname($lookup['code'], $data['target'], $data['zone'] ?? null);
+            $result = $nicknameService->lookup($lookup['code'], $data['target'], $data['zone'] ?? null);
         } catch (VipaymentRejectedException $e) {
             // Provider menjawab dan bilang ID-nya tidak ada. Ini hasil pencarian
             // yang sah, bukan kegagalan, jadi dikirim sebagai 200 — memakai 422
@@ -374,8 +377,17 @@ class StorefrontController extends Controller
             ], 422);
         }
 
+        $nicknameService->rememberVerified(
+            \App\Services\VipReseller\VipResellerNicknameService::ownerKeyFromRequest($request),
+            $lookup['code'],
+            $data['target'],
+            $data['zone'] ?? null,
+            $result['nickname']
+        );
+
         return response()->json([
             'found'    => true,
+            'verified' => true,
             'nickname' => $result['nickname'],
             'country'  => $result['country'] ?? null,
             'message'  => $result['country']
@@ -615,8 +627,8 @@ class StorefrontController extends Controller
             // Cek ID memakai API nickname VIP Reseller; endpoint checkId() menolak bila VIP nonaktif
             // (Digiflazz tidak menyediakannya). Tanpa gerbang yang sama di sini, halaman tetap mewajibkan
             // verifikasi yang mustahil dan pesanan game tidak bisa dibuat.
-            'nicknameUrl' => ($lookup !== null && VipaymentClient::isEnabled()) ? route('storefront.check-id', $category->slug) : null,
-            'requireCheck' => $lookup !== null && VipaymentClient::isEnabled(),
+            'nicknameUrl' => ($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null,
+            'requireCheck' => $lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code']),
 
             'quantity'   => $this->quantityRules($category, $services),
             'categories' => $this->nominalGroups($category, $services),
@@ -658,7 +670,8 @@ class StorefrontController extends Controller
      */
     private function accountFieldsPayload(ServiceCategory $category, Collection $services, ?array $lookup): array
     {
-        $spec = DataTujuanField::spec($this->accountPresetKey($category, $services, $lookup));
+        $presetKey = $this->accountPresetKey($category, $services, $lookup);
+        $spec = DataTujuanField::spec($presetKey);
 
         // Dropdown readable (custom listbox di purchase-panel.js) untuk preset
         // yang menandai 'zone_options' => true di config (lihat DataTujuanField
@@ -687,6 +700,40 @@ class StorefrontController extends Controller
                 'title' => 'Deskripsi ' . $category->label,
                 'steps' => $this->purchaseSteps($spec),
             ],
+            'accountGuide' => $this->accountGuideFor($category, $presetKey),
+        ];
+    }
+
+    /**
+     * Panduan dinamis pengisian data akun untuk modal "Panduan" pada halaman
+     * detail produk. Mengambil dari config/product_guides.php berdasarkan nama
+     * kategori (case-insensitive) atau fallback preset input.
+     *
+     * @return array{title: string, fields: array<int, string>, example: string, steps: array<int, string>, note: string}
+     */
+    private function accountGuideFor(ServiceCategory $category, string $presetKey): array
+    {
+        $byCategory = config('product_guides.by_category', []);
+        $key = strtolower(trim((string) $category->name));
+
+        if (isset($byCategory[$key]) && is_array($byCategory[$key])) {
+            return $byCategory[$key];
+        }
+
+        $fallback = config("product_guides.fallback_by_preset.{$presetKey}");
+        if (is_array($fallback)) {
+            return $fallback;
+        }
+
+        return [
+            'title' => 'Panduan Data Akun ' . $category->label,
+            'fields' => ['ID / Nomor Tujuan (wajib)'],
+            'example' => 'Masukkan ID atau nomor tujuan dengan benar',
+            'steps' => [
+                'Periksa ID akun atau nomor tujuan Anda terlebih dahulu.',
+                'Pastikan data yang dimasukkan tidak mengandung spasi atau kesalahan ketik.',
+            ],
+            'note' => 'Pastikan data tujuan sudah benar sebelum melanjutkan pembayaran.',
         ];
     }
 
@@ -742,19 +789,9 @@ class StorefrontController extends Controller
         $repeated = $services->countBy('name')->filter(fn(int $count) => $count > 1);
 
         $groups = $services
-            ->groupBy(function (VipService $service) use ($category): string {
-                if ($category->kind === VipService::KIND_PREPAID) {
-                    return (string) (data_get($service->meta, 'type') ?: 'lainnya');
-                }
-
-                if ($category->kind === VipService::KIND_GAME) {
-                    return (string) ($service->nominal_group ?: '');
-                }
-
-                return '';
-            })
+            ->groupBy(fn(VipService $service): string => $this->resolveNominalGroupKey($category, $service))
             ->map(fn(Collection $items, string $key) => [
-                'label' => $key === '' ? 'Pilih Nominal' : Str::headline(str_replace('-', ' ', $key)),
+                'label' => $this->resolveNominalGroupLabel($category, $key),
                 'items' => $items
                     ->map(fn(VipService $service) => $this->nominalItem(
                         $service,
@@ -770,13 +807,202 @@ class StorefrontController extends Controller
                     ->all(),
             ]);
 
-        // Grup reguler (key kosong) selalu tampil PALING BAWAH — grup musiman
-        // (Weekly Pass, Monthly Bundle, dll) lebih menarik untuk disorot lebih
-        // dulu. sortBy stabil (PHP 8+), jadi urutan antar grup musiman sendiri
-        // tetap mengikuti urutan kemunculan aslinya.
-        $sorted = $groups->filter(fn(array $group) => $group['items'] !== [])->sortBy(fn($group, string $key) => $key === '' ? 1 : 0)->values()->all();
+        // Urutkan grup: produk spesial/pass/membership di atas, reguler/utama
+        // di bawah (sortBy stabil di PHP 8+).
+        $sorted = $groups
+            ->filter(fn(array $group) => $group['items'] !== [])
+            ->sortBy(fn($group, string $key) => $this->nominalGroupSortWeight($key))
+            ->values()
+            ->all();
 
         return $sorted;
+    }
+
+    private function resolveNominalGroupKey(ServiceCategory $category, VipService $service): string
+    {
+        if (filled($service->nominal_group)) {
+            return (string) $service->nominal_group;
+        }
+
+        $name = strtolower(trim((string) $service->name));
+        $catName = strtolower(trim((string) $category->name));
+        $metaType = strtolower(trim((string) data_get($service->meta, 'type', '')));
+
+        if ($category->kind === VipService::KIND_GAME) {
+            if (str_contains($name, 'weekly diamond pass') || str_contains($name, 'weekly pass')) {
+                return 'weekly-diamond-pass';
+            }
+            if (str_contains($name, 'twilight pass')) {
+                return 'twilight-pass';
+            }
+            if (str_contains($name, 'starlight')) {
+                return 'starlight-member';
+            }
+            if (str_contains($name, 'welkin moon') || str_contains($name, 'supply pass')) {
+                return 'membership-pass';
+            }
+            if (str_contains($name, 'membership') || $metaType === 'membership') {
+                return 'membership';
+            }
+            if (str_contains($name, 'paket populer')) {
+                return 'paket-populer';
+            }
+            if ($catName === 'fc mobile' && str_contains($name, 'silver')) {
+                return 'silver';
+            }
+            if ($catName === 'stumble guys') {
+                if (str_contains($name, 'gems') && str_contains($name, 'token')) {
+                    return 'bundle-gems-tokens';
+                }
+                if (str_contains($name, 'token')) {
+                    return 'tokens';
+                }
+                return 'gems';
+            }
+
+            return 'regular-game';
+        }
+
+        if ($category->kind === VipService::KIND_PREPAID) {
+            if (in_array($catName, ['dana', 'go pay', 'ovo', 'shopee pay', 'linkaja'], true)) {
+                return 'saldo-ewallet';
+            }
+            if ($catName === 'pln') {
+                return 'token-pln';
+            }
+            if ($catName === 'pertamina gas') {
+                return 'token-pertagas';
+            }
+            if ($catName === 'k-vision dan gol') {
+                return 'paket-tv';
+            }
+            if (in_array($catName, [
+                'alfamart voucher', 'indomaret', 'google play indonesia',
+                'razer gold', 'spotify', 'steam wallet (idr)',
+                'unipin voucher', 'vidio',
+            ], true)) {
+                return 'voucher-digital';
+            }
+
+            // Operator seluler (Telkomsel, Indosat, XL, AXIS, Tri, Smartfren, by.U)
+            if (str_contains($name, 'telepon') || str_contains($metaType, 'telepon')) {
+                return 'paket-telepon';
+            }
+            if (str_contains($name, 'masa aktif')) {
+                return 'masa-aktif';
+            }
+            if (str_contains($name, 'aktivasi voucher') || str_contains($name, 'voucher ')) {
+                return 'voucher-data';
+            }
+            if (str_contains($name, 'paket populer')) {
+                return 'paket-populer';
+            }
+            if (
+                preg_match('/\b\d+(?:[.,]\d+)?\s*(?:gb|mb)\b/i', $name) === 1
+                || str_contains($name, 'data')
+                || str_contains($name, 'unlimited')
+                || str_contains($name, 'freedom')
+                || str_contains($name, 'xtra combo')
+                || str_contains($name, 'yellow')
+                || str_contains($name, 'flash')
+                || str_contains($name, 'happy')
+                || str_contains($metaType, 'aigo')
+                || str_contains($metaType, 'freedom')
+                || str_contains($metaType, 'xtra combo')
+                || str_contains($metaType, 'unlimited')
+                || str_contains($metaType, 'flash')
+                || str_contains($metaType, 'happy')
+                || str_contains($metaType, 'yellow')
+            ) {
+                return 'paket-data';
+            }
+
+            return 'pulsa-reguler';
+        }
+
+        return '';
+    }
+
+    private function resolveNominalGroupLabel(ServiceCategory $category, string $key): string
+    {
+        $catName = strtolower(trim((string) $category->name));
+
+        $fixedLabels = [
+            'weekly-diamond-pass' => 'Weekly Diamond Pass',
+            'twilight-pass'       => 'Twilight Pass',
+            'starlight-member'    => 'Starlight Member',
+            'membership-pass'     => 'Membership & Pass',
+            'membership'          => 'Membership',
+            'paket-populer'       => 'Paket Populer',
+            'silver'              => 'Silver',
+            'bundle-gems-tokens'  => 'Bundle Gems & Tokens',
+            'tokens'              => 'Tokens',
+            'gems'                => 'Gems',
+            'saldo-ewallet'       => 'Saldo E-Wallet',
+            'token-pln'           => 'Token Listrik PLN',
+            'token-pertagas'      => 'Token Pertagas',
+            'paket-tv'            => 'Paket TV K-Vision & GOL',
+            'voucher-digital'     => 'Kode Voucher',
+            'paket-telepon'       => 'Paket Telepon & SMS',
+            'masa-aktif'          => 'Masa Aktif Kartu',
+            'voucher-data'        => 'Voucher Data',
+            'paket-data'          => 'Paket Data',
+            'pulsa-reguler'       => 'Pulsa Reguler',
+        ];
+
+        if (isset($fixedLabels[$key])) {
+            return $fixedLabels[$key];
+        }
+
+        if ($key === 'regular-game') {
+            $currencyByGame = [
+                'mobile legends'               => 'Diamond',
+                'free fire'                    => 'Diamond',
+                'magic chess'                  => 'Diamonds',
+                'pubg mobile'                  => 'UC',
+                'genshin impact'               => 'Genesis Crystals',
+                'honkai star rail'             => 'Oneiric Shard',
+                'zenless zone zero'            => 'Monochrome',
+                'valorant'                     => 'Valorant Points (VP)',
+                'league of legends wild rift'  => 'Wild Cores',
+                'call of duty mobile'          => 'CP',
+                'arena of valor'               => 'Vouchers',
+                'garena'                       => 'Garena Shell',
+                'honor of kings'               => 'Tokens',
+                'blood strike'                 => 'Gold',
+                'delta force'                  => 'Delta Coins',
+                'eggy party'                   => 'Eggy Coins',
+                'fc mobile'                    => 'FC Points',
+                'super sus'                    => 'Goldstar',
+            ];
+
+            return $currencyByGame[$catName] ?? 'Pilih Nominal';
+        }
+
+        return $key === '' ? 'Pilih Nominal' : Str::headline(str_replace('-', ' ', $key));
+    }
+
+    private function nominalGroupSortWeight(string $key): int
+    {
+        return match ($key) {
+            'weekly-diamond-pass' => 10,
+            'twilight-pass'       => 15,
+            'starlight-member'    => 18,
+            'membership-pass'     => 20,
+            'membership'          => 20,
+            'paket-populer'       => 25,
+            'bundle-gems-tokens'  => 26,
+            'silver'              => 28,
+            'tokens'              => 29,
+            'pulsa-reguler'       => 30,
+            'paket-data'          => 40,
+            'voucher-data'        => 45,
+            'paket-telepon'       => 50,
+            'masa-aktif'          => 55,
+            'regular-game', 'gems' => 90,
+            ''                    => 100,
+            default               => 35,
+        };
     }
 
     /** @return array<string, mixed> */
