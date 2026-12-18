@@ -243,6 +243,15 @@ class EmailOtpService
                 return OtpResult::make(OtpResult::INVALID);
             }
 
+            // OTP registrasi/login terikat ke email saat dikirim: bila email akun diubah
+            // (mis. oleh admin) setelah itu, kode lama tidak boleh memverifikasi email baru.
+            if ($purpose !== Verification::PURPOSE_EMAIL_CHANGE
+                && $row->email !== EmailPolicy::normalize((string) $customer->email)) {
+                $row->forceFill(['invalidated_at' => now()])->save();
+
+                return OtpResult::make(OtpResult::EXPIRED);
+            }
+
             $expected = $this->hash($code, $customer, $purpose, $row->email);
 
             if (! hash_equals($row->code_hash, $expected)) {
@@ -339,7 +348,10 @@ class EmailOtpService
                 return OtpResult::make(OtpResult::TAKEN);
             }
 
+            $previousEmail = $customer->email;
+
             $customer->forceFill(['email' => $row->email, 'email_verified_at' => now()])->save();
+            \App\Support\Auth\ResetTokens::forgetCustomer($previousEmail);
 
             return OtpResult::make(OtpResult::VERIFIED);
         }

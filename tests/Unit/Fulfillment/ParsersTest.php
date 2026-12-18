@@ -124,7 +124,10 @@ class ParsersTest extends TestCase
 
         $this->assertSame('user@mail.com', $r['account']);
         $this->assertSame('Rahasia123', $r['password']);
-        $this->assertSame('https://example.com/aturan', $r['notes'][0]['url']);
+        // Default-deny: tanpa allowlist host, URL dari provider tidak menjadi tautan.
+        $this->assertNull($r['notes'][0]['url']);
+        $withAllow = (new AccessParser())->parse('AKUN=a@b.co | KETENTUAN=https://example.com/aturan', ['example.com']);
+        $this->assertSame('https://example.com/aturan', $withAllow['notes'][0]['url']);
         $this->assertSame('Ketentuan', $r['notes'][0]['label']);
     }
 

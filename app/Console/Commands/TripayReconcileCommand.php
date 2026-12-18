@@ -64,7 +64,7 @@ class TripayReconcileCommand extends Command
             $query->where('created_at', '>=', Carbon::now()->subHours((int) $this->option('hours')));
         }
 
-        $transactions = $query->orderBy('id')->get();
+        $transactions = $query->orderBy('id')->limit(300)->get();
 
         if ($transactions->isEmpty()) {
             $this->info('Tidak ada transaksi yang perlu dicocokkan.');

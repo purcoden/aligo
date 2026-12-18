@@ -57,7 +57,8 @@ class AuthController extends Controller
             'password' => 'required|string',
         ], CustomerValidation::messages(), CustomerValidation::attributes());
 
-        $key = 'storefront-login:' . sha1(mb_strtolower($data['login']) . '|' . $request->ip());
+        $normalizedLogin = Customer::normalizePhone($data['login']) ?? mb_strtolower(trim($data['login']));
+        $key = 'storefront-login:' . sha1($normalizedLogin . '|' . $request->ip());
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([

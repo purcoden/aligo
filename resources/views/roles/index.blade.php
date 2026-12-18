@@ -237,7 +237,8 @@
                         },
                         {
                             data: 'name',
-                            className: 'fw-bold'
+                            className: 'fw-bold',
+                            render: (d, type) => type === 'display' ? esc(d) : d
                         },
                         {
                             data: 'users_count',
@@ -284,7 +285,7 @@
                         html += `<button type="button" class="icon-action text-primary" title="Ubah" onclick="editRole(${r.id})"><i class="fa-solid fa-pen-to-square"></i></button>`;
                     }
                     if (rolePerms.canDelete) {
-                        html += `<button type="button" class="icon-action text-danger" title="Hapus" onclick="confirmDeleteRole(${r.id}, '${esc(r.name)}')"><i class="fa-solid fa-trash"></i></button>`;
+                        html += `<button type="button" class="icon-action text-danger" title="Hapus" data-role-id="${esc(r.id)}" data-role-name="${esc(r.name)}"><i class="fa-solid fa-trash js-role-delete-icon"></i></button>`;
                     }
                     return html + '</div>';
                 }
@@ -302,7 +303,7 @@
                                             <i class="fa-solid fa-pen-to-square me-1"></i> Ubah</button>`;
                         }
                         if (rolePerms.canDelete) {
-                            actions += `<button type="button" class="btn btn-ios-danger btn-icon" onclick="confirmDeleteRole(${r.id}, '${esc(r.name)}')">
+                            actions += `<button type="button" class="btn btn-ios-danger btn-icon" data-role-id="${esc(r.id)}" data-role-name="${esc(r.name)}">
                                             <i class="fa-solid fa-trash"></i></button>`;
                         }
                         container.append(`
@@ -320,6 +321,11 @@
                             </div>`);
                     });
                 }
+
+                // Delegated handler: nama role tidak pernah disisipkan ke atribut JavaScript inline.
+                $(document).on('click', '[data-role-id][data-role-name]', function() {
+                    confirmDeleteRole(Number(this.dataset.roleId), this.dataset.roleName);
+                });
 
                 $('#selectAllRows').on('click', function() {
                     $('.row-checkbox').prop('checked', this.checked);

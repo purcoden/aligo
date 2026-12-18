@@ -182,14 +182,15 @@ class InvoiceController extends Controller
      */
     private function maskPhone(?string $phone): ?string
     {
-        if (blank($phone) || strlen($phone) < 8) {
+        if (blank($phone)) {
             return $phone;
         }
 
-        $start = substr($phone, 0, 6);
-        $end = substr($phone, -3);
+        // Nomor dipakai sebagai rahasia verifikasi kepemilikan (OrderAccess):
+        // hanya 2 digit terakhir yang boleh terlihat oleh tamu.
+        $end = strlen($phone) > 4 ? substr($phone, -2) : '';
 
-        return $start.str_repeat('*', max(3, strlen($phone) - 9)).$end;
+        return str_repeat('*', max(6, strlen($phone) - strlen($end))).$end;
     }
 
     /**

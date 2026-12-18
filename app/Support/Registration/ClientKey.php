@@ -27,6 +27,12 @@ class ClientKey
         if (str_contains($ip, ':')) {
             $packed = @inet_pton($ip);
 
+            // IPv4-mapped IPv6 (::ffff:a.b.c.d) dikembalikan ke IPv4 agar klien IPv4
+            // tidak runtuh ke satu bucket /64 yang sama.
+            if ($packed !== false && strlen($packed) === 16 && str_starts_with($packed, str_repeat("\x00", 10) . "\xff\xff")) {
+                return (string) inet_ntop(substr($packed, 12, 4));
+            }
+
             if ($packed !== false && strlen($packed) === 16) {
                 return bin2hex(substr($packed, 0, 8)) . '::/64';
             }

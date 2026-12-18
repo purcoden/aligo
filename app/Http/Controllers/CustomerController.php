@@ -156,6 +156,8 @@ class CustomerController extends Controller
     {
         $data = $request->validate($this->rules($customer), $this->messages());
 
+        $previousEmail = $customer->email;
+
         $customer->fill([
             'name'      => $data['name'],
             'username'  => $data['username'],
@@ -170,7 +172,17 @@ class CustomerController extends Controller
             $customer->tokens()->delete();
         }
 
+        if (! $customer->is_active) {
+            // Cookie remember-me pra-penonaktifan tidak boleh hidup lagi saat akun diaktifkan kembali.
+            $customer->remember_token = \Illuminate\Support\Str::random(60);
+        }
+
         $customer->save();
+
+        if ($previousEmail !== $customer->email || ! empty($data['password'])) {
+            \App\Support\Auth\ResetTokens::forgetCustomer($previousEmail);
+            \App\Support\Auth\ResetTokens::forgetCustomer($customer->email);
+        }
 
         LogHelper::storeLog('Update Customer', "Mengubah pelanggan {$customer->name}.");
 
@@ -183,6 +195,7 @@ class CustomerController extends Controller
 
         if (!$customer->is_active) {
             $customer->tokens()->delete();
+            $customer->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
         }
 
         return response()->json([

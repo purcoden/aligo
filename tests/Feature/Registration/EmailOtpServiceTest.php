@@ -224,7 +224,7 @@ class EmailOtpServiceTest extends TestCase
 
         $this->assertFalse($status['has_code']);
         Mail::assertNothingSent();
-        $this->assertSame(0, V::query()->count());
+        $this->assertSame(0, V::query()->whereNull('invalidated_at')->count());
     }
 
     // ------------------------------------------------------------- batas kirim

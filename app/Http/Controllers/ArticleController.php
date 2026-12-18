@@ -209,7 +209,7 @@ class ArticleController extends Controller
             'title'             => 'required|string|max:180',
             'category'          => 'required|string|max:60',
             'excerpt'           => 'required|string|max:300',
-            'body'              => 'required|string',
+            'body'              => 'required|string|max:200000',
             'meta_title'        => 'nullable|string|max:70',
             'meta_description'  => 'nullable|string|max:160',
             'published_at'      => 'nullable|date',

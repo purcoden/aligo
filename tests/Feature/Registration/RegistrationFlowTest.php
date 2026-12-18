@@ -264,7 +264,7 @@ class RegistrationFlowTest extends TestCase
             ->assertSessionHasInput('username', 'budi.santoso');
 
         $this->assertSame(0, Customer::count());
-        $this->assertSame(0, V::query()->count());
+        $this->assertSame(0, V::query()->whereNull('invalidated_at')->count());
     }
 
     public function test_password_reset_proves_email_ownership_and_marks_it_verified(): void

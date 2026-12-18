@@ -107,8 +107,10 @@ class EmailVerificationController extends Controller
         $keep = ['name' => $customer->name, 'username' => $customer->username, 'phone' => $customer->phone];
 
         if (! $customer->transactions()->exists()) {
-            Verification::query()->where('customer_id', $customer->getKey())->delete();
+            // Riwayat kirim dipertahankan (hanya dinonaktifkan) agar kuota OTP per email/global tidak ter-reset.
+            Verification::query()->where('customer_id', $customer->getKey())->whereNull('invalidated_at')->update(['invalidated_at' => now()]);
             $customer->forceDelete();
+            \App\Support\Auth\ResetTokens::forgetCustomer($customer->email);
         }
 
         PendingVerification::clear($request);
@@ -179,7 +181,8 @@ class EmailVerificationController extends Controller
             ->where('customer_id', $this->customer()->getKey())
             ->where('purpose', Verification::PURPOSE_EMAIL_CHANGE)
             ->whereNull('consumed_at')
-            ->delete();
+            ->whereNull('invalidated_at')
+            ->update(['invalidated_at' => now()]);
 
         return redirect()->route('storefront.dashboard.profile')->with('status', 'Penggantian email dibatalkan.');
     }
@@ -194,6 +197,7 @@ class EmailVerificationController extends Controller
             ->where('purpose', Verification::PURPOSE_EMAIL_CHANGE)
             ->where('delivery_status', Verification::DELIVERY_SENT)
             ->whereNull('consumed_at')
+            ->whereNull('invalidated_at')
             ->where('created_at', '>=', now()->subHours(2))
             ->orderByDesc('id')
             ->first();

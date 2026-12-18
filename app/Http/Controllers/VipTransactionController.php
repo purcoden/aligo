@@ -265,7 +265,8 @@ class VipTransactionController extends Controller
                 'profit'          => $vipTransaction->profit,
                 'status'          => $vipTransaction->status,
                 'note'            => $vipTransaction->note,
-                'meta'            => $vipTransaction->meta,
+                // Kredensial joki (zone/password) tidak boleh ikut ke respons JSON admin.
+                'meta'            => \Illuminate\Support\Arr::except((array) $vipTransaction->meta, ['zone', 'password', 'passwd', 'pin', 'secret', 'token']),
                 'created_at'      => $vipTransaction->created_at->format('d/m/Y H:i:s'),
                 'last_status_at'  => optional($vipTransaction->last_status_at)->format('d/m/Y H:i:s'),
                 'creator'         => optional($vipTransaction->creator)->name,

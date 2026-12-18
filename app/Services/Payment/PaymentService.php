@@ -789,6 +789,12 @@ class PaymentService
                 ]));
 
                 if ($fresh->payment_expired_at !== null && $fresh->payment_expired_at->isPast()) {
+                    // Voucher sudah dilepas saat pesanan kedaluwarsa dan bisa dipakai pesanan
+                    // lain; membuka ulang pesanan berdiskon akan melewati kuota voucher.
+                    if (\App\Models\VoucherRedemption::where('vip_transaction_id', $fresh->id)->whereNotNull('released_at')->exists()) {
+                        throw new RuntimeException('Pesanan ini memakai voucher yang sudah dilepas karena batas waktu pembayaran terlewat. Silakan buat pesanan baru.');
+                    }
+
                     $payload['status'] = VipTransaction::STATUS_UNPAID;
                     $payload['note']   = 'Pembayaran terlambat: bukti diterima setelah batas waktu, menunggu pengecekan manual oleh admin.';
                     $payload['meta']   = array_merge($payload['meta'], [

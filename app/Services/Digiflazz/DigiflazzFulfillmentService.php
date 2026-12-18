@@ -87,6 +87,12 @@ class DigiflazzFulfillmentService
 
             $this->claim($transaction);
 
+            // claim() menyalin baris terbaru bila proses lain sudah mengisi trx_id:
+            // jangan kirim ulang ke provider.
+            if ($transaction->trx_id !== null) {
+                return $transaction;
+            }
+
             return $this->send($transaction);
         } finally {
             $lock->release();

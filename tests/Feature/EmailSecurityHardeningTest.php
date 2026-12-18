@@ -312,13 +312,13 @@ class EmailSecurityHardeningTest extends TestCase
         RateLimiter::clear('password-reset-email:'.sha1('tono@gmail.com'));
         RateLimiter::clear('password-reset-email-daily:'.sha1('tono@gmail.com'));
         // Reset throttle broker dengan membersihkan token agar hanya menguji batas controller
-        DB::table('password_reset_tokens')->delete();
+        DB::table('customer_password_reset_tokens')->delete();
 
         for ($i = 1; $i <= 5; $i++) {
             $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.(10 + $i)])
                 ->post(route('storefront.password.email'), ['email' => 'tono@gmail.com'])
                 ->assertRedirect(route('storefront.password.sent', ['email' => 'tono@gmail.com']));
-            DB::table('password_reset_tokens')->delete();
+            DB::table('customer_password_reset_tokens')->delete();
         }
 
         // 1 dari test awal + maksimal 3 dari loop 5x rotasi IP = 4 email total (bukan 6)

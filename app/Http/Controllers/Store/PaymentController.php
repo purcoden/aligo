@@ -88,7 +88,17 @@ class PaymentController extends Controller
                 ->with('fulfillment_verify', 'throttled');
         }
 
+        // Batas kedua per referensi (lintas IP): tanpa ini penyerang yang merotasi IP
+        // bisa menebak kontak tanpa batas terhadap satu pesanan.
+        $refKey = 'fulfillment-verify-ref:' . sha1((string) $transaction->reference);
+
+        if (RateLimiter::tooManyAttempts($refKey, 15)) {
+            return redirect()->route('storefront.payment.show', $transaction->reference)
+                ->with('fulfillment_verify', 'throttled');
+        }
+
         RateLimiter::hit($key, 600);
+        RateLimiter::hit($refKey, 900);
 
         if ($access->verifyContact($transaction, $data['contact'])) {
             RateLimiter::clear($key);
@@ -190,12 +200,26 @@ class PaymentController extends Controller
         }
 
         // Bila DNS berhasil meresolve hostname, pastikan tidak ada satupun IP private/reserved.
-        $resolved = @gethostbynamel($host);
-        if (is_array($resolved)) {
-            foreach ($resolved as $ip) {
-                if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                    return false;
-                }
+        // Fail-closed: A + AAAA harus teresolusi dan seluruhnya publik.
+        $ips = [];
+        foreach ((array) (@gethostbynamel($host) ?: []) as $ip) {
+            $ips[] = $ip;
+        }
+        foreach ((array) (@dns_get_record($host, DNS_AAAA) ?: []) as $rec) {
+            if (!empty($rec['ipv6'])) {
+                $ips[] = $rec['ipv6'];
+            }
+        }
+
+        if ($ips === []) {
+            // Host tak teresolusi = tidak bisa divalidasi. Dimatikan hanya di lingkungan
+            // uji tanpa DNS (phpunit.xml), tidak pernah di production.
+            return ! (bool) config('payment.qris_dns_fail_closed', true);
+        }
+
+        foreach ($ips as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return false;
             }
         }
 

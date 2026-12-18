@@ -238,9 +238,9 @@ Route::prefix('dashboard')
         Route::post('/profile/email/kirim-ulang', [EmailVerificationController::class, 'resendEmailChange'])
             ->middleware('throttle:10,1,dashboard-otp-resend:')
             ->name('profile.email.resend');
-        Route::post('/profile/email/batal', [EmailVerificationController::class, 'cancelEmailChange'])->name('profile.email.cancel');
-        Route::put('/profile', [StoreDashboardController::class, 'updateProfile'])->name('profile.update');
-        Route::put('/password', [StoreDashboardController::class, 'updatePassword'])->name('password.update');
+        Route::post('/profile/email/batal', [EmailVerificationController::class, 'cancelEmailChange'])->middleware('throttle:10,1,dashboard-email-cancel:')->name('profile.email.cancel');
+        Route::put('/profile', [StoreDashboardController::class, 'updateProfile'])->middleware('throttle:10,1,dashboard-profile-update:')->name('profile.update');
+        Route::put('/password', [StoreDashboardController::class, 'updatePassword'])->middleware('throttle:5,1,dashboard-password-update:')->name('password.update');
     });
 
 // ============================================================
@@ -268,7 +268,7 @@ Route::prefix('admin')->group(function () {
         });
 
         // --- PROTEKSI MODUL ROLES ---
-        Route::prefix('roles')->name('roles.')->group(function () {
+        Route::prefix('roles')->name('roles.')->whereNumber('id')->group(function () {
             Route::get('/', [RoleController::class, 'index'])->name('index')->middleware('checkAccess:roles,view');
             Route::post('/', [RoleController::class, 'store'])->name('store')->middleware('checkAccess:roles,create');
             Route::get('/{id}/edit_json', [RoleController::class, 'editJson'])->name('edit_json')->middleware('checkAccess:roles,edit');
@@ -306,7 +306,7 @@ Route::prefix('admin')->group(function () {
                 Route::post('/{vipService}/nickname', [VipTransactionController::class, 'nickname'])->name('nickname')->middleware('checkAccess:transactions,create');
             });
 
-            Route::post('/{kind}/sync', [VipServiceController::class, 'sync'])->name('sync')->middleware('checkAccess:services,create');
+            Route::post('/{kind}/sync', [VipServiceController::class, 'sync'])->name('sync')->middleware(['checkAccess:services,create', 'throttle:6,1,admin-services-sync:']);
             Route::post('/{kind}/bulk-margin', [VipServiceController::class, 'bulkMargin'])->name('bulk-margin')->middleware('checkAccess:services,edit');
             Route::get('/{kind}', [VipServiceController::class, 'index'])->name('index')->middleware('checkAccess:services,view');
         })->whereIn('kind', ['game', 'prepaid', 'social']);
@@ -366,7 +366,7 @@ Route::prefix('admin')->group(function () {
             Route::post('/', [CustomerController::class, 'store'])->name('store')->middleware('checkAccess:customers,create');
             Route::get('/profile', [CustomerController::class, 'profile'])->name('profile')->middleware('checkAccess:customers,view');
             Route::post('/{customer}/link-guest', [CustomerController::class, 'linkGuest'])->name('link-guest')->middleware('checkAccess:customers,edit');
-            Route::post('/{customer}/merge', [CustomerController::class, 'merge'])->name('merge')->middleware('checkAccess:customers,edit');
+            Route::post('/{customer}/merge', [CustomerController::class, 'merge'])->name('merge')->middleware('checkAccess:customers,delete');
             Route::get('/{customer}', [CustomerController::class, 'show'])->name('show')->middleware('checkAccess:customers,view');
             Route::put('/{customer}', [CustomerController::class, 'update'])->name('update')->middleware('checkAccess:customers,edit');
             Route::patch('/{customer}/toggle', [CustomerController::class, 'toggle'])->name('toggle')->middleware('checkAccess:customers,edit');

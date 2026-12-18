@@ -268,7 +268,7 @@
                         },
                         {
                             data: 'link',
-                            render: (d) => d ?
+                            render: (d) => d && /^https?:\/\//i.test(String(d)) ?
                                 `<a href="${esc(d)}" target="_blank" rel="noopener" class="link-cell text-pink-brand" title="${esc(d)}">${esc(d)}</a>` :
                                 '<span class="text-muted">-</span>'
                         },

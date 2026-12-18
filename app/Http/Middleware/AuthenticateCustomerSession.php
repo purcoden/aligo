@@ -26,8 +26,21 @@ class AuthenticateCustomerSession
     {
         $guard = Auth::guard('customer');
 
-        if (!$request->hasSession() || !$guard->check()) {
+        if (!$request->hasSession()) {
             return $next($request);
+        }
+
+        // Request login: belum terautentikasi saat masuk, tetapi sidik jari sandi
+        // wajib dicatat setelah controller selesai agar sesi baru ini ikut
+        // terputus bila sandi kemudian diganti/di-reset.
+        if (!$guard->check()) {
+            $response = $next($request);
+
+            if ($guard->check()) {
+                $request->session()->put(self::KEY, $this->fingerprint($guard->user()->getAuthPassword()));
+            }
+
+            return $response;
         }
 
         // Akun dinonaktifkan admin: sesi web yang sudah terbuka ikut diputus.

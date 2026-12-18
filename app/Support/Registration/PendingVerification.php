@@ -20,6 +20,7 @@ class PendingVerification
         $request->session()->put(self::KEY, [
             'id'      => $customer->getKey(),
             'purpose' => $purpose,
+            'pw'      => self::fingerprint($customer),
             'expires' => now()->addMinutes((int) config('registration.pending_session_minutes', 120))->getTimestamp(),
         ]);
     }
@@ -43,7 +44,20 @@ class PendingVerification
             return null;
         }
 
+        // Bila kata sandi akun diubah (mis. oleh admin), sesi pending lama tidak boleh tetap berlaku.
+        $storedPw = $data['pw'] ?? null;
+        if (is_string($storedPw) && ! hash_equals($storedPw, self::fingerprint($customer))) {
+            self::clear($request);
+
+            return null;
+        }
+
         return $customer;
+    }
+
+    private static function fingerprint(Customer $customer): string
+    {
+        return hash_hmac('sha256', (string) $customer->getAuthPassword(), (string) config('app.key'));
     }
 
     public static function clear(Request $request): void

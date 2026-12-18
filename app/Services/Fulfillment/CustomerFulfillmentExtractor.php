@@ -50,7 +50,7 @@ class CustomerFulfillmentExtractor
                 break;
 
             case FulfillmentResultType::ACCESS:
-                $payload = $this->access->parse($note);
+                $payload = $this->access->parse($note, $decision->hostAllow);
                 break;
 
             case FulfillmentResultType::LINK:

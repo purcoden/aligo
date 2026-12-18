@@ -147,6 +147,12 @@ class PasswordResetController extends Controller
 
         $data['email'] = Customer::normalizeEmail($data['email']) ?? mb_strtolower(trim($data['email']));
 
+        // Akun nonaktif tidak boleh mengubah sandi / menandai email terverifikasi / login.
+        $target = Customer::where('email', $data['email'])->first();
+        if ($target !== null && ! $target->is_active) {
+            return back()->withErrors(['email' => 'Akun tidak dapat diproses. Hubungi admin untuk bantuan.'])->withInput($request->only('email'));
+        }
+
         $status = Password::broker('customers')->reset(
             $data,
             function (Customer $customer, string $password) {
@@ -158,6 +164,7 @@ class PasswordResetController extends Controller
                 // Token reset hanya terkirim ke emailnya: reset yang sukses membuktikan
                 // pemilik menguasai alamat itu, jadi email ditandai terverifikasi.
                 $customer->markEmailAsVerified();
+                \App\Support\Auth\ResetTokens::revokeApiTokens($customer);
 
                 event(new PasswordReset($customer));
 

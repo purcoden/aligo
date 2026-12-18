@@ -176,7 +176,13 @@ class VoucherService
         $quote = $this->quote($voucher, $price, $cost);
 
         $emailKey = filled($email) ? hash('sha256', self::canonicalEmail((string) $email)) : null;
-        $this->assertNotUsed($voucher, $emailKey, self::ipKeys($ip)['hash']);
+        // Pratinjau tanpa pesan spesifik email/IP agar tidak menjadi oracle
+        // pemakaian voucher per alamat email milik orang lain.
+        try {
+            $this->assertNotUsed($voucher, $emailKey, self::ipKeys($ip)['hash']);
+        } catch (VoucherException) {
+            throw new VoucherException('Voucher tidak dapat digunakan untuk data pesanan ini.');
+        }
 
         return [
             'code' => $voucher->code,

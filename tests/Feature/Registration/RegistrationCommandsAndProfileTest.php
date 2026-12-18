@@ -189,7 +189,7 @@ class RegistrationCommandsAndProfileTest extends TestCase
         $this->assertLessThan(500, $r->getStatusCode());
 
         Mail::assertNothingSent();
-        $this->assertSame(0, V::query()->count());
+        $this->assertSame(0, V::query()->whereNull('invalidated_at')->count());
     }
 
     public function test_without_otp_flag_email_changes_immediately_like_before(): void

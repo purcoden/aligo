@@ -27,7 +27,11 @@ class PurgeUnverifiedCustomersCommand extends Command
         $dry     = (bool) $this->option('dry-run');
         $accounts = $stale->purge($dry);
 
-        $history = CustomerEmailVerification::query()->where('created_at', '<', now()->subDays(30));
+        // Retensi: baris yang sudah dinonaktifkan (invalid/dibatalkan/akun dihapus) cukup 7 hari
+        // (jendela kuota kirim terpanjang 24 jam); riwayat lain tetap 30 hari sebagai jejak audit.
+        $history = CustomerEmailVerification::query()->where(fn ($q) => $q
+            ->where('created_at', '<', now()->subDays(30))
+            ->orWhere(fn ($q2) => $q2->whereNotNull('invalidated_at')->where('created_at', '<', now()->subDays(7))));
         $oldRows = $dry ? $history->count() : $history->delete();
 
         $this->info(($dry ? '[dry-run] ' : '') . "Akun belum terverifikasi: {$accounts}; riwayat OTP > 30 hari: {$oldRows}.");

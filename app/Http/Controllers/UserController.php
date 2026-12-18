@@ -100,7 +100,13 @@ class UserController extends Controller
                 $data['password'] = Hash::make($request->password);
             }
 
+            $oldEmail = $user->email;
+
             $user->update($data);
+
+            // Token reset yang masih beredar tidak boleh lolos setelah email/sandi berubah.
+            \App\Support\Auth\ResetTokens::forgetAdmin($oldEmail);
+            \App\Support\Auth\ResetTokens::forgetAdmin($user->email);
 
             // Catat Log
             LogHelper::storeLog('Update User', "Memperbarui data user: {$user->name} ({$user->email})");
@@ -176,6 +182,7 @@ class UserController extends Controller
             $userEmail = $user->email;
 
             $user->delete();
+            \App\Support\Auth\ResetTokens::forgetAdmin($userEmail);
 
             // Catat Log
             LogHelper::storeLog('Delete User', "Menghapus user permanen: {$userName} ({$userEmail})");

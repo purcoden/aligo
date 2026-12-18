@@ -181,7 +181,7 @@ class BannerController extends Controller
 
         return [
             'title'     => 'required|string|max:150',
-            'link'      => 'nullable|url|max:2048',
+            'link'      => 'nullable|url:http,https|max:2048',
             'priority'  => 'nullable|integer|min:1|max:9999',
             'is_active' => 'required|boolean',
             'image'     => [

@@ -24,6 +24,8 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        \App\Support\Auth\ResetTokens::forgetAdmin($request->user()->email);
+
         return back()->with('status', 'password-updated');
     }
 }

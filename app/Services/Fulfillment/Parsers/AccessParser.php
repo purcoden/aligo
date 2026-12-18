@@ -36,7 +36,7 @@ final class AccessParser
      * @return array{account: string, password: ?string, pin: ?string, profile: ?string, login_url: ?string,
      *               notes: array<int, array{label: string, text: ?string, url: ?string}>}|null
      */
-    public function parse(?string $note): ?array
+    public function parse(?string $note, array $hostAllow = []): ?array
     {
         $note = trim((string) $note);
 
@@ -77,11 +77,11 @@ final class AccessParser
                     break;
 
                 case 'login_url':
-                    $found['login_url'] ??= ResultText::safeUrl($value);
+                    $found['login_url'] ??= $hostAllow === [] ? null : ResultText::safeUrl($value, $hostAllow);
                     break;
 
                 case 'instruction':
-                    $notes[] = $this->note($labelKey, $value);
+                    $notes[] = $this->note($labelKey, $value, $hostAllow);
                     break;
             }
         }
@@ -124,13 +124,14 @@ final class AccessParser
     }
 
     /** @return array{label: string, text: ?string, url: ?string}|null */
-    private function note(?string $labelKey, string $value): ?array
+    private function note(?string $labelKey, string $value, array $hostAllow = []): ?array
     {
         $label = self::LABELS[$labelKey] ?? 'Catatan';
         $url   = null;
 
-        foreach (ResultText::urlCandidates($value) as $candidate) {
-            $url = ResultText::safeUrl($candidate);
+        // Default-deny: tanpa allowlist host, teks bebas provider tidak menjadi tautan.
+        foreach ($hostAllow === [] ? [] : ResultText::urlCandidates($value) as $candidate) {
+            $url = ResultText::safeUrl($candidate, $hostAllow);
 
             if ($url !== null) {
                 break;

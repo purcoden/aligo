@@ -280,6 +280,7 @@ class StockSync
     {
         return VipService::query()
             ->kind(VipService::KIND_GAME)
+            ->where('provider', VipService::PROVIDER_VIPAYMENT)
             ->whereIn('code', $codes)
             ->select(self::COLUMNS)
             ->get();
@@ -296,6 +297,7 @@ class StockSync
     {
         return VipService::query()
             ->kind(VipService::KIND_GAME)
+            ->where('provider', VipService::PROVIDER_VIPAYMENT)
             ->listable()
             ->where(fn(Builder $q) => $q
                 ->whereNull('service_category_id')

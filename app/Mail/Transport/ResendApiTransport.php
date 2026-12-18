@@ -342,11 +342,20 @@ class ResendApiTransport extends AbstractTransport
 
     protected function formatAddressString(Address $address): string
     {
-        $name = trim($address->getName());
+        $name = trim(str_replace(["\r", "\n", '<', '>'], ' ', $address->getName()));
 
-        return $name !== ''
-            ? sprintf('%s <%s>', $name, $address->getAddress())
-            : $address->getAddress();
+        // Nama tampilan selalu dikutip: koma/titik koma/kurung dari input tamu
+        // tidak boleh membentuk penerima tambahan pada header alamat.
+        if ($name === '') {
+            return $address->getAddress();
+        }
+
+        // Nama polos (huruf/angka/spasi/- _ ') dibiarkan; selain itu dikutip.
+        if (! preg_match("/^[\\p{L}\\p{N} _'\\-]+$/u", $name)) {
+            $name = '"'.addcslashes($name, '"\\').'"';
+        }
+
+        return sprintf('%s <%s>', $name, $address->getAddress());
     }
 
     /**

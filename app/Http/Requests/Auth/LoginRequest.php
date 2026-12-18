@@ -44,6 +44,11 @@ class LoginRequest extends FormRequest
         $login = trim((string) $this->input('email'));
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'name';
 
+        // Samakan waktu respons akun ada/tidak ada (cegah enumerasi lewat timing).
+        if (! \App\Models\User::where($field, $login)->exists()) {
+            \Illuminate\Support\Facades\Hash::make((string) $this->input('password'));
+        }
+
         if (! Auth::guard('web')->attempt([$field => $login, 'password' => (string) $this->input('password')], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 

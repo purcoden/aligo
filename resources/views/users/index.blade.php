@@ -159,14 +159,17 @@
                         },
                         {
                             data: 'name',
-                            className: 'fw-bold'
+                            className: 'fw-bold',
+                            render: (d, type) => type === 'display' ? esc(d) : d
                         },
                         {
-                            data: 'email'
+                            data: 'email',
+                            render: (d, type) => type === 'display' ? esc(d) : d
                         },
                         {
                             data: 'phone',
-                            className: 'text-center'
+                            className: 'text-center',
+                            render: (d, type) => type === 'display' ? esc(d) : d
                         },
                         {
                             data: 'role_name',
@@ -206,13 +209,23 @@
                     }
                 });
 
+                // Delegated handlers: data baris tidak pernah disisipkan ke atribut JavaScript inline.
+                $(document).on('click', '[data-user-edit]', function() {
+                    const id = Number(this.dataset.userEdit);
+                    const row = dataSet.find(u => Number(u.id) === id);
+                    if (row) editUser(row);
+                });
+                $(document).on('click', '[data-user-delete]', function() {
+                    deleteUser(Number(this.dataset.userDelete), this.dataset.userName);
+                });
+
                 function actionsHtml(row) {
                     let html = '<div class="d-flex justify-content-center align-items-center gap-1">';
                     if (userPerms.canEdit) {
-                        html += `<button type="button" class="icon-action text-primary" title="Ubah" onclick='editUser(${JSON.stringify(row).replace(/'/g, "&#39;")})'><i class="fa-solid fa-pen-to-square"></i></button>`;
+                        html += `<button type="button" class="icon-action text-primary" title="Ubah" data-user-edit="${esc(row.id)}"><i class="fa-solid fa-pen-to-square"></i></button>`;
                     }
                     if (userPerms.canDelete) {
-                        html += `<button type="button" class="icon-action text-danger" title="Hapus" onclick="deleteUser(${row.id}, '${esc(row.name)}')"><i class="fa-solid fa-trash"></i></button>`;
+                        html += `<button type="button" class="icon-action text-danger" title="Hapus" data-user-delete="${esc(row.id)}" data-user-name="${esc(row.name)}"><i class="fa-solid fa-trash"></i></button>`;
                     }
                     return html + '</div>';
                 }
@@ -226,11 +239,11 @@
                     data.each(function(r) {
                         let actions = '';
                         if (userPerms.canEdit) {
-                            actions += `<button type="button" class="btn btn-ios-secondary" onclick='editUser(${JSON.stringify(r).replace(/'/g, "&#39;")})'>
+                            actions += `<button type="button" class="btn btn-ios-secondary" data-user-edit="${esc(r.id)}">
                                             <i class="fa-solid fa-pen-to-square me-1"></i> Ubah</button>`;
                         }
                         if (userPerms.canDelete) {
-                            actions += `<button type="button" class="btn btn-ios-danger btn-icon" onclick="deleteUser(${r.id}, '${esc(r.name)}')">
+                            actions += `<button type="button" class="btn btn-ios-danger btn-icon" data-user-delete="${esc(r.id)}" data-user-name="${esc(r.name)}">
                                             <i class="fa-solid fa-trash"></i></button>`;
                         }
                         container.append(`

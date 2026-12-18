@@ -68,6 +68,11 @@ class CheckoutController extends Controller
         /** @var Customer|null $customer */
         $customer = auth('customer')->user() ?? $this->bearerCustomer($request);
 
+        // Jalur Bearer melewati middleware EnsureCustomerEmailVerified: terapkan gerbang OTP yang sama.
+        if ($customer !== null && config('registration.otp_enabled') && ! $customer->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Verifikasi email Anda terlebih dahulu.'], 403);
+        }
+
         $data = $request->validate([
             'service_id'                 => ['required', Rule::exists('vip_services', 'id')],
             'quantity'                   => 'nullable|integer|min:1|max:1000000',
@@ -117,6 +122,14 @@ class CheckoutController extends Controller
         );
 
         if ($scope !== null) {
+            // Batas reservasi kode unik per IP: sesi baru berulang tidak boleh
+            // menghabiskan kolam 1..999 untuk pelanggan lain.
+            $uniqueKey = 'unique-code-quote:' . \App\Support\Registration\ClientKey::ip($request);
+            if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($uniqueKey, 30)) {
+                return response()->json(['message' => 'Terlalu banyak permintaan. Coba lagi beberapa menit lagi.'], 429);
+            }
+            \Illuminate\Support\Facades\RateLimiter::hit($uniqueKey, 1800);
+
             $ownerId = CheckoutUniqueCodeReservation::ownerIdFromRequest($request, $customer);
             $reserved = $this->uniqueCodes->reserve($ownerId, $data['payment_group'], $scope);
             $uniqueCode = (int) ($reserved['code'] ?? 0);
@@ -154,6 +167,11 @@ class CheckoutController extends Controller
         // dan tidak pernah muncul di riwayat akunnya.
         /** @var Customer|null $customer */
         $customer = auth('customer')->user() ?? $this->bearerCustomer($request);
+
+        // Jalur Bearer melewati middleware EnsureCustomerEmailVerified: terapkan gerbang OTP yang sama.
+        if ($customer !== null && config('registration.otp_enabled') && ! $customer->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Verifikasi email Anda terlebih dahulu.'], 403);
+        }
 
         // Akun yang dinonaktifkan admin tidak boleh memesan atas namanya (sesi lama masih hidup).
         if ($customer !== null && !$customer->is_active) {
@@ -314,7 +332,7 @@ class CheckoutController extends Controller
         // Hanya kontak yang benar-benar terisi: kunci untuk nilai kosong akan
         // dipakai bersama semua orang dan memblokir checkout yang sah.
         $contactKeys = array_values(array_filter([
-            filled($contact['customer_email']) ? 'email:' . sha1(mb_strtolower((string) $contact['customer_email'])) : null,
+            filled($contact['customer_email']) ? 'email:' . sha1(\App\Services\Voucher\VoucherService::canonicalEmail((string) $contact['customer_email'])) : null,
             filled($contact['customer_phone']) ? 'phone:' . sha1((string) $contact['customer_phone']) : null,
         ]));
 

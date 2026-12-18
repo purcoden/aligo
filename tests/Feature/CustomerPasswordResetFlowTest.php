@@ -61,7 +61,7 @@ class CustomerPasswordResetFlowTest extends TestCase
         $res->assertRedirect(route('storefront.password.sent', ['email' => 'siti@example.com']))
             ->assertSessionHas('status');
 
-        $this->assertDatabaseHas('password_reset_tokens', [
+        $this->assertDatabaseHas('customer_password_reset_tokens', [
             'email' => 'siti@example.com',
         ]);
 
@@ -84,7 +84,7 @@ class CustomerPasswordResetFlowTest extends TestCase
         $res->assertRedirect(route('storefront.password.sent', ['email' => 'tidak-terdaftar@example.com']))
             ->assertSessionHas('status', 'Bila email tidak-terdaftar@example.com terdaftar, tautan reset kata sandi sudah dikirim. Cek juga folder spam.');
 
-        $this->assertDatabaseMissing('password_reset_tokens', [
+        $this->assertDatabaseMissing('customer_password_reset_tokens', [
             'email' => 'tidak-terdaftar@example.com',
         ]);
 
@@ -122,7 +122,7 @@ class CustomerPasswordResetFlowTest extends TestCase
         $this->assertNotSame($oldRememberToken, $this->customer->remember_token);
 
         // Token sudah dihapus setelah dipakai sekali
-        $this->assertDatabaseMissing('password_reset_tokens', [
+        $this->assertDatabaseMissing('customer_password_reset_tokens', [
             'email' => 'siti@example.com',
         ]);
 
@@ -164,7 +164,7 @@ class CustomerPasswordResetFlowTest extends TestCase
 
         // 2. Token kedaluwarsa (> 60 menit) ditolak
         $expiredToken = Password::broker('customers')->createToken($this->customer);
-        DB::table('password_reset_tokens')
+        DB::table('customer_password_reset_tokens')
             ->where('email', 'siti@example.com')
             ->update(['created_at' => now()->subMinutes(65)]);
 

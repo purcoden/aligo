@@ -248,6 +248,12 @@ class ServiceCategoryController extends Controller
                         return;
                     }
 
+                    if ($size[0] > 4096 || $size[1] > 4096) {
+                        $fail('Dimensi gambar maksimal 4096×4096 px.');
+
+                        return;
+                    }
+
                     if (!$this->matchesAllowedRatio($size[0], $size[1], $spec['ratios'])) {
                         $fail("Rasio gambar kategori harus 1:1 (disarankan {$spec['recommended_width']}×{$spec['recommended_height']}px) atau 2:3.");
                     }

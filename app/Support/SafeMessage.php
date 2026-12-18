@@ -65,7 +65,9 @@ class SafeMessage
     public static function forCustomer(Throwable $e, string $fallback): string
     {
         if (!($e instanceof RuntimeException || $e instanceof DomainException)
-            || $e instanceof VipaymentRejectedException) {
+            || $e instanceof VipaymentRejectedException
+            || str_contains(class_basename($e), 'Duitku')
+            || str_contains(class_basename($e), 'Digiflazz')) {
             return $fallback;
         }
 
@@ -88,7 +90,7 @@ class SafeMessage
 
         if (self::looksTechnical($message)
             || preg_match(
-                '~provider|VIP ?Reseller|VIPayment|Tripay|gateway|kredensial|\.env|\bAPI\b|endpoint|saldo|trx_?id|\bkode layanan\b~i',
+                '~provider|VIP ?Reseller|VIPayment|Tripay|Duitku|Digiflazz|Resend|Brevo|merchant|gateway|kredensial|\.env|\bAPI\b|endpoint|saldo|trx_?id|\bkode layanan\b~i',
                 $message
             )
             || !preg_match(

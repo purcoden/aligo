@@ -34,8 +34,10 @@ Route::middleware('guest')->group(function () {
         ->name('password.store');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+Route::middleware(['auth:web', 'auth.session'])->group(function () {
+    Route::put('password', [PasswordController::class, 'update'])
+        ->middleware('throttle:5,1,admin-password-update:')
+        ->name('password.update');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

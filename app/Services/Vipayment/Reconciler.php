@@ -68,6 +68,7 @@ class Reconciler
         VipWebhookLog::where('matched', false)
             ->where('signature_valid', true)
             ->whereNotNull('trx_id')
+            ->where('attempts', '<', 10)
             ->where('created_at', '>=', Carbon::now()->subHours(self::ORPHAN_TTL_HOURS))
             ->orderBy('id')
             ->chunkById(200, function ($logs) use (&$replayed) {

@@ -627,8 +627,15 @@ class StorefrontController extends Controller
             'paymentChannels' => PaymentChannelCatalog::forStorefront(),
             // Kode unik yang sudah direservasi oleh server untuk sesi checkout ini
             // sejak halaman pertama kali dibuka (tetap sama saat refresh).
-            'initialUniqueCodes' => app(\App\Services\Payment\CheckoutUniqueCodeReservation::class)
-                ->reserveAllForCheckout(\App\Services\Payment\CheckoutUniqueCodeReservation::ownerIdFromRequest(request(), $customer)),
+            // Reservasi dibatasi per IP: GET halaman produk tidak terautentikasi, jadi tanpa batas
+            // sesi baru berulang bisa menghabiskan seluruh kolam kode unik (1..999).
+            'initialUniqueCodes' => \Illuminate\Support\Facades\RateLimiter::attempt(
+                'unique-code-page:' . \App\Support\Registration\ClientKey::ip(request()),
+                8,
+                fn () => app(\App\Services\Payment\CheckoutUniqueCodeReservation::class)
+                    ->reserveAllForCheckout(\App\Services\Payment\CheckoutUniqueCodeReservation::ownerIdFromRequest(request(), $customer)),
+                1800
+            ) ?: [],
             // Batas atas kode unik transfer manual (ditambahkan ke nominal saat pesanan dibuat); hanya untuk ringkasan checkout.
             'manualUniqueCodeMax' => max(1, (int) config('payment.manual_unique_code_max', 999)),
             'customer'    => $customer ? [

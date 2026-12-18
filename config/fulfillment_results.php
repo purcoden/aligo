@@ -34,7 +34,7 @@ return [
 
     /*
     | Default kategori. Kategori yang TIDAK terdaftar = STATUS_ONLY.
-    | Opsi per entri: type (wajib), name, guide, host_allow (parser LINK).
+    | Opsi per entri: type (wajib), name, guide, host_allow (parser LINK/ACCESS; ACCESS tanpa host_allow = tautan dari provider tidak ditampilkan).
     */
     'categories' => [
 
@@ -77,21 +77,21 @@ return [
         134 => ['name' => 'TikTok Music',           'type' => 'LINK', 'host_allow' => ['tiktok.com', 'resso.com']],
 
         // ---- ACCESS: akun langganan ----
-        22  => ['name' => 'Amazon Prime Video',     'type' => 'ACCESS'],
-        27  => ['name' => 'Bstation Premium',       'type' => 'ACCESS'],
-        32  => ['name' => 'CapCut Pro',             'type' => 'ACCESS'],
-        34  => ['name' => 'ChatGPT',                'type' => 'ACCESS'],
-        74  => ['name' => 'iQIYI Premium',          'type' => 'ACCESS'],
-        106 => ['name' => 'Netflix Premium',        'type' => 'ACCESS'],
-        110 => ['name' => 'Perplexity AI',          'type' => 'ACCESS'],
-        111 => ['name' => 'PicsArt Pro',            'type' => 'ACCESS'],
-        115 => ['name' => 'RCTI Plus',              'type' => 'ACCESS'],
-        129 => ['name' => 'Spotify Premium',        'type' => 'ACCESS'],
-        133 => ['name' => 'Youtube Premium',        'type' => 'ACCESS'],
-        141 => ['name' => 'Vidio Premier',          'type' => 'ACCESS'],
-        142 => ['name' => 'Vision Plus',            'type' => 'ACCESS'],
-        143 => ['name' => 'Viu Premium',            'type' => 'ACCESS'],
-        147 => ['name' => 'WeTV Premium',           'type' => 'ACCESS'],
+        22  => ['name' => 'Amazon Prime Video',     'type' => 'ACCESS', 'host_allow' => ['primevideo.com', 'amazon.com']],
+        27  => ['name' => 'Bstation Premium',       'type' => 'ACCESS', 'host_allow' => ['bilibili.tv', 'bstation.com']],
+        32  => ['name' => 'CapCut Pro',             'type' => 'ACCESS', 'host_allow' => ['capcut.com']],
+        34  => ['name' => 'ChatGPT',                'type' => 'ACCESS', 'host_allow' => ['chatgpt.com', 'openai.com']],
+        74  => ['name' => 'iQIYI Premium',          'type' => 'ACCESS', 'host_allow' => ['iq.com', 'iqiyi.com']],
+        106 => ['name' => 'Netflix Premium',        'type' => 'ACCESS', 'host_allow' => ['netflix.com']],
+        110 => ['name' => 'Perplexity AI',          'type' => 'ACCESS', 'host_allow' => ['perplexity.ai']],
+        111 => ['name' => 'PicsArt Pro',            'type' => 'ACCESS', 'host_allow' => ['picsart.com']],
+        115 => ['name' => 'RCTI Plus',              'type' => 'ACCESS', 'host_allow' => ['rctiplus.com', 'rctiplus.id']],
+        129 => ['name' => 'Spotify Premium',        'type' => 'ACCESS', 'host_allow' => ['spotify.com']],
+        133 => ['name' => 'Youtube Premium',        'type' => 'ACCESS', 'host_allow' => ['youtube.com', 'google.com']],
+        141 => ['name' => 'Vidio Premier',          'type' => 'ACCESS', 'host_allow' => ['vidio.com']],
+        142 => ['name' => 'Vision Plus',            'type' => 'ACCESS', 'host_allow' => ['visionplus.id']],
+        143 => ['name' => 'Viu Premium',            'type' => 'ACCESS', 'host_allow' => ['viu.com']],
+        147 => ['name' => 'WeTV Premium',           'type' => 'ACCESS', 'host_allow' => ['wetv.vip', 'wetv.com']],
 
         // ---- ASSISTED: butuh tindakan lanjutan ----
         40  => ['name' => 'Disney Hotstar',         'type' => 'ASSISTED', 'guide' => 'assisted_admin'],

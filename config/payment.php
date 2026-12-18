@@ -32,6 +32,9 @@ return [
     'proof_max_submissions'        => (int) env('PROOF_MAX_SUBMISSIONS', 3),
 
     /* Batas atas kode unik nominal untuk Transfer Manual & QRIS Manual. */
+    // Unduh QRIS jarak jauh: tolak host yang tidak bisa diresolusi (cegah SSRF IPv6-only).
+    'qris_dns_fail_closed' => (bool) env('QRIS_DNS_FAIL_CLOSED', true),
+
     'manual_unique_code_max' => (int) env('MANUAL_UNIQUE_CODE_MAX', 999),
 
 ];

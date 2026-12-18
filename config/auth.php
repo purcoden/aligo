@@ -119,7 +119,9 @@ return [
         // Disiapkan di sini supaya tinggal aktif saat fiturnya dibangun.
         'customers' => [
             'provider' => 'customers',
-            'table' => 'password_reset_tokens',
+            // Tabel terpisah dari broker admin: token reset pelanggan tidak boleh
+            // dipakai/ditimpa di /admin/reset-password (email yang sama).
+            'table' => 'customer_password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],

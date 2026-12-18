@@ -244,12 +244,18 @@ class DashboardController extends StorefrontController
                 : $redirect->withErrors(['resend' => $result->message()]);
         }
 
+        $previousEmail = $customer->email;
+
         $customer->update([
             'name'     => $data['name'],
             'username' => $data['username'],
             'email'    => $data['email'],
             'phone'    => $phone,
         ]);
+
+        if ($previousEmail !== $customer->email) {
+            \App\Support\Auth\ResetTokens::forgetCustomer($previousEmail);
+        }
 
         return back()->with('status', 'Profil berhasil diperbarui.');
     }
@@ -273,6 +279,8 @@ class DashboardController extends StorefrontController
         }
 
         $customer->update(['password' => $data['password']]);
+        \App\Support\Auth\ResetTokens::revokeApiTokens($customer);
+        \App\Support\Auth\ResetTokens::forgetCustomer($customer->email);
 
         // Sesi lain milik akun ini ikut tidak berlaku lewat middleware
         // AuthenticateCustomerSession (middleware web global): sidik jari sandi di

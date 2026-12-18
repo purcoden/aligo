@@ -93,7 +93,9 @@ class StaleUnverifiedCustomers
 
     private function destroy(Customer $customer): void
     {
-        CustomerEmailVerification::query()->where('customer_id', $customer->getKey())->delete();
+        // Dinonaktifkan, bukan dihapus: baris ini dasar kuota kirim OTP per email/global.
+        CustomerEmailVerification::query()->where('customer_id', $customer->getKey())->whereNull('invalidated_at')->update(['invalidated_at' => now()]);
         $customer->forceDelete();
+        \App\Support\Auth\ResetTokens::forgetCustomer($customer->email);
     }
 }
