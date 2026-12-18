@@ -277,10 +277,10 @@ class DigiflazzCatalogRefinementTest extends TestCase
             $this->assertGreaterThan(0, filesize($abs), "Gambar kategori {$brand} kosong (0 byte): {$path}");
         }
 
-        // Pastikan seluruh 105 gambar versi biru tetap lengkap dan folder hijau lama sudah tidak ada
+        // Pastikan seluruh 110 gambar versi biru tetap lengkap (105 awal + 5 produk baru) dan folder hijau lama sudah tidak ada
         $blueDir = public_path('assets/recovered/nesstatopup/products-blue');
         $this->assertDirectoryExists($blueDir);
-        $this->assertCount(105, glob($blueDir . DIRECTORY_SEPARATOR . '*') ?: []);
+        $this->assertCount(110, glob($blueDir . DIRECTORY_SEPARATOR . '*') ?: []);
         $this->assertDirectoryDoesNotExist(public_path('assets/recovered/nesstatopup/products'));
     }
 }
