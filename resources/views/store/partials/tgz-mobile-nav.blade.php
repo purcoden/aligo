@@ -11,7 +11,7 @@
 
 <div class="tgz-msheet-backdrop" id="tgz-msheet-backdrop" aria-hidden="true"></div>
 
-<div class="tgz-msheet" id="tgz-msheet" role="dialog" aria-modal="true" aria-labelledby="tgz-msheet-title" aria-hidden="true">
+<div class="tgz-msheet" id="tgz-msheet" role="dialog" aria-modal="true" aria-labelledby="tgz-msheet-title" aria-hidden="true" inert>
     <h2 class="tgz-msheet__sr-title" id="tgz-msheet-title">Menu Top Up ALIGO</h2>
 
     <button type="button" class="tgz-msheet__close" id="tgz-msheet-close" aria-label="Tutup menu">
@@ -85,7 +85,7 @@
     </div>
 </nav>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {
     var toggle = document.getElementById('tgz-mnav-toggle');
     var sheet = document.getElementById('tgz-msheet');
@@ -94,10 +94,14 @@
     if (!toggle || !sheet || !backdrop) return;
 
     function setOpen(open) {
+        if (!open && sheet.contains(document.activeElement)) {
+            toggle.focus();
+        }
         sheet.classList.toggle('is-open', open);
         backdrop.classList.toggle('is-open', open);
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+        sheet.inert = !open;
         backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
         document.body.style.overflow = open ? 'hidden' : '';
     }

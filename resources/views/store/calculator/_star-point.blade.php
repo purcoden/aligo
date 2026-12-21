@@ -139,7 +139,7 @@
 </main>
 
 @push('scripts')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             var slider = document.getElementById('tgz-star-slider');
             var valEl = document.getElementById('tgz-star-val');

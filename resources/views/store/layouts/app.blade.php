@@ -5,7 +5,10 @@
     $dist = static fn (string $file) => is_file($path = public_path("assets/dist/{$file}"))
         ? asset("assets/dist/{$file}") . '?v=' . filemtime($path)
         : null;
+    $isHomeRoute = request()->routeIs('storefront.home');
+    $homeCssBundle = $isHomeRoute ? $dist('home.min.css') : null;
     $cssBundle = $dist('storefront.min.css');
+    $themeCssBundle = $dist('tgz-theme.min.css');
     $jsBundle = $dist('storefront.min.js');
     $mediaOrigin = config('filesystems.disks.r2_public.url');
     $tgzCssVer = is_file(public_path('css/topupgamez-home.css')) ? '?v=' . filemtime(public_path('css/topupgamez-home.css')) : '';
@@ -29,25 +32,33 @@
     <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-32x32.png') }}" type="image/png" sizes="32x32">
     <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-16x16.png') }}" type="image/png" sizes="16x16">
     <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/seo/apple-touch-icon.png') }}">
-    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
-    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-600-normal.woff2') }}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-600-normal.woff2') }}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-700-normal.woff2') }}" crossorigin>
 
     @if ($mediaOrigin)
         <link rel="preconnect" href="{{ $mediaOrigin }}">
     @endif
 
-    @if ($cssBundle)
-        <link rel="stylesheet" href="{{ $cssBundle }}">
+    @if ($homeCssBundle)
+        <link rel="stylesheet" href="{{ $homeCssBundle }}">
     @else
-        <link rel="stylesheet" href="{{ asset('assets/css/aligo-ui.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/css/storefront.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/css/aligo-loading.css') }}">
-    @endif
+        @if ($cssBundle)
+            <link rel="stylesheet" href="{{ $cssBundle }}">
+        @else
+            <link rel="stylesheet" href="{{ asset('assets/css/aligo-ui.css') }}">
+            <link rel="stylesheet" href="{{ asset('assets/css/storefront.css') }}">
+            <link rel="stylesheet" href="{{ asset('assets/css/aligo-loading.css') }}">
+        @endif
 
-    <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $tgzCssVer }}">
-    <link rel="stylesheet" href="{{ asset('css/tgz-mobile-nav.css') }}?v={{ @filemtime(public_path('css/tgz-mobile-nav.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/favor-topup-theme.css') }}?v={{ @filemtime(public_path('css/favor-topup-theme.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/floating-whatsapp.css') }}?v={{ @filemtime(public_path('css/floating-whatsapp.css')) }}">
+        @if ($themeCssBundle)
+            <link rel="stylesheet" href="{{ $themeCssBundle }}">
+        @else
+            <link rel="stylesheet" href="{{ asset('css/topupgamez-home.css') }}{{ $tgzCssVer }}">
+            <link rel="stylesheet" href="{{ asset('css/tgz-mobile-nav.css') }}?v={{ @filemtime(public_path('css/tgz-mobile-nav.css')) }}">
+            <link rel="stylesheet" href="{{ asset('css/favor-topup-theme.css') }}?v={{ @filemtime(public_path('css/favor-topup-theme.css')) }}">
+            <link rel="stylesheet" href="{{ asset('css/floating-whatsapp.css') }}?v={{ @filemtime(public_path('css/floating-whatsapp.css')) }}">
+        @endif
+    @endif
 
     @auth('customer')
         <link rel="stylesheet" href="{{ asset('assets/css/avatar.css') }}?v={{ @filemtime(public_path('assets/css/avatar.css')) }}">
@@ -69,7 +80,7 @@
     @include('partials.floating-whatsapp')
 
     @if ($jsBundle)
-        <script src="{{ $jsBundle }}"></script>
+        <script src="{{ $jsBundle }}" @if ($isHomeRoute) defer @endif></script>
     @else
         <script src="{{ asset('assets/js/main.js') }}"></script>
         <script src="{{ asset('assets/js/aligo-ui.js') }}"></script>

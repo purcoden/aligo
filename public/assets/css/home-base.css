@@ -1,0 +1,145 @@
+/* ==========================================================================
+   ALIGO HOME BASE — subset minimal dari aligo-ui.css untuk beranda:
+   @font-face, token :root, reset .ag-scope, dan utilitas .ag-shell/.ag-sr.
+   Memisahkan ini mencegah 98% CSS halaman non-beranda (checkout/dashboard)
+   ikut memblokir render awal beranda mobile.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("/assets/fonts/chakra-petch-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("/assets/fonts/chakra-petch-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("/assets/fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow";
+  src: url("/assets/fonts/barlow-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow";
+  src: url("/assets/fonts/barlow-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow";
+  src: url("/assets/fonts/barlow-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ag-bg: #0b1622;
+  --ag-bg-soft: #0f1e2e;
+  --ag-panel: #14263a;
+  --ag-panel-2: #1a3149;
+  --ag-line: rgba(255, 255, 255, .09);
+  --ag-line-strong: rgba(255, 255, 255, .16);
+  --ag-text: #eaf2fb;
+  --ag-muted: #8ea4bc;
+  --ag-lime: #7fdb4d;
+  --ag-lime-ink: #0d2110;
+  --ag-blue: #2a689f;
+  --ag-amber: #ffb020;
+  --ag-pink: #ff4d8d;
+  --ag-font-display: "Chakra Petch", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --ag-font-body: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --ag-r-sm: 8px;
+  --ag-r: 14px;
+  --ag-r-lg: 20px;
+  --ag-shell: 1200px;
+  --ag-header: 60px;
+  --ag-bottombar: 62px;
+}
+
+.ag-scope,
+.ag-scope * {
+  box-sizing: border-box;
+}
+
+.ag-scope [hidden] {
+  display: none !important;
+}
+
+.ag-scope .hidden {
+  display: none !important;
+}
+
+.ag-scope img {
+  max-width: 100%;
+  height: auto;
+}
+
+body.ag-body {
+  margin: 0;
+  background: var(--ag-bg);
+  color: var(--ag-text);
+  font-family: var(--ag-font-body);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ag-scope :is(h1, h2, h3) {
+  font-family: var(--ag-font-display);
+  letter-spacing: -.005em;
+}
+
+@media (max-width: 767px) {
+  body.ag-body {
+    padding-bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom));
+  }
+}
+
+html:has(> body.ag-body) {
+  background: var(--ag-bg-soft);
+}
+
+.ag-shell {
+  width: 100%;
+  max-width: var(--ag-shell);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 1024px) {
+  .ag-shell {
+    padding-inline: 24px;
+  }
+}
+
+.ag-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

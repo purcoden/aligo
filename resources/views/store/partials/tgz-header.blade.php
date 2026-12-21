@@ -4,10 +4,10 @@
     <div class="tgz-navbar__top">
         <div class="tgz-shell tgz-navbar__top-inner">
             <a href="{{ route('storefront.home') }}" class="tgz-navbar__brand" aria-label="Beranda Top Up {{ config('storefront.brand', 'ALIGO') }}">
-                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }}"
-             srcset="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }} 480w, {{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }} 960w"
+                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }}"
+             srcset="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }} 240w, {{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }} 480w"
              sizes="(max-width: 767px) 120px, 150px"
-             alt="{{ config('storefront.brand', 'ALIGO') }}" width="150" height="36" loading="eager">
+             alt="{{ config('storefront.brand', 'ALIGO') }}" width="126" height="36" loading="eager" decoding="async">
             </a>
 
             {{-- Inline Global Live Search Bar + Dropdown (terhubung langsung ke GET /katalog/cari) --}}
@@ -22,6 +22,8 @@
                     <input type="search"
                            id="tgz-global-search-input"
                            class="tgz-nav-search__input"
+                           role="combobox"
+                           aria-autocomplete="list"
                            placeholder="Cari Game atau Voucher"
                            autocomplete="off"
                            aria-label="Cari Game atau Voucher"
@@ -166,7 +168,7 @@
 
 {{-- Desktop Grid Menu Popup Modal (shared 10-page menu with mobile overlay) --}}
 <div class="tgz-dmenu-backdrop" id="tgz-dmenu-backdrop" aria-hidden="true"></div>
-<div class="tgz-dmenu-dialog" id="tgz-dmenu-dialog" role="dialog" aria-modal="true" aria-labelledby="tgz-dmenu-title" aria-hidden="true">
+<div class="tgz-dmenu-dialog" id="tgz-dmenu-dialog" role="dialog" aria-modal="true" aria-labelledby="tgz-dmenu-title" aria-hidden="true" inert>
     <h2 class="tgz-dmenu-sr-title" id="tgz-dmenu-title">Menu Navigasi {{ config('storefront.brand', 'ALIGO') }}</h2>
     <button type="button" class="tgz-dmenu-close" id="tgz-dmenu-close" aria-label="Tutup menu">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -179,7 +181,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {
     // 1. Desktop Kalkulator Dropdown
     var dd = document.getElementById('tgz-calc-dropdown');
@@ -218,6 +220,7 @@
         toggle.classList.toggle('is-open', open);
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         dialog.setAttribute('aria-hidden', open ? 'false' : 'true');
+        dialog.inert = !open;
         backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
         document.body.style.overflow = open ? 'hidden' : '';
     }

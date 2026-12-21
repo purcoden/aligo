@@ -508,7 +508,7 @@ a:hover {
 
 .tgz-hero__dot.is-active,
 .tgz-hero-dot.is-active,
-.fpc__dot.is-active {
+.fpc__dot.is-active::before {
   background: #C6C62A !important;
 }
 

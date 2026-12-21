@@ -163,7 +163,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             var elMatch = document.getElementById('wrTotalMatch');
             var elNow = document.getElementById('wrRateNow');

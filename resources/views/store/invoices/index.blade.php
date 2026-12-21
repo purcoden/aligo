@@ -247,7 +247,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             var form = document.getElementById('tgz-trx-form');
             var input = document.getElementById('invoiceRef');

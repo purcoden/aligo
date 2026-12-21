@@ -41,11 +41,11 @@
             <a class="fpc__slide{{ $i === 0 ? ' is-active' : '' }}" href="{{ $b['href'] }}"
                @if ($b['goto']) data-goto="{{ $b['goto'] }}" @endif
                @if ($b['ext']) target="_blank" rel="noopener noreferrer" @endif
-               role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} dari {{ count($promoBanners) }}: {{ $b['title'] }}"
+               aria-roledescription="slide" aria-label="{{ $i + 1 }} dari {{ count($promoBanners) }}: {{ $b['title'] }}"
                draggable="false">
                 <picture>
-                    <source media="(max-width: 700px)" srcset="{{ $b['mobile'] }}" width="958" height="355">
-                    <img src="{{ $b['desktop'] }}" width="1916" height="709"
+                    <source media="(max-width: 700px)" srcset="{{ $b['mobile'] }}" width="720" height="266">
+                    <img src="{{ $b['desktop'] }}" width="1280" height="474"
                          alt="{{ $b['alt'] }}" draggable="false" decoding="async"
                          @if ($i === 0) fetchpriority="high" @else loading="lazy" fetchpriority="low" @endif>
                 </picture>

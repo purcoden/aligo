@@ -6,14 +6,14 @@
     <div class="tgz-pcard__media">
         <img class="tgz-pcard__poster"
              src="{{ $category->display_image }}" data-fit="{{ $category->image_fit }}"
-             alt="{{ $category->label }}"
-             draggable="false" loading="lazy" decoding="async">
+             alt="" width="480" height="600"
+             draggable="false" loading="{{ !empty($eager) ? 'eager' : 'lazy' }}" decoding="async">
         <div class="tgz-pcard__hover" aria-hidden="true">
-            <img class="tgz-pcard__logo" src="{{ $hoverLogo }}" alt="" loading="lazy" decoding="async" draggable="false">
+            <img class="tgz-pcard__logo" src="{{ $hoverLogo }}" alt="" width="72" height="21" loading="lazy" decoding="async" draggable="false">
         </div>
     </div>
     <div class="tgz-pcard__footer">
         <p class="tgz-pcard__title">{{ $category->label }}</p>
     </div>
-    <img class="tgz-pcard__snow" src="{{ \App\Support\Media::publicUrl('assets/images/decor/card-snow.svg') }}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">
+    <img class="tgz-pcard__snow" src="{{ \App\Support\Media::publicUrl('assets/images/decor/card-snow.svg') }}" alt="" width="200" height="49" aria-hidden="true" loading="lazy" decoding="async" draggable="false">
 </a>

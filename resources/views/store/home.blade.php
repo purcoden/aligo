@@ -44,7 +44,7 @@
     $newest = $newest ?? collect();
     $catalogFilters = $catalogFilters ?? [];
     $firstFilter = $catalogFilters[0]['key'] ?? null;
-    $hoverLogo = \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp');
+    $hoverLogo = \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp');
 @endphp
 
 @section('content')
@@ -71,7 +71,7 @@
                     </div>
                     <div class="tgz-prow">
                         @foreach ($popular as $category)
-                            @include('store.partials.catalog-card', ['category' => $category, 'hoverLogo' => $hoverLogo])
+                            @include('store.partials.catalog-card', ['category' => $category, 'hoverLogo' => $hoverLogo, 'eager' => $loop->index < 2])
                         @endforeach
                     </div>
                 </div>
@@ -146,7 +146,7 @@
 
 @push('scripts')
     <script src="{{ asset('assets/js/promo-carousel.js') }}?v={{ @filemtime(public_path('assets/js/promo-carousel.js')) }}" defer></script>
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             var tabs = [].slice.call(document.querySelectorAll('[data-tgz-tab]'));
             var panels = [].slice.call(document.querySelectorAll('[data-tgz-panel]'));

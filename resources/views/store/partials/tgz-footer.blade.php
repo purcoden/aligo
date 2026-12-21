@@ -8,13 +8,18 @@
 @endphp
 
 <div class="aligo-footer-art" aria-hidden="true">
-    <img src="{{ \App\Support\Media::publicUrl('assets/images/footer-aligo-flames.webp') . $assetVer('assets/images/footer-aligo-flames.webp') }}"
-         alt=""
-         width="1920"
-         height="580"
-         loading="lazy"
-         decoding="async"
-         draggable="false">
+    <picture>
+        <source media="(max-width: 768px)"
+                srcset="{{ \App\Support\Media::publicUrl('assets/images/footer-aligo-flames-mobile.webp') . $assetVer('assets/images/footer-aligo-flames-mobile.webp') }}"
+                width="768" height="232">
+        <img src="{{ \App\Support\Media::publicUrl('assets/images/footer-aligo-flames.webp') . $assetVer('assets/images/footer-aligo-flames.webp') }}"
+             alt=""
+             width="1440"
+             height="435"
+             loading="lazy"
+             decoding="async"
+             draggable="false">
+    </picture>
 </div>
 
 <footer class="tgz-footer aligo-footer" aria-label="Footer {{ $brand }}">
@@ -24,7 +29,15 @@
             {{-- Kolom 1: Logo & Deskripsi ALIGO --}}
             <div class="aligo-footer__brand">
                 <a href="{{ route('storefront.home') }}" class="aligo-footer__logo" aria-label="{{ $brand }} Top Up">
-                    <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="{{ $brand }}" loading="lazy" draggable="false">
+                    <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }}"
+                         srcset="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }} 240w, {{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }} 480w"
+                         sizes="154px"
+                         alt="{{ $brand }}"
+                         width="154"
+                         height="44"
+                         loading="lazy"
+                         decoding="async"
+                         draggable="false">
                 </a>
                 <p class="aligo-footer__desc">
                     {{ $brand }} adalah Platform Top Up Game, Pulsa, Paket Data, dan Voucher Digital Terlengkap, Cepat, dan Terpercaya di Indonesia. Dapatkan pengisian produk favorit Anda dengan proses otomatis 24 jam serta metode pembayaran yang mudah dan aman.

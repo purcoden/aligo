@@ -1,8 +1,11 @@
 /**
- * promo-carousel.js — carousel banner FAVOR (mode tengah, tetangga mengintip).
+ * promo-carousel.js — carousel banner ALIGO (mode tengah, tetangga mengintip).
  * Slide diposisikan absolut berdasarkan jarak melingkar ke slide aktif, sehingga
  * putaran terakhir->pertama tetap mulus tanpa klon DOM. Panah, titik, swipe/drag,
  * keyboard, autoplay (berhenti saat hover/fokus/tab tersembunyi/reduced-motion).
+ *
+ * Pengukuran lebar & gap di-cache di luar loop layout (via ResizeObserver/rAF)
+ * untuk mencegah forced reflow pada saat load maupun pointermove.
  */
 (function () {
     'use strict';
@@ -15,6 +18,7 @@
         var n = slides.length;
         if (n < 2) return;
         var active = 0, timer = null, dragging = false, startX = 0, dx = 0, moved = false, startT = 0;
+        var slideWidth = 0, slideGap = 0, resizeRaf = 0;
         var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         function circ(i) {
@@ -22,10 +26,15 @@
             return ((i - active + n + h) % n) - h;
         }
 
-        function layout(extra) {
-            var w = slides[0].offsetWidth;
+        function measure() {
+            slideWidth = slides[0].offsetWidth;
             var parsedGap = parseFloat(getComputedStyle(root).getPropertyValue('--fpc-gap'));
-            var gap = isNaN(parsedGap) ? 0 : parsedGap;
+            slideGap = isNaN(parsedGap) ? 0 : parsedGap;
+        }
+
+        function layout(extra) {
+            var w = slideWidth;
+            var gap = slideGap;
             slides.forEach(function (s, i) {
                 var d = circ(i);
                 var vis = Math.abs(d) <= 1;
@@ -53,8 +62,10 @@
         }
         function stop() { clearInterval(timer); }
 
-        root.querySelector('[data-role=next]').addEventListener('click', next);
-        root.querySelector('[data-role=prev]').addEventListener('click', prev);
+        var nextBtn = root.querySelector('[data-role=next]');
+        var prevBtn = root.querySelector('[data-role=prev]');
+        if (nextBtn) nextBtn.addEventListener('click', next);
+        if (prevBtn) prevBtn.addEventListener('click', prev);
         dots.forEach(function (b, i) { b.addEventListener('click', function () { go(i); }); });
         root.addEventListener('keydown', function (e) {
             if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
@@ -80,7 +91,7 @@
         function end() {
             if (!dragging) return;
             dragging = false; root.classList.remove('is-dragging');
-            var w = slides[0].offsetWidth, fast = Date.now() - startT < 300 && Math.abs(dx) > 30;
+            var w = slideWidth || 1, fast = Date.now() - startT < 300 && Math.abs(dx) > 30;
             if (dx < -w * 0.15 || (fast && dx < 0)) next();
             else if (dx > w * 0.15 || (fast && dx > 0)) prev();
             else layout(0);
@@ -90,10 +101,28 @@
         // Seret tidak boleh dihitung sebagai klik pada tautan banner.
         stage.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 
-        window.addEventListener('resize', function () { layout(0); });
-        layout(0);
-        // transisi baru aktif setelah posisi awal dipasang (hindari animasi saat load)
-        requestAnimationFrame(function () { root.classList.add('is-ready'); });
+        function scheduleMeasureAndLayout() {
+            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(function () {
+                resizeRaf = 0;
+                measure();
+                layout(0);
+            });
+        }
+
+        if (typeof ResizeObserver === 'function') {
+            var ro = new ResizeObserver(scheduleMeasureAndLayout);
+            ro.observe(stage);
+        } else {
+            window.addEventListener('resize', scheduleMeasureAndLayout);
+        }
+
+        // Ukur dan pasang posisi awal pada frame animasi agar tidak memicu forced reflow saat load.
+        requestAnimationFrame(function () {
+            measure();
+            layout(0);
+            requestAnimationFrame(function () { root.classList.add('is-ready'); });
+        });
         restart();
     }
 })();

@@ -192,7 +192,7 @@
         @endif
     </main>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.querySelectorAll('[data-copy-link]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var url = btn.getAttribute('data-copy-link');
