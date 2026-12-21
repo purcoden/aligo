@@ -293,14 +293,32 @@ class PaymentSetting extends Model
     }
 
     /**
-     * Hitung biaya layanan. Pembulatan KE ATAS (ceil) untuk bagian persen —
-     * merchant tidak boleh menombok selisih pembulatan biaya gateway.
+     * Hitung biaya layanan yang ditanggung pelanggan.
+     *
+     * Untuk kanal berbasis persentase (QRIS/E-Wallet), Duitku Project 25083
+     * membebankan biaya ke Merchant (dipotong dari total `paymentAmount`).
+     * Rumus gross-up `ceil((amount + flat) / (1 - rate)) - amount` memastikan
+     * dana bersih yang diterima ALIGO setelah potongan Duitku tetap >= harga produk.
+     * Untuk kanal biaya tetap (VA/Retail, percent == 0), hasilnya persis `flat`.
      */
     public function feeFor(string $settingsKey, int $amount, ?string $methodCode = null): int
     {
         $rule = $this->feeRuleFor($settingsKey, $methodCode);
+        $flat = (int) $rule['flat'];
+        $percent = (float) $rule['percent'];
 
-        return $rule['flat'] + (int) ceil($amount * ($rule['percent'] / 100));
+        if ($percent <= 0.0 || $amount <= 0) {
+            return $flat;
+        }
+
+        $rate = $percent / 100.0;
+        if ($rate >= 1.0) {
+            return $flat;
+        }
+
+        $gross = (int) ceil(($amount + $flat) / (1.0 - $rate));
+
+        return max(0, $gross - $amount);
     }
 
     /** Status aktif/nonaktif satu grup kanal. Grup tanpa settings_key

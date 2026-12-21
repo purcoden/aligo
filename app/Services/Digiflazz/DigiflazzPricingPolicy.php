@@ -77,6 +77,8 @@ final class DigiflazzPricingPolicy
     public function run(bool $apply = false): array
     {
         $minProfit = max(1, (int) config('digiflazz.pricing_policy.min_profit_rp', 500));
+        $smallMaxCost = (int) config('digiflazz.pricing_policy.small_nominal_max_cost_rp', 10000);
+        $smallCostMinProfit = max(1, (int) config('digiflazz.pricing_policy.small_nominal_cost_min_profit_rp', 200));
         $smallMaxSell = (int) config('digiflazz.pricing_policy.small_nominal_max_sell_rp', 10000);
         $smallMinProfit = max(1, (int) config('digiflazz.pricing_policy.small_nominal_min_profit_rp', 1));
 
@@ -94,7 +96,7 @@ final class DigiflazzPricingPolicy
         $unsafe = [];
         $unchanged = 0;
 
-        $work = function () use ($services, $minProfit, $smallMaxSell, $smallMinProfit, $apply, &$changes, &$unsafe, &$unchanged): void {
+        $work = function () use ($services, $minProfit, $smallMaxCost, $smallCostMinProfit, $smallMaxSell, $smallMinProfit, $apply, &$changes, &$unsafe, &$unchanged): void {
             $now = Carbon::now();
 
             foreach ($services as $svc) {
@@ -109,7 +111,7 @@ final class DigiflazzPricingPolicy
                 $newProfit = $newSell - $cost;
                 $effectiveMinProfit = ($rule['tier'] === 'reconcile_vps_small' && $newSell <= $smallMaxSell)
                     ? $smallMinProfit
-                    : $minProfit;
+                    : ($cost > 0 && $cost <= $smallMaxCost ? $smallCostMinProfit : $minProfit);
 
                 if ($cost <= 0 || $newSell <= $cost || $newProfit < $effectiveMinProfit) {
                     $unsafe[] = [

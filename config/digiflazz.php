@@ -73,66 +73,36 @@ return [
     */
     'pricing_policy' => [
         'min_profit_rp' => 500,
+        'small_nominal_max_cost_rp' => 10000,
+        'small_nominal_cost_min_profit_rp' => 200,
         'small_nominal_max_sell_rp' => 10000,
         'small_nominal_min_profit_rp' => 1,
 
         'sku_overrides' => [
             // Pulsa mikro Telkomsel 2.000: modal Rp2.105 -> flat Rp800 + pembulatan Rp100 = Rp3.000
             'pre34880578' => ['type' => 'flat', 'value' => 800, 'tier' => 'pulsa_mikro'],
-            // Valorant 475 VP: modal Rp52.060 -> flat Rp900 + pembulatan Rp100 = Rp53.000 (laba Rp940)
+            // Valorant 475 VP: modal Rp50.388 -> flat Rp900 + pembulatan Rp100 = Rp51.300 (kompetitif)
             'pre34881626' => ['type' => 'flat', 'value' => 900, 'tier' => 'valorant_kompetitif'],
-            // Rekonsiliasi kompetitif Local vs VPS (> Rp10.000, min laba >= Rp500, bulat Rp100)
-            'axdj1'       => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'axdss2'      => ['type' => 'flat', 'value' => 700,  'tier' => 'reconcile_vps'],
-            'ff140'       => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'flash1'      => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'happy1'      => ['type' => 'flat', 'value' => 500,  'tier' => 'reconcile_vps'],
-            'happy3'      => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'if2'         => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'if3g3d'      => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'kvision30d'  => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pas20'       => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pertagas20'  => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pre34881378' => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'pre34881580' => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'pre34881581' => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'pre34882064' => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'pre37097170' => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pre37097178' => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pre37097184' => ['type' => 'flat', 'value' => 700,  'tier' => 'reconcile_vps'],
-            'pre37097214' => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pre37097218' => ['type' => 'flat', 'value' => 700,  'tier' => 'reconcile_vps'],
-            'pre37097312' => ['type' => 'flat', 'value' => 1300, 'tier' => 'reconcile_vps'],
-            'pre37097316' => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'pre37097320' => ['type' => 'flat', 'value' => 800,  'tier' => 'reconcile_vps'],
-            'pre37097325' => ['type' => 'flat', 'value' => 700,  'tier' => 'reconcile_vps'],
-            'pre37097326' => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            'pre37097332' => ['type' => 'flat', 'value' => 700,  'tier' => 'reconcile_vps'],
-            'pre37097333' => ['type' => 'flat', 'value' => 900,  'tier' => 'reconcile_vps'],
-            'vax2'        => ['type' => 'flat', 'value' => 600,  'tier' => 'reconcile_vps'],
-            // Optimasi nominal kecil (<= Rp10.000): menyamai VPS, margin > 0 (tidak rugi), bulat Rp100
+            // Override kompetitif khusus di bawah tier kategori (> Rp10.000, min laba >= Rp500, bulat Rp100)
+            'kvision30d'  => ['type' => 'flat', 'value' => 600, 'tier' => 'reconcile_vps'],
+            'pre34883331' => ['type' => 'flat', 'value' => 500, 'tier' => 'reconcile_vps'],
+            'pre37097170' => ['type' => 'flat', 'value' => 600, 'tier' => 'reconcile_vps'],
+            'pre37097178' => ['type' => 'flat', 'value' => 600, 'tier' => 'reconcile_vps'],
+            'pre37097214' => ['type' => 'flat', 'value' => 600, 'tier' => 'reconcile_vps'],
+            'vax2'        => ['type' => 'flat', 'value' => 600, 'tier' => 'reconcile_vps'],
+            // High-value Games (> Rp1.000.000) terverifikasi masih Rp99k-Rp238k lebih murah dari kompetitor
+            'pre34881407' => ['type' => 'flat', 'value' => 10000, 'tier' => 'high_value_competitive'],
+            'pre34882098' => ['type' => 'flat', 'value' => 10000, 'tier' => 'high_value_competitive'],
+            'pre37097143' => ['type' => 'flat', 'value' => 10000, 'tier' => 'high_value_competitive'],
+            'pre37097133' => ['type' => 'flat', 'value' => 10000, 'tier' => 'high_value_competitive'],
+            'pre34881619' => ['type' => 'flat', 'value' => 10000, 'tier' => 'high_value_competitive'],
+            'pre34881625' => ['type' => 'flat', 'value' => 10000, 'tier' => 'high_value_competitive'],
+            // Pengecualian SKU mikro (modal <= Rp10.000, margin ringan >= Rp142, bulat Rp100)
             'pre34881570' => ['type' => 'flat', 'value' => 142, 'tier' => 'reconcile_vps_small'],
             'ff12'        => ['type' => 'flat', 'value' => 205, 'tier' => 'reconcile_vps_small'],
             'ml5'         => ['type' => 'flat', 'value' => 205, 'tier' => 'reconcile_vps_small'],
             'pre34881571' => ['type' => 'flat', 'value' => 189, 'tier' => 'reconcile_vps_small'],
             'pre34882060' => ['type' => 'flat', 'value' => 172, 'tier' => 'reconcile_vps_small'],
-            'pre34882003' => ['type' => 'flat', 'value' => 284, 'tier' => 'reconcile_vps_small'],
-            'pre34881572' => ['type' => 'flat', 'value' => 284, 'tier' => 'reconcile_vps_small'],
-            'ml10'        => ['type' => 'flat', 'value' => 255, 'tier' => 'reconcile_vps_small'],
-            'yellow1'     => ['type' => 'flat', 'value' => 300, 'tier' => 'reconcile_vps_small'],
-            'ml12'        => ['type' => 'flat', 'value' => 350, 'tier' => 'reconcile_vps_small'],
-            'pre34881573' => ['type' => 'flat', 'value' => 331, 'tier' => 'reconcile_vps_small'],
-            'pre37097134' => ['type' => 'flat', 'value' => 407, 'tier' => 'reconcile_vps_small'],
-            'pre34881634' => ['type' => 'flat', 'value' => 381, 'tier' => 'reconcile_vps_small'],
-            'pre37097169' => ['type' => 'flat', 'value' => 369, 'tier' => 'reconcile_vps_small'],
-            'pre34881574' => ['type' => 'flat', 'value' => 378, 'tier' => 'reconcile_vps_small'],
-            'pre37097324' => ['type' => 'flat', 'value' => 325, 'tier' => 'reconcile_vps_small'],
-            'pre37097213' => ['type' => 'flat', 'value' => 395, 'tier' => 'reconcile_vps_small'],
-            'pre37097208' => ['type' => 'flat', 'value' => 395, 'tier' => 'reconcile_vps_small'],
-            'pre37097124' => ['type' => 'flat', 'value' => 454, 'tier' => 'reconcile_vps_small'],
-            'pre34881376' => ['type' => 'flat', 'value' => 495, 'tier' => 'reconcile_vps_small'],
-            'pre37097125' => ['type' => 'flat', 'value' => 495, 'tier' => 'reconcile_vps_small'],
-            'pas10'       => ['type' => 'flat', 'value' => 390, 'tier' => 'reconcile_vps_small'],
             'pre34883047' => ['type' => 'flat', 'value' => 245, 'tier' => 'reconcile_vps_small'],
         ],
 
@@ -140,55 +110,79 @@ return [
             // Override spesifik per brand (case-insensitive) bila diperlukan
         ],
 
-        // Margin nominal Rupiah bertingkat berdasarkan harga modal (price_basic <= max_cost).
-        // `max_cost => null` berarti batas atas tak terbatas.
+        // Strategi harga global kompetitif berdasarkan harga modal (price_basic <= max_cost).
+        // - Modal Rp1 - Rp10.000: margin ringan mulai Rp200 (pembulatan Rp100 ke atas).
+        // - Modal > Rp10.000: minimum keuntungan Rp500, bertingkat wajar & kompetitif.
         'provider_category_tiers' => [
             'Games' => [
-                ['max_cost' => 9999,   'type' => 'flat', 'value' => 500,  'tier' => 'game_tier_1'],
-                ['max_cost' => 24999,  'type' => 'flat', 'value' => 1000, 'tier' => 'game_tier_2'],
-                ['max_cost' => 49999,  'type' => 'flat', 'value' => 1500, 'tier' => 'game_tier_3'],
-                ['max_cost' => 99999,  'type' => 'flat', 'value' => 1800, 'tier' => 'game_tier_4'],
-                ['max_cost' => 249999, 'type' => 'flat', 'value' => 3000, 'tier' => 'game_tier_5'],
-                ['max_cost' => 499999, 'type' => 'flat', 'value' => 5000, 'tier' => 'game_tier_6'],
-                ['max_cost' => null,   'type' => 'flat', 'value' => 9000, 'tier' => 'game_tier_7'],
+                ['max_cost' => 5000,   'type' => 'flat', 'value' => 200,  'tier' => 'game_small_1'],
+                ['max_cost' => 10000,  'type' => 'flat', 'value' => 300,  'tier' => 'game_small_2'],
+                ['max_cost' => 24999,  'type' => 'flat', 'value' => 700,  'tier' => 'game_tier_2'],
+                ['max_cost' => 49999,  'type' => 'flat', 'value' => 1000, 'tier' => 'game_tier_3'],
+                ['max_cost' => 99999,  'type' => 'flat', 'value' => 1200, 'tier' => 'game_tier_4'],
+                ['max_cost' => 249999, 'type' => 'flat', 'value' => 2000, 'tier' => 'game_tier_5'],
+                ['max_cost' => 499999,  'type' => 'flat', 'value' => 3000, 'tier' => 'game_tier_6'],
+                ['max_cost' => 1000000, 'type' => 'flat', 'value' => 5000, 'tier' => 'game_tier_7'],
+                ['max_cost' => null,    'type' => 'flat', 'value' => 8000, 'tier' => 'game_tier_8'],
             ],
             'Pulsa' => [
-                ['max_cost' => 9999,  'type' => 'flat', 'value' => 800,  'tier' => 'pulsa_tier_1'],
-                ['max_cost' => 49999, 'type' => 'flat', 'value' => 1000, 'tier' => 'pulsa_tier_2'],
-                ['max_cost' => 99999, 'type' => 'flat', 'value' => 1200, 'tier' => 'pulsa_tier_3'],
-                ['max_cost' => null,  'type' => 'flat', 'value' => 1500, 'tier' => 'pulsa_tier_4'],
+                ['max_cost' => 5000,  'type' => 'flat', 'value' => 400,  'tier' => 'pulsa_small_1'],
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 500,  'tier' => 'pulsa_small_2'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 700,  'tier' => 'pulsa_tier_2'],
+                ['max_cost' => 99999, 'type' => 'flat', 'value' => 900,  'tier' => 'pulsa_tier_3'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1200, 'tier' => 'pulsa_tier_4'],
             ],
             'Data' => [
-                ['max_cost' => 19999, 'type' => 'flat', 'value' => 1000, 'tier' => 'data_tier_1'],
-                ['max_cost' => 49999, 'type' => 'flat', 'value' => 1500, 'tier' => 'data_tier_2'],
-                ['max_cost' => 99999, 'type' => 'flat', 'value' => 2000, 'tier' => 'data_tier_3'],
-                ['max_cost' => null,  'type' => 'flat', 'value' => 2500, 'tier' => 'data_tier_4'],
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'data_small'],
+                ['max_cost' => 19999, 'type' => 'flat', 'value' => 700,  'tier' => 'data_tier_1'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 1000, 'tier' => 'data_tier_2'],
+                ['max_cost' => 99999, 'type' => 'flat', 'value' => 1500, 'tier' => 'data_tier_3'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 2000, 'tier' => 'data_tier_4'],
             ],
             'PLN' => [
-                ['max_cost' => 49999,  'type' => 'flat', 'value' => 1000, 'tier' => 'pln_tier_1'],
-                ['max_cost' => 199999, 'type' => 'flat', 'value' => 1500, 'tier' => 'pln_tier_2'],
-                ['max_cost' => null,   'type' => 'flat', 'value' => 2000, 'tier' => 'pln_tier_3'],
+                ['max_cost' => 10000,  'type' => 'flat', 'value' => 250,  'tier' => 'pln_small'],
+                ['max_cost' => 49999,  'type' => 'flat', 'value' => 700,  'tier' => 'pln_tier_1'],
+                ['max_cost' => 199999, 'type' => 'flat', 'value' => 1000, 'tier' => 'pln_tier_2'],
+                ['max_cost' => null,   'type' => 'flat', 'value' => 1500, 'tier' => 'pln_tier_3'],
             ],
             'E-Money' => [
-                ['max_cost' => 49999, 'type' => 'flat', 'value' => 1000, 'tier' => 'ewallet_tier_1'],
-                ['max_cost' => null,  'type' => 'flat', 'value' => 1500, 'tier' => 'ewallet_tier_2'],
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'ewallet_small'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 700,  'tier' => 'ewallet_tier_1'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1000, 'tier' => 'ewallet_tier_2'],
             ],
             'Voucher' => [
-                ['max_cost' => 24999, 'type' => 'flat', 'value' => 1000, 'tier' => 'voucher_tier_1'],
-                ['max_cost' => 99999, 'type' => 'flat', 'value' => 1500, 'tier' => 'voucher_tier_2'],
-                ['max_cost' => null,  'type' => 'flat', 'value' => 2500, 'tier' => 'voucher_tier_3'],
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'voucher_small'],
+                ['max_cost' => 24999, 'type' => 'flat', 'value' => 700,  'tier' => 'voucher_tier_1'],
+                ['max_cost' => 99999, 'type' => 'flat', 'value' => 1000, 'tier' => 'voucher_tier_2'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1500, 'tier' => 'voucher_tier_3'],
+            ],
+            'TV' => [
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'utilitas_small'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 700,  'tier' => 'utilitas_tier_1'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1000, 'tier' => 'utilitas_tier_2'],
+            ],
+            'Paket SMS & Telpon' => [
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'utilitas_small'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 700,  'tier' => 'utilitas_tier_1'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1000, 'tier' => 'utilitas_tier_2'],
+            ],
+            'Aktivasi Voucher' => [
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'utilitas_small'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 700,  'tier' => 'utilitas_tier_1'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1000, 'tier' => 'utilitas_tier_2'],
+            ],
+            'Masa Aktif' => [
+                ['max_cost' => 10000, 'type' => 'flat', 'value' => 300,  'tier' => 'utilitas_small'],
+                ['max_cost' => 49999, 'type' => 'flat', 'value' => 700,  'tier' => 'utilitas_tier_1'],
+                ['max_cost' => null,  'type' => 'flat', 'value' => 1000, 'tier' => 'utilitas_tier_2'],
             ],
         ],
 
         'provider_category_rules' => [
-            'TV'                 => ['type' => 'flat', 'value' => 1500, 'tier' => 'utilitas'],
-            'Gas'                => ['type' => 'flat', 'value' => 1500, 'tier' => 'utilitas'],
-            'Paket SMS & Telpon' => ['type' => 'flat', 'value' => 1000, 'tier' => 'utilitas'],
-            'Aktivasi Voucher'   => ['type' => 'flat', 'value' => 1000, 'tier' => 'utilitas'],
-            'Masa Aktif'         => ['type' => 'flat', 'value' => 1000, 'tier' => 'utilitas'],
+            'Gas' => ['type' => 'flat', 'value' => 1000, 'tier' => 'utilitas'],
         ],
 
-        'fallback' => ['type' => 'flat', 'value' => 1500, 'tier' => 'default'],
+        'fallback' => ['type' => 'flat', 'value' => 1000, 'tier' => 'default'],
     ],
 
     /*
@@ -325,6 +319,25 @@ return [
     // Retry hanya untuk request baca (cek-saldo, price-list); tidak untuk transaksi.
     'retry_times' => (int) env('DIGIFLAZZ_RETRY_TIMES', 2),
     'retry_sleep_ms' => (int) env('DIGIFLAZZ_RETRY_SLEEP_MS', 500),
+
+    /*
+    | Produk yang dikeluarkan permanen dari katalog ALIGO.
+    | Sinkronisasi Digiflazz (DigiflazzCatalogSync) TIDAK pernah membuat SKU/kategori
+    | ini dalam kondisi aktif maupun mengaktifkannya kembali, sambil tetap menjaga
+    | record & histori transaksi lama.
+    */
+    'excluded_brands' => [
+        'vidio',
+        'spotify',
+        'unipin',
+        'unipin voucher',
+        'pertamina gas',
+        'pertagas',
+    ],
+
+    'excluded_skus' => [
+        'pertagas20',
+    ],
 
     /*
     | Batas resmi price-list (RC 83): semua produk/kategori/brand/type hanya

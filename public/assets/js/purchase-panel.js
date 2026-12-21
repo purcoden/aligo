@@ -421,7 +421,13 @@
 
     function feeFromRule(rule) {
       if (!rule) return 0;
-      return (rule.flat || 0) + (rule.percent ? Math.ceil(total() * (rule.percent / 100)) : 0);
+      var flat = rule.flat || 0;
+      var pct = rule.percent || 0;
+      var base = total();
+      if (pct <= 0 || base <= 0) return flat;
+      var rate = pct / 100;
+      if (rate >= 1) return flat;
+      return Math.max(0, Math.ceil((base + flat) / (1 - rate)) - base);
     }
 
     function estimateFee(group, methodCode) {

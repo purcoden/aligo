@@ -98,12 +98,12 @@ class DigiflazzPricingPolicyTest extends TestCase
         $unsafeSku->refresh();
 
         $this->assertSame('flat', $ewallet->margin_type);
-        $this->assertSame(1500.0, (float) $ewallet->margin_value);
-        $this->assertSame(101700, $ewallet->sell_price);
+        $this->assertSame(1000.0, (float) $ewallet->margin_value);
+        $this->assertSame(101200, $ewallet->sell_price);
 
         $this->assertSame('flat', $valorant->margin_type);
-        $this->assertSame(1800.0, (float) $valorant->margin_value);
-        $this->assertSame(53900, $valorant->sell_price);
+        $this->assertSame(1200.0, (float) $valorant->margin_value);
+        $this->assertSame(53300, $valorant->sell_price);
 
         // Empty SKU untouched and still inactive
         $this->assertFalse($emptySku->is_active);

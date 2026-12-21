@@ -110,7 +110,8 @@ class DigiflazzCatalogSync
 
             if ($current->status !== 'available' && $m['status'] === 'available') {
                 $becameAvailable++;
-                $reactivate += (!$current->is_active && $this->wasAutoInactive($current) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) ? 1 : 0;
+                $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
+                $reactivate += (!$excluded && !$current->is_active && $this->wasAutoInactive($current) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) ? 1 : 0;
             } elseif ($current->status === 'available' && $m['status'] !== 'available') {
                 $becameUnavailable++;
             }
@@ -168,12 +169,13 @@ class DigiflazzCatalogSync
                 $svc = $existing->get($sku);
                 $oldCost = $svc ? (int) $svc->price_basic : 0;
                 $oldSell = $svc ? (int) $svc->sell_price : 0;
+                $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
 
                 if (!$svc) {
                     $svc = new VipService([
                         'provider' => VipService::PROVIDER_DIGIFLAZZ,
                         'code' => $sku,
-                        'is_active' => $m['status'] === 'available' && !self::isInquirySku($m['name'], $sku, $m['price_basic']),
+                        'is_active' => !$excluded && $m['status'] === 'available' && !self::isInquirySku($m['name'], $sku, $m['price_basic']),
                         'margin_type' => $defaultMargin['type'],
                         'margin_value' => $defaultMargin['value'],
                     ]);
@@ -181,16 +183,24 @@ class DigiflazzCatalogSync
                     $svc->fill($this->attributesFor(null, $m));
                     $isNew = true;
 
-                    // Dinonaktifkan OTOMATIS karena kosong di provider: boleh diaktifkan kembali otomatis
-                    // saat tersedia lagi (berbeda dari SKU yang dinonaktifkan manual oleh admin).
-                    if ($m['status'] !== 'available' && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
+                    if ($excluded) {
+                        $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'excluded_product']);
+                    } elseif ($m['status'] !== 'available' && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
+                        // Dinonaktifkan OTOMATIS karena kosong di provider: boleh diaktifkan kembali otomatis
+                        // saat tersedia lagi (berbeda dari SKU yang dinonaktifkan manual oleh admin).
                         $svc->meta = array_merge((array) $svc->meta, ['auto_inactive' => 'provider_unavailable']);
                     }
                 } else {
                     $svc->fill($this->attributesFor($svc, $m));
                     $isNew = false;
 
-                    if (!$svc->is_active && $m['status'] === 'available' && $this->wasAutoInactive($svc) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
+                    if ($excluded) {
+                        $meta = (array) $svc->meta;
+                        unset($meta['auto_inactive']);
+                        $meta['manual_deactivated'] = 'excluded_product';
+                        $svc->meta = $meta;
+                        $svc->is_active = false;
+                    } elseif (!$svc->is_active && $m['status'] === 'available' && $this->wasAutoInactive($svc) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
                         $meta = (array) $svc->meta;
                         unset($meta['auto_inactive'], $meta['review']);
                         $svc->meta = $meta;
@@ -340,6 +350,26 @@ class DigiflazzCatalogSync
         }
 
         return $ready->count();
+    }
+
+    /** Produk yang dikeluarkan permanen (Vidio, Spotify, UniPin, Pertamina Gas) tidak pernah diaktifkan sync. */
+    public static function isExcludedProduct(string $name, string $brand, string $code): bool
+    {
+        $skuLower = strtolower(trim($code));
+        $excludedSkus = array_map('strtolower', (array) config('digiflazz.excluded_skus', []));
+        if ($skuLower !== '' && in_array($skuLower, $excludedSkus, true)) {
+            return true;
+        }
+
+        $haystack = strtolower(trim($brand . ' ' . $name));
+        foreach ((array) config('digiflazz.excluded_brands', []) as $blocked) {
+            $b = strtolower(trim((string) $blocked));
+            if ($b !== '' && str_contains($haystack, $b)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** SKU inquiry (cek nama pengguna dsb.) bukan produk yang dijual. */
