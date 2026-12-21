@@ -592,11 +592,12 @@
 }
 
 .ag-dash-body .ag-input:focus,
+.ag-dash-body .ag-input:focus-visible,
 .ag-dash-body .ag-select:focus,
 .ag-dash-body textarea.ag-input:focus {
-  outline: none;
-  border-color: #0050C1;
-  box-shadow: 0 0 0 3px rgba(0, 80, 193, 0.35);
+  outline: none !important;
+  border-color: #C6C62A;
+  box-shadow: none;
 }
 
 .ag-dash-body .ag-input::placeholder {

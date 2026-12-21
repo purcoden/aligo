@@ -3,7 +3,7 @@
     $badge = 'DITOLAK';
     $badgeSubtitle = 'Konfirmasi Transfer';
     $preheaderText = 'Bukti transfer untuk pesanan ' . $transaction->reference . ' belum bisa kami verifikasi.';
-    $waMessage = "Halo FAVOR, bukti transfer saya untuk pesanan {$transaction->reference} ditolak dengan alasan: \"{$reason}\". Mohon bantuannya.";
+    $waMessage = "Halo ALIGO, bukti transfer saya untuk pesanan {$transaction->reference} ditolak dengan alasan: \"{$reason}\". Mohon bantuannya.";
 @endphp
 
 @extends('emails.layouts.base')

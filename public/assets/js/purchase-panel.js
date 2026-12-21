@@ -2125,6 +2125,178 @@
       return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
     }
 
+    var orderConfirmModalEl = null;
+    var orderConfirmKeyHandler = null;
+
+    function resolveSelectedPaymentLabel() {
+      var group = state.paymentGroup;
+      if (!group) return '-';
+      var itemLabel = selectedItemLabel(group);
+      if (itemLabel) return itemLabel;
+      var rule = paymentChannels[group] || {};
+      return rule.label || group;
+    }
+
+    function resolveZoneDisplayValue() {
+      var raw = state.zone.trim();
+      if (!raw) return '';
+      if (zoneOptions.length) {
+        for (var i = 0; i < zoneOptions.length; i++) {
+          var opt = zoneOptions[i];
+          if (opt && String(opt.value) === raw) {
+            return opt.label || raw;
+          }
+        }
+      }
+      return raw;
+    }
+
+    function closeOrderConfirmModal(force) {
+      var el = orderConfirmModalEl;
+      if (!el) return;
+      if (state.submitting && !force) return;
+      orderConfirmModalEl = null;
+      if (orderConfirmKeyHandler) {
+        document.removeEventListener('keydown', orderConfirmKeyHandler);
+        orderConfirmKeyHandler = null;
+      }
+      el.classList.remove('is-open');
+      document.body.style.overflow = '';
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 210);
+    }
+
+    function openOrderConfirmModal() {
+      if (orderConfirmModalEl || state.submitting) return;
+
+      var rows = [];
+      if (state.nickname) {
+        rows.push({ label: 'Username', value: state.nickname });
+      }
+      if (!noTarget && state.target.trim()) {
+        var idLabel = detail.kind === 'game' ? 'ID' : (detail.targetLabel || 'ID');
+        rows.push({ label: idLabel, value: state.target.trim() });
+      } else if (noTarget && (state.phone || (customer && customer.phone))) {
+        rows.push({ label: 'No. Tujuan', value: (state.phone || (customer && customer.phone) || '').trim() });
+      }
+      if (hasZoneField && state.zone.trim()) {
+        rows.push({ label: 'Server', value: resolveZoneDisplayValue() });
+      }
+
+      var itemText = state.selectedNominal ? state.selectedNominal.name : '-';
+      if (quantityRules.enabled && state.quantity > 1) {
+        itemText += ' (×' + formatIDR(state.quantity) + ')';
+      }
+      rows.push({ label: 'Item', value: itemText });
+      rows.push({ label: 'Product', value: detail.name || '-' });
+      rows.push({ label: 'Payment', value: resolveSelectedPaymentLabel() });
+
+      var rowsHtml = rows.map(function (r) {
+        return '<div class="pp-confirm-modal__row"><dt>' + escapeHtml(r.label) + '</dt><dd>' + escapeHtml(r.value) + '</dd></div>';
+      }).join('');
+
+      var termsUrl = detail.termsUrl || '/syarat-ketentuan';
+
+      var el = document.createElement('div');
+      el.className = 'pp-confirm-modal';
+      el.id = 'pp-order-confirm-modal';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-labelledby', 'ppConfirmModalTitle');
+      el.innerHTML =
+        '<div class="pp-confirm-modal__backdrop" data-role="pp-confirm-backdrop"></div>' +
+        '<div class="pp-confirm-modal__box" role="document">' +
+          '<div class="pp-confirm-modal__badge" aria-hidden="true">' +
+            '<svg viewBox="0 0 112 96" width="104" height="88" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+              '<circle cx="56" cy="48" r="28" fill="#5CB874"/>' +
+              '<path d="M44 48.5L52 56.5L68.5 40" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<rect x="33" y="13" width="6" height="6" rx="1" transform="rotate(28 33 13)" stroke="#94A3B8" stroke-width="1.8"/>' +
+              '<path d="M81 11L85 21M76 18L88 15" stroke="#F87171" stroke-width="2.6" stroke-linecap="round"/>' +
+              '<circle cx="94" cy="40" r="3" stroke="#94A3B8" stroke-width="1.8"/>' +
+              '<path d="M22 68L25 75M19 72L28 71" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"/>' +
+              '<rect x="75" y="76" width="6" height="6" rx="1" transform="rotate(-18 75 76)" stroke="#94A3B8" stroke-width="1.8"/>' +
+            '</svg>' +
+          '</div>' +
+          '<h3 class="pp-confirm-modal__title" id="ppConfirmModalTitle">Buat Pesanan</h3>' +
+          '<p class="pp-confirm-modal__desc">Pastikan data akun Kamu dan produk yang Kamu pilih valid dan sesuai.</p>' +
+          '<dl class="pp-confirm-modal__summary" data-role="pp-confirm-summary">' + rowsHtml + '</dl>' +
+          '<label class="pp-confirm-modal__terms" for="ppConfirmTermsCheckbox">' +
+            '<input type="checkbox" id="ppConfirmTermsCheckbox" class="pp-confirm-modal__checkbox" data-role="pp-confirm-terms">' +
+            '<span>Dengan mengklik <strong>Pesan Sekarang</strong>, kamu sudah menyetujui <a href="' + escapeHtml(termsUrl) + '" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a> yang berlaku</span>' +
+          '</label>' +
+          '<div class="pp-confirm-modal__actions">' +
+            '<button type="button" class="pp-confirm-modal__btn pp-confirm-modal__btn--primary" data-role="pp-confirm-submit" disabled aria-disabled="true">Pesan Sekarang!</button>' +
+            '<button type="button" class="pp-confirm-modal__btn pp-confirm-modal__btn--secondary" data-role="pp-confirm-cancel">Batalkan</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(el);
+      document.body.style.overflow = 'hidden';
+      orderConfirmModalEl = el;
+
+      var termsCb = el.querySelector('[data-role="pp-confirm-terms"]');
+      var submitBtn = el.querySelector('[data-role="pp-confirm-submit"]');
+      var cancelBtn = el.querySelector('[data-role="pp-confirm-cancel"]');
+      var backdropEl = el.querySelector('[data-role="pp-confirm-backdrop"]');
+
+      function syncConfirmSubmit() {
+        var canSubmit = Boolean(termsCb && termsCb.checked) && !state.submitting;
+        if (submitBtn) {
+          submitBtn.disabled = !canSubmit;
+          submitBtn.setAttribute('aria-disabled', canSubmit ? 'false' : 'true');
+        }
+      }
+
+      if (termsCb) {
+        termsCb.addEventListener('change', syncConfirmSubmit);
+      }
+
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () {
+          closeOrderConfirmModal(false);
+        });
+      }
+
+      if (backdropEl) {
+        backdropEl.addEventListener('click', function () {
+          closeOrderConfirmModal(false);
+        });
+      }
+
+      if (submitBtn) {
+        submitBtn.addEventListener('click', function () {
+          if (state.submitting) return;
+          if (!termsCb || !termsCb.checked) {
+            showToast('Centang persetujuan Syarat & Ketentuan terlebih dahulu.');
+            return;
+          }
+          submitBtn.disabled = true;
+          submitBtn.setAttribute('aria-disabled', 'true');
+          submitBtn.textContent = 'Memproses...';
+          if (cancelBtn) cancelBtn.disabled = true;
+          closeOrderConfirmModal(true);
+          submitConfirmedOrder();
+        });
+      }
+
+      orderConfirmKeyHandler = function (e) {
+        if (e.key === 'Escape') {
+          closeOrderConfirmModal(false);
+        }
+      };
+      document.addEventListener('keydown', orderConfirmKeyHandler);
+
+      requestAnimationFrame(function () {
+        if (orderConfirmModalEl === el) {
+          el.classList.add('is-open');
+          if (termsCb) {
+            try { termsCb.focus({ preventScroll: true }); } catch (e) {}
+          }
+        }
+      });
+    }
+
     function handleOrder() {
       if (state.submitting) return;
 
@@ -2145,9 +2317,24 @@
       // Transfer manual: klik pertama pada sesi pemilihan grup ini cuma
       // membuka popup info waktu proses, TIDAK membuat order (tidak ada
       // setSubmitting/POST di jalur ini). Klik kedua (state.manualConfirmed
-      // sudah true dari closeManualConfirmModal()) baru lanjut seperti biasa.
+      // sudah true dari closeManualConfirmModal()) baru lanjut membuka modal
+      // konfirmasi Buat Pesanan.
       if (isManualPaymentGroup(state.paymentGroup) && !state.manualConfirmed) {
         openManualConfirmModal();
+        return;
+      }
+
+      // Tampilkan modal konfirmasi "Buat Pesanan" sebelum mengirim POST /checkout.
+      openOrderConfirmModal();
+    }
+
+    function submitConfirmedOrder() {
+      if (state.submitting) return;
+
+      var error = validateBeforeOrder();
+      if (error) {
+        showToast(error);
+        guideToUnmet();
         return;
       }
 
@@ -2172,6 +2359,7 @@
             payment_group: state.paymentGroup,
             payment_channel: state.paymentGroup === 'manual_transfer' ? 'manual' : state.paymentMethod,
             manual_transfer_account_id: state.paymentGroup === 'manual_transfer' ? state.manualAccountId : null,
+            terms_accepted: true,
           };
 
           if (isManualPaymentGroup(state.paymentGroup)) {

@@ -11,6 +11,16 @@
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/favor-legal.css') }}{{ $legalCssVer }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Kebijakan Privasi', 'item' => route('storefront.privacy')],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 @endpush
 
 @section('content')
@@ -34,18 +44,6 @@
                         </nav>
                     </div>
                 </section>
-
-                <nav class="favor-legal-toc" aria-label="Daftar isi Kebijakan Privasi">
-                    <p class="favor-legal-toc__title">Daftar Isi</p>
-                    <ol class="favor-legal-toc__list">
-                        <li><a href="#pasal-1">Pasal 1 — Data yang Kami Kumpulkan</a></li>
-                        <li><a href="#pasal-2">Pasal 2 — Tujuan Penggunaan Data</a></li>
-                        <li><a href="#pasal-3">Pasal 3 — Penyimpanan &amp; Keamanan Data</a></li>
-                        <li><a href="#pasal-4">Pasal 4 — Pembagian Data dengan Pihak Ketiga</a></li>
-                        <li><a href="#pasal-5">Pasal 5 — Hak Pengguna atas Data</a></li>
-                        <li><a href="#pasal-6">Pasal 6 — Perubahan Kebijakan &amp; Kontak</a></li>
-                    </ol>
-                </nav>
 
                 <article class="favor-legal-card">
                     <section class="favor-legal-section" id="pasal-1">

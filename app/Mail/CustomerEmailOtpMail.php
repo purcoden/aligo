@@ -34,15 +34,15 @@ class CustomerEmailOtpMail extends Mailable
     {
         $cfg         = config('registration.mail');
         $fromAddress = trim((string) ($cfg['from_address'] ?? '')) ?: (string) config('mail.from.address', '');
-        $fromName    = trim((string) ($cfg['from_name'] ?? '')) ?: (string) config('mail.from.name', 'FAVOR');
+        $fromName    = trim((string) ($cfg['from_name'] ?? '')) ?: (string) config('mail.from.name', 'ALIGO');
         $replyTo     = trim((string) ($cfg['reply_to'] ?? ''));
 
         return new Envelope(
             from: new Address($fromAddress, $fromName),
             replyTo: array_filter([$replyTo !== '' ? new Address($replyTo, $fromName) : null]),
             subject: $this->purpose === 'email_change'
-                ? 'Kode verifikasi email baru — FAVOR'
-                : 'Kode verifikasi email — FAVOR',
+                ? 'Kode verifikasi email baru — ALIGO'
+                : 'Kode verifikasi email — ALIGO',
         );
     }
 

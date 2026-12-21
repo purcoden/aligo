@@ -21,8 +21,8 @@ return [
     'banner' => [
         'folder'       => 'banners/original',
         'thumb_folder' => 'banners/thumbs',
-        'width'        => 1974,
-        'height'       => 797,
+        'width'        => 1916,
+        'height'       => 709,
         // 960w = varian mobile (lebar tampil ~360-412px x DPR 2-3) untuk srcset
         // banner beranda. Ubah angka ini => jalankan `php artisan media:rebuild-thumbs banner`.
         // Thumbnail LAMA (dibuat sebelum angka ini, atau dimigrasi apa adanya dari VPS) bisa lebih sempit:

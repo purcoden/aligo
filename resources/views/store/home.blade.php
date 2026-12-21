@@ -5,6 +5,15 @@
 @section('canonical', route('storefront.home'))
 
 @push('head')
+    @php
+        $lcpBanner = \Illuminate\Support\Facades\Schema::hasTable('banners')
+            ? \App\Models\Banner::active()->ordered()->first()
+            : null;
+        $lcpDesktop = $lcpBanner?->image_url ?: \App\Support\Media::publicUrl('assets/aligo/banners/banner-topup-game-desktop.webp');
+        $lcpMobile = $lcpBanner?->thumb_url ?: \App\Support\Media::publicUrl('assets/aligo/banners/banner-topup-game-mobile.webp');
+    @endphp
+    <link rel="preload" as="image" href="{{ $lcpDesktop }}" media="(min-width: 701px)" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ $lcpMobile }}" media="(max-width: 700px)" fetchpriority="high">
     <script type="application/ld+json">
         {!! json_encode([
             '@@context' => 'https://schema.org',

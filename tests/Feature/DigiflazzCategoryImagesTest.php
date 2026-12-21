@@ -24,13 +24,13 @@ class DigiflazzCategoryImagesTest extends TestCase
     public function test_assign_command_sets_only_empty_images_and_never_touches_pricing_or_status(): void
     {
         config(['digiflazz.category_images' => [
-            'AXIS' => 'assets/topupgamez/products/axis.webp',
-            'XL' => 'assets/topupgamez/products/xl.webp',
-            'GHOST' => 'assets/topupgamez/products/tidak-ada.webp',
+            'AXIS' => 'assets/aligo/catalog/axis.webp',
+            'XL' => 'assets/aligo/catalog/xl.webp',
+            'GHOST' => 'assets/aligo/catalog/tidak-ada.webp',
         ]]);
 
         $axis = ServiceCategory::create(['kind' => 'prepaid', 'name' => 'AXIS', 'label' => 'AXIS', 'slug' => 'axis', 'is_active' => true, 'sort_order' => 1, 'provider_brand' => 'AXIS']);
-        $xl = ServiceCategory::create(['kind' => 'prepaid', 'name' => 'XL', 'label' => 'XL', 'slug' => 'xl', 'is_active' => true, 'sort_order' => 2, 'image_path' => '/assets/topupgamez/products/xl-data.webp', 'image_thumb' => '/assets/topupgamez/products/xl-data.webp']);
+        $xl = ServiceCategory::create(['kind' => 'prepaid', 'name' => 'XL', 'label' => 'XL', 'slug' => 'xl', 'is_active' => true, 'sort_order' => 2, 'image_path' => '/assets/aligo/catalog/xl-data.webp', 'image_thumb' => '/assets/aligo/catalog/xl-data.webp']);
         $ghost = ServiceCategory::create(['kind' => 'prepaid', 'name' => 'GHOST', 'label' => 'GHOST', 'slug' => 'ghost', 'is_active' => true, 'sort_order' => 3]);
         $svc = VipService::create(['kind' => 'prepaid', 'provider' => 'digiflazz', 'service_category_id' => $axis->id, 'code' => 'A1', 'category' => 'AXIS', 'name' => 'Axis 1',
             'price_basic' => 10000, 'margin_type' => 'percent', 'margin_value' => 10, 'status' => 'available', 'is_active' => true]);
@@ -41,18 +41,18 @@ class DigiflazzCategoryImagesTest extends TestCase
 
         $this->artisan('digiflazz:assign-category-images', ['--apply' => true])->assertSuccessful();
 
-        $this->assertSame('/assets/topupgamez/products/axis.webp', $axis->fresh()->image_path);
-        $this->assertSame('/assets/topupgamez/products/axis.webp', $axis->fresh()->image_thumb);
-        $this->assertSame('/assets/topupgamez/products/xl-data.webp', $xl->fresh()->image_path);   // tidak ditimpa
+        $this->assertSame('/assets/aligo/catalog/axis.webp', $axis->fresh()->image_path);
+        $this->assertSame('/assets/aligo/catalog/axis.webp', $axis->fresh()->image_thumb);
+        $this->assertSame('/assets/aligo/catalog/xl-data.webp', $xl->fresh()->image_path);   // tidak ditimpa
         $this->assertNull($ghost->fresh()->image_path);                                            // file tidak ada: tidak dipasang
         $this->assertSame($before, $svc->fresh()->only(array_keys($before)));                      // harga/margin/status/stok tidak berubah
-        $this->assertStringContainsString('assets/topupgamez/products/axis.webp', (string) $axis->fresh()->display_image);
+        $this->assertStringContainsString('assets/aligo/catalog/axis.webp', (string) $axis->fresh()->display_image);
     }
 
     public function test_admin_service_list_exposes_the_image_in_use(): void
     {
         $cat = ServiceCategory::create(['kind' => 'game', 'name' => 'MOBILE LEGENDS', 'label' => 'MOBILE LEGENDS', 'slug' => 'mobile-legends', 'is_active' => true, 'sort_order' => 1,
-            'image_path' => '/assets/topupgamez/products/mobile-legends-indonesia.webp', 'image_thumb' => '/assets/topupgamez/products/mobile-legends-indonesia.webp']);
+            'image_path' => '/assets/aligo/catalog/mobile-legends-indonesia.webp', 'image_thumb' => '/assets/aligo/catalog/mobile-legends-indonesia.webp']);
         $noImg = ServiceCategory::create(['kind' => 'game', 'name' => 'Aniimo', 'label' => 'Aniimo', 'slug' => 'aniimo', 'is_active' => true, 'sort_order' => 2]);
         foreach ([[$cat, 'ML20'], [$noImg, 'AN1']] as [$c, $code]) {
             VipService::create(['kind' => 'game', 'provider' => 'digiflazz', 'service_category_id' => $c->id, 'code' => $code, 'category' => $c->name, 'name' => $code,

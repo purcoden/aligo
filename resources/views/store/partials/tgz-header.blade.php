@@ -1,4 +1,4 @@
-{{-- ALIGO Top Up Header — 2-Tier Desktop Navbar + Desktop Grid Menu Popup (Reverse-Engineered from topupgamez.id/id) --}}
+{{-- ALIGO Top Up Header — 2-Tier Desktop Navbar + Desktop Grid Menu Popup --}}
 <header class="tgz-navbar">
     {{-- Tier 1: Main Header (Logo kiri; Inline Search tengah; Grid desktop & Masuk kanan) --}}
     <div class="tgz-navbar__top">
@@ -7,7 +7,7 @@
                 <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }}"
              srcset="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }} 480w, {{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }} 960w"
              sizes="(max-width: 767px) 120px, 150px"
-             alt="{{ config('storefront.brand', 'ALIGO') }}" height="36" loading="eager">
+             alt="{{ config('storefront.brand', 'ALIGO') }}" width="150" height="36" loading="eager">
             </a>
 
             {{-- Inline Global Live Search Bar + Dropdown (terhubung langsung ke GET /katalog/cari) --}}
@@ -101,16 +101,6 @@
                     <path d="M15.3238 20.9994V13.0006C15.3238 12.2193 14.6904 11.5859 13.9091 11.5859H11.0905C10.3121 11.5859 9.67578 12.2223 9.67578 13.0006V20.9994" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
                 </svg>
                 <span>Papan Peringkat</span>
-            </a>
-
-            <a href="{{ route('storefront.articles.index') }}" class="tgz-sublink{{ request()->routeIs('storefront.articles.*') ? ' is-active' : '' }}" @if (request()->routeIs('storefront.articles.*')) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path>
-                    <path d="M18 14h-8"></path>
-                    <path d="M15 18h-5"></path>
-                    <path d="M10 6h8v4h-8V6Z"></path>
-                </svg>
-                <span>Artikel</span>
             </a>
 
             <div class="tgz-dropdown" id="tgz-calc-dropdown">

@@ -172,18 +172,26 @@ a:hover {
   filter: none !important;
 }
 
-/* Search bar (Exact VEINSTORE bg-input/80 #313C4C + focus:border-primary #C6C62A) */
+/* Search bar (single aligned border, zero double outline/shadow) */
 .tgz-nav-search__field,
 .tgz-search__box,
 .tgz-search__input {
   background: rgba(49, 60, 76, 0.82) !important;
-  border: 1px solid rgba(245, 245, 245, 0.10) !important;
+  border: 1.5px solid rgba(245, 245, 245, 0.14) !important;
   color: #F5F5F5 !important;
+  box-shadow: none !important;
+}
+
+.tgz-nav-search__field:hover,
+.tgz-search__box:hover {
+  border-color: rgba(245, 245, 245, 0.28) !important;
 }
 
 .tgz-nav-search__input {
   background: transparent !important;
   border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
   color: #F5F5F5 !important;
 }
 
@@ -197,7 +205,8 @@ a:hover {
 .tgz-search__input:focus {
   background: #313C4C !important;
   border-color: #C6C62A !important;
-  box-shadow: 0 0 0 2px rgba(198, 198, 42, 0.25) !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 .tgz-nav-search__icon,
@@ -569,18 +578,23 @@ a:hover {
 }
 
 .tgz-catalog-search input {
-  background: #313C4C !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(49, 60, 76, 0.82) !important;
+  border: 1.5px solid rgba(245, 245, 245, 0.14) !important;
   color: #F5F5F5 !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .tgz-catalog-search input::placeholder {
   color: #B7B4B4 !important;
 }
 
-.tgz-catalog-search input:focus {
-  border-color: #0050C1 !important;
-  box-shadow: 0 0 0 2px rgba(0, 80, 193, 0.35) !important;
+.tgz-catalog-search input:focus,
+.tgz-catalog-search input:focus-visible {
+  background: #313C4C !important;
+  border-color: #C6C62A !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 /* ---------- PRODUCT CATALOG CARDS ---------- */

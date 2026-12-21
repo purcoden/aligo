@@ -63,6 +63,13 @@
 <div class="tgz-menu-group">
     <p class="tgz-menu-group__title">INFORMASI &amp; LEGAL</p>
     <div class="tgz-menu-grid">
+        <a href="{{ route('storefront.articles.index') }}" class="tgz-menu-card{{ request()->routeIs('storefront.articles.*') ? ' is-active' : '' }}" @if (request()->routeIs('storefront.articles.*')) aria-current="page" @endif>
+            <span class="tgz-menu-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+            </span>
+            <span class="tgz-menu-card__label">Artikel</span>
+        </a>
+
         <a href="{{ route('storefront.privacy') }}" class="tgz-menu-card{{ request()->routeIs('storefront.privacy') ? ' is-active' : '' }}">
             <span class="tgz-menu-card__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>

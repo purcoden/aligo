@@ -1,20 +1,53 @@
 {{--
-    Carousel banner promo ALIGO (5 slot, config/favor_banners.php).
-    Full-width mengikuti container utama dengan rasio 1916:709 (desktop & mobile) tanpa side-peek, tanpa blur, tanpa cropping.
+    Carousel banner promo ALIGO (tersinkron dengan Admin Banner Management / tabel `banners`).
+    Jika terdapat banner aktif di database, tampilkan sesuai urutan `priority` admin (desktop + mobile thumb).
+    Jika belum ada banner aktif di database, gunakan fallback 4 banner resmi ALIGO dari config/aligo_banners.php.
     Perilaku: public/assets/js/promo-carousel.js (panah, titik, swipe, autoplay).
 --}}
-@php($promoBanners = config('favor_banners', []))
+@php
+    $dbActiveBanners = \Illuminate\Support\Facades\Schema::hasTable('banners')
+        ? \App\Models\Banner::active()->ordered()->get()
+        : collect();
+
+    if ($dbActiveBanners->isNotEmpty()) {
+        $promoBanners = $dbActiveBanners->map(static function (\App\Models\Banner $banner) {
+            return [
+                'title'   => $banner->title,
+                'alt'     => $banner->title,
+                'desktop' => $banner->image_url,
+                'mobile'  => $banner->thumb_url ?: $banner->image_url,
+                'href'    => $banner->link ?: '#katalog',
+                'goto'    => $banner->link ? '' : 'terlaris',
+                'ext'     => (bool) $banner->link,
+            ];
+        })->values()->all();
+    } else {
+        $promoBanners = collect(config('aligo_banners', []))->map(static function (array $b) {
+            return [
+                'title'   => $b['title'],
+                'alt'     => $b['alt'],
+                'desktop' => \App\Support\Media::publicUrl('assets/aligo/banners/banner-' . $b['key'] . '-desktop.webp'),
+                'mobile'  => \App\Support\Media::publicUrl('assets/aligo/banners/banner-' . $b['key'] . '-mobile.webp'),
+                'href'    => '#katalog',
+                'goto'    => $b['goto'] ?? '',
+                'ext'     => false,
+            ];
+        })->values()->all();
+    }
+@endphp
 <div class="fpc" data-promo-carousel role="region" aria-roledescription="carousel" aria-label="Banner promosi ALIGO" tabindex="0">
     <div class="fpc__stage" data-role="stage">
         @foreach ($promoBanners as $i => $b)
-            <a class="fpc__slide{{ $i === 0 ? ' is-active' : '' }}" href="#katalog" data-goto="{{ $b['goto'] ?? '' }}"
+            <a class="fpc__slide{{ $i === 0 ? ' is-active' : '' }}" href="{{ $b['href'] }}"
+               @if ($b['goto']) data-goto="{{ $b['goto'] }}" @endif
+               @if ($b['ext']) target="_blank" rel="noopener noreferrer" @endif
                role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} dari {{ count($promoBanners) }}: {{ $b['title'] }}"
                draggable="false">
                 <picture>
-                    <source media="(max-width: 700px)" srcset="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-mobile.webp') }}" width="958" height="355">
-                    <img src="{{ \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-' . $b['key'] . '-desktop.webp') }}" width="1916" height="709"
+                    <source media="(max-width: 700px)" srcset="{{ $b['mobile'] }}" width="958" height="355">
+                    <img src="{{ $b['desktop'] }}" width="1916" height="709"
                          alt="{{ $b['alt'] }}" draggable="false" decoding="async"
-                         @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+                         @if ($i === 0) fetchpriority="high" @else loading="lazy" fetchpriority="low" @endif>
                 </picture>
             </a>
         @endforeach

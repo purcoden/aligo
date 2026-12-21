@@ -1224,3 +1224,213 @@ body.ag-body.tgz-product {
 .tgz-product .pp-nominal-btn.is-locked {
   cursor: pointer;
 }
+
+/* ---------- CHECKOUT CONFIRMATION MODAL ("Buat Pesanan") ---------- */
+.pp-confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.pp-confirm-modal.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pp-confirm-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 12, 17, 0.78);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.pp-confirm-modal__box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: #171B1C;
+  border: 1px solid #363636;
+  border-radius: 18px;
+  padding: 28px 24px 24px;
+  color: #F5F5F5;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+  transform: translateY(10px) scale(0.97);
+  transition: transform 0.2s ease;
+}
+
+.pp-confirm-modal.is-open .pp-confirm-modal__box {
+  transform: translateY(0) scale(1);
+}
+
+.pp-confirm-modal__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+}
+
+.pp-confirm-modal__title {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #FFFFFF;
+}
+
+.pp-confirm-modal__desc {
+  margin: 0 0 18px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #B7B4B4;
+}
+
+.pp-confirm-modal__summary {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  background: #1F2833;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pp-confirm-modal__row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.pp-confirm-modal__row dt {
+  margin: 0;
+  color: #B7B4B4;
+  font-weight: 500;
+}
+
+.pp-confirm-modal__row dd {
+  margin: 0;
+  color: #FFFFFF;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.pp-confirm-modal__terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #D1D5DB;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pp-confirm-modal__checkbox {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: #C6C62A;
+  cursor: pointer;
+}
+
+.pp-confirm-modal__terms strong {
+  color: #C6C62A;
+  font-weight: 600;
+}
+
+.pp-confirm-modal__terms a {
+  color: #C6C62A;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pp-confirm-modal__terms a:hover {
+  color: #E2E24A;
+}
+
+.pp-confirm-modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pp-confirm-modal__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.16s ease, opacity 0.16s ease, border-color 0.16s ease;
+}
+
+.pp-confirm-modal__btn--primary {
+  background: #C6C62A;
+  color: #11161C;
+}
+
+.pp-confirm-modal__btn--primary:hover:not(:disabled) {
+  background: #D6D63A;
+}
+
+.pp-confirm-modal__btn--primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pp-confirm-modal__btn--secondary {
+  background: #26303D;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #F5F5F5;
+}
+
+.pp-confirm-modal__btn--secondary:hover:not(:disabled) {
+  background: #323F50;
+}
+
+.pp-confirm-modal__btn--secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .pp-confirm-modal__box {
+    padding: 22px 18px 20px;
+    border-radius: 16px;
+  }
+
+  .pp-confirm-modal__row {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .pp-confirm-modal__btn {
+    min-height: 42px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+}

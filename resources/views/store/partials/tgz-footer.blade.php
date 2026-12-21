@@ -1,4 +1,4 @@
-{{-- Unified ALIGO Storefront Footer — NESSTA TOPUP Structural Layout + ALIGO Brand & VEINSTORE Palette --}}
+{{-- Unified ALIGO Storefront Footer --}}
 @php
     $brand = config('storefront.brand', 'ALIGO');
     $waLink = config('storefront.whatsapp.link');

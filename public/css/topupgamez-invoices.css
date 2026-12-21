@@ -124,18 +124,25 @@
   align-items: center;
   gap: 8px;
   background: #313C4C;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
   padding: 6px 6px 6px 14px;
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  box-shadow: none;
+  transition: border-color 0.15s ease;
+}
+
+.tgz-trx-pill:hover {
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .tgz-trx-pill:focus-within {
-  border-color: #0050C1;
-  box-shadow: 0 0 0 3px rgba(0, 80, 193, 0.35);
+  border-color: #C6C62A;
+  box-shadow: none;
 }
 
-.tgz-trx-pill input {
+.tgz-trx-pill input,
+.tgz-page .tgz-trx-pill input:focus,
+.tgz-page .tgz-trx-pill input:focus-visible {
   flex: 1;
   min-width: 0;
   border: 0 !important;

@@ -3,7 +3,7 @@
     $badge = 'MENUNGGU VERIFIKASI';
     $badgeSubtitle = 'Konfirmasi Transfer';
     $preheaderText = 'Konfirmasi pembayaran untuk pesanan ' . $transaction->reference . ' sudah kami terima dan sedang diperiksa admin.';
-    $waMessage = "Halo FAVOR, saya ingin menanyakan status verifikasi transfer untuk pesanan {$transaction->reference}.";
+    $waMessage = "Halo ALIGO, saya ingin menanyakan status verifikasi transfer untuk pesanan {$transaction->reference}.";
 @endphp
 
 @extends('emails.layouts.base')

@@ -14,6 +14,16 @@
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/favor-legal.css') }}{{ $legalCssVer }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Syarat & Ketentuan', 'item' => route('storefront.terms')],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 @endpush
 
 @section('content')
@@ -36,20 +46,6 @@
                         </nav>
                     </div>
                 </section>
-
-                <nav class="favor-legal-toc" aria-label="Daftar isi Syarat dan Ketentuan">
-                    <p class="favor-legal-toc__title">Daftar Isi</p>
-                    <ol class="favor-legal-toc__list">
-                        <li><a href="#pasal-1">Pasal 1 — Ruang Lingkup Layanan</a></li>
-                        <li><a href="#pasal-2">Pasal 2 — Akun &amp; Kewajiban Pengguna</a></li>
-                        <li><a href="#pasal-3">Pasal 3 — Data Pemesanan &amp; Verifikasi ID</a></li>
-                        <li><a href="#pasal-4">Pasal 4 — Harga, Pembayaran &amp; Konfirmasi</a></li>
-                        <li><a href="#pasal-5">Pasal 5 — Pemrosesan &amp; Pengiriman Pesanan</a></li>
-                        <li><a href="#pasal-6">Pasal 6 — Pembatalan &amp; Pengembalian Dana</a></li>
-                        <li><a href="#pasal-7">Pasal 7 — Batasan Tanggung Jawab</a></li>
-                        <li><a href="#pasal-8">Pasal 8 — Perubahan Ketentuan &amp; Kontak</a></li>
-                    </ol>
-                </nav>
 
                 <article class="favor-legal-card">
                     <section class="favor-legal-section" id="pasal-1">

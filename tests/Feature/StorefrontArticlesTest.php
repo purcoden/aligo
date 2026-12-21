@@ -18,7 +18,7 @@ class StorefrontArticlesTest extends TestCase
             'category' => 'Panduan',
             'excerpt' => 'Langkah mudah top up game otomatis 24 jam di FAVOR.',
             'body' => '<h2>Cara Memesan</h2><p>Pilih game, masukkan ID, lalu selesaikan pembayaran.</p>',
-            'image_path' => 'assets/favor-topup/banner-favor-topup.webp',
+            'image_path' => 'assets/aligo/banners/banner-topup-game-desktop.webp',
             'is_active' => true,
             'published_at' => now()->subHours(2),
         ]);
@@ -29,7 +29,7 @@ class StorefrontArticlesTest extends TestCase
             'category' => 'Panduan',
             'excerpt' => 'Pastikan ID dan server akun sudah sesuai.',
             'body' => '<p>Periksa kembali nickname sebelum checkout.</p>',
-            'image_path' => 'assets/favor-topup/banner-favor-topup.webp',
+            'image_path' => 'assets/aligo/banners/banner-topup-game-desktop.webp',
             'is_active' => true,
             'published_at' => now()->subHours(5),
         ]);
@@ -40,7 +40,7 @@ class StorefrontArticlesTest extends TestCase
             'category' => 'Promo',
             'excerpt' => 'Tidak boleh tampil ke publik.',
             'body' => '<p>Draft.</p>',
-            'image_path' => 'assets/favor-topup/banner-favor-topup.webp',
+            'image_path' => 'assets/aligo/banners/banner-topup-game-desktop.webp',
             'is_active' => false,
             'published_at' => now()->subDay(),
         ]);

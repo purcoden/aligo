@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ALIGO LEGAL PAGES — VEINSTORE COLOR SYSTEM (Scoped to .favor-legal-main)
+   ALIGO LEGAL PAGES — ALIGO DARK COLOR SYSTEM (Scoped to .favor-legal-main)
    ========================================================================== */
 
 .favor-legal-main {
@@ -102,46 +102,6 @@
   border-color: #C6C62A;
   color: #10242C;
   font-weight: 700;
-}
-
-.favor-legal-toc {
-  background: #181F27;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 12px;
-  padding: 18px 22px;
-}
-
-.favor-legal-toc__title {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #C6C62A;
-}
-
-.favor-legal-toc__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
-}
-
-.favor-legal-toc__list a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: #F5F5F5;
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.favor-legal-toc__list a:hover {
-  color: #C6C62A;
 }
 
 .favor-legal-card {
@@ -260,15 +220,6 @@
 
   .favor-legal-hero h1 {
     font-size: 22px;
-  }
-
-  .favor-legal-toc {
-    padding: 16px 18px;
-  }
-
-  .favor-legal-toc__list {
-    grid-template-columns: 1fr;
-    gap: 8px;
   }
 
   .favor-legal-card {

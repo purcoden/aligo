@@ -14,6 +14,16 @@
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/favor-legal.css') }}{{ $legalCssVer }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Kebijakan Refund', 'item' => route('storefront.refund')],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 @endpush
 
 @section('content')
@@ -26,7 +36,7 @@
                     <p class="favor-legal-lead">
                         Kebijakan Refund ini mengatur ketentuan pembatalan pesanan, penanganan transaksi gagal, serta
                         mekanisme pengembalian dana atau pemrosesan ulang pada layanan ALIGO sebagai bagian yang tidak
-                        terpisahkan dari <a href="{{ route('storefront.terms') }}" style="color:#f472e8;">Syarat &amp; Ketentuan</a>.
+                        terpisahkan dari <a href="{{ route('storefront.terms') }}" style="color:#C6C62A;text-decoration:underline;text-underline-offset:3px;">Syarat &amp; Ketentuan</a>.
                     </p>
                     <div class="favor-legal-meta">
                         <p class="favor-legal-updated">Terakhir diperbarui: 2 Desember 2026</p>
@@ -37,18 +47,6 @@
                         </nav>
                     </div>
                 </section>
-
-                <nav class="favor-legal-toc" aria-label="Daftar isi Kebijakan Refund">
-                    <p class="favor-legal-toc__title">Daftar Isi</p>
-                    <ol class="favor-legal-toc__list">
-                        <li><a href="#pasal-1">Pasal 1 — Prinsip Umum Produk Digital</a></li>
-                        <li><a href="#pasal-2">Pasal 2 — Kondisi yang Berhak Mendapat Refund</a></li>
-                        <li><a href="#pasal-3">Pasal 3 — Kondisi yang Tidak Dapat Direfund</a></li>
-                        <li><a href="#pasal-4">Pasal 4 — Penanganan Transaksi Gagal &amp; Tertunda</a></li>
-                        <li><a href="#pasal-5">Pasal 5 — Prosedur Pengajuan &amp; Verifikasi</a></li>
-                        <li><a href="#pasal-6">Pasal 6 — Kontak &amp; Bantuan</a></li>
-                    </ol>
-                </nav>
 
                 <article class="favor-legal-card">
                     <section class="favor-legal-section" id="pasal-1">

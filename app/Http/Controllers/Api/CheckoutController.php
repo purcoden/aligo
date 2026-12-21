@@ -241,6 +241,7 @@ class CheckoutController extends Controller
                 Rule::requiredIf(fn() => $request->input('payment_group') === VipTransaction::GROUP_MANUAL_TRANSFER),
                 Rule::exists('manual_transfer_accounts', 'id')->where('is_active', true),
             ],
+            'terms_accepted' => ['sometimes', 'accepted'],
         ], CustomerValidation::messages([
             'name.required'  => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi untuk pengiriman bukti pembayaran.',
@@ -253,6 +254,7 @@ class CheckoutController extends Controller
             'quantity.min'   => 'Jumlah pesanan tidak valid.',
             'quantity.max'   => 'Jumlah pesanan terlalu banyak.',
             'idempotency_key.regex' => self::KEY_MISMATCH,
+            'terms_accepted.accepted' => 'Kamu harus menyetujui Syarat & Ketentuan terlebih dahulu.',
         ]), CustomerValidation::attributes());
 
         $groupConfig = config("payment_channels.groups.{$data['payment_group']}");

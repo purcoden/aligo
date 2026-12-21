@@ -14,14 +14,22 @@
              Mobile (DPR 2-3) mengambil varian 960w, bukan original 1974w. --}}
         @php
             $bannerSizes = $bannerSizes ?? '(min-width: 1248px) 1200px, calc(100vw - 32px)';
-            // Banner lama (DB + banner-favor-topup) tidak dipakai lagi: lima banner promo
-            // baru (config/favor_banners.php) menjadi isi slider di semua beranda.
-            $dashBanners = collect(config('favor_banners', []))->map(fn ($b) => (object) [
-                'image_url' => \App\Support\Media::publicUrl('assets/favor-topup/banners/banner-'.$b['key'].'-desktop.webp'),
-                'srcset'    => null,
-                'title'     => $b['alt'],
-                'link'      => null,
-            ])->values();
+            $dbDashBanners = \Illuminate\Support\Facades\Schema::hasTable('banners')
+                ? \App\Models\Banner::active()->ordered()->get()
+                : collect();
+            $dashBanners = $dbDashBanners->isNotEmpty()
+                ? $dbDashBanners->map(fn (\App\Models\Banner $b) => (object) [
+                    'image_url' => $b->image_url,
+                    'srcset'    => $b->srcset,
+                    'title'     => $b->title,
+                    'link'      => $b->link,
+                ])->values()
+                : collect(config('aligo_banners', []))->map(fn ($b) => (object) [
+                    'image_url' => \App\Support\Media::publicUrl('assets/aligo/banners/banner-'.$b['key'].'-desktop.webp'),
+                    'srcset'    => null,
+                    'title'     => $b['alt'],
+                    'link'      => null,
+                ])->values();
         @endphp
 
         @foreach ($dashBanners as $index => $banner)
@@ -31,8 +39,8 @@
                 @endif
                 <img src="{{ $banner->image_url }}"
                      @if ($banner->srcset) srcset="{{ $banner->srcset }}" sizes="{{ $bannerSizes }}" @endif
-                     alt="{{ $banner->title }}" width="1920" height="800"
-                     @if ($loop->first) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
+                     alt="{{ $banner->title }}" width="1916" height="709"
+                     @if ($loop->first) fetchpriority="high" @else loading="lazy" fetchpriority="low" decoding="async" @endif>
                 @if ($banner->link)
                     </a>
                 @endif

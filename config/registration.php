@@ -159,7 +159,7 @@ return [
     // REGISTRATION_MAIL_FROM kosong di .env (mencegah RfcComplianceException "").
     'mail' => [
         'from_address' => env('REGISTRATION_MAIL_FROM') ?: env('MAIL_FROM_ADDRESS', ''),
-        'from_name'    => env('REGISTRATION_MAIL_FROM_NAME') ?: env('MAIL_FROM_NAME', 'FAVOR'),
+        'from_name'    => env('REGISTRATION_MAIL_FROM_NAME') ?: env('MAIL_FROM_NAME', 'ALIGO'),
         'reply_to'     => env('REGISTRATION_MAIL_REPLY_TO') ?: env('MAIL_REPLY_TO_ADDRESS', ''),
 
         // Pemeriksaan DNS (`registration:check-mail-dns`). Selector DKIM yang

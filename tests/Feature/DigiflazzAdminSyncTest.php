@@ -101,7 +101,7 @@ class DigiflazzAdminSyncTest extends TestCase
         $this->runner()->run(false, null, 'cli');
 
         $cat = ServiceCategory::where('name', 'GAME A')->first();
-        $cat->update(['image_path' => '/assets/topupgamez/products/xl.webp', 'image_thumb' => '/assets/topupgamez/products/xl.webp', 'label' => 'Label Kurasi', 'is_active' => true]);
+        $cat->update(['image_path' => '/assets/aligo/catalog/xl.webp', 'image_thumb' => '/assets/aligo/catalog/xl.webp', 'label' => 'Label Kurasi', 'is_active' => true]);
         VipService::where('code', 'A1')->update(['name' => 'Nama Kurasi Admin', 'margin_type' => 'flat', 'margin_value' => 777, 'is_active' => false, 'input_type' => 'uid_zone', 'nominal_group' => 'Kurasi']);
 
         $this->fakeCatalog([$this->item('A1', ['price' => 20000, 'product_name' => 'Nama Baru Provider']), $this->item('A2')]);
@@ -117,7 +117,7 @@ class DigiflazzAdminSyncTest extends TestCase
         $this->assertSame(20000, $a1->price_basic);                        // harga modal tetap mengikuti provider
         $this->assertSame(20800, $a1->sell_price);                         // 20.000 + flat 777 = 20.777, dibulatkan ke Rp100
         $cat->refresh();
-        $this->assertSame('/assets/topupgamez/products/xl.webp', $cat->image_path);   // gambar kategori utuh
+        $this->assertSame('/assets/aligo/catalog/xl.webp', $cat->image_path);   // gambar kategori utuh
         $this->assertSame('Label Kurasi', $cat->label);
     }
 

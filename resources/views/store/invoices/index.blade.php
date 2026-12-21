@@ -20,7 +20,7 @@
             <div class="tgz-trx-layout">
                 {{-- ======================= LEFT COLUMN (70%) ======================= --}}
                 <div class="tgz-trx-left">
-                    {{-- Hero Banner Card (exact TopupGamez min-h-40 rounded-lg p-3.5) --}}
+                    {{-- Hero Banner Card (ALIGO Invoices) --}}
                     <section class="tgz-trx-hero">
                         <h1>Cek Transaksi</h1>
                         <p>
@@ -73,7 +73,7 @@
                             @if (!empty($notFound))
                                 <div class="tgz-trx-empty" role="status">
                                     <div class="tgz-trx-empty__art">
-                                        <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/produk_empty.gif') }}" alt="Invoice Tidak Ditemukan" loading="eager">
+                                        <img src="{{ \App\Support\Media::publicUrl('assets/aligo/ui/produk_empty.gif') }}" alt="Invoice Tidak Ditemukan" loading="eager">
                                     </div>
                                     <h2>Invoice Tidak Ditemukan</h2>
                                     <p>
@@ -209,7 +209,7 @@
                         </div>
                     </div>
 
-                    {{-- Card 2: Help Center ("Ada Kendala?" — exact TopupGamez pattern) --}}
+                    {{-- Card 2: Help Center ("Ada Kendala?") --}}
                     <div class="tgz-help-card">
                         <div class="tgz-help-card__body">
                             <h3>Ada Kendala?</h3>
@@ -217,14 +217,14 @@
                             <a href="{{ route('storefront.contact') }}" class="tgz-help-card__btn">Pusat Bantuan</a>
                         </div>
                         <div class="tgz-help-card__art">
-                            <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/help_center.png') }}" alt="Pusat Bantuan" loading="lazy">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/aligo/ui/help_center.webp') }}" alt="Pusat Bantuan" width="215" height="131" loading="lazy" decoding="async">
                         </div>
                     </div>
 
-                    {{-- Card 3: Social Media & Support Banner (exact TopupGamez 2:1 full-bleed top banner) --}}
+                    {{-- Card 3: Social Media & Support Banner --}}
                     <div class="tgz-social-card">
                         <div class="tgz-social-card__banner">
-                            <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/socialmedia.png') }}" alt="Ikuti sosial media ALIGO" loading="lazy">
+                            <img src="{{ \App\Support\Media::publicUrl('assets/aligo/ui/socialmedia.webp') }}" alt="Ikuti sosial media ALIGO" width="960" height="640" loading="lazy" decoding="async">
                         </div>
                         <div class="tgz-social-card__body">
                             <h3>Ikuti sosial media kami!</h3>

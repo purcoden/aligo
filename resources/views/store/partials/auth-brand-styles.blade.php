@@ -1,6 +1,6 @@
 {{--
     Penataan logo & sistem warna pada halaman MASUK dan DAFTAR customer.
-    VEINSTORE Color System (REA): #090C11 Canvas, #181F27 Card, #313C4C Input,
+    ALIGO Dark Color System: #090C11 Canvas, #181F27 Card, #313C4C Input,
     #C6C62A Primary Gold Button (#10242C Ink), #0050C1 Focus Ring.
 --}}
 <style>

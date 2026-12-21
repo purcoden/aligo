@@ -58,30 +58,30 @@ class AdminFrontendIntegrationTest extends TestCase
     public function test_banner_changes_in_database_reflect_immediately_on_storefront(): void
     {
         $banner = Banner::create([
-            'title' => 'Promo Akhir Tahun FAVOR',
-            'link' => 'https://favor.test/promo',
-            'image_path' => '/assets/topupgamez/banners/hero-1.webp',
+            'title' => 'Promo Akhir Tahun ALIGO',
+            'link' => 'https://aligo.id/promo',
+            'image_path' => '/assets/aligo/banners/banner-topup-game-desktop.webp',
+            'image_thumb' => '/assets/aligo/banners/banner-topup-game-mobile.webp',
             'priority' => 1,
             'is_active' => true,
         ]);
 
-        // Slider /topup kini memakai lima banner promo FAVOR (config/favor_banners.php);
-        // banner lama dari database tidak lagi dirender di area slider.
+        // Banner aktif di database tampil langsung pada carousel beranda (tersinkron dengan /admin/banners).
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertStringNotContainsString('Promo Akhir Tahun FAVOR', $html);
-        $this->assertStringNotContainsString('https://favor.test/promo', $html);
-        $this->assertSame(4, preg_match_all('/class="fpc__slide/', $html));
-        foreach (['topup-game', 'mobile-legends', 'game-populer', 'promo-favor'] as $key) {
-            $this->assertStringContainsString("banner-{$key}-desktop.webp", $html);
-            $this->assertStringContainsString("banner-{$key}-mobile.webp", $html);
-        }
-        $this->assertStringNotContainsString('banner-pulsa-data-desktop.webp', $html);
-        $this->assertStringNotContainsString('banner-pulsa-data-mobile.webp', $html);
-        $this->assertStringNotContainsString('banner-wdp-aligo-desktop.webp', $html);
-        $this->assertStringNotContainsString('banner-wdp-aligo-mobile.webp', $html);
+        $this->assertStringContainsString('Promo Akhir Tahun ALIGO', $html);
+        $this->assertStringContainsString('https://aligo.id/promo', $html);
+        $this->assertStringContainsString('banner-topup-game-desktop.webp', $html);
+        $this->assertStringContainsString('banner-topup-game-mobile.webp', $html);
 
+        // Saat tidak ada banner aktif di database, storefront otomatis fallback ke 4 banner resmi ALIGO.
         $banner->update(['is_active' => false]);
-        $this->get('/')->assertOk()->assertDontSee('Promo Akhir Tahun FAVOR');
+        $fallbackHtml = $this->get('/')->assertOk()->getContent();
+        $this->assertStringNotContainsString('Promo Akhir Tahun ALIGO', $fallbackHtml);
+        $this->assertSame(4, preg_match_all('/class="fpc__slide/', $fallbackHtml));
+        foreach (['topup-game', 'mobile-legends', 'game-populer', 'keaslian-aligo'] as $key) {
+            $this->assertStringContainsString("banner-{$key}-desktop.webp", $fallbackHtml);
+            $this->assertStringContainsString("banner-{$key}-mobile.webp", $fallbackHtml);
+        }
     }
 
     public function test_product_category_filter_and_price_updates_reflect_on_storefront_and_product_page(): void
@@ -99,8 +99,8 @@ class AdminFrontendIntegrationTest extends TestCase
             'name' => 'Favor Legends',
             'label' => 'Favor Legends',
             'publisher' => 'Game',
-            'image_path' => '/assets/topupgamez/products/mobile-legends-indonesia.webp',
-            'image_thumb' => '/assets/topupgamez/products/mobile-legends-indonesia.webp',
+            'image_path' => '/assets/aligo/catalog/mobile-legends-indonesia.webp',
+            'image_thumb' => '/assets/aligo/catalog/mobile-legends-indonesia.webp',
             'catalog_filter_id' => $filter->id,
             'sort_order' => 1,
             'is_active' => true,

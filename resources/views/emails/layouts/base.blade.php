@@ -1,6 +1,6 @@
 @php
     /*
-    | Kerangka HTML bersama untuk SEMUA email ALIGO — VEINSTORE Color System (REA)
+    | Kerangka HTML bersama untuk SEMUA email ALIGO — ALIGO Dark Color System
     | Canvas #090C11, Header/Footer #121721, Card #181F27, Accent #C6C62A (#10242C ink)
     */
     $brandName    = config('storefront.brand', 'ALIGO');

@@ -154,7 +154,7 @@
                             <h3>Ikuti sosial media kami!</h3>
                             <p>Dapatkan informasi promo dan update game terbaru setiap hari.</p>
                         </div>
-                        <img src="{{ \App\Support\Media::publicUrl('assets/topupgamez/ui/socialmedia.png') }}" alt="Sosial Media" loading="lazy">
+                        <img src="{{ \App\Support\Media::publicUrl('assets/aligo/ui/socialmedia.webp') }}" alt="Sosial Media" width="960" height="640" loading="lazy" decoding="async">
                     </div>
                 </aside>
             </div>
