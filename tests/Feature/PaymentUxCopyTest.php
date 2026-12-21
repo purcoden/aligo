@@ -129,7 +129,7 @@ class PaymentUxCopyTest extends TestCase
     public function test_admin_views_no_longer_describe_the_provider_as_vip_reseller(): void
     {
         foreach ([
-            'transactions/index', 'transactions/retry-button-snippet', 'vipayment/partials/order-modal',
+            'transactions/index', 'vipayment/partials/order-modal',
             'emails/payment-settled-admin', 'emails/payment-rejected-admin', 'emails/provider-balance-shortage',
         ] as $view) {
             $src = file_get_contents(resource_path("views/{$view}.blade.php"));

@@ -70,11 +70,15 @@ class AdminFrontendIntegrationTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString('Promo Akhir Tahun FAVOR', $html);
         $this->assertStringNotContainsString('https://favor.test/promo', $html);
-        $this->assertSame(5, preg_match_all('/class="fpc__slide/', $html));
-        foreach (['topup-game', 'mobile-legends', 'game-populer', 'pulsa-data', 'promo-favor'] as $key) {
+        $this->assertSame(4, preg_match_all('/class="fpc__slide/', $html));
+        foreach (['topup-game', 'mobile-legends', 'game-populer', 'promo-favor'] as $key) {
             $this->assertStringContainsString("banner-{$key}-desktop.webp", $html);
             $this->assertStringContainsString("banner-{$key}-mobile.webp", $html);
         }
+        $this->assertStringNotContainsString('banner-pulsa-data-desktop.webp', $html);
+        $this->assertStringNotContainsString('banner-pulsa-data-mobile.webp', $html);
+        $this->assertStringNotContainsString('banner-wdp-aligo-desktop.webp', $html);
+        $this->assertStringNotContainsString('banner-wdp-aligo-mobile.webp', $html);
 
         $banner->update(['is_active' => false]);
         $this->get('/')->assertOk()->assertDontSee('Promo Akhir Tahun FAVOR');

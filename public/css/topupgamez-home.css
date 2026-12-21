@@ -2106,11 +2106,8 @@ body.ag-body.tgz-page {
   .fpc { --fpc-gap: 0px; --fpc-w: 100%; padding-bottom: 28px; }
   .fpc__stage { aspect-ratio: 1916 / 709; border-radius: 16px; }
   .fpc__slide { left: 0; border-radius: 16px; }
-  /* panah turun ke baris indikator supaya tidak menutupi teks banner */
-  .fpc__arrow { width: 26px; height: 26px; top: auto; bottom: 0; transform: none; background: rgba(18, 23, 33, 0.92); }
-  .fpc__arrow svg { width: 16px; height: 16px; }
-  .fpc__arrow--prev { left: 4px; }
-  .fpc__arrow--next { right: 4px; }
+  /* Sembunyikan tombol panah kiri/kanan hero carousel khusus di mobile; dots & swipe tetap aktif */
+  .fpc__arrow { display: none; }
   .fpc__dots { height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
