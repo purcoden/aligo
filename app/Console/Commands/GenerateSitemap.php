@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\Seo\SitemapGenerator;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 class GenerateSitemap extends Command
 {
@@ -30,7 +30,18 @@ class GenerateSitemap extends Command
         // Dibersihkan SEBELUM menulis: perubahan yang masuk saat proses berjalan
         // menyalakan penanda lagi dan ditangkap proses berikutnya.
         SitemapGenerator::clearDirty();
-        $changed = $generator->write();
+
+        try {
+            $changed = $generator->write();
+        } catch (\RuntimeException $e) {
+            Log::warning('seo:generate gagal menulis berkas publik', [
+                'message' => $e->getMessage(),
+                'dir'     => public_path(),
+            ]);
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         $total = $generator->stats()['total'];
         $this->info(($changed['sitemap'] || $changed['robots'])

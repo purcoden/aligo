@@ -1,7 +1,30 @@
 @extends('store.layouts.bare')
 
 @section('title', 'Kontak & Bantuan Pelanggan 24 Jam — ALIGO')
-@section('description', 'Hubungi tim ALIGO lewat WhatsApp atau Instagram untuk bantuan pesanan, pembayaran, dan pertanyaan lainnya.')
+@section('description', 'Hubungi tim ALIGO lewat WhatsApp, Instagram, atau email untuk bantuan pesanan top up, konfirmasi pembayaran, dan layanan pelanggan 24 jam.')
+@section('canonical', route('storefront.contact'))
+
+@push('head')
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'ContactPage',
+            'name' => 'Kontak & Bantuan Pelanggan ALIGO',
+            'url' => route('storefront.contact'),
+            'inLanguage' => 'id-ID',
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Kontak', 'item' => route('storefront.contact')],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+@endpush
 
 @php
     $contactWaHref = config('storefront.whatsapp.link') . '?text=' . rawurlencode(

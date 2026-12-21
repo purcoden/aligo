@@ -37,7 +37,7 @@
                             sandi?</a>
                     </span>
                     <span class="ag-input-wrap">
-                        <input id="password" name="password" type="password" class="ag-input" required
+                        <input id="password" name="password" type="password" class="ag-input" autocomplete="current-password" required
                             placeholder="Masukkan kata sandi" data-role="password">
                         <button type="button" class="ag-input-toggle" data-role="password-toggle"
                             aria-label="Tampilkan kata sandi">

@@ -28,7 +28,7 @@
                     <div class="product-hero__avatar-outer">
                         <div class="product-hero__avatar-wrap">
                             <div class="product-hero__avatar">
-                                <img src="{{ $detail['image'] }}" alt="{{ $category->label }}" decoding="async">
+                                <img src="{{ $detail['image'] }}" alt="{{ $category->label }}" fetchpriority="high" decoding="async">
                             </div>
                         </div>
                     </div>

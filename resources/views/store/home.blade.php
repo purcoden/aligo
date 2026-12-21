@@ -4,6 +4,31 @@
 @section('description', 'Top up game, pulsa, dan paket data otomatis 24 jam dengan harga bersaing dan metode pembayaran terlengkap di Indonesia.')
 @section('canonical', route('storefront.home'))
 
+@push('head')
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => route('storefront.home') . '#organization',
+                    'name' => config('storefront.brand', 'ALIGO'),
+                    'url' => route('storefront.home'),
+                    'logo' => \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp'),
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => route('storefront.home') . '#website',
+                    'name' => config('storefront.brand', 'ALIGO'),
+                    'url' => route('storefront.home'),
+                    'publisher' => ['@id' => route('storefront.home') . '#organization'],
+                    'inLanguage' => 'id-ID',
+                ],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+@endpush
+
 
 @php
     $popular = $popular ?? collect();

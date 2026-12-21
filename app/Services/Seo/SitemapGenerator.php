@@ -140,15 +140,36 @@ class SitemapGenerator
             $path = "{$dir}/{$file}";
             $changed[$key] = ! is_file($path) || File::get($path) !== $content;
 
-            if ($changed[$key]) {
-                if (is_writable($dir)) {
-                    File::put("{$path}.tmp", $content);
-                    File::move("{$path}.tmp", $path);
-                } else {
-                    // Fallback saat direktori public tidak writable oleh www-data tetapi
-                    // berkas target (sitemap.xml / robots.txt) sudah writable dengan LOCK_EX.
-                    File::put($path, $content, true);
+            if (! $changed[$key]) {
+                continue;
+            }
+
+            if (is_writable($dir)) {
+                $tmp = "{$path}.tmp." . getmypid() . '.' . bin2hex(random_bytes(4));
+                try {
+                    if (File::put($tmp, $content) === false) {
+                        throw new \RuntimeException("Gagal menulis berkas sementara {$tmp}");
+                    }
+                    File::move($tmp, $path);
+                } catch (\Throwable $e) {
+                    if (is_file($tmp)) {
+                        @unlink($tmp);
+                    }
+                    throw new \RuntimeException(
+                        "Gagal memperbarui {$path} secara atomik (berkas lama dipertahankan): {$e->getMessage()}",
+                        0,
+                        $e
+                    );
                 }
+            } elseif (is_file($path) && is_writable($path)) {
+                // Fallback saat direktori public tidak writable oleh www-data tetapi
+                // berkas target (sitemap.xml / robots.txt) sudah writable dengan LOCK_EX.
+                File::put($path, $content, true);
+            } else {
+                // Jangan sentuh atau potong berkas lama bila izin tidak memadai.
+                throw new \RuntimeException(
+                    "Izin tulis tidak memadai untuk memperbarui {$path} (direktori {$dir} dan berkas target tidak writable; berkas lama dipertahankan)."
+                );
             }
         }
 
@@ -191,7 +212,7 @@ class SitemapGenerator
                 'lastmod' => $a->published_at, 'changefreq' => 'weekly', 'priority' => '0.6',
             ]);
 
-        return $static->concat($products)->concat($articles);
+        return $static->concat($products)->concat($articles)->unique('loc')->values();
     }
 
     private function productQuery()

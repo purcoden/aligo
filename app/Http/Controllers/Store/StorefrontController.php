@@ -396,8 +396,15 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function product(Request $request, ServiceCategory $category): View
+    public function product(Request $request, ServiceCategory $category): View|\Illuminate\Http\RedirectResponse
     {
+        if (! $category->is_active || $category->is_blocked_from_sale) {
+            $redirectSlug = \App\Support\ProductCopy::resolveRedirectTargetSlug($category->slug);
+            if ($redirectSlug !== null) {
+                return redirect()->route('storefront.product', ['category' => $redirectSlug], 301);
+            }
+        }
+
         $services = $this->sellableServices($category);
 
         return view('store.product', [

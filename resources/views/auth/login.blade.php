@@ -355,13 +355,14 @@
                                         <label class="form-label" for="password">Kata Sandi</label>
                                         <div class="position-relative">
                                             <input class="form-control @error('password') is-invalid @enderror"
-                                                type="password" name="password" id="password" required
+                                                type="password" name="password" id="password" autocomplete="current-password" required
                                                 placeholder="Masukkan kata sandi" style="padding-right: 45px;">
 
                                             <button type="button" id="togglePassword"
+                                                aria-label="Tampilkan kata sandi"
                                                 class="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent pe-3 text-secondary"
-                                                style="z-index: 10; cursor: pointer; outline: none;">
-                                                <i class="ti ti-eye" id="eyeIcon" style="font-size: 1.25rem;"></i>
+                                                style="z-index: 10; cursor: pointer;">
+                                                <i class="ti ti-eye" id="eyeIcon" aria-hidden="true" style="font-size: 1.25rem;"></i>
                                             </button>
                                         </div>
                                         @error('password')

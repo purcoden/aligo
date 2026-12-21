@@ -78,11 +78,13 @@ class VipServiceController extends Controller
             ->take((int) ($params['length'] ?? 25))
             ->get()
             ->map(fn(VipService $s) => [
-                'id'           => $s->id,
-                'code'         => $s->code,
-                'provider'     => $s->provider,
-                'provider_label' => $s->provider_label,
-                'image'        => $s->serviceCategory?->thumb_url,   // gambar yang sedang dipakai (null = belum ada)
+                'id'                => $s->id,
+                'code'              => $s->code,
+                'provider'          => $s->provider,
+                'provider_label'    => $s->provider_label,
+                'provider_category' => $s->provider_category,
+                'seller_name'       => $s->seller_name,
+                'image'             => $s->serviceCategory?->thumb_url,   // gambar yang sedang dipakai (null = belum ada)
                 'stock_label'  => $s->stock_label,
                 'category'     => $s->category,
                 'name'         => $s->display_name,

@@ -33,14 +33,14 @@ class CatalogGroupsTest extends TestCase
         ['LinkAja Baru', 'prepaid', ['E-Money'], ['e-wallet']],
         ['DANA Lama', 'prepaid', [], ['layanan']],                  // nama tak dikenal & tanpa kategori provider
         ['OVO', 'prepaid', [], ['e-wallet'], 'ovo-legacy'],         // cadangan brand untuk data lama
-        // Pulsa & Paket Data
-        ['TELKOMSEL', 'prepaid', ['Data'], ['paket-data']],
-        ['XL', 'prepaid', ['Pulsa', 'Data', 'Aktivasi Voucher'], ['pulsa', 'paket-data']],
-        ['AXIS', 'prepaid', ['Pulsa', 'Data'], ['pulsa', 'paket-data']],
-        ['INDOSAT', 'prepaid', ['Masa Aktif', 'Data'], ['pulsa', 'paket-data']],
-        ['TRI', 'prepaid', ['Paket SMS & Telpon'], ['paket-data']],
-        ['SMARTFREN', 'prepaid', ['Pulsa'], ['pulsa']],
-        ['by.U', 'prepaid', [], ['pulsa', 'paket-data']],           // cadangan brand (data lama)
+        // Internet & Pulsa (1 kartu per operator di katalog utama; tab Pulsa vs Paket Data di halaman detail)
+        ['TELKOMSEL', 'prepaid', ['Data'], ['internet-pulsa']],
+        ['XL', 'prepaid', ['Pulsa', 'Data', 'Aktivasi Voucher'], ['internet-pulsa']],
+        ['AXIS', 'prepaid', ['Pulsa', 'Data'], ['internet-pulsa']],
+        ['INDOSAT', 'prepaid', ['Masa Aktif', 'Data'], ['internet-pulsa']],
+        ['TRI', 'prepaid', ['Paket SMS & Telpon'], ['internet-pulsa']],
+        ['SMARTFREN', 'prepaid', ['Pulsa'], ['internet-pulsa']],
+        ['by.U', 'prepaid', [], ['internet-pulsa']],                // cadangan brand (data lama)
         // Voucher & Layanan
         ['PLN', 'prepaid', ['PLN'], ['layanan']],
         ['Pertamina Gas', 'prepaid', ['Gas'], ['layanan']],
@@ -118,7 +118,7 @@ class CatalogGroupsTest extends TestCase
 
         // Tombol berurutan sesuai config, hanya yang berisi produk.
         preg_match_all('/data-tgz-tab="([^"]+)"/', $html, $m);
-        $this->assertSame(['semua', 'game', 'e-wallet', 'pulsa', 'paket-data', 'layanan'], $m[1]);
+        $this->assertSame(['semua', 'game', 'e-wallet', 'internet-pulsa', 'layanan'], $m[1]);
 
         // Panel dibaca dari markup: key => daftar slug kartu di dalamnya.
         $panels = [];

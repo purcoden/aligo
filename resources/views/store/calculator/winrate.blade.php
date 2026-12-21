@@ -1,16 +1,69 @@
 @extends('store.layouts.app', ['page' => 'calculator', 'bodyClass' => 'tgz-page tgz-calculator'])
 
-@section('title', 'Kalkulator Win Rate Mobile Legends — ALIGO')
-@section('description', 'Hitung berapa pertandingan yang harus dimenangkan untuk mencapai target win rate Mobile Legends.')
+@section('title', 'Kalkulator Win Rate MLBB — Hitung & Cek WR Mobile Legends | ALIGO')
+@section('description', 'Hitung dan cek berapa jumlah kemenangan (win streak) tanpa kalah yang dibutuhkan untuk menaikkan win rate Mobile Legends (MLBB) ke target WR kamu. Gratis dan instan.')
 @section('canonical', route('storefront.calculator.winrate'))
 
 @php
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
+    $wrFaqs = [
+        [
+            'Bagaimana cara menghitung win rate (WR) Mobile Legends?',
+            'Masukkan total pertandingan (total match) saat ini, persentase win rate saat ini, dan target win rate yang diinginkan. Kalkulator otomatis menghitung perkiraan jumlah kemenangan beruntun tanpa kalah yang diperlukan.',
+        ],
+        [
+            'Apakah kalkulator winrate MLBB ini menggunakan rumus persentase yang akurat?',
+            'Ya. Rumus menghitung total kemenangan saat ini dari persentase WR dan total match, lalu mencari tambahan kemenangan (win) yang diperlukan agar rasio kemenangan terhadap total match baru mencapai target WR.',
+        ],
+        [
+            'Mengapa target win rate tidak bisa diisi 100%?',
+            'Jika akun sudah pernah mengalami minimal satu kali kekalahan, secara matematis persentase win rate tidak bisa kembali ke 100%, sehingga batas maksimal target adalah 99,9%.',
+        ],
+        [
+            'Apakah saya perlu login akun Mobile Legends untuk cek WR di kalkulator ini?',
+            'Tidak perlu. Kamu cukup melihat angka Total Match dan Win Rate di profil in-game Mobile Legends lalu memasukkannya ke form di atas tanpa membagikan data login akun.',
+        ],
+    ];
 @endphp
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/topupgamez-invoices.css') }}{{ $assetVer('css/topupgamez-invoices.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-calculator.css') }}{{ $assetVer('css/topupgamez-calculator.css') }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'WebApplication',
+            'name' => 'Kalkulator Win Rate Mobile Legends (MLBB)',
+            'url' => route('storefront.calculator.winrate'),
+            'applicationCategory' => 'UtilitiesApplication',
+            'operatingSystem' => 'All',
+            'inLanguage' => 'id-ID',
+            'isAccessibleForFree' => true,
+            'description' => 'Alat gratis untuk menghitung jumlah kemenangan beruntun tanpa kalah guna mencapai target win rate (WR) Mobile Legends.',
+            'publisher' => ['@type' => 'Organization', '@id' => route('storefront.home') . '#organization', 'name' => config('storefront.brand')],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => array_map(fn ($qa) => [
+                '@type' => 'Question',
+                'name' => $qa[0],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
+            ], $wrFaqs),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Kalkulator Win Rate MLBB', 'item' => route('storefront.calculator.winrate')],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 @endpush
 
 @section('content')
@@ -20,10 +73,10 @@
                 {{-- LEFT COLUMN (70%) --}}
                 <div class="tgz-trx-left">
                     <section class="tgz-trx-hero">
-                        <h1>Kalkulator Win Rate</h1>
+                        <h1>Kalkulator Win Rate Mobile Legends (MLBB)</h1>
                         <p>
-                            Digunakan untuk menghitung total jumlah pertandingan yang harus dimenangkan tanpa kalah
-                            untuk mencapai target win rate yang diinginkan.
+                            Hitung dan cek berapa total pertandingan yang harus dimenangkan tanpa kalah
+                            untuk mencapai target win rate (WR) Mobile Legends yang kamu inginkan.
                         </p>
                     </section>
 
@@ -47,9 +100,42 @@
                             Masukkan total pertandingan, win rate saat ini, dan target win rate untuk melihat hasil perhitungan.
                         </div>
 
-                        <a href="{{ route('storefront.product', 'mobile-legends-indonesia') }}" class="tgz-calc-cta">
+                        <a href="{{ route('storefront.product', 'mobile-legends') }}" class="tgz-calc-cta">
                             Top Up Mobile Legends
                         </a>
+                    </section>
+
+                    <section class="product-about" style="margin-top:24px;">
+                        <h2>Cara Menggunakan Penghitung WR Mobile Legends</h2>
+                        <p>
+                            Alat hitung WR MLBB ini membantu kamu merencanakan target push rank maupun memperbaiki
+                            statistik hero favorit. Data Total Pertandingan dan Win Rate saat ini bisa dilihat
+                            langsung di menu Profil → Statistik atau daftar Hero di dalam game Mobile Legends.
+                        </p>
+                        <h3>Langkah cepat cek target win rate</h3>
+                        <ul>
+                            <li>Isi kolom <strong>Total Pertandingan</strong> sesuai jumlah match yang tercatat di profil MLBB.</li>
+                            <li>Masukkan persentase <strong>Win Rate saat ini (%)</strong>, mendukung angka desimal seperti <code>54.5</code>.</li>
+                            <li>Tentukan <strong>Target Win Rate (%)</strong> yang ingin dicapai (di bawah 100%).</li>
+                            <li>Hasil estimasi jumlah kemenangan beruntun tanpa kalah akan tampil otomatis di kotak hasil.</li>
+                        </ul>
+
+                        <h3>Pertanyaan yang sering diajukan</h3>
+                        <div class="product-about__faq">
+                            @foreach ($wrFaqs as [$question, $answer])
+                                <details>
+                                    <summary>{{ $question }}</summary>
+                                    <p>{{ $answer }}</p>
+                                </details>
+                            @endforeach
+                        </div>
+
+                        <h3>Alat &amp; Layanan Mobile Legends Lainnya</h3>
+                        <ul>
+                            <li><a href="{{ route('storefront.calculator.magic-wheel') }}">Kalkulator Magic Wheel Mobile Legends</a></li>
+                            <li><a href="{{ route('storefront.calculator.zodiac') }}">Kalkulator Skin Zodiac Mobile Legends</a></li>
+                            <li><a href="{{ route('storefront.product', 'mobile-legends') }}">Top Up Diamond &amp; Weekly Diamond Pass Mobile Legends</a></li>
+                        </ul>
                     </section>
                 </div>
 
@@ -57,8 +143,8 @@
                 <aside class="tgz-trx-right">
                     <div class="tgz-reseller-card">
                         <div class="tgz-reseller-card__content">
-                            <h1>Top Up Instan 24 Jam, Cepat &amp; Aman!</h1>
-                            <h2>Pilih game dan produk digital favoritmu dengan proses otomatis dan pembayaran lengkap.</h2>
+                            <h2 class="tgz-reseller-card__title">Top Up Instan 24 Jam, Cepat &amp; Aman!</h2>
+                            <p class="tgz-reseller-card__subtitle">Pilih game dan produk digital favoritmu dengan proses otomatis dan pembayaran lengkap.</p>
                             <a href="{{ route('storefront.home') }}#katalog" class="tgz-reseller-card__btn">Top Up Sekarang</a>
                         </div>
                     </div>

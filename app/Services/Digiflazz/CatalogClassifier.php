@@ -16,6 +16,7 @@ class CatalogClassifier
 {
     public const GAME = 'game';
     public const PULSA = 'pulsa';
+    public const DATA_INTERNET = 'data-internet';
     public const LAINNYA = 'lainnya';
 
     /** @param array<int, string> $providerCategories kategori Digiflazz dari SKU di kategori ini */
@@ -31,10 +32,16 @@ class CatalogClassifier
             return self::GAME;
         }
 
-        $pulsa = array_map('mb_strtolower', (array) ($cfg['pulsa_provider_categories'] ?? []));
+        $dataCats = array_map('mb_strtolower', (array) ($cfg['data_provider_categories'] ?? ['Data']));
+        $pulsa = array_map('mb_strtolower', (array) ($cfg['pulsa_provider_categories'] ?? ['Pulsa']));
 
-        foreach ($providerCategories as $pc) {
-            if (in_array(mb_strtolower((string) $pc), $pulsa, true)) {
+        $lowerPcats = array_map(fn ($pc) => mb_strtolower((string) $pc), $providerCategories);
+        if ($lowerPcats !== [] && count(array_diff($lowerPcats, $dataCats)) === 0) {
+            return self::DATA_INTERNET;
+        }
+
+        foreach ($lowerPcats as $pc) {
+            if (in_array($pc, $pulsa, true)) {
                 return self::PULSA;
             }
         }

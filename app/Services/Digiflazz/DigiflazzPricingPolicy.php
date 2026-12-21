@@ -24,8 +24,9 @@ final class DigiflazzPricingPolicy
         $policy = (array) config('digiflazz.pricing_policy', []);
         $skuOverrides = (array) ($policy['sku_overrides'] ?? []);
         $brandOverrides = (array) ($policy['brand_overrides'] ?? []);
+        $categoryTiers = (array) ($policy['provider_category_tiers'] ?? []);
         $categoryRules = (array) ($policy['provider_category_rules'] ?? []);
-        $fallback = (array) ($policy['fallback'] ?? ['type' => 'percent', 'value' => 10.0, 'tier' => 'default']);
+        $fallback = (array) ($policy['fallback'] ?? ['type' => 'flat', 'value' => 1500.0, 'tier' => 'default']);
 
         $code = (string) $service->code;
         if (isset($skuOverrides[$code])) {
@@ -40,6 +41,18 @@ final class DigiflazzPricingPolicy
         }
 
         $pcat = strtolower(trim((string) ($service->provider_category ?? '')));
+        $cost = (int) $service->price_basic;
+        foreach ($categoryTiers as $key => $tiers) {
+            if (strtolower(trim((string) $key)) === $pcat && is_array($tiers)) {
+                foreach ($tiers as $tierRule) {
+                    $maxCost = $tierRule['max_cost'] ?? null;
+                    if ($maxCost === null || $cost <= (int) $maxCost) {
+                        return $this->normalizeRule((array) $tierRule, $pcat);
+                    }
+                }
+            }
+        }
+
         foreach ($categoryRules as $key => $rule) {
             if (strtolower(trim((string) $key)) === $pcat) {
                 return $this->normalizeRule((array) $rule, $pcat);
@@ -63,7 +76,9 @@ final class DigiflazzPricingPolicy
      */
     public function run(bool $apply = false): array
     {
-        $minProfit = max(1, (int) config('digiflazz.pricing_policy.min_profit_rp', 200));
+        $minProfit = max(1, (int) config('digiflazz.pricing_policy.min_profit_rp', 500));
+        $smallMaxSell = (int) config('digiflazz.pricing_policy.small_nominal_max_sell_rp', 10000);
+        $smallMinProfit = max(1, (int) config('digiflazz.pricing_policy.small_nominal_min_profit_rp', 1));
 
         $services = VipService::query()
             ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
@@ -79,7 +94,7 @@ final class DigiflazzPricingPolicy
         $unsafe = [];
         $unchanged = 0;
 
-        $work = function () use ($services, $minProfit, $apply, &$changes, &$unsafe, &$unchanged): void {
+        $work = function () use ($services, $minProfit, $smallMaxSell, $smallMinProfit, $apply, &$changes, &$unsafe, &$unchanged): void {
             $now = Carbon::now();
 
             foreach ($services as $svc) {
@@ -92,8 +107,11 @@ final class DigiflazzPricingPolicy
                 $probe->margin_value = $rule['value'];
                 $newSell = (int) $probe->calculateSellPrice();
                 $newProfit = $newSell - $cost;
+                $effectiveMinProfit = ($rule['tier'] === 'reconcile_vps_small' && $newSell <= $smallMaxSell)
+                    ? $smallMinProfit
+                    : $minProfit;
 
-                if ($cost <= 0 || $newSell <= $cost || $newProfit < $minProfit) {
+                if ($cost <= 0 || $newSell <= $cost || $newProfit < $effectiveMinProfit) {
                     $unsafe[] = [
                         'code' => $svc->code,
                         'category' => $svc->category,
@@ -103,7 +121,7 @@ final class DigiflazzPricingPolicy
                         'proposed_sell' => $newSell,
                         'proposed_profit' => $newProfit,
                         'tier' => $rule['tier'],
-                        'reason' => "Laba kotor Rp{$newProfit} < batas minimum Rp{$minProfit}",
+                        'reason' => "Laba kotor Rp{$newProfit} < batas minimum Rp{$effectiveMinProfit}",
                     ];
 
                     continue;

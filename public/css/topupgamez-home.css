@@ -1024,7 +1024,8 @@ body.ag-body.tgz-page {
   gap: 8px;
 }
 
-.tgz-reseller-card__content h1 {
+.tgz-reseller-card__content h1,
+.tgz-reseller-card__content .tgz-reseller-card__title {
   margin: 0;
   font-size: 16px;
   font-weight: 800;
@@ -1033,7 +1034,8 @@ body.ag-body.tgz-page {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
-.tgz-reseller-card__content h2 {
+.tgz-reseller-card__content h2,
+.tgz-reseller-card__content .tgz-reseller-card__subtitle {
   margin: 0;
   font-size: 11.5px;
   font-weight: 400;

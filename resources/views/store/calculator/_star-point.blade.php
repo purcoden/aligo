@@ -1,11 +1,49 @@
 @php
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
     $isMagic = ($computeFn ?? 'magicWheelDiamond') === 'magicWheelDiamond';
+    $calcUrl = $isMagic ? route('storefront.calculator.magic-wheel') : route('storefront.calculator.zodiac');
 @endphp
 
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/topupgamez-invoices.css') }}{{ $assetVer('css/topupgamez-invoices.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-calculator.css') }}{{ $assetVer('css/topupgamez-calculator.css') }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'WebApplication',
+            'name' => $heading,
+            'url' => $calcUrl,
+            'applicationCategory' => 'UtilitiesApplication',
+            'operatingSystem' => 'All',
+            'inLanguage' => 'id-ID',
+            'isAccessibleForFree' => true,
+            'description' => $lead,
+            'publisher' => ['@type' => 'Organization', '@id' => route('storefront.home') . '#organization', 'name' => config('storefront.brand')],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+    @if (! empty($faqs))
+        <script type="application/ld+json">
+            {!! json_encode([
+                '@@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(fn ($qa) => [
+                    '@type' => 'Question',
+                    'name' => $qa[0],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
+                ], $faqs),
+            ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        </script>
+    @endif
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => $heading, 'item' => $calcUrl],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 @endpush
 
 <main class="ag-main tgz-calc-main">
@@ -44,18 +82,46 @@
                         </div>
                     </div>
 
-                    <a href="{{ route('storefront.product', 'mobile-legends-indonesia') }}" class="tgz-calc-cta">
+                    <a href="{{ route('storefront.product', 'mobile-legends') }}" class="tgz-calc-cta">
                         Top Up Mobile Legends
                     </a>
                 </section>
+
+                @if (! empty($guideTitle))
+                    <section class="product-about" style="margin-top:24px;">
+                        <h2>{{ $guideTitle }}</h2>
+                        <p>{{ $guideIntro ?? '' }}</p>
+
+                        @if (! empty($faqs))
+                            <h3>Pertanyaan yang sering diajukan</h3>
+                            <div class="product-about__faq">
+                                @foreach ($faqs as [$question, $answer])
+                                    <details>
+                                        <summary>{{ $question }}</summary>
+                                        <p>{{ $answer }}</p>
+                                    </details>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if (! empty($relatedLinks))
+                            <h3>Alat &amp; Layanan Mobile Legends Lainnya</h3>
+                            <ul>
+                                @foreach ($relatedLinks as [$label, $href])
+                                    <li><a href="{{ $href }}">{{ $label }}</a></li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </section>
+                @endif
             </div>
 
             {{-- RIGHT STICKY SIDEBAR (30%) --}}
             <aside class="tgz-trx-right">
                 <div class="tgz-reseller-card">
                     <div class="tgz-reseller-card__content">
-                        <h1>Top Up Instan 24 Jam, Cepat &amp; Aman!</h1>
-                        <h2>Pilih game dan produk digital favoritmu dengan proses otomatis dan pembayaran lengkap.</h2>
+                        <h2 class="tgz-reseller-card__title">Top Up Instan 24 Jam, Cepat &amp; Aman!</h2>
+                        <p class="tgz-reseller-card__subtitle">Pilih game dan produk digital favoritmu dengan proses otomatis dan pembayaran lengkap.</p>
                         <a href="{{ route('storefront.home') }}#katalog" class="tgz-reseller-card__btn">Top Up Sekarang</a>
                     </div>
                 </div>

@@ -402,7 +402,7 @@
       if (!showPanel) return;
 
       if (list) {
-        list.innerHTML = '';
+        list.replaceChildren();
         list.hidden = results.length === 0;
         results.forEach(function (item) {
           var li = document.createElement('li');
@@ -465,7 +465,7 @@
         render();
         return;
       }
-      if (e.key === 'Enter' && results.length > 0) {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && results.length > 0) {
         e.preventDefault();
         select(results[0].url);
       }

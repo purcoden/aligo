@@ -56,7 +56,17 @@ Route::get('/katalog/cari', [StorefrontController::class, 'search'])
 
 // Binding eksplisit ke kolom slug; binding default {serviceCategory} milik
 // panel admin tetap memakai id dan tidak ikut berubah.
+// Fallback ->missing() hanya melakukan 301 redirect bila slug yang diminta
+// tidak ditemukan di DB dan memiliki pasangan setara yang aktif di storefront.
 Route::get('/produk/{category:slug}', [StorefrontController::class, 'product'])
+    ->missing(function (\Illuminate\Http\Request $request) {
+        $slug = (string) ($request->route()?->originalParameter('category') ?? $request->route('category') ?? '');
+        $target = \App\Support\ProductCopy::resolveRedirectTargetSlug($slug);
+
+        return $target !== null
+            ? redirect()->route('storefront.product', ['category' => $target], 301)
+            : abort(404);
+    })
     ->name('storefront.product');
 
 // Cek ID / nickname ke provider. Dibatasi rate-nya karena setiap panggilan

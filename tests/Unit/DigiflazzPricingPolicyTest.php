@@ -62,16 +62,16 @@ class DigiflazzPricingPolicyTest extends TestCase
             'margin_value' => 10,
         ]);
 
-        $microSku = VipService::create([
+        $unsafeSku = VipService::create([
             'kind' => VipService::KIND_GAME,
             'provider' => VipService::PROVIDER_DIGIFLAZZ,
-            'code' => 'test_micro_ff',
+            'code' => 'test_unsafe_zero_cost',
             'category' => 'FREE FIRE',
             'provider_category' => 'Games',
-            'name' => 'Free Fire 5 Diamond',
-            'price_basic' => 758,
-            'price_premium' => 758,
-            'price_special' => 758,
+            'name' => 'Free Fire Zero Cost',
+            'price_basic' => 0,
+            'price_premium' => 0,
+            'price_special' => 0,
             'status' => 'available',
             'is_active' => true,
             'margin_type' => 'percent',
@@ -95,22 +95,22 @@ class DigiflazzPricingPolicyTest extends TestCase
         $ewallet->refresh();
         $valorant->refresh();
         $emptySku->refresh();
-        $microSku->refresh();
+        $unsafeSku->refresh();
 
         $this->assertSame('flat', $ewallet->margin_type);
-        $this->assertSame(2000.0, (float) $ewallet->margin_value);
-        $this->assertSame(102200, $ewallet->sell_price);
+        $this->assertSame(1500.0, (float) $ewallet->margin_value);
+        $this->assertSame(101700, $ewallet->sell_price);
 
-        $this->assertSame('percent', $valorant->margin_type);
-        $this->assertSame(7.0, (float) $valorant->margin_value);
-        $this->assertSame(55800, $valorant->sell_price);
+        $this->assertSame('flat', $valorant->margin_type);
+        $this->assertSame(1800.0, (float) $valorant->margin_value);
+        $this->assertSame(53900, $valorant->sell_price);
 
         // Empty SKU untouched and still inactive
         $this->assertFalse($emptySku->is_active);
         $this->assertSame('empty', $emptySku->status);
 
-        // Micro SKU protected by min_profit_rp floor
-        $this->assertSame(10.0, (float) $microSku->margin_value);
+        // Unsafe zero-cost SKU protected by floor check
+        $this->assertSame(10.0, (float) $unsafeSku->margin_value);
         $this->assertSame(2, ServicePriceHistory::count());
     }
 }

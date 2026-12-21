@@ -7,8 +7,8 @@
         : route('storefront.articles.index');
 @endphp
 
-@section('title', $currentPage > 1 ? "Informasi & Berita ALIGO — Halaman {$currentPage}" : 'Informasi & Berita Top Up Game — ALIGO')
-@section('description', 'Update produk, promo, pilihan pembayaran terbaru, dan panduan top up game serta voucher digital dari ALIGO.')
+@section('title', $currentPage > 1 ? "Informasi & Berita ALIGO — Halaman {$currentPage}" : 'Berita Esports, Panduan Top Up Game & Update Produk — ALIGO')
+@section('description', 'Berita esports Mobile Legends (M-Series) & PUBG Mobile, panduan top up game otomatis, serta update produk dan metode pembayaran terbaru di ALIGO.')
 @section('canonical', $indexCanonical)
 
 @push('head')

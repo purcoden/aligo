@@ -231,7 +231,8 @@ body.ag-body.tgz-calculator {
     min-height: auto;
     padding: 16px;
   }
-  .tgz-calculator .tgz-reseller-card__content h1 {
+  .tgz-calculator .tgz-reseller-card__content h1,
+  .tgz-calculator .tgz-reseller-card__content .tgz-reseller-card__title {
     font-size: 14.5px;
   }
   .tgz-calculator .tgz-side-card {

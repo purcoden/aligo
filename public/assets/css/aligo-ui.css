@@ -2379,6 +2379,7 @@ button.ag-menu__item {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 15%;
   /* Sembunyikan teks alt bila gambar rusak (kotak tetap tampil utuh). */
   font-size: 0;
   color: transparent;

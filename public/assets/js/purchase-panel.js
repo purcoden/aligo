@@ -972,7 +972,7 @@
 
       if (!notice) {
         el.hidden = true;
-        el.innerHTML = '';
+        el.replaceChildren();
         return;
       }
 
@@ -1362,7 +1362,7 @@
     function renderQuantityStep() {
       if (!quantityRules.enabled) {
         quantityStepEl.hidden = true;
-        quantityStepEl.innerHTML = '';
+        quantityStepEl.replaceChildren();
         return;
       }
 
@@ -1717,7 +1717,7 @@
           renderOrderSummary();
         }
       });
-      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyVoucher(false); } });
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); applyVoucher(false); } });
       voucherEl.querySelector('[data-role="pp-voucher-apply"]').addEventListener('click', function () { applyVoucher(false); });
       renderVoucherMessage();
     }

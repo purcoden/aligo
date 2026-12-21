@@ -31,7 +31,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/datatable/jquery.dataTables.min.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/vendor/apexcharts/apexcharts.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/glightbox/glightbox.min.css') }}">
-    <link rel="stylesheet" as="style" href="{{ asset('assets/css/admin-ios-ui.css') }}?v={{ @filemtime(public_path('assets/css/admin-ios-ui.css')) }}" />
+    <link rel="stylesheet" href="{{ asset('assets/css/admin-ios-ui.css') }}?v={{ @filemtime(public_path('assets/css/admin-ios-ui.css')) }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/aligo-theme-override.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/admin-theme.css') }}?v={{ @filemtime(public_path('assets/css/admin-theme.css')) }}" />
 

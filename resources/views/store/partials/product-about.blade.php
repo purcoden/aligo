@@ -27,5 +27,14 @@
                 @endforeach
             </div>
         @endif
+
+        @if (! empty($copy['links']))
+            <h3>Layanan &amp; Panduan Terkait</h3>
+            <ul>
+                @foreach ($copy['links'] as [$label, $href])
+                    <li><a href="{{ $href }}">{{ $label }}</a></li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 </section>

@@ -31,7 +31,7 @@
       e.preventDefault();
       lastTrigger = btn;
 
-      while (rowsEl.firstChild) rowsEl.removeChild(rowsEl.firstChild);
+      rowsEl.replaceChildren();
       rows.forEach(function (pair) {
         var tr = document.createElement('tr');
         var th = document.createElement('th');

@@ -1,79 +1,79 @@
 # ALIGO
 
-> ALIGO adalah situs top up game dan voucher digital berbahasa Indonesia, juga melayani saldo e-wallet, paket data operator seluler, dan token listrik PLN. Pesanan diproses otomatis oleh sistem setelah pembayaran diterima.
+> ALIGO adalah platform top up game, pulsa, paket data, saldo e-wallet, token listrik PLN prabayar, dan voucher digital berbahasa Indonesia. Pesanan diproses otomatis oleh sistem 24 jam setelah pembayaran terkonfirmasi.
 
 Situs: https://aligo.id/ — Nama sistem elektronik terdaftar: ALIGO DIGITAL. Bahasa: Indonesia (id-ID). Mata uang: Rupiah (IDR).
 
-Katalog dan harga bersifat dinamis (mengikuti data layanan saat ini). Untuk ketersediaan produk, nominal, dan harga yang berlaku, selalu rujuk halaman produk di aligo.id; teks ini tidak memuat daftar harga.
+Katalog, ketersediaan stok, nominal, dan harga bersifat dinamis mengikuti data sistem saat ini. Untuk nominal dan harga terbaru yang berlaku, selalu rujuk halaman produk langsung di https://aligo.id/; dokumen ini tidak memuat daftar harga maupun promo.
 
-## Produk
+## Kategori & Layanan
 
-Kategori yang tampil di katalog beranda (per 15 Oktober 2026 sebanyak 69 kategori; jumlah dan isinya bisa berubah):
+Struktur katalog storefront ALIGO terdiri dari:
 
-- Game (top up diamond, UC, dan mata uang dalam game lain): contoh Mobile Legends, Free Fire, PUBG Mobile, Valorant, Genshin Impact, Honor of Kings, Call of Duty Mobile, Zenless Zone Zero, Honkai Impact 3, Magic Chess: Go Go, Growtopia, League of Legends, EA SPORTS FC Mobile
-- Voucher: Steam Wallet Code, Voucher Roblox, Voucher Valorant, Voucher PSN, Razer Gold, Garena Shell, Voucher Alfamart, Indomaret
-- Paket Internet (pulsa dan paket data): Telkomsel, XL, Axis, Tri, Indosat, Smartfren, by.U
-- E-Wallet (isi saldo): DANA, GoPay, OVO, LinkAja
-- Token Listrik PLN
+- **Top Up Game:** Mobile Legends (Diamond & Weekly Diamond Pass), Free Fire, PUBG Mobile, Valorant, Honor of Kings, Genshin Impact, Honkai: Star Rail, Magic Chess, Call of Duty Mobile, Arena of Valor, Zenless Zone Zero, Blood Strike, FC Mobile, Delta Force, Eggy Party, Super Sus, Stumble Guys, dan game lainnya yang aktif di katalog.
+- **Internet & Pulsa:** Satu halaman per operator seluler (**Telkomsel**, **Indosat**, **XL**, **AXIS**, **TRI**, **Smartfren**, dan **by.U**) yang memisahkan tab **Pulsa** (isi ulang pulsa reguler) dan tab **Paket Data** (kuota internet).
+- **Token Listrik PLN Prabayar:** Pengisian token listrik prabayar 20 digit untuk meteran kWh prabayar.
+- **E-Wallet:** Isi saldo DANA, OVO, GoPay, ShopeePay, dan LinkAja.
+- **Voucher & Layanan Digital:** Steam Wallet (IDR), Razer Gold, Garena, Google Play Indonesia, UniPin Voucher, Alfamart Voucher, Indomaret, Vidio, Spotify, K-Vision & GOL, dan Pertamina Gas.
 
-Daftar di atas contoh, bukan daftar lengkap. Layanan yang tidak tampil di katalog tidak ditawarkan.
+Hanya produk yang tampil aktif di katalog https://aligo.id/ yang ditawarkan.
 
-## Cara Pesan
+## Cara Pemesanan
 
-1. Pilih produk dan nominal di halaman produk.
-2. Isi data tujuan (misalnya ID pemain, atau nomor untuk pulsa/token). Untuk game tertentu tersedia pengecekan ID/nickname sebelum bayar.
-3. Pilih metode pembayaran dan bayar.
-4. Pesanan diproses otomatis oleh sistem; status dapat dilihat di halaman Cek Transaksi (tanpa login) atau di akun pelanggan.
-
-Pemesanan dapat dilakukan kapan saja. Lama proses akhir bergantung pada penyedia layanan dan pembayaran. Pembayaran lewat QRIS Manual atau Transfer Manual diverifikasi oleh admin dengan bukti pembayaran, sehingga tidak langsung otomatis.
+1. Buka halaman produk yang diinginkan di https://aligo.id/.
+2. Masukkan data tujuan (User ID / Zone ID / Server untuk game, nomor HP untuk pulsa/paket data/e-wallet, atau Nomor Meter / ID Pelanggan untuk token PLN). Untuk game tertentu tersedia fitur pengecekan ID/nickname sebelum checkout.
+3. Pilih nominal yang tersedia dan metode pembayaran.
+4. Selesaikan pembayaran. Pesanan diproses otomatis setelah pembayaran terkonfirmasi; transaksi dapat dipesan tanpa wajib membuat akun.
 
 ## Metode Pembayaran
 
-Pembayaran otomatis diproses lewat payment gateway Tripay. Kanal yang tampil saat checkout bergantung pada kanal yang sedang aktif dan nominal transaksi:
+Metode pembayaran ditampilkan otomatis di halaman checkout sesuai ketersediaan dan nominal transaksi, meliputi:
 
-- Virtual Account bank (BCA, BNI, BRI, Mandiri, Permata, CIMB Niaga, Maybank, Sinarmas, Muamalat, BSI, OCBC NISP, Danamon, dan bank lain)
-- Gerai retail: Alfamart, Indomaret, Alfamidi
 - QRIS
-- E-wallet: OVO, DANA, ShopeePay
-- QRIS Manual dan Transfer Manual (verifikasi admin)
+- Virtual Account bank
+- E-Wallet
+- Gerai retail
+- Transfer manual (dengan konfirmasi pembayaran)
 
-## Fitur
+Biaya layanan metode pembayaran ditampilkan secara terpisah dan transparan pada rincian checkout.
 
-- Cek Transaksi publik berdasarkan nomor invoice, tanpa login
-- Akun pelanggan (opsional): riwayat transaksi, laporan, profil
-- Flash Sale di beranda (harga dan kuota terbatas per periode)
-- Asisten AI di situs untuk pertanyaan seputar produk, harga, pembayaran, dan status pesanan; kontak manusia lewat WhatsApp dan Instagram
-- Artikel informasi, leaderboard, dan kalkulator (winrate, magic wheel, zodiac)
+## Struktur Situs & Halaman Canonical
 
-## Legalitas & Informasi Usaha
-
-ALIGO terdaftar sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat di Kementerian Komunikasi dan Digital (Komdigi) dan memiliki perizinan berusaha (NIB) melalui sistem OSS yang diterbitkan Kementerian Investasi dan Hilirisasi/BKPM. Status pendaftaran PSE dapat dicari di registri resmi Komdigi: https://pse.komdigi.go.id/pse
-
-- Nama Sistem Elektronik: ALIGO DIGITAL
-- Kegiatan usaha: Platform Digital Intermediasi Perdagangan Eceran
-
-ALIGO bukan perseroan terbatas (PT). Penyebutan instansi penerbit hanya untuk mengidentifikasi dokumen, bukan tanda kerja sama atau dukungan.
-
-## Kontak
-
-- Email: halo@aligo.id
-- WhatsApp: https://wa.me/6285123607821
-- Instagram: https://www.instagram.com/aligo.topup
-- Alamat dan peta: lihat halaman Kontak
-
-## Halaman Penting
-
-- [Beranda & Katalog](https://aligo.id/)
-- [Cek Transaksi](https://aligo.id/invoices)
+### Halaman Utama & Informasi
+- [Beranda & Katalog ALIGO](https://aligo.id/)
 - [Informasi & Berita](https://aligo.id/informasi)
-- [Leaderboard](https://aligo.id/leaderboard)
-- [Kalkulator Winrate](https://aligo.id/calculator/winrate)
-- [Kalkulator Magic Wheel](https://aligo.id/calculator/magic-wheel)
-- [Kalkulator Zodiac](https://aligo.id/calculator/zodiac)
-- [FAQ](https://aligo.id/faq)
+- [FAQ — Pertanyaan yang Sering Diajukan](https://aligo.id/faq)
+- [Kontak & Bantuan Pelanggan 24 Jam](https://aligo.id/kontak)
 - [Syarat & Ketentuan](https://aligo.id/syarat-ketentuan)
 - [Kebijakan Privasi](https://aligo.id/kebijakan-privasi)
 - [Refund Policy](https://aligo.id/refund-policy)
-- [Kontak](https://aligo.id/kontak)
 
-Halaman produk berpola https://aligo.id/produk/{slug} dan tercantum di sitemap: https://aligo.id/sitemap.xml — Halaman masuk/daftar, dashboard, checkout, dan pembayaran bersifat pribadi dan tidak untuk diindeks.
+### Alat Bantu Mobile Legends (Kalkulator Gratis)
+- [Kalkulator Win Rate Mobile Legends (MLBB)](https://aligo.id/calculator/winrate)
+- [Kalkulator Magic Wheel Mobile Legends](https://aligo.id/calculator/magic-wheel)
+- [Kalkulator Zodiac Mobile Legends](https://aligo.id/calculator/zodiac)
+
+### Halaman Produk Utama
+- [Top Up Mobile Legends](https://aligo.id/produk/mobile-legends)
+- [Top Up Free Fire](https://aligo.id/produk/free-fire)
+- [Top Up PUBG Mobile](https://aligo.id/produk/pubg-mobile)
+- [Top Up Valorant](https://aligo.id/produk/valorant)
+- [Top Up Honor of Kings](https://aligo.id/produk/honor-of-kings)
+- [Beli Token Listrik PLN Prabayar](https://aligo.id/produk/pln)
+- [Beli Pulsa & Paket Data Telkomsel](https://aligo.id/produk/telkomsel)
+- [Top Up Saldo DANA](https://aligo.id/produk/dana)
+- [Top Up Saldo OVO](https://aligo.id/produk/ovo)
+
+## Legalitas & Kontak Resmi
+
+ALIGO terdaftar sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat di Kementerian Komunikasi dan Digital (Komdigi) dengan nama sistem elektronik **ALIGO DIGITAL** dan memiliki Nomor Induk Berusaha (NIB) melalui sistem OSS. Registri resmi Komdigi: https://pse.komdigi.go.id/pse
+
+- Email: halo@aligo.id
+- Instagram: https://www.instagram.com/aligo.topup
+- Kanal WhatsApp bantuan pelanggan 24 jam tersedia pada halaman [Kontak](https://aligo.id/kontak).
+
+## Panduan Crawler
+
+- Daftar lengkap halaman produk dan artikel publik yang aktif tersedia di sitemap resmi: https://aligo.id/sitemap.xml
+- Aturan perayapan tersedia di: https://aligo.id/robots.txt
+- Halaman autentikasi, dashboard pengguna, checkout, pembayaran, cek transaksi, leaderboard, dan area privat tidak ditujukan untuk pengindeksan.

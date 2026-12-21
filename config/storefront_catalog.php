@@ -17,21 +17,21 @@
 
 return [
     // Urutan tombol. Filter tanpa produk disembunyikan; "semua" selalu memuat seluruh produk.
+    // "Internet & Pulsa" menggabungkan filter Pulsa dan Paket Data di level navigasi utama,
+    // sementara isi produknya tetap dipisahkan pada kategori masing-masing (<Operator> vs <Operator> Data).
     'filters' => [
-        'semua'      => 'Semua',
-        'game'       => 'Game',
-        'e-wallet'   => 'E-Wallet',
-        'pulsa'      => 'Pulsa',
-        'paket-data' => 'Paket Data',
-        'layanan'    => 'Voucher & Layanan',
+        'semua'          => 'Semua',
+        'game'           => 'Game',
+        'e-wallet'       => 'E-Wallet',
+        'internet-pulsa' => 'Internet & Pulsa',
+        'layanan'        => 'Voucher & Layanan',
     ],
 
     // kategori provider (case-insensitive) -> filter
     'provider_categories' => [
-        'game'       => ['Games', 'Game'],
-        'e-wallet'   => ['E-Money', 'E-Wallet'],
-        'pulsa'      => ['Pulsa', 'Masa Aktif'],
-        'paket-data' => ['Data', 'Paket SMS & Telpon', 'Aktivasi Voucher', 'Aktivasi Perdana'],
+        'game'           => ['Games', 'Game'],
+        'e-wallet'       => ['E-Money', 'E-Wallet'],
+        'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Paket SMS & Telpon', 'Aktivasi Voucher', 'Aktivasi Perdana'],
         // PLN, TV, Gas, Voucher, Streaming, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
     ],
 
@@ -40,7 +40,7 @@ return [
 
     // Cadangan untuk kategori yang SKU-nya belum punya kategori provider (data lama).
     'brand_fallback' => [
-        'pulsa+paket-data' => ['TELKOMSEL', 'XL', 'AXIS', 'INDOSAT', 'TRI', '3', 'SMARTFREN', 'BY.U', 'BYU'],
-        'e-wallet'         => ['DANA', 'OVO', 'GO PAY', 'GOPAY', 'SHOPEE PAY', 'SHOPEEPAY', 'LINKAJA', 'LINK AJA', 'ISAKU', 'I.SAKU'],
+        'internet-pulsa' => ['TELKOMSEL', 'XL', 'AXIS', 'INDOSAT', 'TRI', '3', 'SMARTFREN', 'BY.U', 'BYU', 'TELKOMSEL DATA', 'XL DATA', 'AXIS DATA', 'INDOSAT DATA', 'THREE DATA', 'SMARTFREN DATA', 'BY.U DATA'],
+        'e-wallet'       => ['DANA', 'OVO', 'GO PAY', 'GOPAY', 'SHOPEE PAY', 'SHOPEEPAY', 'LINKAJA', 'LINK AJA', 'ISAKU', 'I.SAKU'],
     ],
 ];

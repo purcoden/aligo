@@ -55,7 +55,7 @@
                 <label class="ag-field">
                     <span class="ag-field__label">Kata sandi</span>
                     <span class="ag-input-wrap">
-                        <input id="password" name="password" type="password" class="ag-input" required minlength="8"
+                        <input id="password" name="password" type="password" class="ag-input" autocomplete="new-password" required minlength="8"
                             placeholder="Minimal 8 karakter" data-role="password">
                         <button type="button" class="ag-input-toggle" data-role="password-toggle"
                             aria-label="Tampilkan kata sandi">
@@ -82,7 +82,7 @@
                     <span class="ag-field__label">Konfirmasi kata sandi</span>
                     <span class="ag-input-wrap">
                         <input id="password_confirmation" name="password_confirmation" type="password" class="ag-input"
-                            required minlength="8" placeholder="Ulangi kata sandi" data-role="confirm-password">
+                            autocomplete="new-password" required minlength="8" placeholder="Ulangi kata sandi" data-role="confirm-password">
                         <button type="button" class="ag-input-toggle" data-role="confirm-password-toggle"
                             aria-label="Tampilkan kata sandi">
                             <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

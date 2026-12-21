@@ -126,11 +126,17 @@
 
     .ag-cfm__combo.is-open > .ag-cfm__menu { display: block; }
 
-    /* Scrollbar tipis; bawaan Chrome di panel gelap tampil putih mencolok. */
-    .ag-cfm__combo > .ag-cfm__menu::-webkit-scrollbar { width: 8px; }
-    .ag-cfm__combo > .ag-cfm__menu::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, .18);
-        border-radius: 8px;
+    /* Scrollbar tipis standar (Baseline) + fallback WebKit untuk browser lama. */
+    .ag-cfm__combo > .ag-cfm__menu {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, .18) transparent;
+    }
+    @supports not (scrollbar-color: auto) {
+        .ag-cfm__combo > .ag-cfm__menu::-webkit-scrollbar { width: 8px; }
+        .ag-cfm__combo > .ag-cfm__menu::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, .18);
+            border-radius: 8px;
+        }
     }
 
     .ag-cfm__option {

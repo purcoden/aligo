@@ -58,7 +58,10 @@ return [
         'pubg new state'      => 'NC',
         'valorant'            => 'Valorant Points (VP)',
         'call of duty mobile' => 'CP',
-        'genshin impact'      => 'Genesis Crystal',
+        'genshin impact'      => 'Genesis Crystal & Welkin Moon',
+        'honkai star rail'    => 'Oneiric Shard & Express Supply Pass',
+        'zenless zone zero'   => 'Monochrome',
+        'magic chess'         => 'Diamond',
         'honor of kings'      => 'Token',
     ],
 

@@ -617,11 +617,13 @@ a:hover {
   color: #F5F5F5 !important;
 }
 
-.tgz-reseller-card__content h1 {
+.tgz-reseller-card__content h1,
+.tgz-reseller-card__content .tgz-reseller-card__title {
   color: #F5F5F5 !important;
 }
 
-.tgz-reseller-card__content h2 {
+.tgz-reseller-card__content h2,
+.tgz-reseller-card__content .tgz-reseller-card__subtitle {
   color: #B7B4B4 !important;
 }
 

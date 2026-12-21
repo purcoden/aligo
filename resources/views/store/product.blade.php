@@ -27,9 +27,9 @@
         . ($seoCurrency ? ': ' . $seoCurrency . '.' . ($seoHasPrice ? ' ' . $seoPriceText : '') : ($seoHasPrice ? ': ' . $seoPriceText : '.'))
         . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';
 
-    // Narasi + FAQ manual per produk (config/product_copy.php, kunci = slug). Title & meta description
-    // SENGAJA tetap dari SeoTitle di atas (berbasis riset SERP); copy manual tidak menimpanya.
-    $copy = config('product_copy', [])[$category->slug] ?? null;
+    // Narasi + FAQ manual per produk (config/product_copy.php, dinormalisasi via ProductCopy::forSlug).
+    // Title & meta description SENGAJA tetap dari SeoTitle di atas; copy manual tidak menimpanya.
+    $copy = \App\Support\ProductCopy::forSlug($category->slug);
 @endphp
 
 @section('title', $seoTitle)
@@ -81,6 +81,26 @@
             ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
         </script>
     @endif
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                [
+                    '@type' => 'ListItem',
+                    'position' => 1,
+                    'name' => 'Beranda',
+                    'item' => route('storefront.home'),
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 2,
+                    'name' => $seoName,
+                    'item' => route('storefront.product', $category->slug),
+                ],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
     <link rel="stylesheet" href="{{ asset('assets/css/payment.css') }}{{ $assetVer('assets/css/payment.css') }}">
     <link rel="stylesheet" href="{{ asset('css/topupgamez-product.css') }}{{ $assetVer('css/topupgamez-product.css') }}">
 @endpush
