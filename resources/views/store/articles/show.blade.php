@@ -201,13 +201,6 @@
             object-fit: cover;
             display: block;
         }
-        .ag-art-divider {
-            height: 1px;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.12);
-            border: 0;
-            margin: 0;
-        }
         .ag-art-body {
             font-size: 16px;
             line-height: 1.8;
@@ -259,16 +252,17 @@
         }
         .ag-art-side {
             position: sticky;
-            top: 96px;
+            top: 144px;
             display: flex;
             flex-direction: column;
             gap: 28px;
             min-width: 0;
         }
         .ag-art-widget__title {
-            margin: 0 0 14px;
+            margin: 0 0 16px;
             font-size: 20px;
             font-weight: 800;
+            line-height: 1.3;
             color: #FFFFFF;
             letter-spacing: -0.01em;
         }
@@ -396,8 +390,7 @@
         }
         .ag-art-related {
             margin-top: 48px;
-            padding-top: 32px;
-            border-top: 1px solid rgba(255, 255, 255, 0.10);
+            padding-top: 8px;
         }
         .ag-art-related__grid {
             display: grid;
@@ -546,8 +539,6 @@
                         </figure>
                     @endif
 
-                    <hr class="ag-art-divider">
-
                     <div class="ag-art-body">
                         {!! $article->safe_body !!}
                     </div>
@@ -557,8 +548,6 @@
                             <a href="{{ route('storefront.articles.index') }}" class="ag-art-tag">#{{ Str::slug($chip, '') }}</a>
                         @endforeach
                     </div>
-
-                    <hr class="ag-art-divider">
 
                     {{-- Bottom Share Bar --}}
                     <div class="ag-art-share" role="group" aria-label="Bagikan artikel">
