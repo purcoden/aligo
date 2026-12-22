@@ -329,6 +329,23 @@ class SiteMaintenanceControlTest extends TestCase
             ->assertOk()
             ->assertDontSee('<img src=x onerror=alert(1)>', false)
             ->assertDontSee('<script>evil()</script>', false)
-            ->assertSee('Info &lt;img src=x onerror=alert(1)&gt;', false);
+            ->assertSee('Info &lt;img src=x onerror=alert(1)&gt;', false)
+            ->assertSee('aligo-mpopup__visual', false)
+            ->assertSee('<svg', false);
+    }
+
+    public function test_purchase_panel_distinguishes_checkout_maintenance_from_generic_errors(): void
+    {
+        $js = file_get_contents(public_path('assets/js/purchase-panel.js'));
+        $this->assertNotFalse($js);
+
+        // Recognizes HTTP 503 checkout_disabled / maintenance and shows dedicated modal
+        $this->assertStringContainsString('response.status === 503', $js);
+        $this->assertStringContainsString('body.checkout_disabled', $js);
+        $this->assertStringContainsString('Checkout Sedang Maintenance', $js);
+        $this->assertStringContainsString('showCheckoutMaintenanceModal', $js);
+
+        // Preserves generic failure handling for normal non-maintenance errors
+        $this->assertStringContainsString('Pesanan belum dapat diproses', $js);
     }
 }

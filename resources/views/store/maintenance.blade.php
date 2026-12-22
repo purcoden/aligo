@@ -31,6 +31,17 @@
             text-align: center;
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
         }
+        .visual {
+            width: 84px;
+            height: 84px;
+            margin: 0 auto 20px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(0, 80, 193, 0.26), rgba(198, 198, 42, 0.18));
+            border: 1px solid rgba(198, 198, 42, 0.34);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
         .badge {
             display: inline-flex;
             align-items: center;
@@ -73,6 +84,13 @@
 </head>
 <body>
     <main class="card">
+        <div class="visual" aria-hidden="true">
+            <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+                <rect x="6" y="9" width="36" height="24" rx="5" stroke="#93C5FD" stroke-width="2.4"/>
+                <path d="M16 39h16M24 33v6" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M29.5 16.5a5.5 5.5 0 0 0-7.4 7.4l-4.6 4.6a1.7 1.7 0 0 0 2.4 2.4l4.6-4.6a5.5 5.5 0 0 0 7.4-7.4l-2.6 2.6-2.4-2.4 2.6-2.6Z" stroke="#C6C62A" stroke-width="2.1" stroke-linejoin="round"/>
+            </svg>
+        </div>
         <div class="badge">Maintenance Mode · ALIGO</div>
         <h1>{{ $setting->full_maintenance_title ?: \App\Models\SiteMaintenanceSetting::DEFAULT_MAINTENANCE_TITLE }}</h1>
         <p>{{ $setting->full_maintenance_message ?: \App\Models\SiteMaintenanceSetting::DEFAULT_MAINTENANCE_MESSAGE }}</p>

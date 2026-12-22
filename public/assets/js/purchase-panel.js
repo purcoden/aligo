@@ -198,9 +198,14 @@
       return response.json().catch(function () { return {}; }).then(function (body) {
         if (response.ok) return body;
 
+        var isMaintenance = response.status === 503 && Boolean(body && (body.checkout_disabled || body.maintenance));
         var message;
         if (response.status === 419) {
           message = MSG_SESSION;
+        } else if (isMaintenance) {
+          message = (typeof body.message === 'string' && body.message.trim() !== '')
+            ? body.message.trim()
+            : 'Checkout sedang dinonaktifkan sementara karena maintenance. Silakan coba beberapa saat lagi.';
         } else if (response.status === 422 || response.status === 429) {
           message = body.message;
           if (body.errors) {
@@ -218,6 +223,10 @@
 
         var error = new Error(message);
         error.status = response.status;
+        if (isMaintenance) {
+          error.isMaintenance = true;
+          error.checkoutDisabled = Boolean(body.checkout_disabled);
+        }
         throw error;
       });
     }, function () {
@@ -2399,6 +2408,12 @@
           openPayment(data, loader);
         })
         .catch(function (err) {
+          if (err && err.isMaintenance) {
+            if (loader && typeof loader.done === 'function') loader.done();
+            else if (loader && typeof loader.close === 'function') loader.close();
+            showCheckoutMaintenanceModal(err.message);
+            return;
+          }
           if (loader) loader.fail(err.message, { title: 'Pesanan belum dapat diproses' });
           else showToast(err.message);
         })
@@ -2407,6 +2422,71 @@
           // membukanya sekarang memberi celah klik ganda saat navigasi.
           if (!redirecting) setSubmitting(false);
         });
+    }
+
+    function showCheckoutMaintenanceModal(message) {
+      var existing = document.getElementById('aligoCheckoutMaintModal');
+      if (existing) existing.remove();
+
+      var overlay = document.createElement('div');
+      overlay.id = 'aligoCheckoutMaintModal';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'aligoCheckoutMaintTitle');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,12,17,0.78);backdrop-filter:blur(4px);';
+
+      var dialog = document.createElement('div');
+      dialog.style.cssText = 'width:100%;max-width:440px;background:#121721;border:1px solid rgba(198,198,42,0.34);border-radius:20px;padding:28px 24px 22px;color:#F1F5F9;box-shadow:0 24px 64px rgba(0,0,0,0.55);text-align:center;';
+
+      var iconWrap = document.createElement('div');
+      iconWrap.style.cssText = 'width:68px;height:68px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,rgba(0,80,193,0.22),rgba(198,198,42,0.16));border:1px solid rgba(198,198,42,0.32);display:flex;align-items:center;justify-content:center;';
+      iconWrap.innerHTML = '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">'
+        + '<path d="M6 9h4.5l2.6 13.2a2.2 2.2 0 0 0 2.16 1.8h12.2a2.2 2.2 0 0 0 2.13-1.66L32 13H12.2" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '<circle cx="16.5" cy="30" r="2.2" fill="#93C5FD"/><circle cx="26.5" cy="30" r="2.2" fill="#93C5FD"/>'
+        + '<circle cx="29.5" cy="11.5" r="7.5" fill="#121721" stroke="#C6C62A" stroke-width="2"/>'
+        + '<path d="M27.2 13.8l4.6-4.6M28.4 9.2h3.4v3.4" stroke="#C6C62A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '</svg>';
+
+      var badge = document.createElement('div');
+      badge.textContent = 'Maintenance · ALIGO';
+      badge.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(198,198,42,0.14);border:1px solid rgba(198,198,42,0.34);color:#E8E85A;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:10px;';
+
+      var title = document.createElement('h3');
+      title.id = 'aligoCheckoutMaintTitle';
+      title.textContent = 'Checkout Sedang Maintenance';
+      title.style.cssText = 'margin:0 0 10px;font-size:19px;font-weight:800;color:#FFFFFF;line-height:1.3;';
+
+      var bodyText = document.createElement('p');
+      bodyText.textContent = message || 'Checkout sedang dinonaktifkan sementara karena maintenance. Silakan coba beberapa saat lagi.';
+      bodyText.style.cssText = 'margin:0 0 20px;font-size:14px;line-height:1.65;color:#CBD5E1;white-space:pre-line;';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Mengerti';
+      btn.style.cssText = 'width:100%;background:#C6C62A;color:#10242C;border:0;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:800;cursor:pointer;';
+
+      function closeModal() {
+        document.removeEventListener('keydown', onKey);
+        overlay.remove();
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') closeModal();
+      }
+
+      btn.addEventListener('click', closeModal);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closeModal();
+      });
+      document.addEventListener('keydown', onKey);
+
+      dialog.appendChild(iconWrap);
+      dialog.appendChild(badge);
+      dialog.appendChild(title);
+      dialog.appendChild(bodyText);
+      dialog.appendChild(btn);
+      overlay.appendChild(dialog);
+      document.body.appendChild(overlay);
+      btn.focus();
     }
 
     // Kembali dari halaman pembayaran (bfcache) — pulihkan tombol.
