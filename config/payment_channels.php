@@ -55,7 +55,7 @@ return [
             'label'        => 'Gerai Retail',
             'settings_key' => 'va_cstore',
             'methods'      => [
-                'alfamart'  => ['label' => 'Alfamart / Pegadaian / Pos Indonesia', 'logo' => 'alfamart.webp', 'tripay' => 'ALFAMART', 'duitku' => 'FT'],
+                'alfamart'  => ['label' => 'Alfamart / Pegadaian / Pos Indonesia', 'logo' => 'retail-ft.webp', 'tripay' => 'ALFAMART', 'duitku' => 'FT'],
                 'indomaret' => ['label' => 'Indomaret', 'logo' => 'indomaret.webp', 'tripay' => 'INDOMARET', 'duitku' => 'IR'],
                 // Sama seperti VA di atas: aktif di Tripay, belum dipetakan.
                 'alfamidi'  => ['label' => 'Alfamidi', 'logo' => 'alfamidi.webp', 'tripay' => 'ALFAMIDI'],

@@ -145,6 +145,8 @@ class DuitkuChannelSyncTest extends TestCase
         $this->assertCount(1, $retailMethods);
         $this->assertSame('alfamart', $retailMethods[0]['code']);
         $this->assertSame('Alfamart / Pegadaian / Pos Indonesia', $retailMethods[0]['label']);
+        $this->assertStringEndsWith('assets/images/payment/retail-ft.webp', $retailMethods[0]['logo']);
+        $this->assertFileExists(public_path('assets/images/payment/retail-ft.webp'));
         $this->assertSame(2500, $setting->feeFor('va_cstore', 50000, 'alfamart'));
         $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'indomaret'));
         $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'alfamidi'));
