@@ -103,4 +103,29 @@ class DuitkuChannelSyncTest extends TestCase
             $this->assertLessThanOrEqual($amount + 2, $netReceived, "LinkAja overcharged for amount {$amount}");
         }
     }
+
+    public function test_inactive_or_disabled_channels_are_rejected_at_backend(): void
+    {
+        $mock = $this->mock(DuitkuClient::class);
+        $mock->shouldReceive('isConfigured')->andReturn(true);
+        $mock->shouldReceive('activeChannelCodes')->andReturn(self::ACTIVE_DUITKU_D25083_CODES);
+
+        // Inactive in Duitku D25083
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('virtual_account', 'bca'));
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('virtual_account', 'muamalat'));
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'indomaret'));
+
+        // Active in Duitku, allowed by default
+        $this->assertTrue(PaymentChannelCatalog::isMethodAvailable('virtual_account', 'artha_graha'));
+        $this->assertTrue(PaymentChannelCatalog::isMethodAvailable('ewallet', 'linkaja'));
+
+        // Manually toggled OFF by admin -> rejected even if active in Duitku
+        $setting = PaymentSetting::current();
+        $setting->artha_graha_enabled = false;
+        $setting->linkaja_enabled = false;
+        $setting->save();
+
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('virtual_account', 'artha_graha'));
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('ewallet', 'linkaja'));
+    }
 }
