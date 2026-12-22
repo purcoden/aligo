@@ -330,8 +330,9 @@ class SiteMaintenanceControlTest extends TestCase
             ->assertDontSee('<img src=x onerror=alert(1)>', false)
             ->assertDontSee('<script>evil()</script>', false)
             ->assertSee('Info &lt;img src=x onerror=alert(1)&gt;', false)
-            ->assertSee('aligo-mpopup__visual', false)
-            ->assertSee('<svg', false);
+            ->assertDontSee('aligo-mpopup__visual', false)
+            ->assertDontSee('data-mpopup-close', false)
+            ->assertSee('id="aligoMaintPopupOk"', false);
     }
 
     public function test_purchase_panel_distinguishes_checkout_maintenance_from_generic_errors(): void
