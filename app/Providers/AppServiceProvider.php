@@ -79,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
                 endpoint: (string) ($config['endpoint'] ?? $brevo['endpoint'] ?? BrevoApiTransport::DEFAULT_ENDPOINT),
                 timeout: max(1, (int) ($config['timeout'] ?? $brevo['timeout'] ?? config('mail.mailers.smtp.timeout', 10))),
                 enforceRateLimit: (bool) ($config['enforce_rate_limit'] ?? true),
+                defaultFromEmail: (string) ($brevo['sender_email'] ?? config('mail.from.address', '')),
+                defaultFromName: (string) ($brevo['sender_name'] ?? config('mail.from.name', '')),
             );
         };
 

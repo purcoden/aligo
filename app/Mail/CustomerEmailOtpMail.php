@@ -28,6 +28,7 @@ class CustomerEmailOtpMail extends Mailable
         public readonly int $ttlMinutes,
         public readonly string $recipientName,
         public readonly string $purpose = 'register',
+        public readonly string $idempotencyKey = '',
     ) {}
 
     public function envelope(): Envelope
@@ -48,6 +49,9 @@ class CustomerEmailOtpMail extends Mailable
 
     public function content(): Content
     {
+        $cfg   = config('registration.mail');
+        $brand = trim((string) ($cfg['from_name'] ?? '')) ?: (string) config('mail.from.name', 'ALIGO');
+
         return new Content(
             view: 'emails.customer-email-otp',
             text: 'emails.customer-email-otp-text',
@@ -56,7 +60,7 @@ class CustomerEmailOtpMail extends Mailable
                 'ttl'       => $this->ttlMinutes,
                 'name'      => $this->recipientName,
                 'isChange'  => $this->purpose === 'email_change',
-                'brand'     => config('registration.mail.from_name'),
+                'brand'     => $brand,
                 'replyTo'   => config('registration.mail.reply_to'),
             ],
         );
@@ -64,9 +68,15 @@ class CustomerEmailOtpMail extends Mailable
 
     public function headers(): Headers
     {
-        return new Headers(text: [
+        $headers = [
             // Cegah balasan otomatis (out-of-office) menumpuk ke kotak balasan.
             'X-Auto-Response-Suppress' => 'OOF, AutoReply',
-        ]);
+        ];
+
+        if (trim($this->idempotencyKey) !== '') {
+            $headers['X-Mail-Idempotency-Key'] = trim($this->idempotencyKey);
+        }
+
+        return new Headers(text: $headers);
     }
 }

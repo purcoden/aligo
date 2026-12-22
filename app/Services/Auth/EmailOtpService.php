@@ -143,7 +143,13 @@ class EmailOtpService
         ]);
 
         try {
-            Mail::to($email)->send(new CustomerEmailOtpMail($code, (int) $cfg['ttl_minutes'], (string) $customer->name, $purpose));
+            Mail::to($email)->send(new CustomerEmailOtpMail(
+                code: $code,
+                ttlMinutes: (int) $cfg['ttl_minutes'],
+                recipientName: (string) $customer->name,
+                purpose: $purpose,
+                idempotencyKey: 'otp-'.$row->getKey(),
+            ));
         } catch (Throwable $e) {
             // Gagal kirim: baris ditandai gagal dan dibatalkan (tidak menghabiskan kuota,
             // kode lama yang masih berlaku tidak disentuh). Kode TIDAK dicatat.

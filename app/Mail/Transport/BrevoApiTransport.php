@@ -36,6 +36,7 @@ class BrevoApiTransport extends AbstractTransport
         'mime-version',
         'date',
         'message-id',
+        'x-mail-idempotency-key',
     ];
 
     public function __construct(
@@ -43,6 +44,8 @@ class BrevoApiTransport extends AbstractTransport
         private readonly string $endpoint = self::DEFAULT_ENDPOINT,
         private readonly int $timeout = 10,
         private readonly bool $enforceRateLimit = true,
+        private readonly string $defaultFromEmail = '',
+        private readonly string $defaultFromName = '',
     ) {
         parent::__construct();
     }
@@ -192,8 +195,8 @@ class BrevoApiTransport extends AbstractTransport
             return $this->formatAddress($envelopeSender);
         }
 
-        $fallbackAddress = trim((string) config('mail.from.address', ''));
-        $fallbackName = trim((string) config('mail.from.name', ''));
+        $fallbackAddress = trim($this->defaultFromEmail) ?: trim((string) config('mail.from.address', ''));
+        $fallbackName = trim($this->defaultFromName) ?: trim((string) config('mail.from.name', ''));
 
         if ($fallbackAddress === '') {
             throw new TransportException('Alamat pengirim (MAIL_FROM_ADDRESS) belum dikonfigurasi.');
@@ -248,7 +251,7 @@ class BrevoApiTransport extends AbstractTransport
     protected function formatAddress(Address $address): array
     {
         $item = ['email' => $address->getAddress()];
-        $name = trim($address->getName());
+        $name = trim(str_replace(["\r", "\n", '<', '>'], ' ', $address->getName()));
 
         if ($name !== '') {
             $item['name'] = $name;
