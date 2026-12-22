@@ -55,6 +55,7 @@ class SitemapGenerator
 
     private const STATIC_PAGES = [
         ['/', 'daily', '1.0'],
+        ['/referral', 'weekly', '0.8'],
         ['/informasi', 'daily', '0.7'],
         ['/calculator/winrate', 'monthly', '0.5'],
         ['/calculator/magic-wheel', 'monthly', '0.5'],

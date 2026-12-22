@@ -95,6 +95,9 @@ class SitemapGeneratorTest extends TestCase
         $xml = (new SitemapGenerator('https://aligo.test'))->sitemap();
 
         $this->assertStringContainsString('<loc>https://aligo.test/</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://aligo.test/referral</loc>', $xml);
+        $this->assertStringContainsString('<changefreq>weekly</changefreq>', $xml);
+        $this->assertStringContainsString('<priority>0.8</priority>', $xml);
         $this->assertStringContainsString('<loc>https://aligo.test/informasi</loc>', $xml);
         $this->assertStringNotContainsString('/leaderboard', $xml);
         $this->assertStringContainsString('<loc>https://aligo.test/faq</loc>', $xml);
