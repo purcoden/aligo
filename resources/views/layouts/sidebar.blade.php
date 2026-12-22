@@ -234,6 +234,13 @@
                             <span>SEO</span>
                         </a>
                     </li>
+
+                    <li class="aligo-nav-item no-sub {{ request()->routeIs('maintenance-settings.*') ? 'active' : '' }}">
+                        <a href="{{ route('maintenance-settings.edit') }}" data-tooltip="Maintenance" aria-label="Maintenance">
+                            <x-admin-icon name="maintenance" class="aligo-nav-icon" />
+                            <span>Maintenance</span>
+                        </a>
+                    </li>
                 @endif
             @endif
         </ul>

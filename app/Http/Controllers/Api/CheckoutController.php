@@ -65,6 +65,14 @@ class CheckoutController extends Controller
      */
     public function quote(Request $request): JsonResponse
     {
+        $maintenance = \App\Models\SiteMaintenanceSetting::current();
+        if (! $maintenance->isCheckoutEnabled()) {
+            return response()->json([
+                'message' => $maintenance->checkoutMessage(),
+                'checkout_disabled' => true,
+            ], 503);
+        }
+
         /** @var Customer|null $customer */
         $customer = auth('customer')->user() ?? $this->bearerCustomer($request);
 
@@ -160,6 +168,14 @@ class CheckoutController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $maintenance = \App\Models\SiteMaintenanceSetting::current();
+        if (! $maintenance->isCheckoutEnabled()) {
+            return response()->json([
+                'message' => $maintenance->checkoutMessage(),
+                'checkout_disabled' => true,
+            ], 503);
+        }
+
         // Rute ini tanpa middleware auth supaya tamu bisa checkout. Dua jalur
         // yang sah memakainya: API (Bearer token, guard sanctum) dan storefront
         // Blade (session, guard customer). Tanpa cabang kedua, pesanan dari

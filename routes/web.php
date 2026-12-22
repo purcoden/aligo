@@ -476,6 +476,12 @@ Route::prefix('admin')->group(function () {
             Route::get('/sitemap.xml', [SeoSettingController::class, 'sitemap'])->name('sitemap');
             Route::get('/robots.txt', [SeoSettingController::class, 'robots'])->name('robots');
         });
+
+        // --- MODUL WEBSITE & MAINTENANCE SETTINGS ---
+        Route::prefix('maintenance')->name('maintenance-settings.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'edit'])->name('edit')->middleware('checkAccess:seo,view');
+            Route::put('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'update'])->name('update')->middleware('checkAccess:seo,edit');
+        });
     });
 
     // routes/auth.php (Breeze/Fortify bawaan): login, register, forgot-password,

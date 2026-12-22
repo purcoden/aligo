@@ -77,6 +77,8 @@
 
     @include('store.partials.tgz-mobile-nav')
 
+    @include('store.partials.maintenance-popup')
+
     @include('partials.floating-whatsapp')
 
     @if ($jsBundle)
