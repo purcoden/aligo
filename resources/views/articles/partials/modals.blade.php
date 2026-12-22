@@ -32,11 +32,14 @@
                         <span class="ios-hint">Tampil di kartu beranda &amp; halaman daftar. Maksimal 300 karakter.</span>
                     </div>
                     <div class="ios-item">
-                        <label for="atBody">Isi Lengkap</label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="atBody" class="mb-0">Isi Lengkap</label>
+                            <small id="atBodyWordCount" class="text-muted fw-semibold">0 / 2.000 kata</small>
+                        </div>
                         <textarea id="atBody" class="form-control" rows="10"
-                            placeholder="Isi lengkap artikel. Boleh memakai tag HTML dasar: <p>, <h3>, <ul>, <li>, <strong>, <a>, <blockquote>, <img>."></textarea>
+                            placeholder="Isi lengkap artikel. Boleh memakai tag HTML dasar: <p>, <h2>, <h3>, <ul>, <li>, <strong>, <a>, <blockquote>, <img>."></textarea>
                         <span class="ios-hint">
-                            Dirender langsung sebagai HTML di halaman detail — hanya tulis tag yang kamu percaya sendiri.
+                            Maksimal <strong>2.000 kata</strong>. Sertakan paragraf penutup berisi ajakan top up di <strong>https://aligo.id</strong> yang natural sesuai topik artikel.
                         </span>
                     </div>
                     <div class="ios-item">

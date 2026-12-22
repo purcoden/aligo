@@ -499,6 +499,7 @@
                     $('#atCategory').val('');
                     $('#atExcerpt').val('');
                     $('#atBody').val('');
+                    updateBodyWordCount();
                     $('#atMetaTitle').val('');
                     $('#atMetaDescription').val('');
                     $('#atPublishedAt').val(new Date().toISOString().slice(0, 10));
@@ -526,6 +527,7 @@
                         $('#atCategory').val(row.category);
                         $('#atExcerpt').val(row.excerpt);
                         $('#atBody').val(row.body);
+                        updateBodyWordCount();
                         $('#atMetaTitle').val(row.meta_title || '');
                         $('#atMetaDescription').val(row.meta_description || '');
                         $('#atPublishedAt').val(row.published_at || '');
@@ -629,7 +631,32 @@
                     reloadTable(false);
                 });
 
-                $('#btnSaveArticle').on('click', saveArticle);
+                const MAX_BODY_WORDS = 2000;
+                function countBodyWords(html) {
+                    const plain = String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                    return plain ? plain.split(' ').length : 0;
+                }
+                function updateBodyWordCount() {
+                    const el = $('#atBodyWordCount');
+                    if (!el.length) return;
+                    const count = countBodyWords($('#atBody').val());
+                    el.text(`${count.toLocaleString('id-ID')} / 2.000 kata`);
+                    el.toggleClass('text-danger', count > MAX_BODY_WORDS).toggleClass('text-muted', count <= MAX_BODY_WORDS);
+                }
+                $('#atBody').on('input', updateBodyWordCount);
+
+                $('#btnSaveArticle').on('click', function () {
+                    const words = countBodyWords($('#atBody').val());
+                    if (words > MAX_BODY_WORDS) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Artikel Terlalu Panjang',
+                            text: `Isi artikel maksimal 2.000 kata (saat ini ${words.toLocaleString('id-ID')} kata).`,
+                        });
+                        return;
+                    }
+                    saveArticle();
+                });
 
                 $(document).on('hidden.bs.modal', '.modal-ios', function() {
                     if ($('.modal.show').length === 0) {

@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 class ArticleController extends Controller
 {
+    public const MAX_BODY_WORDS = 2000;
+
     public function __construct(private readonly ImageUploadService $images) {}
 
     public function index(Request $request)
@@ -209,7 +211,18 @@ class ArticleController extends Controller
             'title'             => 'required|string|max:180',
             'category'          => 'required|string|max:60',
             'excerpt'           => 'required|string|max:300',
-            'body'              => 'required|string|max:200000',
+            'body'              => [
+                'required',
+                'string',
+                'max:200000',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $plain = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+                    $words = $plain === '' ? 0 : count(preg_split('/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+                    if ($words > self::MAX_BODY_WORDS) {
+                        $fail("Isi artikel maksimal " . number_format(self::MAX_BODY_WORDS, 0, ',', '.') . " kata (saat ini {$words} kata).");
+                    }
+                },
+            ],
             'meta_title'        => 'nullable|string|max:70',
             'meta_description'  => 'nullable|string|max:160',
             'published_at'      => 'nullable|date',
