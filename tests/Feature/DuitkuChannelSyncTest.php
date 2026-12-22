@@ -128,4 +128,25 @@ class DuitkuChannelSyncTest extends TestCase
         $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('virtual_account', 'artha_graha'));
         $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('ewallet', 'linkaja'));
     }
+
+    public function test_duitku_ft_retail_channel_exposes_alfamart_pegadaian_pos_indonesia_label_and_fee(): void
+    {
+        $mock = $this->mock(DuitkuClient::class);
+        $mock->shouldReceive('isConfigured')->andReturn(true);
+        $mock->shouldReceive('activeChannelCodes')->andReturn(self::ACTIVE_DUITKU_D25083_CODES);
+
+        $setting = PaymentSetting::current();
+        $setting->alfamart_fee = 2500;
+        $setting->save();
+
+        $groups = PaymentChannelCatalog::forStorefront();
+        $retailMethods = $groups['cstore']['methods'] ?? [];
+
+        $this->assertCount(1, $retailMethods);
+        $this->assertSame('alfamart', $retailMethods[0]['code']);
+        $this->assertSame('Alfamart / Pegadaian / Pos Indonesia', $retailMethods[0]['label']);
+        $this->assertSame(2500, $setting->feeFor('va_cstore', 50000, 'alfamart'));
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'indomaret'));
+        $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'alfamidi'));
+    }
 }

@@ -237,9 +237,16 @@
                             @endif
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_CSTORE)
+                            @php
+                                $storeCode = strtolower((string) ($meta['store'] ?? $transaction->payment_channel_code ?? ''));
+                                $isDuitkuRetail = $transaction->payment_gateway === VipTransaction::GATEWAY_DUITKU && $storeCode === 'alfamart';
+                                $storeDisplayLabel = $isDuitkuRetail
+                                    ? 'Alfamart / Pegadaian / Pos Indonesia'
+                                    : ucfirst($meta['store'] ?? $transaction->payment_channel_code);
+                            @endphp
                             <div class="ag-pay-box">
                                 <div>
-                                    <p class="ag-pay-box__label">Kode Bayar {{ ucfirst($meta['store'] ?? $transaction->payment_channel_code) }}</p>
+                                    <p class="ag-pay-box__label">Kode Bayar {{ $storeDisplayLabel }}</p>
                                     <p class="ag-pay-box__value ag-mono">{{ $meta['payment_code'] ?? '-' }}</p>
                                 </div>
                                 @if (!empty($meta['payment_code']))
@@ -249,6 +256,12 @@
 
                             @if (!empty($meta['instructions']))
                                 @include('store.payment.partials.gateway-instructions', ['instructions' => $meta['instructions']])
+                            @elseif ($isDuitkuRetail)
+                                <ol class="ag-pay-steps">
+                                    <li>Datangi gerai <strong>Alfamart, Pegadaian, atau Kantor Pos (Pos Indonesia)</strong> terdekat.</li>
+                                    <li>Beri tahu kasir bahwa Anda ingin melakukan pembayaran <strong>Finpay / Duitku</strong> dengan kode pembayaran di atas.</li>
+                                    <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk sebagai bukti pembayaran.</li>
+                                </ol>
                             @else
                                 <ol class="ag-pay-steps">
                                     <li>Datangi gerai {{ ucfirst($meta['store'] ?? '') }} terdekat.</li>

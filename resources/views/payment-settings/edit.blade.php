@@ -212,11 +212,15 @@
                             'bnc_fee'         => ['Bank Neo Commerce (BNC) Virtual Account', 'bnc_enabled'],
                             'atm_bersama_fee' => ['ATM Bersama Virtual Account', 'atm_bersama_enabled'],
                         ];
-                        $cstoreFees = [
-                            'alfamart_fee'  => ['Alfamart', 'alfamart_enabled'],
-                            'indomaret_fee' => ['Indomaret', 'indomaret_enabled'],
-                            'alfamidi_fee'  => ['Alfamidi', 'alfamidi_enabled'],
-                        ];
+                        $cstoreFees = $duitku['configured']
+                            ? [
+                                'alfamart_fee' => ['Retail (Alfamart / Pegadaian / Pos Indonesia — FT)', 'alfamart_enabled'],
+                            ]
+                            : [
+                                'alfamart_fee'  => ['Alfamart / Pegadaian / Pos Indonesia', 'alfamart_enabled'],
+                                'indomaret_fee' => ['Indomaret', 'indomaret_enabled'],
+                                'alfamidi_fee'  => ['Alfamidi', 'alfamidi_enabled'],
+                            ];
                     @endphp
                     <div class="ios-group">
                         <div class="row g-3">
@@ -265,6 +269,15 @@
                             @endforeach
                         </div>
                     </div>
+                    @if ($duitku['configured'])
+                        <input type="hidden" name="indomaret_fee" value="{{ $setting->indomaret_fee }}">
+                        <input type="hidden" name="indomaret_enabled" value="{{ $setting->indomaret_enabled ? 1 : 0 }}">
+                        <input type="hidden" name="alfamidi_fee" value="{{ $setting->alfamidi_fee }}">
+                        <input type="hidden" name="alfamidi_enabled" value="{{ $setting->alfamidi_enabled ? 1 : 0 }}">
+                        <div class="small text-muted mt-2">
+                            Duitku Merchant {{ $duitku['merchant_code'] }} mengaktifkan 1 channel Retail (<code>FT</code>) untuk pembayaran melalui Alfamart, Pegadaian, dan Pos Indonesia dengan 1 kode bayar Finpay/Duitku.
+                        </div>
+                    @endif
                 </div>
             </div>
 
