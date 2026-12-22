@@ -195,17 +195,22 @@
                         // MENYALA/MEMATIKAN CHANNEL ITU SENDIRI di frontend (beda dari toggle
                         // "Tampilkan di frontend" di atas yang levelnya seluruh grup VA).
                         $vaBankFees = [
-                            'bca_fee'      => ['BCA Virtual Account', 'bca_enabled'],
-                            'bni_fee'      => ['BNI Virtual Account', 'bni_enabled'],
-                            'bri_fee'      => ['BRI Virtual Account', 'bri_enabled'],
-                            'mandiri_fee'  => ['Mandiri Virtual Account', 'mandiri_enabled'],
-                            'permata_fee'  => ['Permata Virtual Account', 'permata_enabled'],
-                            'cimb_fee'     => ['CIMB Niaga Virtual Account', 'cimb_enabled'],
-                            'muamalat_fee' => ['Muamalat Virtual Account', 'muamalat_enabled'],
-                            'bsi_fee'      => ['BSI Virtual Account', 'bsi_enabled'],
-                            'ocbc_fee'     => ['OCBC NISP Virtual Account', 'ocbc_enabled'],
-                            'danamon_fee'  => ['Danamon Virtual Account', 'danamon_enabled'],
-                            'otherbank_fee' => ['Other Bank Virtual Account', 'otherbank_enabled'],
+                            'bca_fee'         => ['BCA Virtual Account', 'bca_enabled'],
+                            'bni_fee'         => ['BNI Virtual Account', 'bni_enabled'],
+                            'bri_fee'         => ['BRI Virtual Account', 'bri_enabled'],
+                            'mandiri_fee'     => ['Mandiri Virtual Account', 'mandiri_enabled'],
+                            'permata_fee'     => ['Permata Virtual Account', 'permata_enabled'],
+                            'cimb_fee'        => ['CIMB Niaga Virtual Account', 'cimb_enabled'],
+                            'maybank_fee'     => ['Maybank Virtual Account', 'maybank_enabled'],
+                            'muamalat_fee'    => ['Muamalat Virtual Account', 'muamalat_enabled'],
+                            'bsi_fee'         => ['BSI Virtual Account', 'bsi_enabled'],
+                            'ocbc_fee'        => ['OCBC NISP Virtual Account', 'ocbc_enabled'],
+                            'danamon_fee'     => ['Danamon Virtual Account', 'danamon_enabled'],
+                            'otherbank_fee'   => ['Other Bank Virtual Account', 'otherbank_enabled'],
+                            'artha_graha_fee' => ['Bank Artha Graha Virtual Account', 'artha_graha_enabled'],
+                            'sampoerna_fee'   => ['Bank Sahabat Sampoerna Virtual Account', 'sampoerna_enabled'],
+                            'bnc_fee'         => ['Bank Neo Commerce (BNC) Virtual Account', 'bnc_enabled'],
+                            'atm_bersama_fee' => ['ATM Bersama Virtual Account', 'atm_bersama_enabled'],
                         ];
                         $cstoreFees = [
                             'alfamart_fee'  => ['Alfamart', 'alfamart_enabled'],
@@ -338,13 +343,14 @@
                             'ovo'       => 'OVO',
                             'dana'      => 'DANA',
                             'shopeepay' => 'ShopeePay',
+                            'linkaja'   => 'LinkAja',
                         ];
                     @endphp
                     <div class="ios-group">
                         <div class="row g-3">
                             @foreach ($ewalletChannels as $code => $label)
                                 @php $typeField = "{$code}_fee_type"; $valueField = "{$code}_fee_value"; $enabledField = "{$code}_enabled"; @endphp
-                                <div class="col-md-4 ios-item">
+                                <div class="col-md-3 ios-item">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="{{ $valueField }}" class="mb-0">{{ $label }}</label>
                                         <div class="form-check form-switch m-0">
@@ -369,6 +375,15 @@
                                             @error($valueField) <div class="invalid-feedback">{{ $message }}</div> @enderror
                                         </div>
                                     </div>
+                                    @if ($code === 'linkaja')
+                                        <div class="mt-2">
+                                            <label for="linkaja_fee_flat" class="small text-muted mb-1">+ Biaya Flat Tambahan (Rp)</label>
+                                            <input type="text" inputmode="numeric" data-money name="linkaja_fee_flat" id="linkaja_fee_flat"
+                                                class="form-control form-control-sm @error('linkaja_fee_flat') is-invalid @enderror"
+                                                value="{{ old('linkaja_fee_flat', $setting->linkaja_fee_flat) }}">
+                                            @error('linkaja_fee_flat') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                        </div>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>

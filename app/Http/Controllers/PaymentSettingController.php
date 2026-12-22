@@ -31,14 +31,15 @@ class PaymentSettingController extends Controller
     {
         $amounts = [
             'va_cstore_min_amount', 'va_cstore_fee', 'alfamart_fee', 'indomaret_fee', 'alfamidi_fee',
-            'bca_fee', 'bni_fee', 'bri_fee', 'mandiri_fee', 'permata_fee', 'cimb_fee',
+            'bca_fee', 'bni_fee', 'bri_fee', 'mandiri_fee', 'permata_fee', 'cimb_fee', 'maybank_fee',
             'muamalat_fee', 'bsi_fee', 'ocbc_fee', 'danamon_fee', 'otherbank_fee',
+            'artha_graha_fee', 'sampoerna_fee', 'bnc_fee', 'atm_bersama_fee', 'linkaja_fee_flat',
             'qris_fee_flat', 'qris_min_amount', 'ewallet_min_amount', 'qris_manual_min_amount',
         ];
 
         $decimals = [
             'qris_fee_percent', 'ewallet_fee_value', 'ovo_fee_value', 'dana_fee_value',
-            'shopeepay_fee_value', 'qris_manual_fee_value',
+            'shopeepay_fee_value', 'linkaja_fee_value', 'qris_manual_fee_value',
         ];
 
         $clean = [];
@@ -144,29 +145,39 @@ class PaymentSettingController extends Controller
             'bri_fee'      => 'required|integer|min:0|max:1000000',
             'mandiri_fee'  => 'required|integer|min:0|max:1000000',
             'permata_fee'  => 'required|integer|min:0|max:1000000',
-            'cimb_fee'     => 'required|integer|min:0|max:1000000',
-            'muamalat_fee' => 'required|integer|min:0|max:1000000',
-            'bsi_fee'      => 'required|integer|min:0|max:1000000',
-            'ocbc_fee'     => 'required|integer|min:0|max:1000000',
-            'danamon_fee'  => 'required|integer|min:0|max:1000000',
-            'otherbank_fee' => 'required|integer|min:0|max:1000000',
+            'cimb_fee'        => 'required|integer|min:0|max:1000000',
+            'maybank_fee'     => 'required|integer|min:0|max:1000000',
+            'muamalat_fee'    => 'required|integer|min:0|max:1000000',
+            'bsi_fee'         => 'required|integer|min:0|max:1000000',
+            'ocbc_fee'        => 'required|integer|min:0|max:1000000',
+            'danamon_fee'     => 'required|integer|min:0|max:1000000',
+            'otherbank_fee'   => 'required|integer|min:0|max:1000000',
+            'artha_graha_fee' => 'required|integer|min:0|max:1000000',
+            'sampoerna_fee'   => 'required|integer|min:0|max:1000000',
+            'bnc_fee'         => 'required|integer|min:0|max:1000000',
+            'atm_bersama_fee' => 'required|integer|min:0|max:1000000',
 
             // Tampil/sembunyi PER CHANNEL (beda dari va_cstore_active yang
             // levelnya grup) — lihat PaymentSetting::channelEnabled().
-            'alfamart_enabled'  => 'sometimes|boolean',
-            'indomaret_enabled' => 'sometimes|boolean',
-            'alfamidi_enabled'  => 'sometimes|boolean',
-            'bca_enabled'       => 'sometimes|boolean',
-            'bni_enabled'       => 'sometimes|boolean',
-            'bri_enabled'       => 'sometimes|boolean',
-            'mandiri_enabled'   => 'sometimes|boolean',
-            'permata_enabled'   => 'sometimes|boolean',
-            'cimb_enabled'      => 'sometimes|boolean',
-            'muamalat_enabled'  => 'sometimes|boolean',
-            'bsi_enabled'       => 'sometimes|boolean',
-            'ocbc_enabled'      => 'sometimes|boolean',
-            'danamon_enabled'   => 'sometimes|boolean',
-            'otherbank_enabled' => 'sometimes|boolean',
+            'alfamart_enabled'    => 'sometimes|boolean',
+            'indomaret_enabled'   => 'sometimes|boolean',
+            'alfamidi_enabled'    => 'sometimes|boolean',
+            'bca_enabled'         => 'sometimes|boolean',
+            'bni_enabled'         => 'sometimes|boolean',
+            'bri_enabled'         => 'sometimes|boolean',
+            'mandiri_enabled'     => 'sometimes|boolean',
+            'permata_enabled'     => 'sometimes|boolean',
+            'cimb_enabled'        => 'sometimes|boolean',
+            'maybank_enabled'     => 'sometimes|boolean',
+            'muamalat_enabled'    => 'sometimes|boolean',
+            'bsi_enabled'         => 'sometimes|boolean',
+            'ocbc_enabled'        => 'sometimes|boolean',
+            'danamon_enabled'     => 'sometimes|boolean',
+            'otherbank_enabled'   => 'sometimes|boolean',
+            'artha_graha_enabled' => 'sometimes|boolean',
+            'sampoerna_enabled'   => 'sometimes|boolean',
+            'bnc_enabled'         => 'sometimes|boolean',
+            'atm_bersama_enabled' => 'sometimes|boolean',
 
             'qris_fee_flat'    => 'required|integer|min:0|max:1000000',
             'qris_fee_percent' => 'required|numeric|min:0|max:50',
@@ -192,6 +203,10 @@ class PaymentSettingController extends Controller
             'shopeepay_fee_type'   => ['required', Rule::in(['flat', 'percent'])],
             'shopeepay_fee_value'  => 'required|numeric|min:0|max:100000',
             'shopeepay_enabled'    => 'sometimes|boolean',
+            'linkaja_fee_type'     => ['required', Rule::in(['flat', 'percent'])],
+            'linkaja_fee_value'    => 'required|numeric|min:0|max:100000',
+            'linkaja_fee_flat'     => 'sometimes|integer|min:0|max:1000000',
+            'linkaja_enabled'      => 'sometimes|boolean',
 
             'qris_manual_fee_type'      => ['sometimes', Rule::in(['flat', 'percent'])],
             'qris_manual_fee_value'     => 'sometimes|numeric|min:0|max:100000',
@@ -221,7 +236,7 @@ class PaymentSettingController extends Controller
         // Persentase di atas 50% hampir pasti salah input (tertukar dengan
         // nominal rupiah) — ditolak di sini alih-alih diam-diam disimpan dan
         // membebani pelanggan secara keliru.
-        foreach (['ewallet', 'ovo', 'dana', 'shopeepay', 'qris_manual'] as $group) {
+        foreach (['ewallet', 'ovo', 'dana', 'shopeepay', 'linkaja', 'qris_manual'] as $group) {
             if (($data["{$group}_fee_type"] ?? null) === 'percent' && ($data["{$group}_fee_value"] ?? 0) > 50) {
                 return back()->withInput()->withErrors([
                     "{$group}_fee_value" => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
@@ -235,8 +250,10 @@ class PaymentSettingController extends Controller
         $channelToggles = [
             'alfamart_enabled', 'indomaret_enabled', 'alfamidi_enabled',
             'bca_enabled', 'bni_enabled', 'bri_enabled', 'mandiri_enabled', 'permata_enabled',
-            'cimb_enabled', 'muamalat_enabled', 'bsi_enabled', 'ocbc_enabled', 'danamon_enabled',
-            'otherbank_enabled', 'ovo_enabled', 'dana_enabled', 'shopeepay_enabled',
+            'cimb_enabled', 'maybank_enabled', 'muamalat_enabled', 'bsi_enabled', 'ocbc_enabled',
+            'danamon_enabled', 'otherbank_enabled', 'artha_graha_enabled', 'sampoerna_enabled',
+            'bnc_enabled', 'atm_bersama_enabled',
+            'ovo_enabled', 'dana_enabled', 'shopeepay_enabled', 'linkaja_enabled',
         ];
 
         foreach ([...['va_cstore_active', 'qris_active', 'ewallet_active'], ...$channelToggles] as $flag) {

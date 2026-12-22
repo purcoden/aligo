@@ -42,8 +42,12 @@ return [
                 // (bukan ditebak dari dokumentasi umum).
                 'bsi'       => ['label' => 'BSI Virtual Account', 'logo' => 'bsi-va.webp', 'tripay' => 'BSIVA', 'duitku' => 'BV'],
                 'ocbc'      => ['label' => 'OCBC NISP Virtual Account', 'logo' => 'ocbc-va.webp', 'tripay' => 'OCBCVA'],
-                'danamon'   => ['label' => 'Danamon Virtual Account', 'logo' => 'danamon-va.webp', 'tripay' => 'DANAMONVA', 'duitku' => 'DM'],
-                'otherbank' => ['label' => 'Other Bank Virtual Account', 'logo' => 'otherbank-va.webp', 'tripay' => 'OTHERBANKVA'],
+                'danamon'     => ['label' => 'Danamon Virtual Account', 'logo' => 'danamon-va.webp', 'tripay' => 'DANAMONVA', 'duitku' => 'DM'],
+                'otherbank'   => ['label' => 'Other Bank Virtual Account', 'logo' => 'otherbank-va.webp', 'tripay' => 'OTHERBANKVA'],
+                'artha_graha' => ['label' => 'Bank Artha Graha Virtual Account', 'logo' => 'artha-graha-va.webp', 'duitku' => 'AG'],
+                'sampoerna'   => ['label' => 'Bank Sahabat Sampoerna Virtual Account', 'logo' => 'sampoerna-va.webp', 'duitku' => 'S1'],
+                'bnc'         => ['label' => 'Bank Neo Commerce (BNC) Virtual Account', 'logo' => 'bank-neo-va.webp', 'duitku' => 'NC'],
+                'atm_bersama' => ['label' => 'ATM Bersama Virtual Account', 'logo' => 'atm-bersama-va.webp', 'duitku' => 'A1'],
             ],
         ],
 
@@ -85,6 +89,7 @@ return [
                 'ovo'       => ['label' => 'OVO', 'logo' => 'ovo.webp', 'tripay' => 'OVO', 'duitku' => 'OV'],
                 'dana'      => ['label' => 'DANA', 'logo' => 'dana.webp', 'tripay' => 'DANA', 'duitku' => 'DA'],
                 'shopeepay' => ['label' => 'ShopeePay', 'logo' => 'shopeepay.webp', 'tripay' => 'SHOPEEPAY', 'duitku' => 'SA'],
+                'linkaja'   => ['label' => 'LinkAja', 'logo' => 'linkaja.webp', 'duitku' => 'LA'],
             ],
         ],
 
