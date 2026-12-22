@@ -2466,18 +2466,27 @@
       btn.style.cssText = 'width:100%;background:#C6C62A;color:#10242C;border:0;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:800;cursor:pointer;';
 
       function closeModal() {
-        document.removeEventListener('keydown', onKey);
         overlay.remove();
       }
-      function onKey(e) {
-        if (e.key === 'Escape') closeModal();
-      }
 
-      btn.addEventListener('click', closeModal);
-      overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeModal();
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeModal();
       });
-      document.addEventListener('keydown', onKey);
+      ['click', 'mousedown', 'pointerdown'].forEach(function (evtName) {
+        overlay.addEventListener(evtName, function (e) {
+          if (e.target === overlay) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        });
+      });
+      overlay.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
 
       dialog.appendChild(iconWrap);
       dialog.appendChild(badge);

@@ -348,5 +348,22 @@ class SiteMaintenanceControlTest extends TestCase
 
         // Preserves generic failure handling for normal non-maintenance errors
         $this->assertStringContainsString('Pesanan belum dapat diproses', $js);
+
+        // Checkout maintenance modal cannot be dismissed via backdrop click
+        $maintModalPos = strpos($js, 'function showCheckoutMaintenanceModal');
+        $this->assertNotFalse($maintModalPos);
+        $maintModalSlice = substr($js, $maintModalPos, 3200);
+        $this->assertStringNotContainsString('if (e.target === overlay) closeModal()', $maintModalSlice);
+    }
+
+    public function test_admin_popup_preview_modal_is_static_and_blocks_backdrop_and_escape(): void
+    {
+        $admin = $this->createAdminUser(true);
+
+        $this->actingAs($admin, 'web')
+            ->get('/admin/maintenance')
+            ->assertOk()
+            ->assertSee('data-bs-backdrop="static"', false)
+            ->assertSee('data-bs-keyboard="false"', false);
     }
 }

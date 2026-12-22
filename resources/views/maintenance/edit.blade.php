@@ -200,8 +200,8 @@
         </form>
     </div>
 
-    {{-- Modal Preview Maintenance Popup --}}
-    <div class="modal fade" id="popupPreviewModal" tabindex="-1" aria-labelledby="popupPreviewTitle" aria-hidden="true">
+    {{-- Modal Preview Maintenance Popup (wajib tutup lewat tombol Mengerti) --}}
+    <div class="modal fade" id="popupPreviewModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="popupPreviewTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0" style="background:#121721; color:#F1F5F9; border-radius:18px; border:1px solid rgba(198,198,42,0.35) !important;">
                 <div class="modal-body p-4">
@@ -232,7 +232,10 @@
                         const msg = document.getElementById('popup_message').value.trim() || '(Isi pesan pengumuman belum diisi)';
                         document.getElementById('popupPreviewTitle').textContent = title;
                         document.getElementById('popupPreviewMessage').textContent = msg;
-                        new bootstrap.Modal(document.getElementById('popupPreviewModal')).show();
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('popupPreviewModal'), {
+                            backdrop: 'static',
+                            keyboard: false,
+                        }).show();
                     });
                 }
 

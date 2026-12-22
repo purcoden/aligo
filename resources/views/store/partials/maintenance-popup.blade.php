@@ -82,10 +82,29 @@
         el.hidden = false;
         okBtn.focus();
 
-        // Popup hanya boleh ditutup melalui tombol "Mengerti" (tanpa backdrop/Escape close).
-        okBtn.addEventListener('click', function () {
+        // Isolasi event backdrop & keyboard: klik backdrop, klik isi popup, maupun Escape tidak boleh menutup popup.
+        var backdrop = el.querySelector('.aligo-mpopup__backdrop');
+        if (backdrop) {
+            ['click', 'mousedown', 'pointerdown'].forEach(function (evtName) {
+                backdrop.addEventListener(evtName, function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
+        }
+
+        el.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        });
+
+        // Popup HANYA boleh ditutup melalui klik tombol "Mengerti".
+        okBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
             el.hidden = true;
-            try { localStorage.setItem(key, version); } catch (e) {}
+            try { localStorage.setItem(key, version); } catch (err) {}
         });
     })();
     </script>
