@@ -2053,6 +2053,23 @@ body.ag-body.tgz-page {
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* Aturan terpusat: hilangkan underline pada link UI (kartu katalog, navbar, dropdown,
+   menu mobile/desktop, hasil pencarian, footer) di seluruh state tanpa memengaruhi
+   tautan teks editorial/artikel. */
+:is(
+  a.tgz-pcard,
+  a.tgz-sublink,
+  a.tgz-btn-login,
+  a.tgz-dropdown__item,
+  a.tgz-menu-card,
+  a.tgz-mnav__item,
+  a.tgz-search-modal__item,
+  a.fpc__slide,
+  .aligo-footer a
+):is(:link, :visited, :hover, :focus, :active) {
+  text-decoration: none;
+}
+
 .fpc {
   --fpc-gap: 0px;
   --fpc-w: 100%;
