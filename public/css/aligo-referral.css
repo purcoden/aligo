@@ -1,0 +1,950 @@
+/* ==========================================================================
+   ALIGO PUBLIC REFERRAL LANDING PAGE — UX/UI REDESIGN
+   Dark Theme (#090C11 Canvas, #121721 / #181F27 Surface, #C6C62A Accent)
+   ========================================================================== */
+
+.aligo-ref-main {
+    padding: 32px 0 76px;
+    color: #F1F5F9;
+}
+
+.aligo-ref-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 52px;
+}
+
+/* ---------- HERO ---------- */
+.aligo-ref-hero {
+    position: relative;
+    overflow: hidden;
+    background: #121721;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 22px;
+    padding: 46px 40px 38px;
+}
+
+.aligo-ref-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(620px 260px at 90% 0%, rgba(0, 80, 193, 0.22), transparent 70%),
+        radial-gradient(420px 220px at 6% 100%, rgba(198, 198, 42, 0.11), transparent 72%);
+    pointer-events: none;
+}
+
+.aligo-ref-hero__inner {
+    position: relative;
+    z-index: 1;
+    max-width: 790px;
+}
+
+.aligo-ref-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(198, 198, 42, 0.14);
+    border: 1px solid rgba(198, 198, 42, 0.35);
+    color: #E8E85A;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 18px;
+}
+
+.aligo-ref-badge--closed {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #FCA5A5;
+}
+
+.aligo-ref-hero__title {
+    font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    margin: 0 0 16px;
+}
+
+.aligo-ref-hero__title span {
+    color: #C6C62A;
+}
+
+.aligo-ref-hero__lead {
+    font-size: 16px;
+    line-height: 1.65;
+    color: #CBD5E1;
+    margin: 0 0 28px;
+    max-width: 660px;
+}
+
+.aligo-ref-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.aligo-ref-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 13px 24px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 700;
+    text-decoration: none !important;
+    transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+    cursor: pointer;
+}
+
+.aligo-ref-btn--primary {
+    background: #C6C62A;
+    color: #10242C !important;
+    border: 1px solid #C6C62A;
+    box-shadow: 0 8px 24px rgba(198, 198, 42, 0.25);
+}
+
+.aligo-ref-btn--primary:hover {
+    background: #D6D63A;
+    border-color: #D6D63A;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 28px rgba(198, 198, 42, 0.34);
+}
+
+.aligo-ref-btn--secondary {
+    background: rgba(255, 255, 255, 0.05);
+    color: #F1F5F9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.aligo-ref-btn--secondary:hover {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+}
+
+.aligo-ref-status-note {
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: #94A3B8;
+}
+
+.aligo-ref-status-note strong {
+    color: #E2E8F0;
+}
+
+.aligo-ref-metrics {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 32px;
+    padding-top: 26px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.aligo-ref-metric {
+    background: rgba(9, 12, 17, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    padding: 15px 18px;
+}
+
+.aligo-ref-metric__label {
+    display: block;
+    font-size: 12px;
+    color: #94A3B8;
+    margin-bottom: 5px;
+}
+
+.aligo-ref-metric__val {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.2;
+}
+
+.aligo-ref-metric__val--accent {
+    color: #C6C62A;
+}
+
+/* ---------- QUICK ANCHOR NAV ---------- */
+.aligo-ref-quicknav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: -28px;
+}
+
+.aligo-ref-quicknav a {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #121721;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #CBD5E1;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+
+.aligo-ref-quicknav a:hover {
+    border-color: rgba(198, 198, 42, 0.45);
+    color: #C6C62A;
+    background: rgba(198, 198, 42, 0.06);
+}
+
+/* ---------- SECTION HEADING ---------- */
+.aligo-ref-sec-head {
+    max-width: 700px;
+    margin-bottom: 22px;
+}
+
+.aligo-ref-sec-eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #C6C62A;
+    margin-bottom: 7px;
+}
+
+.aligo-ref-sec-title {
+    font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+    font-weight: 800;
+    color: #FFFFFF;
+    margin: 0 0 8px;
+    line-height: 1.25;
+}
+
+.aligo-ref-sec-desc {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: #94A3B8;
+    margin: 0;
+}
+
+/* ---------- 4-STEP HOW IT WORKS ---------- */
+.aligo-ref-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.aligo-ref-step {
+    background: #181F27;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color .18s ease, transform .18s ease;
+}
+
+.aligo-ref-step:hover {
+    border-color: rgba(198, 198, 42, 0.35);
+    transform: translateY(-2px);
+}
+
+.aligo-ref-step__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.aligo-ref-step__ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(198, 198, 42, 0.12);
+    border: 1px solid rgba(198, 198, 42, 0.25);
+    color: #C6C62A;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aligo-ref-step__num {
+    font-size: 12px;
+    font-weight: 800;
+    color: #64748B;
+    letter-spacing: 0.05em;
+}
+
+.aligo-ref-step h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0;
+}
+
+.aligo-ref-step p {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #94A3B8;
+    margin: 0;
+}
+
+/* ---------- COMMISSION SIMULATOR ---------- */
+.aligo-sim-card {
+    background: #121721;
+    border: 1px solid rgba(198, 198, 42, 0.26);
+    border-radius: 20px;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.aligo-sim-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.aligo-sim-mode-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.aligo-sim-mode-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.aligo-sim-period {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #090C11;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.aligo-sim-period__btn {
+    border: 0;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+
+.aligo-sim-period__btn:hover:not(.is-active) {
+    color: #E2E8F0;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.aligo-sim-period__btn.is-active {
+    background: #C6C62A;
+    color: #10242C;
+}
+
+.aligo-sim-field__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.aligo-sim-field label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.aligo-sim-helper {
+    font-size: 12.5px;
+    color: #94A3B8;
+    margin: 0 0 10px;
+    line-height: 1.5;
+}
+
+.aligo-sim-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #090C11;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 6px 12px;
+    flex-shrink: 0;
+}
+
+.aligo-sim-input-wrap span {
+    font-size: 12.5px;
+    color: #94A3B8;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.aligo-sim-num {
+    width: 82px;
+    background: transparent;
+    border: 0;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: right;
+    outline: none;
+}
+
+.aligo-sim-range {
+    width: 100%;
+    accent-color: #C6C62A;
+    cursor: pointer;
+    height: 6px;
+}
+
+.aligo-sim-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.aligo-sim-chip {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #CBD5E1;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+
+.aligo-sim-chip:hover {
+    border-color: rgba(198, 198, 42, 0.5);
+    color: #C6C62A;
+    background: rgba(198, 198, 42, 0.08);
+}
+
+.aligo-sim-rate-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(0, 80, 193, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    font-size: 13px;
+    color: #CBD5E1;
+}
+
+.aligo-sim-rate-bar strong {
+    color: #C6C62A;
+    font-size: 15px;
+}
+
+.aligo-sim-compare {
+    background: rgba(9, 12, 17, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.aligo-sim-compare__title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 8px;
+}
+
+.aligo-sim-compare__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.aligo-sim-compare__item {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #CBD5E1;
+}
+
+.aligo-sim-compare__item strong {
+    display: block;
+    color: #FFFFFF;
+    margin-bottom: 2px;
+}
+
+.aligo-sim-compare__item span {
+    color: #C6C62A;
+    font-weight: 700;
+}
+
+.aligo-sim-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.aligo-sim-reset {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #CBD5E1;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+
+.aligo-sim-reset:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+}
+
+.aligo-sim-output {
+    background: #181F27;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.aligo-sim-warning {
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #FCA5A5;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.aligo-sim-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.aligo-sim-kpi {
+    background: rgba(9, 12, 17, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 14px 15px;
+}
+
+.aligo-sim-kpi--highlight {
+    grid-column: 1 / -1;
+    border-color: rgba(198, 198, 42, 0.35);
+    background: rgba(198, 198, 42, 0.08);
+}
+
+.aligo-sim-kpi__label {
+    display: block;
+    font-size: 12px;
+    color: #94A3B8;
+    margin-bottom: 4px;
+}
+
+.aligo-sim-kpi__val {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: #FFFFFF;
+}
+
+.aligo-sim-kpi--highlight .aligo-sim-kpi__val {
+    font-size: 26px;
+    color: #C6C62A;
+}
+
+.aligo-sim-formula {
+    padding: 13px 15px;
+    border-radius: 11px;
+    background: rgba(9, 12, 17, 0.50);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 13px;
+    color: #CBD5E1;
+    line-height: 1.6;
+}
+
+.aligo-sim-formula strong {
+    color: #FFFFFF;
+}
+
+.aligo-sim-disclaimer {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #94A3B8;
+}
+
+/* ---------- BENEFITS (CONCISE 2x2) ---------- */
+.aligo-ref-benefits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.aligo-ref-benefit {
+    background: #121721;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.aligo-ref-benefit__ico {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: rgba(0, 80, 193, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    color: #7DD3FC;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.aligo-ref-benefit h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0 0 6px;
+}
+
+.aligo-ref-benefit p {
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: #94A3B8;
+    margin: 0;
+}
+
+/* ---------- COMMISSION SCHEME & TERMS ---------- */
+.aligo-ref-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+
+.aligo-ref-panel {
+    background: #181F27;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 18px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.aligo-ref-panel h2 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin: 0;
+}
+
+.aligo-ref-panel__sub {
+    font-size: 13.5px;
+    color: #94A3B8;
+    margin: -10px 0 0;
+    line-height: 1.55;
+}
+
+.aligo-ref-dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.aligo-ref-dl__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: rgba(9, 12, 17, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.aligo-ref-dl__row dt {
+    font-size: 13.5px;
+    color: #CBD5E1;
+    font-weight: 500;
+}
+
+.aligo-ref-dl__row dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF;
+    text-align: right;
+}
+
+.aligo-ref-dl__row dd.is-accent {
+    color: #C6C62A;
+}
+
+.aligo-ref-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: #CBD5E1;
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.aligo-ref-status-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.aligo-ref-status-card {
+    background: rgba(9, 12, 17, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.aligo-ref-status-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+}
+
+.aligo-ref-status-pill--active {
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ADE80;
+}
+
+.aligo-ref-status-pill--suspended {
+    background: rgba(245, 158, 11, 0.16);
+    color: #FBBF24;
+}
+
+.aligo-ref-status-pill--disabled {
+    background: rgba(239, 68, 68, 0.16);
+    color: #F87171;
+}
+
+.aligo-ref-status-card p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #94A3B8;
+}
+
+.aligo-ref-legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.aligo-ref-legal-links a {
+    color: #C6C62A;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* ---------- FAQ ---------- */
+.aligo-ref-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.aligo-ref-faq {
+    background: #121721;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color .15s ease;
+}
+
+.aligo-ref-faq[open] {
+    border-color: rgba(198, 198, 42, 0.35);
+}
+
+.aligo-ref-faq summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 16px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.aligo-ref-faq summary::-webkit-details-marker {
+    display: none;
+}
+
+.aligo-ref-faq__chev {
+    width: 18px;
+    height: 18px;
+    color: #94A3B8;
+    flex-shrink: 0;
+    transition: transform .18s ease, color .15s ease;
+}
+
+.aligo-ref-faq[open] .aligo-ref-faq__chev {
+    transform: rotate(180deg);
+    color: #C6C62A;
+}
+
+.aligo-ref-faq__body {
+    padding: 0 20px 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #CBD5E1;
+}
+
+/* ---------- FINAL CTA ---------- */
+.aligo-ref-final {
+    background: linear-gradient(135deg, #181F27 0%, #121721 100%);
+    border: 1px solid rgba(198, 198, 42, 0.28);
+    border-radius: 20px;
+    padding: 38px 36px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.aligo-ref-final h2 {
+    font-size: clamp(1.35rem, 2.3vw, 1.75rem);
+    font-weight: 800;
+    color: #FFFFFF;
+    margin: 0 0 8px;
+}
+
+.aligo-ref-final p {
+    font-size: 14.5px;
+    color: #CBD5E1;
+    margin: 0;
+    max-width: 560px;
+    line-height: 1.6;
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 991.98px) {
+    .aligo-sim-card {
+        grid-template-columns: 1fr;
+        padding: 24px;
+    }
+
+    .aligo-ref-metrics,
+    .aligo-ref-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aligo-ref-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 639.98px) {
+    .aligo-ref-main {
+        padding: 20px 0 56px;
+    }
+
+    .aligo-ref-wrap {
+        gap: 36px;
+    }
+
+    .aligo-ref-hero {
+        padding: 28px 20px 24px;
+    }
+
+    .aligo-ref-quicknav {
+        margin-top: -20px;
+    }
+
+    .aligo-ref-metrics,
+    .aligo-ref-steps,
+    .aligo-ref-benefits,
+    .aligo-ref-status-grid,
+    .aligo-sim-compare__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .aligo-sim-card {
+        padding: 20px 16px;
+    }
+
+    .aligo-sim-output {
+        padding: 18px 16px;
+    }
+
+    .aligo-sim-kpis {
+        grid-template-columns: 1fr;
+    }
+
+    .aligo-ref-panel {
+        padding: 22px 18px;
+    }
+
+    .aligo-ref-dl__row {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .aligo-ref-dl__row dd {
+        text-align: left;
+    }
+
+    .aligo-ref-final {
+        padding: 28px 20px;
+    }
+
+    .aligo-ref-cta-row .aligo-ref-btn {
+        width: 100%;
+    }
+}

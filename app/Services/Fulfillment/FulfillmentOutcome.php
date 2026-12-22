@@ -58,6 +58,15 @@ class FulfillmentOutcome
                     DB::afterCommit(fn () => $this->flagUnparsed($transaction, $decision));
                 }
 
+                // Proses komisi affiliate (idempoten, hanya bila paid & success).
+                DB::afterCommit(function () use ($transaction): void {
+                    try {
+                        app(\App\Services\Affiliate\AffiliateService::class)->processCommissionForTransaction($transaction);
+                    } catch (Throwable $e) {
+                        Log::error("Gagal memproses komisi affiliate untuk {$transaction->reference}: " . class_basename($e));
+                    }
+                });
+
                 return $row;
             });
         } catch (Throwable $e) {

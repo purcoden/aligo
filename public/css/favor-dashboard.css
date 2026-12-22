@@ -858,3 +858,358 @@
     padding-bottom: calc(156px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* ==========================================================================
+   ALIGO PROGRAM AFFILIATE — REDESIGNED CUSTOMER DASHBOARD UI
+   ========================================================================== */
+.ag-aff {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.ag-aff__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-aff__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ag-text, #f5f5f5);
+}
+
+.ag-aff__subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ag-muted, #94a3b8);
+}
+
+.ag-aff__card {
+  background: var(--ag-panel, #181f27);
+  border: 1px solid var(--ag-line, rgba(255, 255, 255, 0.09));
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.ag-aff__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ag-aff__hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ag-line, rgba(255, 255, 255, 0.08));
+}
+
+.ag-aff__meta-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ag-muted, #94a3b8);
+  margin-bottom: 6px;
+}
+
+.ag-aff__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ag-aff__pill--active {
+  background: rgba(127, 219, 77, 0.14);
+  color: #7fdb4d;
+  border: 1px solid rgba(127, 219, 77, 0.35);
+}
+
+.ag-aff__pill--inactive {
+  background: rgba(255, 77, 141, 0.14);
+  color: #ff4d8d;
+  border: 1px solid rgba(255, 77, 141, 0.35);
+}
+
+.ag-aff__code {
+  font-family: var(--ag-font-display, ui-monospace, monospace);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--tgz-primary, #c6c62a);
+}
+
+.ag-aff__link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.ag-aff__link-input {
+  flex: 1 1 280px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ag-line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--ag-bg-soft, #121721);
+  color: var(--ag-text, #f5f5f5);
+  font-size: 13.5px;
+}
+
+.ag-aff__link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ag-aff__link-actions .ag-btn {
+  height: 44px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+/* KPI Grids */
+.ag-aff__stats-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ag-aff__stats-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ag-aff__stat {
+  background: var(--ag-panel, #181f27);
+  border: 1px solid var(--ag-line, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 98px;
+}
+
+.ag-aff__stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ag-muted, #94a3b8);
+}
+
+.ag-aff__stat-val {
+  font-family: var(--ag-font-display, inherit);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 8px;
+  color: var(--ag-text, #f5f5f5);
+}
+
+.ag-aff__stat-val--amber { color: #ffb020; }
+.ag-aff__stat-val--lime  { color: #7fdb4d; }
+.ag-aff__stat-val--pink  { color: #ff4d8d; }
+
+/* Balanced 2-Column Forms */
+.ag-aff__forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.ag-aff__form-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ag-aff__card-title {
+  margin: 0 0 6px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ag-text, #f5f5f5);
+}
+
+.ag-aff__card-desc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ag-muted, #94a3b8);
+}
+
+.ag-aff__field {
+  margin-bottom: 12px;
+}
+
+.ag-aff__field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ag-muted, #cbd5e1);
+  margin-bottom: 6px;
+}
+
+.ag-aff__field .ag-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+
+.ag-aff__balance-box {
+  background: var(--ag-bg-soft, #121721);
+  border: 1px solid var(--ag-line, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Pre-Join Full-Width Onboarding Card */
+.ag-aff__join-card {
+  width: 100%;
+  max-width: 100%;
+  padding: 28px;
+}
+
+.ag-aff__benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 24px;
+}
+
+.ag-aff__benefit {
+  background: var(--ag-bg-soft, #121721);
+  border: 1px solid var(--ag-line, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.ag-aff__benefit strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ag-text, #f5f5f5);
+  margin-bottom: 4px;
+}
+
+.ag-aff__benefit p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ag-muted, #94a3b8);
+}
+
+.ag-aff__table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ag-aff__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.ag-aff__table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ag-muted, #94a3b8);
+  border-bottom: 1px solid var(--ag-line-strong, rgba(255, 255, 255, 0.14));
+  white-space: nowrap;
+}
+
+.ag-aff__table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--ag-line, rgba(255, 255, 255, 0.07));
+  vertical-align: middle;
+}
+
+.ag-aff__table th.is-num,
+.ag-aff__table td.is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .ag-aff__stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ag-aff__forms   { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .ag-aff__card,
+  .ag-aff__join-card { padding: 18px; }
+  .ag-aff__stats-3   { grid-template-columns: 1fr; }
+  .ag-aff__benefits  { grid-template-columns: 1fr; }
+  .ag-aff__link-actions { width: 100%; }
+  .ag-aff__link-actions .ag-btn { flex: 1 1 auto; }
+}
+
+
+/* Admin-harmonized KPI Icon Badges & Surface Polish */
+.ag-dash__side {
+  background: linear-gradient(180deg, #121721 0%, #090c11 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.ag-aff__stat--kpi {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.18s ease, transform 0.15s ease;
+}
+
+.ag-aff__stat--kpi:hover {
+  border-color: rgba(198, 198, 42, 0.28);
+}
+
+.ag-aff__stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ag-aff__stat-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.ag-aff__stat-ico svg { width: 18px; height: 18px; }
+.ag-aff__stat-ico--gold  { background: rgba(198, 198, 42, 0.14); color: #c6c62a; }
+.ag-aff__stat-ico--green { background: rgba(127, 219, 77, 0.14); color: #7fdb4d; }
+.ag-aff__stat-ico--amber { background: rgba(255, 176, 32, 0.14); color: #ffb020; }
+.ag-aff__stat-ico--blue  { background: rgba(54, 184, 235, 0.14); color: #36b8eb; }

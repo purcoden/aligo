@@ -46,7 +46,6 @@ class StorefrontAccountMenuTest extends TestCase
         $hrefs = array_column($account, 'href');
         foreach ($hrefs as $href) {
             $this->assertStringNotContainsString('/mutation', $href);
-            $this->assertStringNotContainsString('/affiliate', $href);
         }
     }
 

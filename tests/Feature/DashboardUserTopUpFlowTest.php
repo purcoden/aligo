@@ -100,29 +100,27 @@ class DashboardUserTopUpFlowTest extends TestCase
 
     public function test_authenticated_customer_can_complete_top_up_from_dashboard_to_invoice_and_history(): void
     {
-        // 1. Dashboard utama -> akses cepat Order / Top Up
+        // 1. Dashboard utama adalah Account Center (tanpa tombol Order / Top Up)
         $this->actingAs($this->customer, 'customer')
             ->get(route('storefront.dashboard.index'))
             ->assertOk()
-            ->assertSee('Order / Top Up');
+            ->assertDontSee('Order / Top Up');
 
-        // 2. /dashboard/order mengarah ke katalog kategori aktif
+        // 2. /dashboard/order & /dashboard/order/{filterKey}/{slug} diarahkan aman ke storefront publik
         $this->actingAs($this->customer, 'customer')
             ->get(route('storefront.dashboard.order'))
-            ->assertRedirect(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]));
+            ->assertRedirect(route('storefront.home'));
 
-        // 3. Katalog dashboard menampilkan produk
-        $this->actingAs($this->customer, 'customer')
-            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]))
-            ->assertOk()
-            ->assertSee($this->category->label);
-
-        // 4. Halaman form top-up produk di dalam dashboard memuat nominal & endpoint checkout yang sama
         $this->actingAs($this->customer, 'customer')
             ->get(route('storefront.dashboard.order.product', [
                 'filterKey' => $this->filter->key,
-                'category' => $this->category->slug,
+                'slug' => $this->category->slug,
             ]))
+            ->assertRedirect(route('storefront.product', ['category' => $this->category->slug]));
+
+        // 3. Halaman produk di storefront publik memuat nominal & endpoint checkout untuk pelanggan login
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.product', ['category' => $this->category->slug]))
             ->assertOk()
             ->assertSee($this->category->label)
             ->assertSee($this->service->name)

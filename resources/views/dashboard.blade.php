@@ -86,7 +86,7 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
-                        <h5>Last Activity</h5>
+                        <h5>Aktivitas Terbaru</h5>
                     </div>
                     <div class="card-body p-0">
                         <div class="app-datatable-default overflow-auto">

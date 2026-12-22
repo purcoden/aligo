@@ -442,7 +442,7 @@
                 const groupLabels = {
                     virtual_account: 'Virtual Account',
                     cstore: 'Gerai Retail (Alfamart/Indomaret)',
-                    qris: 'QRIS Otomatis (Tripay)',
+                    qris: 'QRIS Otomatis (Duitku)',
                     qris_manual: 'QRIS Manual',
                     ewallet: 'E-Wallet',
                     manual_transfer: 'Transfer Manual',

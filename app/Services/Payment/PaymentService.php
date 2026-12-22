@@ -1316,6 +1316,13 @@ class PaymentService
         // Callback REFUND ulang berhenti di cek "status sama" di atas, jadi
         // tidak memicu email berulang.
         if ($refundReason !== null) {
+            try {
+                app(\App\Services\Affiliate\AffiliateService::class)
+                    ->reverseCommissionForTransaction($transaction, 'Pembayaran di-refund oleh payment gateway');
+            } catch (Throwable $e) {
+                Log::error("Gagal reversal komisi affiliate untuk {$transaction->reference}: " . class_basename($e));
+            }
+
             app(OrderAttention::class)->flag(
                 $transaction,
                 $refundReason,

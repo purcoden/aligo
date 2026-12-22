@@ -247,3 +247,561 @@ nav .nav-profile a[role="button"]:hover i {
     box-shadow: none;
     transform: none;
 }
+
+/* ==========================================================================
+   RESTRUCTURED ADMIN SIDEBAR (GROUPED COLLAPSIBLE NAV) & TOPBAR PROFILE
+   ========================================================================== */
+
+nav .aligo-sidebar-head {
+    padding: 14px 14px 12px !important;
+    border-bottom: 1px solid var(--aligo-border);
+    position: relative;
+}
+
+.aligo-sidebar-identity {
+    gap: 10px;
+    padding-right: 28px;
+}
+
+.aligo-sidebar-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, #C6C62A, rgba(198, 198, 42, 0.35));
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.aligo-sidebar-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: #181F27;
+}
+
+.aligo-status-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22C55E;
+    border: 2px solid #121721;
+}
+
+.aligo-sidebar-identity__name {
+    color: #F5F5F5 !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none !important;
+}
+
+.aligo-sidebar-identity__name:hover {
+    color: #C6C62A !important;
+}
+
+.aligo-sidebar-identity__role {
+    color: #C6C62A !important;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    margin-top: 2px;
+}
+
+/* Hybrid Minimalist Sidebar Navigation */
+.app-nav .main-nav.aligo-hybrid-nav {
+    padding: 8px 10px 28px !important;
+}
+
+.aligo-nav-heading {
+    list-style: none;
+    padding: 14px 12px 5px;
+    margin: 0;
+    color: #64748B;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+.aligo-nav-heading:first-child {
+    padding-top: 6px;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item {
+    list-style: none;
+    margin: 2px 0 !important;
+}
+
+/* Matikan panah pseudo-element ::after bawaan admin-theme.css di semua item hybrid nav
+   agar direct link bersih tanpa panah dan menu bersubmenu hanya memakai .aligo-sub-chevron. */
+nav .app-nav .main-nav.aligo-hybrid-nav > li > a::after,
+nav .app-nav .main-nav.aligo-hybrid-nav > li > a:after {
+    display: none !important;
+    content: none !important;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item > a {
+    display: flex !important;
+    align-items: center;
+    gap: 11px;
+    padding: 8.5px 12px !important;
+    margin: 0 !important;
+    border-radius: 9px !important;
+    color: #CBD5E1 !important;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background .15s ease, color .15s ease;
+}
+
+.aligo-admin-svg {
+    display: block;
+    flex-shrink: 0;
+    transition: color .15s ease, transform .2s ease;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item > a .aligo-nav-icon {
+    width: 18px !important;
+    height: 18px !important;
+    color: #8B9BB4 !important;
+    flex-shrink: 0;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item > a:hover {
+    background: #232E3B !important;
+    color: #FFFFFF !important;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item > a:hover .aligo-nav-icon {
+    color: #F8FAFC !important;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item.active > a:not(.aligo-sub-toggle) {
+    background: #C6C62A !important;
+    color: #10242C !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(198, 198, 42, 0.28) !important;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item.active > a:not(.aligo-sub-toggle) .aligo-nav-icon {
+    color: #10242C !important;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item--has-sub.active > a.aligo-sub-toggle {
+    background: rgba(198, 198, 42, 0.14) !important;
+    color: #F8FAFC !important;
+    font-weight: 600;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item--has-sub.active > a.aligo-sub-toggle .aligo-nav-icon {
+    color: #C6C62A !important;
+}
+
+.aligo-sub-chevron {
+    width: 14px !important;
+    height: 14px !important;
+    color: #64748B !important;
+    transition: transform .2s ease, color .15s ease;
+}
+
+.aligo-sub-toggle:hover .aligo-sub-chevron {
+    color: #CBD5E1 !important;
+}
+
+.aligo-sub-toggle[aria-expanded="true"] .aligo-sub-chevron {
+    transform: rotate(180deg);
+    color: #C6C62A !important;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav ul.aligo-sub-list {
+    background: rgba(9, 12, 17, 0.45) !important;
+    border-radius: 8px !important;
+    margin: 4px 0 6px 12px !important;
+    padding: 4px !important;
+    list-style: none;
+}
+
+.app-nav .main-nav.aligo-hybrid-nav ul.aligo-sub-list > li > a {
+    padding: 7px 12px 7px 26px !important;
+    font-size: 13px;
+    border-radius: 7px !important;
+}
+
+/* Topbar 3D Illustrated Avatar & Profile Dropdown */
+.aligo-topbar-avatar-btn {
+    width: 40px;
+    height: 40px;
+    padding: 2px;
+    border-radius: 50%;
+    border: 2px solid rgba(198, 198, 42, 0.72);
+    background: #181F27;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.30);
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.aligo-topbar-avatar-btn:hover,
+.aligo-topbar-avatar-btn[aria-expanded="true"] {
+    transform: translateY(-1px);
+    border-color: #C6C62A;
+    box-shadow: 0 0 0 3px rgba(198, 198, 42, 0.22);
+}
+
+.aligo-topbar-avatar-btn img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.aligo-profile-dropdown {
+    min-width: 260px;
+    padding: 8px;
+    margin-top: 10px !important;
+    background: #181F27 !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45) !important;
+}
+
+.aligo-profile-dropdown__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 10px;
+}
+
+.aligo-profile-dropdown__avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(198, 198, 42, 0.65);
+    flex-shrink: 0;
+}
+
+.aligo-profile-dropdown__name {
+    color: #F8FAFC;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.aligo-profile-dropdown__role {
+    color: #C6C62A;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.aligo-profile-dropdown__email {
+    color: #94A3B8;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.aligo-profile-dropdown .dropdown-divider {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.aligo-profile-dropdown__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    color: #E2E8F0 !important;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    transition: background .15s ease, color .15s ease;
+}
+
+.aligo-profile-dropdown__item i,
+.aligo-profile-dropdown__item .aligo-dropdown-icon {
+    width: 17px;
+    height: 17px;
+    color: #8B9BB4;
+}
+
+.aligo-profile-dropdown__item:hover,
+.aligo-profile-dropdown__item:focus {
+    background: #232E3B !important;
+    color: #FFFFFF !important;
+}
+
+.aligo-profile-dropdown__item:hover .aligo-dropdown-icon,
+.aligo-profile-dropdown__item:focus .aligo-dropdown-icon {
+    color: #C6C62A;
+}
+
+.aligo-profile-dropdown__item--danger {
+    color: #FCA5A5 !important;
+}
+
+.aligo-profile-dropdown__item--danger i,
+.aligo-profile-dropdown__item--danger .aligo-dropdown-icon {
+    color: #F87171 !important;
+}
+
+.aligo-profile-dropdown__item--danger:hover,
+.aligo-profile-dropdown__item--danger:focus {
+    background: rgba(239, 68, 68, 0.16) !important;
+    color: #FECACA !important;
+}
+
+/* ==========================================================================
+   RESPONSIVE SIDEBAR REFINEMENT: DESKTOP RAIL (268px / 80px) & MOBILE DRAWER
+   ========================================================================== */
+
+:root {
+    --aligo-sidebar-expanded: 268px;
+    --aligo-sidebar-collapsed: 80px;
+}
+
+/* Custom Rounded-Square Menu Toggle Button (Desktop & Mobile) */
+.aligo-menu-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: #181F27;
+    color: #E2E8F0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease;
+}
+
+.aligo-menu-toggle:hover {
+    background: #232E3B;
+    border-color: rgba(198, 198, 42, 0.45);
+    color: #C6C62A;
+}
+
+.aligo-menu-toggle:active {
+    transform: scale(0.96);
+}
+
+.aligo-mobile-close-btn {
+    display: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.05);
+    color: #CBD5E1;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    margin-left: auto;
+    flex-shrink: 0;
+    transition: background .15s ease, color .15s ease;
+}
+
+.aligo-mobile-close-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+}
+
+/* Base Sidebar Transitions */
+nav#aligoAdminSidebar {
+    width: var(--aligo-sidebar-expanded) !important;
+    transition: width .22s cubic-bezier(.22, 1, .36, 1), transform .24s cubic-bezier(.22, 1, .36, 1) !important;
+    overflow-x: hidden !important;
+}
+
+nav#aligoAdminSidebar .app-nav {
+    height: calc(100vh - 70px) !important;
+    overflow-y: auto;
+    overflow-x: hidden !important;
+}
+
+.app-wrapper .app-content {
+    padding-left: var(--aligo-sidebar-expanded) !important;
+    transition: padding-left .22s cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+header.header-main {
+    padding-left: calc(var(--aligo-sidebar-expanded) + 20px) !important;
+    transition: padding-left .22s cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+.app-wrapper footer {
+    padding-left: var(--aligo-sidebar-expanded) !important;
+    transition: padding-left .22s cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+/* Desktop (>= 1024px): Clean 2-Mode Expanded (268px) vs Collapsed Icon Rail (80px) */
+@media (min-width: 1024px) {
+    .aligo-sidebar-identity {
+        padding-right: 0 !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar,
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar:hover {
+        width: var(--aligo-sidebar-collapsed) !important;
+    }
+
+    html.aligo-sidebar-collapsed .app-wrapper .app-content {
+        padding-left: var(--aligo-sidebar-collapsed) !important;
+    }
+
+    html.aligo-sidebar-collapsed header.header-main {
+        padding-left: calc(var(--aligo-sidebar-collapsed) + 20px) !important;
+    }
+
+    html.aligo-sidebar-collapsed .app-wrapper footer {
+        padding-left: var(--aligo-sidebar-collapsed) !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .aligo-sidebar-head {
+        padding: 14px 0 12px !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .aligo-sidebar-identity {
+        justify-content: center !important;
+        padding: 0 !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .aligo-sidebar-identity__meta {
+        display: none !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .app-nav .main-nav.aligo-hybrid-nav {
+        padding: 10px 0 24px !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .aligo-nav-heading {
+        display: none !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item {
+        padding: 0 !important;
+        margin: 4px 0 !important;
+        display: flex;
+        justify-content: center;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item > a {
+        width: 44px !important;
+        height: 44px !important;
+        padding: 0 !important;
+        margin: 0 auto !important;
+        gap: 0 !important;
+        justify-content: center !important;
+        border-radius: 11px !important;
+    }
+
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .app-nav .main-nav.aligo-hybrid-nav > li.aligo-nav-item > a > span,
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar .aligo-sub-chevron,
+    html.aligo-sidebar-collapsed nav#aligoAdminSidebar ul.aligo-sub-list {
+        display: none !important;
+    }
+}
+
+/* Floating Tooltip for Collapsed Desktop Rail */
+.aligo-nav-tooltip {
+    position: fixed;
+    z-index: 1100;
+    transform: translateY(-50%) translateX(-4px);
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: #181F27;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #F8FAFC;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40);
+    transition: opacity .12s ease, transform .12s ease, visibility .12s ease;
+}
+
+.aligo-nav-tooltip.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+}
+
+/* Mobile & Tablet (< 1024px): True Off-Canvas Drawer + Dark Backdrop */
+.aligo-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(9, 12, 17, 0.62);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .22s ease, visibility .22s ease;
+}
+
+@media (max-width: 1023.98px) {
+    .app-wrapper .app-content,
+    .app-wrapper footer {
+        padding-left: 0 !important;
+        width: 100% !important;
+    }
+
+    header.header-main {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    nav#aligoAdminSidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: 272px !important;
+        z-index: 1050 !important;
+        transform: translateX(-100%) !important;
+        box-shadow: none !important;
+        display: block !important;
+        visibility: hidden;
+    }
+
+    html.aligo-mobile-nav-open nav#aligoAdminSidebar {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    html.aligo-mobile-nav-open .aligo-sidebar-backdrop {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    html.aligo-mobile-nav-open,
+    html.aligo-mobile-nav-open body {
+        overflow: hidden;
+    }
+
+    .aligo-mobile-close-btn {
+        display: inline-flex;
+    }
+
+    .aligo-sidebar-identity {
+        padding-right: 0 !important;
+    }
+}

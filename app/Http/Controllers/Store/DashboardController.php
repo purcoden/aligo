@@ -47,16 +47,32 @@ class DashboardController extends StorefrontController
     public function index(Request $request): View
     {
         $customer = $this->customer();
-        $summary  = CustomerOrderSummary::for($customer);
+
+        $base = VipTransaction::where('customer_id', $customer->id);
+
+        $kpi = [
+            'total_transactions' => (clone $base)->count(),
+            'success_count'      => (clone $base)->where('status', VipTransaction::STATUS_SUCCESS)->count(),
+            'processing_count'   => (clone $base)->whereIn('status', VipTransaction::OPEN_STATUSES)->count(),
+            'total_spend'        => (int) (clone $base)->where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
+        ];
+
+        $recentTransactions = (clone $base)->latest('id')->limit(3)->get();
+
+        $affiliate = \Illuminate\Support\Facades\Schema::hasTable('affiliates')
+            ? $customer->affiliate()->first()
+            : null;
+        $affiliateAvailable = $affiliate
+            ? app(\App\Services\Affiliate\AffiliateService::class)->balances($affiliate)['available_balance']
+            : 0;
 
         return view('store.dashboard.index', [
-            'page'         => 'akun',
-            'customer'     => $customer,
-            // Sumber & urutan yang sama dengan beranda publik (Banner aktif, priority).
-            'banners'      => Banner::where('is_active', true)->orderBy('priority')->get(),
-            'summary'      => $summary,
-            'feed'         => DashboardInfoFeed::build($customer, $summary),
-            'transactions' => VipTransaction::where('customer_id', $customer->id)->latest('id')->limit(5)->get(),
+            'page'               => 'akun',
+            'customer'           => $customer,
+            'kpi'                => $kpi,
+            'transactions'       => $recentTransactions,
+            'affiliate'          => $affiliate,
+            'affiliateAvailable' => $affiliateAvailable,
         ]);
     }
 

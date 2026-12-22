@@ -59,22 +59,30 @@ class OrderService
         $this->assertMinimumOrder($service, $quantity);
         $this->assertStock($service, $quantity);
 
+        $costPrice = $service->costPriceFor($quantity);
+        $sellPrice = $service->sellPriceFor($quantity);
+        $affiliateSnap = app(\App\Services\Affiliate\AffiliateService::class)
+            ->snapshotForCustomer(isset($attributes['customer_id']) ? (int) $attributes['customer_id'] : null);
+
         $row = array_merge([
-            'reference'       => VipTransaction::newReference(),
-            'kind'            => $service->kind,
-            'provider'        => $service->provider ?: VipService::PROVIDER_VIPAYMENT,   // snapshot provider: menentukan adapter fulfillment
-            'vip_service_id'  => $service->id,
-            'service_code'    => $service->code,
-            'service_name'    => $service->name,
-            'target'          => $this->resolveTarget($service, $input, $attributes),
-            'zone'            => $this->blankToNull($input['zone'] ?? null),
-            'additional_data' => $this->blankToNull($input['additional_data'] ?? null),
-            'quantity'        => $quantity,
-            'cost_price'      => $service->costPriceFor($quantity),
-            'sell_price'      => $service->sellPriceFor($quantity),
-            'status'          => VipTransaction::STATUS_PENDING,
-            'payment_status'  => VipTransaction::PAY_MANUAL,
-            'channel'         => VipTransaction::CHANNEL_ADMIN,
+            'reference'              => VipTransaction::newReference(),
+            'kind'                   => $service->kind,
+            'provider'               => $service->provider ?: VipService::PROVIDER_VIPAYMENT,   // snapshot provider: menentukan adapter fulfillment
+            'vip_service_id'         => $service->id,
+            'service_code'           => $service->code,
+            'service_name'           => $service->name,
+            'target'                 => $this->resolveTarget($service, $input, $attributes),
+            'zone'                   => $this->blankToNull($input['zone'] ?? null),
+            'additional_data'        => $this->blankToNull($input['additional_data'] ?? null),
+            'quantity'               => $quantity,
+            'cost_price'             => $costPrice,
+            'sell_price'             => $sellPrice,
+            'margin_snapshot'        => $sellPrice - $costPrice,
+            'affiliate_id'           => $affiliateSnap['affiliate_id'],
+            'referral_code_snapshot' => $affiliateSnap['referral_code_snapshot'],
+            'status'                 => VipTransaction::STATUS_PENDING,
+            'payment_status'         => VipTransaction::PAY_MANUAL,
+            'channel'                => VipTransaction::CHANNEL_ADMIN,
         ], $attributes);
 
         if (!$guardPrice) {

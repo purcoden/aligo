@@ -230,12 +230,12 @@ class CustomerDashboardSecurityTest extends TestCase
 
         $this->actingAs($this->dashCustomer(), 'customer');
 
-        foreach (['/dashboard', '/dashboard/order/game'] as $url) {
-            $html = $this->get($url)->assertOk()->getContent();
+        $html = $this->get('/dashboard')->assertOk()->getContent();
+        $this->assertStringNotContainsString("<script>alert('judul')</script>", $html);
+        $this->assertStringNotContainsString('GAME <b>x</b>', $html);
 
-            $this->assertStringNotContainsString("<script>alert('judul')</script>", $html, $url);
-            $this->assertStringNotContainsString('GAME <b>x</b>', $html, $url);
-        }
+        // /dashboard/order/game kini diarahkan aman ke storefront publik.
+        $this->get('/dashboard/order/game')->assertRedirect(route('storefront.home'));
     }
 
     public function test_order_form_product_data_cannot_close_its_script_block(): void
@@ -247,7 +247,11 @@ class CustomerDashboardSecurityTest extends TestCase
 
         $this->actingAs($this->dashCustomer(), 'customer');
 
-        $html = $this->get('/dashboard/order/game/game-a')->assertOk()->getContent();
+        // /dashboard/order/game/game-a diarahkan aman ke storefront publik /produk/game-a.
+        $this->get('/dashboard/order/game/game-a')
+            ->assertRedirect(route('storefront.product', ['category' => 'game-a']));
+
+        $html = $this->get(route('storefront.product', ['category' => 'game-a']))->assertOk()->getContent();
 
         $this->assertStringNotContainsString("<script>alert('p')</script>", $html);
         $this->assertStringNotContainsString("<script>alert('n')</script>", $html);
@@ -384,8 +388,14 @@ class CustomerDashboardSecurityTest extends TestCase
         $posts = collect($routes->getRoutes())
             ->filter(fn ($r) => str_starts_with($r->uri(), 'dashboard') && in_array('POST', $r->methods(), true))
             ->map->uri()->values()->all();
-        // Satu-satunya POST yang diizinkan: verifikasi email OTP untuk ganti email profil (bukan pesanan/pembayaran).
-        $posts = array_values(array_diff($posts, ['dashboard/profile/email', 'dashboard/profile/email/kirim-ulang', 'dashboard/profile/email/batal']));
+        // POST yang diizinkan di area dashboard: verifikasi email profil dan aksi Program Affiliate (bukan pesanan/pembayaran).
+        $posts = array_values(array_diff($posts, [
+            'dashboard/profile/email',
+            'dashboard/profile/email/kirim-ulang',
+            'dashboard/profile/email/batal',
+            'dashboard/affiliate/join',
+            'dashboard/affiliate/payout',
+        ]));
         $this->assertSame([], $posts);
     }
 }

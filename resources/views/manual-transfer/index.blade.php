@@ -22,9 +22,9 @@
     <div class="container-fluid">
         <div class="header-box d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
             <div>
-                <h5 class="mb-0 fw-bold">Transfer Manual</h5>
+                <h5 class="mb-0 fw-bold">Transfer Manual &amp; QRIS Manual</h5>
                 <span class="text-muted small">
-                    Rekening tujuan yang ditawarkan ke pelanggan sebagai metode transfer manual (gratis, tanpa biaya layanan)
+                    Kelola seluruh metode pembayaran manual: rekening transfer bank dan QRIS statis milik merchant
                 </span>
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
@@ -68,6 +68,147 @@
             <div id="cardListContainer" class="row g-2"></div>
             <div id="mobilePager" class="d-flex justify-content-between align-items-center mt-3"></div>
         </div>
+
+        {{-- ================= QRIS MANUAL (QR STATIS MERCHANT) ================= --}}
+        @if (session('status'))
+            <div class="alert alert-success shadow-sm mt-4" style="border-radius:12px;">
+                <i class="fa-solid fa-circle-check me-2"></i>{{ session('status') }}
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('manual-transfer.qris.update') }}" enctype="multipart/form-data" class="mt-4">
+            @csrf
+            @method('PUT')
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <h6 class="mb-1 fw-bold">QRIS Manual (QR Milik Sendiri)</h6>
+                            <p class="text-muted small mb-0">
+                                Dana masuk langsung ke rekening merchant tanpa payment gateway. Pelanggan mengunggah bukti bayar dan pesanan diverifikasi manual oleh admin di menu <strong>Transaksi</strong>.
+                            </p>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" name="qris_manual_active" id="qris_manual_active" value="1"
+                                {{ old('qris_manual_active', $setting->qris_manual_active) ? 'checked' : '' }}
+                                @disabled(!($perms->can_edit ?? false))>
+                            <label class="form-check-label small text-muted" for="qris_manual_active">Aktif di frontend</label>
+                        </div>
+                    </div>
+
+                    @error('qris_manual_image')
+                        <div class="alert alert-danger py-2 px-3 small" style="border-radius:10px;">
+                            <i class="fa-solid fa-triangle-exclamation me-1"></i>{{ $message }}
+                        </div>
+                    @enderror
+
+                    <div class="row g-4 align-items-start">
+                        <div class="col-md-4 col-lg-3">
+                            <label class="form-label small fw-semibold text-muted">Preview QRIS</label>
+                            <div class="border rounded-3 d-flex align-items-center justify-content-center p-2 bg-light" style="width:168px; height:168px;">
+                                <img alt="QRIS merchant" id="qrisManualPreviewImg"
+                                     class="img-fluid rounded" style="max-height:152px; object-fit:contain;"
+                                     @if ($setting->qris_manual_image_url) src="{{ $setting->qris_manual_image_url }}" @else hidden @endif>
+                                <span id="qrisManualPreviewEmpty" class="small text-muted text-center"
+                                      @if ($setting->qris_manual_image_url) hidden @endif>
+                                    Belum ada<br>gambar QRIS
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8 col-lg-9">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="qris_manual_image" class="form-label small fw-semibold">Upload Gambar QRIS</label>
+                                    <input type="file" name="qris_manual_image" id="qris_manual_image"
+                                           accept="image/jpeg,image/png,image/webp"
+                                           class="form-control @error('qris_manual_image') is-invalid @enderror"
+                                           @disabled(!($perms->can_edit ?? false))>
+                                    <div class="form-text">JPG/PNG/WebP, maks 4 MB. Gunakan berkas QR asli agar mudah dipindai pelanggan.</div>
+                                    @if ($setting->qris_manual_image_url)
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" value="1"
+                                                   name="qris_manual_image_remove" id="qris_manual_image_remove"
+                                                   @disabled(!($perms->can_edit ?? false))>
+                                            <label class="form-check-label small text-muted" for="qris_manual_image_remove">
+                                                Hapus gambar QRIS (kanal otomatis dinonaktifkan)
+                                            </label>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="qris_manual_merchant_name" class="form-label small fw-semibold">Nama Merchant / Penerima</label>
+                                    <input type="text" name="qris_manual_merchant_name" id="qris_manual_merchant_name"
+                                           class="form-control @error('qris_manual_merchant_name') is-invalid @enderror"
+                                           maxlength="120" placeholder="mis. ALIGO DIGITAL"
+                                           value="{{ old('qris_manual_merchant_name', $setting->qris_manual_merchant_name) }}"
+                                           @disabled(!($perms->can_edit ?? false))>
+                                    @error('qris_manual_merchant_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="qris_manual_nmid" class="form-label small fw-semibold">NMID (opsional)</label>
+                                    <input type="text" name="qris_manual_nmid" id="qris_manual_nmid"
+                                           class="form-control @error('qris_manual_nmid') is-invalid @enderror"
+                                           maxlength="40" placeholder="mis. ID1025456914668"
+                                           value="{{ old('qris_manual_nmid', $setting->qris_manual_nmid) }}"
+                                           @disabled(!($perms->can_edit ?? false))>
+                                    @error('qris_manual_nmid') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="qris_manual_note" class="form-label small fw-semibold">Catatan untuk Pelanggan (opsional)</label>
+                                    <input type="text" name="qris_manual_note" id="qris_manual_note"
+                                           class="form-control @error('qris_manual_note') is-invalid @enderror"
+                                           maxlength="190" placeholder="mis. Pastikan nama merchant sesuai sebelum membayar."
+                                           value="{{ old('qris_manual_note', $setting->qris_manual_note) }}"
+                                           @disabled(!($perms->can_edit ?? false))>
+                                    @error('qris_manual_note') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="qris_manual_fee_type" class="form-label small fw-semibold">Tipe Biaya</label>
+                                    <select name="qris_manual_fee_type" id="qris_manual_fee_type"
+                                            class="form-select @error('qris_manual_fee_type') is-invalid @enderror"
+                                            @disabled(!($perms->can_edit ?? false))>
+                                        <option value="flat" {{ old('qris_manual_fee_type', $setting->qris_manual_fee_type) === 'flat' ? 'selected' : '' }}>Flat (Rp)</option>
+                                        <option value="percent" {{ old('qris_manual_fee_type', $setting->qris_manual_fee_type) === 'percent' ? 'selected' : '' }}>Persentase (%)</option>
+                                    </select>
+                                    @error('qris_manual_fee_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="qris_manual_fee_value" class="form-label small fw-semibold">Nilai Biaya</label>
+                                    <input type="text" inputmode="decimal" name="qris_manual_fee_value" id="qris_manual_fee_value"
+                                           class="form-control @error('qris_manual_fee_value') is-invalid @enderror"
+                                           value="{{ old('qris_manual_fee_value', $setting->qris_manual_fee_value) }}"
+                                           @disabled(!($perms->can_edit ?? false))>
+                                    @error('qris_manual_fee_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="qris_manual_min_amount" class="form-label small fw-semibold">Minimal Transaksi (Rp)</label>
+                                    <input type="text" inputmode="numeric" name="qris_manual_min_amount" id="qris_manual_min_amount"
+                                           class="form-control @error('qris_manual_min_amount') is-invalid @enderror"
+                                           value="{{ old('qris_manual_min_amount', $setting->qris_manual_min_amount) }}"
+                                           @disabled(!($perms->can_edit ?? false))>
+                                    @error('qris_manual_min_amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                            </div>
+
+                            @if ($perms->can_edit ?? false)
+                                <div class="d-flex justify-content-end mt-4">
+                                    <button type="submit" class="btn btn-ios-pink-shadow shadow-sm px-4" style="border-radius:10px;">
+                                        <i class="fa-solid fa-floppy-disk me-2"></i> Simpan QRIS Manual
+                                    </button>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
     </div>
 
     @include('manual-transfer.partials.modals')

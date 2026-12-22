@@ -49,6 +49,16 @@ class Customer extends Authenticatable
         return $this->hasMany(VipTransaction::class, 'customer_id');
     }
 
+    public function affiliate(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Affiliate::class, 'customer_id');
+    }
+
+    public function referrerAffiliate(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Affiliate::class, 'referred_by_affiliate_id');
+    }
+
     /**
      * Override bawaan Authenticatable: tanpa ini, link reset akan menunjuk
      * ke route('password.reset', $token) yang TIDAK ADA untuk pelanggan

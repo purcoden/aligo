@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\LogHelper;
 use App\Models\ManualTransferAccount;
+use App\Models\PaymentSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,7 @@ class ManualTransferAccountController extends Controller
 
         return view('manual-transfer.index', [
             'bankCodes' => array_keys(config('payment_channels.bank_logos')),
+            'setting'   => PaymentSetting::current(),
         ]);
     }
 

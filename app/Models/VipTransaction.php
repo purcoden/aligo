@@ -118,6 +118,9 @@ class VipTransaction extends Model
         'quantity',
         'cost_price',
         'sell_price',
+        'margin_snapshot',
+        'affiliate_id',
+        'referral_code_snapshot',
         'status',
         'note',
         'meta',
@@ -162,6 +165,7 @@ class VipTransaction extends Model
         'quantity'       => 'integer',
         'cost_price'     => 'integer',
         'sell_price'     => 'integer',
+        'margin_snapshot' => 'integer',
         'last_status_at'     => 'datetime',
         'payment_amount'     => 'integer',
         'payment_unique_code'  => 'integer',
@@ -231,6 +235,11 @@ class VipTransaction extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    public function affiliate(): BelongsTo
+    {
+        return $this->belongsTo(Affiliate::class, 'affiliate_id');
     }
 
     public function manualTransferAccount(): BelongsTo

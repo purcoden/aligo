@@ -113,14 +113,14 @@ class DashboardOrderCatalogCollectionTest extends TestCase
     {
         $created = $this->createSellableCategory(1);
 
-        $response = $this->actingAs($this->customer, 'customer')
-            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]));
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]))
+            ->assertRedirect(route('storefront.home'));
 
-        $response->assertOk()
-            ->assertViewIs('store.dashboard.order.catalog')
-            ->assertViewHas('popularIsReal', false)
-            ->assertSee($created['category']->label)
-            ->assertSee('Pilih produk');
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.home'))
+            ->assertOk()
+            ->assertSee($created['category']->label);
     }
 
     public function test_dashboard_order_catalog_handles_reset_to_support_collection_when_popular_items_below_minimum(): void
@@ -131,13 +131,13 @@ class DashboardOrderCatalogCollectionTest extends TestCase
             $this->createSellableCategory($i);
         }
 
-        $response = $this->actingAs($this->customer, 'customer')
-            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]));
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]))
+            ->assertRedirect(route('storefront.home'));
 
-        $response->assertOk()
-            ->assertViewIs('store.dashboard.order.catalog')
-            ->assertViewHas('popularIsReal', false)
-            ->assertSee('Pilih produk');
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.home'))
+            ->assertOk();
     }
 
     public function test_dashboard_order_catalog_renders_real_popular_section_when_sales_exist(): void
@@ -150,14 +150,14 @@ class DashboardOrderCatalogCollectionTest extends TestCase
             }
         }
 
-        $response = $this->actingAs($this->customer, 'customer')
-            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]));
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]))
+            ->assertRedirect(route('storefront.home'));
 
-        $response->assertOk()
-            ->assertViewIs('store.dashboard.order.catalog')
-            ->assertViewHas('popularIsReal', true)
-            ->assertSee('Populer')
-            ->assertSee('Semua produk');
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('storefront.home'))
+            ->assertOk()
+            ->assertSee('TEST GAME 1');
     }
 
     public function test_dashboard_and_storefront_related_pages_work_without_regression(): void
@@ -170,15 +170,14 @@ class DashboardOrderCatalogCollectionTest extends TestCase
 
         $this->actingAs($this->customer, 'customer')
             ->get(route('storefront.dashboard.order'))
-            ->assertRedirect(route('storefront.dashboard.order.catalog', ['filterKey' => $this->filter->key]));
+            ->assertRedirect(route('storefront.home'));
 
         $this->actingAs($this->customer, 'customer')
             ->get(route('storefront.dashboard.order.product', [
                 'filterKey' => $this->filter->key,
-                'category' => $created['category']->slug,
+                'slug' => $created['category']->slug,
             ]))
-            ->assertOk()
-            ->assertSee($created['category']->label);
+            ->assertRedirect(route('storefront.product', ['category' => $created['category']->slug]));
 
         $this->get('/')->assertOk();
     }

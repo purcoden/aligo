@@ -1,4 +1,4 @@
-@section('title', 'Management Users')
+@section('title', 'Pengguna Admin')
 <x-app-layout>
 
     @include('produksi.partials.stage-page-styles')
@@ -15,7 +15,7 @@
     <div class="container-fluid">
         <div class="header-box d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
             <div>
-                <h5 class="mb-0 fw-bold">Management Users</h5>
+                <h5 class="mb-0 fw-bold">Pengguna Admin</h5>
                 <span class="text-muted small">Daftar pengguna sistem beserta role &amp; hak aksesnya</span>
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">

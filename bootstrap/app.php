@@ -47,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // membuka dashboard.
             \App\Http\Middleware\AuthenticateCustomerSession::class,
             \App\Http\Middleware\EnsureCustomerEmailVerified::class,
+            \App\Http\Middleware\CaptureReferralCookie::class,
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
     })

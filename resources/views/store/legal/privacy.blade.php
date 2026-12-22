@@ -1,11 +1,15 @@
 @extends('store.layouts.app', ['page' => 'legal', 'bodyClass' => 'tgz-page favor-legal-page'])
 
 @section('title', 'Kebijakan Privasi — ALIGO')
-@section('description', 'Kebijakan Privasi ALIGO mengenai pengumpulan, penggunaan, penyimpanan, keamanan, dan hak pengguna atas data pribadi.')
+@section('description', 'Kebijakan Privasi ALIGO mengenai pengumpulan, penggunaan, penyimpanan, cookie referral, perlindungan data pribadi, dan hak pengguna.')
 @section('canonical', route('storefront.privacy'))
 
 @php
     $waLink = config('storefront.whatsapp.link');
+    $waDisplay = config('storefront.whatsapp.display');
+    $email = config('storefront.email');
+    $address = config('storefront.address');
+    $attributionDays = (int) \App\Models\AffiliateSetting::current()->attribution_days;
     $legalCssVer = is_file(public_path('css/favor-legal.css')) ? '?v=' . filemtime(public_path('css/favor-legal.css')) : '';
 @endphp
 
@@ -31,93 +35,163 @@
                     <span class="favor-legal-badge">Dokumen Legal ALIGO</span>
                     <h1>Kebijakan Privasi</h1>
                     <p class="favor-legal-lead">
-                        Kebijakan Privasi ini menjelaskan bagaimana ALIGO mengumpulkan, menggunakan, menyimpan, dan
-                        melindungi data pribadi Anda saat mengakses situs, mendaftar akun pelanggan, maupun melakukan
-                        transaksi top up game dan produk digital di platform ALIGO.
+                        Kebijakan Privasi ini menjelaskan bagaimana ALIGO mengumpulkan, memproses, menyimpan, dan
+                        melindungi data pribadi Anda saat mengakses situs, mendaftar akun pelanggan, bertransaksi
+                        produk digital, maupun mengikuti Program Referral/Affiliate ALIGO.
                     </p>
                     <div class="favor-legal-meta">
-                        <p class="favor-legal-updated">Terakhir diperbarui: 2 Desember 2026</p>
+                        <p class="favor-legal-updated">Terakhir diperbarui: 22 Desember 2026</p>
                         <nav class="favor-legal-tabs" aria-label="Dokumen legal lainnya">
                             <a href="{{ route('storefront.privacy') }}" class="favor-legal-tab is-active" aria-current="page">Kebijakan Privasi</a>
                             <a href="{{ route('storefront.terms') }}" class="favor-legal-tab">Syarat &amp; Ketentuan</a>
                             <a href="{{ route('storefront.refund') }}" class="favor-legal-tab">Kebijakan Refund</a>
+                            <a href="{{ route('storefront.referral') }}" class="favor-legal-tab">Program Referral</a>
                         </nav>
                     </div>
                 </section>
 
                 <article class="favor-legal-card">
                     <section class="favor-legal-section" id="pasal-1">
-                        <h2><span class="favor-legal-pasal">Pasal 1</span> Data yang Kami Kumpulkan</h2>
-                        <p>ALIGO hanya mengumpulkan data yang diperlukan secara langsung untuk mengoperasikan layanan dan memproses pesanan Anda:</p>
-                        <ul>
-                            <li><strong>Data Akun Pelanggan:</strong> nama, username, alamat email, nomor WhatsApp, serta kata sandi terenkripsi apabila Anda memilih mendaftar akun di ALIGO.</li>
-                            <li><strong>Data Pemesanan &amp; Transaksi:</strong> layanan/produk yang dipilih, ID akun game, Zone/Server atau nomor tujuan, data tambahan layanan (jika diperlukan), nomor referensi transaksi, nominal harga, dan status pemrosesan pesanan.</li>
-                            <li><strong>Data Pembayaran:</strong> metode pembayaran yang Anda pilih, status tagihan, serta nama pengirim dan unggahan bukti transfer apabila Anda memilih metode transfer bank manual. ALIGO <strong>tidak menyimpan</strong> informasi kartu kredit/debit, PIN, atau kredensial perbankan/e-wallet Anda.</li>
-                            <li><strong>Data Teknis &amp; Keamanan:</strong> alamat IP, waktu akses, cookie sesi autentikasi, serta catatan pembatasan akses (<em>rate limiting</em>) untuk melindungi sistem dari penyalahgunaan.</li>
-                        </ul>
+                        <h2><span class="favor-legal-pasal">1</span> Informasi Umum ALIGO</h2>
+                        <p>
+                            ALIGO (Sistem Elektronik: <strong>ALIGO DIGITAL</strong>) adalah platform layanan pemesanan
+                            top up game, pulsa, paket data, voucher digital, dan layanan digital terkait yang diakses
+                            melalui domain <strong>aligo.id</strong>. Kami berkomitmen mengelola data pribadi pengguna
+                            secara bertanggung jawab dan selaras dengan prinsip perlindungan data pribadi yang berlaku
+                            di Indonesia.
+                        </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-2">
-                        <h2><span class="favor-legal-pasal">Pasal 2</span> Tujuan Penggunaan Data</h2>
-                        <p>Data yang dikumpulkan digunakan secara terbatas untuk keperluan operasional berikut:</p>
-                        <ul>
-                            <li>Memverifikasi ID tujuan (untuk layanan yang mendukung cek ID), membuat tagihan, dan meneruskan pesanan yang sudah lunas ke penyedia layanan digital.</li>
-                            <li>Melakukan verifikasi kepemilikan email melalui kode OTP saat pendaftaran akun maupun perubahan alamat email.</li>
-                            <li>Mengirimkan informasi tagihan, tautan akses hasil pesanan, dan pembaruan status transaksi melalui email atau kontak yang Anda berikan.</li>
-                            <li>Menampilkan riwayat pesanan dan laporan transaksi pada dashboard pelanggan yang masuk ke akunnya.</li>
-                            <li>Mencegah transaksi ganda, akses tidak sah, percobaan login/OTP berulang, serta aktivitas yang berpotensi merugikan pengguna maupun sistem.</li>
-                            <li>Menangani konfirmasi pembayaran manual serta pertanyaan atau kendala transaksi yang Anda ajukan kepada tim dukungan ALIGO.</li>
-                        </ul>
-                        <div class="favor-legal-note">
-                            ALIGO tidak memperjualbelikan data pribadi pengguna dan tidak membagikan data pelanggan untuk kepentingan pemasaran pihak ketiga di luar operasional layanan.
-                        </div>
+                        <h2><span class="favor-legal-pasal">2</span> Data yang Dikumpulkan</h2>
+                        <p>ALIGO hanya mengumpulkan data yang relevan dan dibutuhkan secara langsung untuk menjalankan layanan, memproses pesanan, mengamankan sistem, serta mengoperasikan Program Referral/Affiliate.</p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-3">
-                        <h2><span class="favor-legal-pasal">Pasal 3</span> Penyimpanan &amp; Keamanan Data</h2>
+                        <h2><span class="favor-legal-pasal">3</span> Data Akun dan Identitas Pengguna</h2>
                         <ul>
-                            <li><strong>Enkripsi Kata Sandi:</strong> kata sandi akun pelanggan disimpan dalam bentuk <em>hash</em> satu arah sehingga tidak dapat dibaca kembali dalam bentuk teks biasa oleh siapa pun, termasuk pengelola sistem.</li>
-                            <li><strong>Pemisahan Sesi &amp; Pembatasan Akses:</strong> sesi pelanggan dikelola secara terpisah dari akses internal, dan akses operasional hanya diberikan kepada pihak berwenang untuk keperluan verifikasi pembayaran serta penanganan transaksi.</li>
-                            <li><strong>Perlindungan Hasil Pesanan:</strong> hasil pesanan yang bersifat sensitif (seperti kode voucher, token, atau detail akun) hanya dapat diakses oleh pemilik transaksi melalui sesi pemesan, tautan bertanda tangan yang dikirim ke email tagihan, atau verifikasi kecocokan email/nomor WhatsApp pemesan, serta tidak disimpan pada cache publik.</li>
-                            <li><strong>Retensi Data:</strong> data akun dan riwayat transaksi disimpan selama akun aktif atau selama diperlukan untuk operasional layanan, rekonsiliasi transaksi, penyelesaian sengketa, dan pemenuhan kewajiban hukum yang berlaku.</li>
+                            <li>Nama lengkap, username, alamat email, dan nomor WhatsApp apabila Anda mendaftar akun pelanggan ALIGO.</li>
+                            <li>Kata sandi akun yang disimpan secara terenkripsi satu arah (<em>password hashing</em>).</li>
+                            <li>Status verifikasi email (kode OTP dikirim untuk memvalidasi kepemilikan alamat email saat pendaftaran maupun perubahan email).</li>
+                            <li>Catatan waktu login terakhir dan alamat IP login untuk keamanan akun.</li>
                         </ul>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-4">
-                        <h2><span class="favor-legal-pasal">Pasal 4</span> Pembagian Data dengan Pihak Ketiga</h2>
-                        <p>Data Anda hanya diteruskan secara minimal dan relevan kepada pihak berikut agar transaksi dapat diselesaikan:</p>
+                        <h2><span class="favor-legal-pasal">4</span> Data Transaksi dan Pembayaran</h2>
                         <ul>
-                            <li><strong>Penyedia Layanan Digital / Penerbit Produk:</strong> menerima data tujuan yang Anda masukkan (seperti ID game, Server, atau nomor tujuan) serta kode produk untuk pengiriman pesanan.</li>
-                            <li><strong>Mitra Gerbang Pembayaran:</strong> memproses instruksi dan verifikasi pembayaran pada kanal otomatis (QRIS, e-wallet, virtual account, atau gerai retail) sesuai kebijakan privasi dan standar keamanan mitra pembayaran tersebut.</li>
-                            <li><strong>Pihak Berwenang:</strong> apabila pengungkapan data diwajibkan berdasarkan ketentuan peraturan perundang-undangan atau perintah resmi yang sah.</li>
+                            <li>Produk/nominal yang dipesan, ID akun game, Zone/Server, nomor HP atau nomor tujuan pengiriman produk digital, serta catatan tambahan layanan.</li>
+                            <li>Nomor referensi invoice, rincian harga produk, biaya layanan pembayaran, kode unik (jika ada), serta status pembayaran dan status pemrosesan pesanan.</li>
+                            <li>Untuk metode <strong>Transfer Bank Manual</strong> atau <strong>QRIS Manual</strong>: nama pengirim dan berkas bukti pembayaran yang Anda unggah untuk keperluan verifikasi admin.</li>
+                            <li>ALIGO <strong>tidak menyimpan</strong> nomor kartu kredit/debit, PIN, OTP perbankan, maupun kredensial aplikasi perbankan/e-wallet Anda.</li>
                         </ul>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-5">
-                        <h2><span class="favor-legal-pasal">Pasal 5</span> Hak Pengguna atas Data</h2>
+                        <h2><span class="favor-legal-pasal">5</span> Data Referral dan Affiliate</h2>
                         <ul>
-                            <li><strong>Akses &amp; Pembaruan Data:</strong> pengguna terdaftar dapat melihat serta memperbarui data profil (nama, username, nomor WhatsApp, kata sandi, dan alamat email dengan verifikasi OTP) kapan saja melalui halaman Profil di dashboard akun.</li>
-                            <li><strong>Transaksi Tanpa Akun:</strong> Anda tetap dapat bertransaksi sebagai tamu tanpa mendaftar akun dan memantau status pesanan melalui halaman <a href="{{ route('storefront.invoices') }}">Cek Transaksi</a>.</li>
-                            <li><strong>Permintaan Informasi atau Penghapusan Akun:</strong> Anda dapat mengajukan permintaan informasi mengenai data yang tersimpan atau penghapusan akun melalui saluran kontak resmi ALIGO, dengan tetap memperhatikan data transaksi yang wajib dipertahankan untuk keperluan pencatatan dan kepatuhan hukum.</li>
+                            <li>Kode referral unik, status keanggotaan affiliate (<code>ACTIVE</code>, <code>SUSPENDED</code>, atau <code>DISABLED</code>), waktu persetujuan syarat program, serta jumlah klik link referral.</li>
+                            <li>Relasi atribusi referral yang terkunci pada akun pelanggan baru saat registrasi melalui link referral.</li>
+                            <li>Data rekening bank atau akun e-wallet tujuan pencairan komisi (nama bank/e-wallet, nomor rekening/HP, dan nama pemilik rekening) yang Anda daftarkan secara sukarela di Dashboard Affiliate.</li>
+                            <li>Riwayat ledger komisi, pengajuan penarikan, referensi transfer pencairan, dan catatan audit trail perubahan status atau tindakan finansial.</li>
                         </ul>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-6">
-                        <h2><span class="favor-legal-pasal">Pasal 6</span> Perubahan Kebijakan &amp; Kontak</h2>
+                        <h2><span class="favor-legal-pasal">6</span> Cookie dan Teknologi Pelacakan</h2>
+                        <p>Situs ALIGO menggunakan cookie fungsional terbatas yang diperlukan agar sistem bekerja dengan aman:</p>
+                        <ul>
+                            <li><strong>Cookie Sesi &amp; Keamanan CSRF:</strong> menjaga sesi login pelanggan serta melindungi formulir transaksi dari permintaan tidak sah.</li>
+                            <li><strong>Cookie Atribusi Referral (<code>aligo_ref</code>):</strong> menyimpan kode referral terakhir yang dikunjungi (<em>last-click attribution</em>) dengan atribut <code>HttpOnly</code> dan <code>SameSite=Lax</code> selama maksimal <strong>{{ $attributionDays }} hari</strong> sebelum registrasi akun.</li>
+                            <li><strong>Preferensi Antarmuka Lokal:</strong> penyimpanan lokal browser (<em>localStorage</em>) untuk preferensi tampilan antarmuka yang tidak memuat data pembayaran sensitif.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-7">
+                        <h2><span class="favor-legal-pasal">7</span> Tujuan Pemrosesan Data</h2>
+                        <ul>
+                            <li>Memproses pemesanan produk digital, melakukan cek ID/nickname bila tersedia, membuat tagihan pembayaran, dan mengirimkan produk ke tujuan yang Anda masukkan.</li>
+                            <li>Memverifikasi pembayaran otomatis maupun bukti pembayaran manual/QRIS manual.</li>
+                            <li>Mengirimkan email OTP verifikasi akun, reset kata sandi, invoice, dan notifikasi status transaksi.</li>
+                            <li>Mengelola atribusi referral, perhitungan komisi, verifikasi anti <em>self-referral</em>, serta proses pencairan komisi affiliate.</li>
+                            <li>Melindungi platform dari spam, transaksi ganda, penyalahgunaan <em>rate limit</em>, dan indikasi fraud.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-8">
+                        <h2><span class="favor-legal-pasal">8</span> Penggunaan Layanan Pihak Ketiga</h2>
+                        <p>Untuk menyelesaikan transaksi dan menjaga keandalan sistem, data yang relevan secara terbatas diteruskan ke mitra infrastruktur berikut:</p>
+                        <ul>
+                            <li><strong>Payment Gateway (Duitku):</strong> menerima informasi tagihan (referensi pesanan, nominal, metode pembayaran, serta nama/email/kontak dasar) untuk menerbitkan Virtual Account, QRIS otomatis, e-wallet, atau kode gerai retail.</li>
+                            <li><strong>Penyedia Fulfillment Produk Digital (Digiflazz &amp; layanan cek ID):</strong> menerima kode produk dan nomor/ID tujuan pengiriman produk digital.</li>
+                            <li><strong>Layanan Pengiriman Email Transaksional (Resend &amp; Brevo sebagai failover):</strong> menerima alamat email penerima dan konten notifikasi OTP/invoice.</li>
+                            <li><strong>Infrastruktur Jaringan &amp; Aset (Cloudflare / R2):</strong> melindungi trafik situs dan melayani aset gambar publik secara aman.</li>
+                        </ul>
+                        <div class="favor-legal-note">
+                            ALIGO tidak menjual data pribadi pengguna kepada pihak ketiga dan tidak membagikan data pelanggan untuk keperluan iklan eksternal di luar operasional layanan.
+                        </div>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-9">
+                        <h2><span class="favor-legal-pasal">9</span> Penyimpanan dan Perlindungan Data</h2>
+                        <ul>
+                            <li>Kata sandi disimpan menggunakan enkripsi <em>hash</em> satu arah.</li>
+                            <li>Akses panel internal dibatasi melalui kontrol hak akses berbasis peran (<em>Role-Based Access Control</em>) dan dipisahkan dari sesi pelanggan storefront.</li>
+                            <li>Koneksi antara browser pengguna dan server dilindungi enkripsi HTTPS/TLS serta validasi tanda tangan kriptografis (HMAC-SHA256) pada callback pembayaran.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-10">
+                        <h2><span class="favor-legal-pasal">10</span> Masa Penyimpanan Data</h2>
                         <p>
-                            ALIGO dapat memperbarui Kebijakan Privasi ini sewaktu-waktu menyesuaikan perkembangan fitur,
-                            prosedur keamanan, atau ketentuan hukum yang berlaku. Setiap perubahan mulai berlaku sejak
-                            tanggal pembaruan yang tercantum di bagian atas halaman ini.
+                            Data akun disimpan selama akun Anda aktif. Data transaksi, invoice, bukti pembayaran, serta
+                            ledger komisi affiliate dipertahankan sesuai kebutuhan rekonsiliasi keuangan, audit,
+                            penyelesaian sengketa, dan kepatuhan administrasi yang berlaku.
                         </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-11">
+                        <h2><span class="favor-legal-pasal">11</span> Hak Pengguna atas Data Pribadi</h2>
+                        <p>Anda berhak untuk:</p>
+                        <ul>
+                            <li>Mengakses dan memperbarui informasi profil akun Anda melalui halaman <strong>Profil &amp; Keamanan</strong> di dashboard pelanggan.</li>
+                            <li>Meminta koreksi atas data pribadi yang tidak akurat.</li>
+                            <li>Menghubungi tim ALIGO untuk mengajukan pertanyaan terkait pemrosesan data atau permintaan penonaktifan akun (dengan tetap mempertahankan catatan transaksi dan ledger keuangan yang wajib disimpan untuk keperluan audit/rekonsiliasi).</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-12">
+                        <h2><span class="favor-legal-pasal">12</span> Pengungkapan Data kepada Pihak Lain</h2>
                         <p>
-                            Jika Anda memiliki pertanyaan atau permintaan terkait privasi dan pengelolaan data, silakan
-                            hubungi tim {{ config('storefront.brand', 'ALIGO') }} melalui halaman <a href="{{ route('storefront.contact') }}">Hubungi Kami</a>
-                            @if (filled($waLink))
-                                atau melalui <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer">WhatsApp resmi ALIGO</a>.
-                            @else
-                                .
+                            ALIGO hanya mengungkapkan data pribadi di luar operasional normal apabila diwajibkan oleh
+                            ketentuan peraturan perundang-undangan yang berlaku, perintah sah aparat penegak hukum, atau
+                            untuk melindungi hak serta keamanan pengguna dan sistem dari indikasi penipuan.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-13">
+                        <h2><span class="favor-legal-pasal">13</span> Perubahan Kebijakan</h2>
+                        <p>
+                            ALIGO dapat memperbarui Kebijakan Privasi ini sewaktu-waktu menyesuaikan perkembangan fitur
+                            atau ketentuan hukum yang berlaku. Tanggal pembaruan terbaru selalu dicantumkan di bagian
+                            atas halaman ini.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-14">
+                        <h2><span class="favor-legal-pasal">14</span> Kontak Resmi ALIGO</h2>
+                        <p>Jika Anda memiliki pertanyaan terkait Kebijakan Privasi atau pengelolaan data pribadi, hubungi kami melalui kanal resmi:</p>
+                        <ul>
+                            @if ($email)
+                                <li><strong>Email:</strong> <a href="mailto:{{ $email }}" style="color:#C6C62A;">{{ $email }}</a></li>
                             @endif
-                        </p>
+                            @if ($waLink)
+                                <li><strong>WhatsApp:</strong> <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" style="color:#C6C62A;">{{ $waDisplay }}</a></li>
+                            @endif
+                            @if ($address)
+                                <li><strong>Alamat Operasional:</strong> {{ $address }}</li>
+                            @endif
+                        </ul>
                     </section>
                 </article>
             </div>

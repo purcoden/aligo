@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Helpers\LogHelper;
 use App\Models\PaymentSetting;
 use App\Rules\SafeRasterImage;
+use App\Services\Duitku\DuitkuClient;
 use App\Services\ImageUploadService;
-use App\Services\Tripay\TripayClient;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,25 +72,47 @@ class PaymentSettingController extends Controller
         $request->merge($clean);
     }
 
-    public function edit(Request $request, TripayClient $tripay): View
+    public function edit(Request $request, DuitkuClient $duitku): View
     {
-        // Kode channel yang dipakai storefront (config/payment_channels.php),
-        // untuk menandai channel Tripay yang aktif tapi belum dipetakan.
+        // Kode channel Duitku yang dipakai storefront (config/payment_channels.php),
+        // untuk menandai channel Duitku yang aktif tapi belum dipetakan.
         $mapped = collect(config('payment_channels.groups'))
-            ->flatMap(fn(array $group) => collect($group['methods'])->pluck('tripay'))
+            ->flatMap(fn(array $group) => collect($group['methods'])->pluck('duitku'))
             ->flatten()
             ->filter()
+            ->map(fn($code) => strtoupper((string) $code))
             ->values()
             ->all();
 
+        $channels = null;
+        if ($duitku->isConfigured()) {
+            $cacheKey = 'duitku.admin_payment_methods.v1:' . md5($duitku->merchantCode() . '|' . $duitku->baseUrl());
+            if ($request->boolean('refresh_channels')) {
+                Cache::forget($cacheKey);
+            }
+
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                $channels = $cached;
+            } else {
+                try {
+                    $channels = $duitku->getPaymentMethods(10000);
+                    Cache::put($cacheKey, $channels, now()->addMinutes((int) config('duitku.channel_cache_minutes', 60)));
+                } catch (Throwable) {
+                    $channels = null;
+                }
+            }
+        }
+
         return view('payment-settings.edit', [
             'setting' => PaymentSetting::current(),
-            'tripay'  => [
-                'configured'    => $tripay->isConfigured(),
-                'is_production' => $tripay->isProduction(),
-                'merchant_code' => config('tripay.merchant_code'),
-                'channels'      => $tripay->paymentChannels($request->boolean('refresh_channels')),
-                'mapped'        => $mapped,
+            'duitku'  => [
+                'configured'        => $duitku->isConfigured(),
+                'is_production'     => $duitku->isProduction(),
+                'merchant_code'     => $duitku->merchantCode(),
+                'signature_version' => $duitku->signatureVersion(),
+                'channels'          => $channels,
+                'mapped'            => $mapped,
             ],
         ]);
     }
@@ -169,14 +193,15 @@ class PaymentSettingController extends Controller
             'shopeepay_fee_value'  => 'required|numeric|min:0|max:100000',
             'shopeepay_enabled'    => 'sometimes|boolean',
 
-            'qris_manual_fee_type'      => ['required', Rule::in(['flat', 'percent'])],
-            'qris_manual_fee_value'     => 'required|numeric|min:0|max:100000',
-            'qris_manual_min_amount'    => 'required|integer|min:0|max:100000000',
+            'qris_manual_fee_type'      => ['sometimes', Rule::in(['flat', 'percent'])],
+            'qris_manual_fee_value'     => 'sometimes|numeric|min:0|max:100000',
+            'qris_manual_min_amount'    => 'sometimes|integer|min:0|max:100000000',
             'qris_manual_active'        => 'sometimes|boolean',
-            'qris_manual_merchant_name' => 'nullable|string|max:120',
-            'qris_manual_nmid'          => 'nullable|string|max:40',
-            'qris_manual_note'          => 'nullable|string|max:190',
+            'qris_manual_merchant_name' => 'sometimes|nullable|string|max:120',
+            'qris_manual_nmid'          => 'sometimes|nullable|string|max:40',
+            'qris_manual_note'          => 'sometimes|nullable|string|max:190',
             'qris_manual_image'         => [
+                'sometimes',
                 'nullable',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
@@ -214,8 +239,26 @@ class PaymentSettingController extends Controller
             'otherbank_enabled', 'ovo_enabled', 'dana_enabled', 'shopeepay_enabled',
         ];
 
-        foreach ([...['va_cstore_active', 'qris_active', 'ewallet_active', 'qris_manual_active'], ...$channelToggles] as $flag) {
+        foreach ([...['va_cstore_active', 'qris_active', 'ewallet_active'], ...$channelToggles] as $flag) {
             $data[$flag] = $request->boolean($flag);
+        }
+
+        // QRIS Manual kini dikelola di halaman Transfer Manual; hanya disentuh
+        // di sini bila request memang menyertakan field qris_manual_*.
+        $hasQrisManualPayload = $request->hasAny([
+            'qris_manual_active',
+            'qris_manual_fee_type',
+            'qris_manual_fee_value',
+            'qris_manual_min_amount',
+            'qris_manual_merchant_name',
+            'qris_manual_nmid',
+            'qris_manual_note',
+            'qris_manual_image',
+            'qris_manual_image_remove',
+        ]);
+
+        if ($hasQrisManualPayload) {
+            $data['qris_manual_active'] = $request->boolean('qris_manual_active');
         }
 
         $setting = PaymentSetting::current();
@@ -227,24 +270,26 @@ class PaymentSettingController extends Controller
 
         $newQrisPath = null;
 
-        if ($request->hasFile('qris_manual_image')) {
-            $newQrisPath = $this->images->store(
-                $request->file('qris_manual_image'),
-                'qris-manual'
-            )['path'];
-            $data['qris_manual_image_path'] = $newQrisPath;
-        } elseif ($request->boolean('qris_manual_image_remove')) {
-            $data['qris_manual_image_path'] = null;
-            $data['qris_manual_active']     = false;
-        }
+        if ($hasQrisManualPayload) {
+            if ($request->hasFile('qris_manual_image')) {
+                $newQrisPath = $this->images->store(
+                    $request->file('qris_manual_image'),
+                    'qris-manual'
+                )['path'];
+                $data['qris_manual_image_path'] = $newQrisPath;
+            } elseif ($request->boolean('qris_manual_image_remove')) {
+                $data['qris_manual_image_path'] = null;
+                $data['qris_manual_active']     = false;
+            }
 
-        // Menyalakan kanal tanpa QR terpasang hanya akan membuat pelanggan
-        // mendarat di halaman pembayaran yang kosong — ditolak di sini, bukan
-        // dibiarkan lolos lalu diam-diam disembunyikan katalog storefront.
-        if ($data['qris_manual_active'] && !array_key_exists('qris_manual_image_path', $data) && $previousQris === null) {
-            return back()->withInput()->withErrors([
-                'qris_manual_image' => 'Unggah gambar QRIS terlebih dahulu sebelum menampilkannya di frontend.',
-            ]);
+            // Menyalakan kanal tanpa QR terpasang hanya akan membuat pelanggan
+            // mendarat di halaman pembayaran yang kosong — ditolak di sini, bukan
+            // dibiarkan lolos lalu diam-diam disembunyikan katalog storefront.
+            if (($data['qris_manual_active'] ?? false) && !array_key_exists('qris_manual_image_path', $data) && $previousQris === null) {
+                return back()->withInput()->withErrors([
+                    'qris_manual_image' => 'Unggah gambar QRIS terlebih dahulu sebelum menampilkannya di frontend.',
+                ]);
+            }
         }
 
         $setting->fill($data + ['updated_by' => auth()->id()]);
@@ -267,8 +312,93 @@ class PaymentSettingController extends Controller
             $this->images->delete($previousQris);
         }
 
-        LogHelper::storeLog('Update Payment Settings', 'Mengubah pengaturan biaya layanan pembayaran.');
+        LogHelper::storeLog('Update Payment Settings', 'Mengubah pengaturan pembayaran.');
 
-        return back()->with('status', 'Pengaturan biaya layanan pembayaran berhasil disimpan.');
+        return back()->with('status', 'Pengaturan pembayaran berhasil disimpan.');
+    }
+
+    /**
+     * Simpan konfigurasi QRIS Manual dari halaman Transfer Manual.
+     */
+    public function updateQrisManual(Request $request): RedirectResponse
+    {
+        $this->normalizeNumericInput($request);
+
+        $data = $request->validate([
+            'qris_manual_fee_type'      => ['required', Rule::in(['flat', 'percent'])],
+            'qris_manual_fee_value'     => 'required|numeric|min:0|max:100000',
+            'qris_manual_min_amount'    => 'required|integer|min:0|max:100000000',
+            'qris_manual_active'        => 'sometimes|boolean',
+            'qris_manual_merchant_name' => 'nullable|string|max:120',
+            'qris_manual_nmid'          => 'nullable|string|max:40',
+            'qris_manual_note'          => 'nullable|string|max:190',
+            'qris_manual_image'         => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:4096',
+                new SafeRasterImage('Berkas QRIS harus berupa gambar (JPG/PNG/WebP).'),
+            ],
+            'qris_manual_image_remove'  => 'sometimes|boolean',
+        ], [
+            '*.required' => 'Kolom ini wajib diisi.',
+            'qris_manual_fee_value.max' => 'Nilai biaya terlalu besar — periksa kembali apakah ini flat (Rp) atau persentase (%).',
+            'qris_manual_image.image' => 'Berkas QRIS harus berupa gambar (JPG/PNG/WebP).',
+            'qris_manual_image.mimes' => 'Berkas QRIS harus berupa gambar (JPG/PNG/WebP).',
+            'qris_manual_image.max'   => 'Ukuran gambar QRIS maksimal 4 MB.',
+        ]);
+
+        if (($data['qris_manual_fee_type'] ?? null) === 'percent' && ($data['qris_manual_fee_value'] ?? 0) > 50) {
+            return back()->withInput()->withErrors([
+                'qris_manual_fee_value' => 'Biaya persentase di atas 50% sepertinya keliru. Periksa kembali nilainya.',
+            ]);
+        }
+
+        $data['qris_manual_active'] = $request->boolean('qris_manual_active');
+
+        $setting = PaymentSetting::current();
+        $previousQris = $setting->qris_manual_image_path;
+        unset($data['qris_manual_image'], $data['qris_manual_image_remove']);
+
+        $newQrisPath = null;
+
+        if ($request->hasFile('qris_manual_image')) {
+            $newQrisPath = $this->images->store(
+                $request->file('qris_manual_image'),
+                'qris-manual'
+            )['path'];
+            $data['qris_manual_image_path'] = $newQrisPath;
+        } elseif ($request->boolean('qris_manual_image_remove')) {
+            $data['qris_manual_image_path'] = null;
+            $data['qris_manual_active']     = false;
+        }
+
+        if ($data['qris_manual_active'] && !array_key_exists('qris_manual_image_path', $data) && $previousQris === null) {
+            return back()->withInput()->withErrors([
+                'qris_manual_image' => 'Unggah gambar QRIS terlebih dahulu sebelum menampilkannya di frontend.',
+            ]);
+        }
+
+        $setting->fill($data + ['updated_by' => auth()->id()]);
+
+        try {
+            $setting->save();
+        } catch (\Throwable $e) {
+            if ($newQrisPath !== null) {
+                $this->images->delete($newQrisPath);
+            }
+
+            throw $e;
+        }
+
+        if (array_key_exists('qris_manual_image_path', $data)
+            && $previousQris
+            && $previousQris !== $setting->qris_manual_image_path) {
+            $this->images->delete($previousQris);
+        }
+
+        LogHelper::storeLog('Update QRIS Manual Settings', 'Mengubah pengaturan QRIS Manual pada halaman Transfer Manual.');
+
+        return back()->with('status', 'Pengaturan QRIS Manual berhasil disimpan.');
     }
 }

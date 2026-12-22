@@ -1,14 +1,19 @@
 @extends('store.layouts.app', ['page' => 'legal', 'bodyClass' => 'tgz-page favor-legal-page'])
 
 @section('title', 'Syarat & Ketentuan — ALIGO')
-@section('description', 'Syarat dan Ketentuan penggunaan platform top up game dan produk digital ALIGO.')
+@section('description', 'Syarat dan Ketentuan penggunaan layanan top up game, produk digital, pembayaran, serta Program Referral/Affiliate ALIGO.')
 @section('canonical', route('storefront.terms'))
 
 @php
     $waLink = config('storefront.whatsapp.link');
-    $termsWaHref = filled($waLink)
-        ? $waLink . '?text=' . rawurlencode('Halo ALIGO, saya ingin menanyakan ketentuan pada halaman Syarat & Ketentuan.')
-        : null;
+    $waDisplay = config('storefront.whatsapp.display');
+    $email = config('storefront.email');
+    $affSettings = \App\Models\AffiliateSetting::current();
+    $commissionPct = rtrim(rtrim(number_format((float) $affSettings->commission_percent, 2, ',', '.'), '0'), ',');
+    $minMargin = number_format((int) $affSettings->min_margin_rupiah, 0, ',', '.');
+    $minWithdraw = number_format((int) $affSettings->min_withdrawal_rupiah, 0, ',', '.');
+    $clearanceHours = (int) $affSettings->clearance_hours;
+    $attributionDays = (int) $affSettings->attribution_days;
     $legalCssVer = is_file(public_path('css/favor-legal.css')) ? '?v=' . filemtime(public_path('css/favor-legal.css')) : '';
 @endphp
 
@@ -34,112 +39,152 @@
                     <span class="favor-legal-badge">Dokumen Legal ALIGO</span>
                     <h1>Syarat &amp; Ketentuan</h1>
                     <p class="favor-legal-lead">
-                        Dengan mengakses situs dan menggunakan layanan transaksi digital pada platform ALIGO, Anda
-                        menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan yang tercantum di bawah ini.
+                        Dengan mengakses situs <strong>aligo.id</strong>, membuat akun pelanggan, melakukan pemesanan
+                        produk digital, atau bergabung dengan Program Referral/Affiliate ALIGO, Anda menyetujui seluruh
+                        ketentuan yang tercantum di bawah ini.
                     </p>
                     <div class="favor-legal-meta">
-                        <p class="favor-legal-updated">Terakhir diperbarui: 2 Desember 2026</p>
+                        <p class="favor-legal-updated">Terakhir diperbarui: 22 Desember 2026</p>
                         <nav class="favor-legal-tabs" aria-label="Dokumen legal lainnya">
                             <a href="{{ route('storefront.privacy') }}" class="favor-legal-tab">Kebijakan Privasi</a>
                             <a href="{{ route('storefront.terms') }}" class="favor-legal-tab is-active" aria-current="page">Syarat &amp; Ketentuan</a>
                             <a href="{{ route('storefront.refund') }}" class="favor-legal-tab">Kebijakan Refund</a>
+                            <a href="{{ route('storefront.referral') }}" class="favor-legal-tab">Program Referral</a>
                         </nav>
                     </div>
                 </section>
 
                 <article class="favor-legal-card">
                     <section class="favor-legal-section" id="pasal-1">
-                        <h2><span class="favor-legal-pasal">Pasal 1</span> Ruang Lingkup Layanan</h2>
+                        <h2><span class="favor-legal-pasal">1</span> Definisi dan Ruang Lingkup Layanan</h2>
                         <p>
-                            ALIGO menyediakan layanan pemesanan top up game, pulsa, paket data, voucher digital, dan
-                            layanan digital terkait secara daring. Setelah pembayaran Anda terkonfirmasi, pesanan akan
-                            diteruskan ke penyedia layanan pihak ketiga yang sesuai untuk dikirimkan ke akun atau nomor
-                            tujuan yang Anda daftarkan saat checkout.
+                            ALIGO (Sistem Elektronik: <strong>ALIGO DIGITAL</strong>) menyediakan platform daring untuk
+                            pemesanan produk digital berupa top up game, pulsa, paket data, token PLN prabayar, e-wallet,
+                            dan voucher digital. Pemesanan diteruskan ke penyedia layanan digital resmi setelah pembayaran
+                            terkonfirmasi.
                         </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-2">
-                        <h2><span class="favor-legal-pasal">Pasal 2</span> Akun &amp; Kewajiban Pengguna</h2>
+                        <h2><span class="favor-legal-pasal">2</span> Pendaftaran dan Keamanan Akun</h2>
                         <ul>
-                            <li>Anda dapat bertransaksi sebagai tamu tanpa mendaftar akun, atau mendaftar akun pelanggan ALIGO untuk mengakses riwayat transaksi dan dashboard akun.</li>
-                            <li>Pendaftaran akun memerlukan data yang akurat (nama, username, email, dan nomor WhatsApp) serta verifikasi email menggunakan kode OTP.</li>
-                            <li>Anda bertanggung jawab penuh menjaga kerahasiaan kata sandi dan keamanan perangkat yang digunakan untuk mengakses akun.</li>
-                            <li>Pengguna dilarang menggunakan layanan ALIGO untuk aktivitas melanggar hukum, penipuan pembayaran, penyalahgunaan sistem, atau upaya memanipulasi permintaan transaksi.</li>
-                            <li>ALIGO berhak membatasi atau menonaktifkan akun yang terindikasi melakukan pelanggaran atau penyalahgunaan layanan.</li>
+                            <li>Anda dapat bertransaksi sebagai tamu tanpa login, atau mendaftar akun pelanggan ALIGO untuk memantau riwayat transaksi dan mengikuti Program Referral/Affiliate.</li>
+                            <li>Pendaftaran akun memerlukan data yang akurat dan verifikasi kepemilikan email melalui kode OTP.</li>
+                            <li>Anda bertanggung jawab penuh menjaga kerahasiaan kata sandi, kode OTP, dan keamanan perangkat yang digunakan.</li>
                         </ul>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-3">
-                        <h2><span class="favor-legal-pasal">Pasal 3</span> Data Pemesanan &amp; Verifikasi ID</h2>
-                        <p>
-                            Anda bertanggung jawab penuh memastikan kebenaran seluruh data yang dimasukkan sebelum
-                            menyelesaikan checkout, termasuk ID akun game, Zone/Server, nomor tujuan, alamat email, dan
-                            nomor WhatsApp.
-                        </p>
+                        <h2><span class="favor-legal-pasal">3</span> Ketentuan Pemesanan Produk Digital</h2>
                         <ul>
-                            <li>Untuk produk yang mendukung fitur <strong>Cek ID otomatis</strong>, gunakan fitur tersebut untuk memastikan nama akun tujuan sudah sesuai sebelum membayar.</li>
-                            <li>Kesalahan pengisian ID, Server, atau nomor tujuan yang mengakibatkan produk terkirim ke akun lain sepenuhnya menjadi tanggung jawab pengguna dan tidak dapat dibatalkan.</li>
+                            <li>Harga dan ketersediaan produk dapat berubah sewaktu-waktu mengikuti pembaruan katalog dari penyedia layanan.</li>
+                            <li>Sebelum menekan konfirmasi pesanan, pelanggan wajib memastikan produk, nominal, ID game, Zone/Server, atau nomor tujuan sudah benar.</li>
+                            <li>Untuk produk yang menyediakan fitur <strong>Cek ID</strong>, pelanggan disarankan memverifikasi nama akun tujuan sebelum melanjutkan pembayaran.</li>
                         </ul>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-4">
-                        <h2><span class="favor-legal-pasal">Pasal 4</span> Harga, Pembayaran &amp; Konfirmasi</h2>
+                        <h2><span class="favor-legal-pasal">4</span> Ketentuan Pembayaran</h2>
                         <ul>
-                            <li>Harga produk, promo (bila ada), dan biaya layanan kanal pembayaran ditampilkan secara transparan sebelum Anda mengonfirmasi pesanan.</li>
-                            <li>Pembayaran dapat dilakukan melalui kanal pembayaran otomatis yang tersedia saat checkout (QRIS, e-wallet, virtual account bank, atau gerai retail) maupun metode transfer bank manual yang aktif.</li>
-                            <li>Setiap tagihan memiliki batas waktu pembayaran. Tagihan yang tidak dibayar hingga melewati batas waktu akan kedaluwarsa dan dibatalkan secara otomatis oleh sistem.</li>
-                            <li>Untuk metode <strong>transfer bank manual</strong>, Anda wajib mengunggah bukti transfer sesuai nominal tagihan pada halaman pembayaran atau melalui halaman <a href="{{ route('storefront.payment-confirmation') }}">Konfirmasi Pembayaran</a> agar dapat diverifikasi oleh tim admin.</li>
-                            <li>Sistem menerapkan mekanisme pencegahan klik ganda (<em>idempotency</em>) untuk menghindari terbentuknya tagihan duplikat dari permintaan yang sama.</li>
+                            <li><strong>Pembayaran Otomatis (Duitku):</strong> tersedia melalui Virtual Account, QRIS Otomatis, e-wallet, dan gerai retail sesuai kanal aktif. Biaya administrasi payment gateway ditanggung pelanggan dan ditampilkan sebelum konfirmasi pembayaran.</li>
+                            <li><strong>Transfer Bank Manual &amp; QRIS Manual:</strong> dana ditransfer langsung ke rekening/QRIS resmi ALIGO, lalu pelanggan mengunggah bukti pembayaran untuk diverifikasi secara manual oleh admin.</li>
+                            <li>Pembayaran wajib dilakukan sesuai nominal tagihan sebelum batas waktu kadaluarsa invoice.</li>
                         </ul>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-5">
-                        <h2><span class="favor-legal-pasal">Pasal 5</span> Pemrosesan &amp; Pengiriman Pesanan</h2>
-                        <ul>
-                            <li>Pesanan tidak diproses sebelum pembayaran berstatus lunas/terkonfirmasi.</li>
-                            <li>Untuk kanal pembayaran otomatis, pemrosesan dimulai segera setelah konfirmasi pembayaran diterima dari mitra gerbang pembayaran. Untuk transfer manual, pemrosesan dimulai setelah bukti transfer disetujui oleh admin.</li>
-                            <li>Status transaksi dapat dipantau sewaktu-waktu melalui halaman <a href="{{ route('storefront.invoices') }}">Cek Transaksi</a> menggunakan nomor referensi invoice, atau melalui dashboard pelanggan bila Anda login.</li>
-                            <li>Hasil pesanan tertentu (seperti kode voucher atau token) dilindungi verifikasi kepemilikan agar hanya dapat dilihat oleh pemesan yang sah.</li>
-                        </ul>
-                    </section>
-
-                    <section class="favor-legal-section" id="pasal-6">
-                        <h2><span class="favor-legal-pasal">Pasal 6</span> Pembatalan &amp; Pengembalian Dana</h2>
+                        <h2><span class="favor-legal-pasal">5</span> Ketentuan Pemrosesan Transaksi</h2>
                         <p>
-                            Produk digital dikirim langsung ke akun tujuan sehingga pesanan yang datanya benar dan telah
-                            diproses ke penyedia layanan tidak dapat dibatalkan secara sepihak. Ketentuan lengkap mengenai
-                            kondisi yang memenuhi syarat pengembalian dana, pengecualian, dan tata cara pengajuan diatur
-                            secara terpisah pada halaman <a href="{{ route('storefront.refund') }}">Kebijakan Refund</a>.
+                            Setelah status pembayaran terkonfirmasi lunas (<code>PAID</code>), sistem meneruskan pesanan
+                            ke penyedia layanan digital (Digiflazz). Waktu pemrosesan umumnya berlangsung otomatis, namun
+                            dapat tertunda sementara apabila terjadi antrean atau gangguan pada penyedia layanan maupun
+                            penerbit game/operator.
                         </p>
                     </section>
 
+                    <section class="favor-legal-section" id="pasal-6">
+                        <h2><span class="favor-legal-pasal">6</span> Kewajiban dan Tanggung Jawab Pelanggan</h2>
+                        <ul>
+                            <li>Memberikan data akun tujuan dan kontak yang valid serta aktif.</li>
+                            <li>Menyimpan nomor referensi invoice dan bukti pembayaran untuk keperluan pengecekan atau bantuan.</li>
+                            <li>Tidak menggunakan layanan ALIGO untuk aktivitas melanggar hukum, pencucian uang, atau transaksi tidak sah.</li>
+                        </ul>
+                    </section>
+
                     <section class="favor-legal-section" id="pasal-7">
-                        <h2><span class="favor-legal-pasal">Pasal 7</span> Batasan Tanggung Jawab</h2>
+                        <h2><span class="favor-legal-pasal">7</span> Produk Digital yang Sudah Berhasil Dikirim</h2>
                         <p>
-                            ALIGO berperan sebagai perantara transaksi antara pengguna dengan penyedia layanan produk
-                            digital serta mitra pembayaran. ALIGO tidak bertanggung jawab atas gangguan teknis di luar
-                            kendali sistem kami, termasuk pemeliharaan server penerbit game, gangguan jaringan perbankan,
-                            atau pembatasan akun oleh pihak penerbit layanan tujuan. Meski demikian, tim ALIGO akan
-                            membantu memantau dan menindaklanjuti kendala transaksi secara wajar.
+                            Produk digital bersifat langsung terkirim ke akun atau nomor tujuan dan tidak dapat ditarik
+                            kembali. Pesanan yang telah berstatus berhasil (<code>SUCCESS</code>) sesuai data yang
+                            dimasukkan pelanggan dianggap selesai dan tunduk pada <a href="{{ route('storefront.refund') }}" style="color:#C6C62A;text-decoration:underline;">Kebijakan Refund</a>.
                         </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-8">
-                        <h2><span class="favor-legal-pasal">Pasal 8</span> Perubahan Ketentuan &amp; Kontak</h2>
+                        <h2><span class="favor-legal-pasal">8</span> Penyalahgunaan Layanan</h2>
                         <p>
-                            ALIGO dapat memperbarui Syarat &amp; Ketentuan ini sewaktu-waktu sesuai kebutuhan operasional
-                            maupun peraturan yang berlaku. Ketentuan yang diperbarui berlaku sejak tanggal pembaruan yang
-                            tercantum pada halaman ini.
+                            Segala bentuk manipulasi permintaan checkout, penyalahgunaan voucher, penggunaan bot/scraping
+                            berlebihan, percobaan <em>self-referral</em>, atau pemalsuan bukti transfer manual dilarang
+                            keras dan dapat mengakibatkan penolakan transaksi maupun pembatasan akun.
                         </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-9">
+                        <h2><span class="favor-legal-pasal">9</span> Program Referral / Affiliate ALIGO</h2>
+                        <ul>
+                            <li>Terbuka bagi pelanggan terdaftar ALIGO yang alamat emailnya telah terverifikasi (<em>open affiliate</em>, satu tingkat / <em>single-level</em>).</li>
+                            <li>Atribusi referral menggunakan mekanisme <em>last-click cookie</em> selama <strong>{{ $attributionDays }} hari</strong> sebelum registrasi dan terkunci permanen pada akun pelanggan baru saat pendaftaran selesai.</li>
+                            <li><em>Self-referral</em> (termasuk penggunaan akun, email, atau nomor telepon yang sama) diblokir secara otomatis oleh sistem dan tidak menghasilkan komisi.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-10">
+                        <h2><span class="favor-legal-pasal">10</span> Perhitungan dan Pencairan Komisi</h2>
+                        <ul>
+                            <li><strong>Formula Komisi:</strong> sebesar <strong>{{ $commissionPct }}%</strong> dari margin bersih transaksi (<code>harga jual - harga modal</code> setelah diskon) dengan pembulatan ke bawah dalam integer Rupiah (<code>floor</code>), berlaku untuk produk dengan margin minimal <strong>Rp{{ $minMargin }}</strong>.</li>
+                            <li><strong>Syarat Transaksi:</strong> komisi hanya dicatat apabila transaksi referral berstatus pembayaran lunas (<code>PAID</code>) <strong>dan</strong> fulfillment berhasil (<code>SUCCESS</code>).</li>
+                            <li><strong>Clearance &amp; Reversal:</strong> komisi masuk status <em>pending clearance</em> selama <strong>{{ $clearanceHours }} jam</strong> sebelum menjadi saldo tersedia. Transaksi yang gagal, dibatalkan, atau di-refund tidak menghasilkan komisi; refund atas transaksi tercatat menimbulkan entri reversal pada ledger immutable.</li>
+                            <li><strong>Pencairan:</strong> minimal penarikan sebesar <strong>Rp{{ $minWithdraw }}</strong> melalui pengajuan di Dashboard Affiliate dan diproses secara manual oleh admin ke rekening bank atau e-wallet terdaftar.</li>
+                            <li>Perubahan persentase komisi di kemudian hari hanya berlaku untuk transaksi baru dan tidak mengubah histori komisi sebelumnya.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-11">
+                        <h2><span class="favor-legal-pasal">11</span> Status Affiliate (ACTIVE, SUSPENDED, DISABLED)</h2>
+                        <ul>
+                            <li><strong>ACTIVE:</strong> link referral aktif, menerima atribusi referral baru, komisi baru, serta dapat mengelola rekening dan mengajukan pencairan.</li>
+                            <li><strong>SUSPENDED:</strong> atribusi referral baru, komisi baru, perubahan rekening, dan pengajuan pencairan baru ditangguhkan sementara. Saldo, referral lama, dan histori ledger tetap dipertahankan; aktivasi kembali dilakukan oleh admin.</li>
+                            <li><strong>DISABLED:</strong> keikutsertaan program dinonaktifkan. Link tidak berlaku untuk atribusi maupun komisi baru, histori tetap tersimpan, dan aktivasi kembali hanya dapat dilakukan oleh admin yang berwenang.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-12">
+                        <h2><span class="favor-legal-pasal">12</span> Pembatasan dan Penutupan Akun</h2>
                         <p>
-                            Apabila Anda membutuhkan klarifikasi terkait ketentuan layanan, silakan hubungi tim kami
-                            melalui halaman <a href="{{ route('storefront.contact') }}">Hubungi Kami</a>
-                            @if (filled($termsWaHref))
-                                atau <a href="{{ $termsWaHref }}" target="_blank" rel="noopener noreferrer">WhatsApp resmi ALIGO</a>.
-                            @else
-                                .
+                            ALIGO berhak menangguhkan atau menonaktifkan akun pelanggan maupun keikutsertaan affiliate
+                            apabila ditemukan pelanggaran terhadap ketentuan ini, indikasi fraud, atau penyalahgunaan
+                            sistem.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-13">
+                        <h2><span class="favor-legal-pasal">13</span> Perubahan Ketentuan</h2>
+                        <p>
+                            ALIGO dapat memperbarui Syarat &amp; Ketentuan ini sewaktu-waktu. Versi terbaru mulai
+                            berlaku sejak dipublikasikan pada halaman ini dengan tanggal pembaruan yang tercantum di atas.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-14">
+                        <h2><span class="favor-legal-pasal">14</span> Kontak Resmi ALIGO</h2>
+                        <ul>
+                            @if ($email)
+                                <li><strong>Email:</strong> <a href="mailto:{{ $email }}" style="color:#C6C62A;">{{ $email }}</a></li>
                             @endif
-                        </p>
+                            @if ($waLink)
+                                <li><strong>WhatsApp:</strong> <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" style="color:#C6C62A;">{{ $waDisplay }}</a></li>
+                            @endif
+                        </ul>
                     </section>
                 </article>
             </div>

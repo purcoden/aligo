@@ -1,11 +1,13 @@
 @extends('store.layouts.app', ['page' => 'legal', 'bodyClass' => 'tgz-page favor-legal-page'])
 
 @section('title', 'Kebijakan Refund — ALIGO')
-@section('description', 'Ketentuan pembatalan pesanan, transaksi gagal, dan prosedur pengembalian dana (refund) di ALIGO.')
+@section('description', 'Kebijakan Refund ALIGO mengenai transaksi berhasil, gagal, pending, pembayaran ganda, verifikasi pengajuan, dan mekanisme pengembalian dana.')
 @section('canonical', route('storefront.refund'))
 
 @php
     $waLink = config('storefront.whatsapp.link');
+    $waDisplay = config('storefront.whatsapp.display');
+    $email = config('storefront.email');
     $refundWaHref = filled($waLink)
         ? $waLink . '?text=' . rawurlencode('Halo ALIGO, saya ingin mengajukan pengecekan/refund transaksi. Nomor invoice saya: ')
         : null;
@@ -34,89 +36,151 @@
                     <span class="favor-legal-badge">Dokumen Legal ALIGO</span>
                     <h1>Kebijakan Refund</h1>
                     <p class="favor-legal-lead">
-                        Kebijakan Refund ini mengatur ketentuan pembatalan pesanan, penanganan transaksi gagal, serta
-                        mekanisme pengembalian dana atau pemrosesan ulang pada layanan ALIGO sebagai bagian yang tidak
-                        terpisahkan dari <a href="{{ route('storefront.terms') }}" style="color:#C6C62A;text-decoration:underline;text-underline-offset:3px;">Syarat &amp; Ketentuan</a>.
+                        Kebijakan Refund ini menjelaskan ketentuan penanganan transaksi gagal, pending, pembayaran ganda,
+                        serta prosedur verifikasi dan pengembalian dana pada platform ALIGO sebagai bagian dari
+                        <a href="{{ route('storefront.terms') }}" style="color:#C6C62A;text-decoration:underline;text-underline-offset:3px;">Syarat &amp; Ketentuan</a>.
                     </p>
                     <div class="favor-legal-meta">
-                        <p class="favor-legal-updated">Terakhir diperbarui: 2 Desember 2026</p>
+                        <p class="favor-legal-updated">Terakhir diperbarui: 22 Desember 2026</p>
                         <nav class="favor-legal-tabs" aria-label="Dokumen legal lainnya">
                             <a href="{{ route('storefront.privacy') }}" class="favor-legal-tab">Kebijakan Privasi</a>
                             <a href="{{ route('storefront.terms') }}" class="favor-legal-tab">Syarat &amp; Ketentuan</a>
                             <a href="{{ route('storefront.refund') }}" class="favor-legal-tab is-active" aria-current="page">Kebijakan Refund</a>
+                            <a href="{{ route('storefront.referral') }}" class="favor-legal-tab">Program Referral</a>
                         </nav>
                     </div>
                 </section>
 
                 <article class="favor-legal-card">
                     <section class="favor-legal-section" id="pasal-1">
-                        <h2><span class="favor-legal-pasal">Pasal 1</span> Prinsip Umum Produk Digital</h2>
+                        <h2><span class="favor-legal-pasal">1</span> Ruang Lingkup Kebijakan Refund</h2>
                         <p>
-                            Produk digital yang disediakan ALIGO — seperti diamond, UC, pulsa, paket data, dan voucher —
-                            dikirim secara elektronik ke akun atau nomor tujuan setelah pembayaran terkonfirmasi. Karena
-                            sifat produk digital yang tidak dapat ditarik kembali setelah berhasil diterima, <strong>pesanan
-                            yang datanya benar dan sudah berstatus berhasil tidak dapat dibatalkan maupun dikembalikan
-                            dananya</strong>.
+                            Kebijakan ini berlaku untuk seluruh pesanan produk digital di ALIGO, baik melalui pembayaran
+                            otomatis (Duitku: Virtual Account, QRIS Otomatis, e-wallet, gerai retail) maupun pembayaran
+                            manual (Transfer Bank Manual dan QRIS Manual).
                         </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-2">
-                        <h2><span class="favor-legal-pasal">Pasal 2</span> Kondisi yang Berhak Mendapat Refund</h2>
-                        <p>Pengembalian dana (refund) atau pemrosesan ulang tanpa biaya tambahan dapat diberikan apabila hasil verifikasi menunjukkan salah satu kondisi berikut:</p>
-                        <ul>
-                            <li><strong>Transaksi Gagal Permanen di Sistem atau Penyedia Layanan:</strong> pembayaran Anda sudah diterima dan terkonfirmasi, namun pesanan gagal diproses atau stok produk tidak tersedia sehingga tidak dapat dikirim ke akun tujuan.</li>
-                            <li><strong>Ketidaksesuaian Produk akibat Kesalahan Sistem:</strong> nominal atau layanan yang terkirim berbeda dari pesanan yang tercantum pada invoice akibat kesalahan teknis di sisi sistem ALIGO.</li>
-                            <li><strong>Pembayaran Ganda akibat Gangguan Teknis:</strong> dana terdebit lebih dari satu kali untuk satu pesanan yang sama akibat gangguan teknis pada jalur pembayaran, bukan karena pengguna membuat lebih dari satu pesanan secara sengaja.</li>
-                            <li><strong>Transfer Manual Tidak Dapat Diproses:</strong> dana transfer manual telah masuk ke rekening tujuan ALIGO namun pesanan tidak dapat dipenuhi atau dibatalkan oleh sistem sebelum diteruskan ke penyedia layanan.</li>
-                        </ul>
+                        <h2><span class="favor-legal-pasal">2</span> Kondisi Transaksi Berhasil</h2>
+                        <p>
+                            Karena sifat produk digital yang langsung terkirim dan tidak dapat ditarik kembali setelah
+                            diterima akun/nomor tujuan, pesanan yang telah berstatus <strong>berhasil (<code>SUCCESS</code>)</strong>
+                            sesuai data pesanan pelanggan tidak dapat dibatalkan maupun dikembalikan dananya.
+                        </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-3">
-                        <h2><span class="favor-legal-pasal">Pasal 3</span> Kondisi yang Tidak Dapat Direfund</h2>
-                        <ul>
-                            <li>Pesanan yang telah berhasil diproses dan terkirim ke akun atau nomor tujuan sesuai data pada invoice.</li>
-                            <li>Kesalahan pengisian data oleh pengguna saat checkout (ID game salah, Server/Zone salah, atau nomor tujuan salah).</li>
-                            <li>Perubahan keputusan pengguna setelah pembayaran terkonfirmasi (misalnya ingin mengganti nominal atau produk lain).</li>
-                            <li>Kendala pada akun tujuan di luar kendali ALIGO, seperti akun game dibatasi atau diblokir oleh penerbit setelah pengiriman berhasil.</li>
-                            <li>Tagihan yang melewati batas waktu pembayaran (kedaluwarsa) tanpa dana yang berhasil masuk ke sistem ALIGO.</li>
-                        </ul>
+                        <h2><span class="favor-legal-pasal">3</span> Kondisi Transaksi Gagal</h2>
+                        <p>
+                            Apabila pembayaran telah terkonfirmasi lunas (<code>PAID</code>), namun pesanan gagal
+                            diproses secara permanen oleh sistem atau penyedia layanan (Digiflazz) karena gangguan
+                            provider atau stok tidak tersedia, pelanggan berhak mengajukan pemrosesan ulang atau
+                            pengembalian dana setelah diverifikasi tim ALIGO.
+                        </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-4">
-                        <h2><span class="favor-legal-pasal">Pasal 4</span> Penanganan Transaksi Gagal &amp; Tertunda</h2>
-                        <ul>
-                            <li>Apabila pembayaran Anda sudah lunas tetapi status pesanan masih <strong>Menunggu / Diproses</strong> karena antrean atau gangguan sementara pada penyedia layanan, mohon tidak melakukan pembayaran ulang. Tim ALIGO akan memantau hingga pesanan terselesaikan atau gagal secara final.</li>
-                            <li>Untuk transaksi dengan metode transfer manual yang belum terverifikasi, pastikan Anda telah mengunggah bukti transfer melalui halaman pembayaran atau <a href="{{ route('storefront.payment-confirmation') }}">Konfirmasi Pembayaran</a>.</li>
-                            <li>Apabila transaksi dinyatakan gagal secara final setelah verifikasi, ALIGO akan menawarkan pemrosesan ulang atau pengembalian dana sesuai kesepakatan dan ketersediaan layanan.</li>
-                        </ul>
+                        <h2><span class="favor-legal-pasal">4</span> Kondisi Transaksi Pending atau Processing</h2>
+                        <p>
+                            Transaksi yang masih berstatus <code>WAITING</code> atau <code>PROCESSING</code> berarti
+                            pesanan sedang diproses oleh penyedia layanan atau menunggu konfirmasi status final. Refund
+                            belum dapat diputuskan selama status final dari penyedia layanan belum diterima, untuk
+                            mencegah pengiriman ganda dan refund ganda secara bersamaan.
+                        </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-5">
-                        <h2><span class="favor-legal-pasal">Pasal 5</span> Prosedur Pengajuan &amp; Verifikasi</h2>
-                        <ol>
-                            <li>Periksa terlebih dahulu status pesanan Anda di halaman <a href="{{ route('storefront.invoices') }}">Cek Transaksi</a> atau di dashboard akun pelanggan.</li>
-                            <li>Hubungi tim dukungan ALIGO melalui saluran resmi dengan menyertakan <strong>nomor referensi/invoice</strong>, <strong>bukti pembayaran</strong>, serta penjelasan singkat mengenai kendala yang dialami.</li>
-                            <li>Tim ALIGO akan mencocokkan data pembayaran dan log status pengiriman bersama mitra pembayaran atau penyedia layanan.</li>
-                            <li>Setelah pengajuan dinyatakan memenuhi syarat, pengembalian dana akan diproses ke metode pembayaran asal atau rekening pengirim yang terverifikasi, dengan waktu pencairan mengikuti prosedur operasional masing-masing bank atau penyedia kanal pembayaran.</li>
-                        </ol>
-                        <div class="favor-legal-note">
-                            Sebaiknya laporkan kendala transaksi sesegera mungkin setelah transaksi dilakukan agar proses
-                            penelusuran bukti pembayaran dan log penyedia layanan dapat berjalan lebih cepat.
-                        </div>
+                        <h2><span class="favor-legal-pasal">5</span> Produk Belum Diterima</h2>
+                        <p>
+                            Jika status transaksi menunjukkan berhasil namun item belum terlihat pada akun tujuan,
+                            pelanggan dapat melakukan <em>re-login</em> pada aplikasi/game terkait lalu menghubungi tim
+                            bantuan ALIGO dengan menyertakan nomor invoice dan tangkapan layar riwayat akun agar kami
+                            dapat melakukan pengecekan ke penyedia layanan.
+                        </p>
                     </section>
 
                     <section class="favor-legal-section" id="pasal-6">
-                        <h2><span class="favor-legal-pasal">Pasal 6</span> Kontak &amp; Bantuan</h2>
+                        <h2><span class="favor-legal-pasal">6</span> Kesalahan Input Data Pelanggan</h2>
                         <p>
-                            Untuk pengajuan pengecekan transaksi gagal atau permohonan refund, silakan hubungi tim ALIGO
-                            melalui halaman <a href="{{ route('storefront.contact') }}">Hubungi Kami</a>
-                            @if (filled($refundWaHref))
-                                atau melalui <a href="{{ $refundWaHref }}" target="_blank" rel="noopener noreferrer">WhatsApp resmi ALIGO</a>.
-                            @else
-                                .
-                            @endif
-                            Anda juga dapat membaca jawaban atas pertanyaan umum di halaman <a href="{{ route('storefront.faq') }}">FAQ</a>.
+                            Kesalahan pengisian ID game, Zone/Server, atau nomor tujuan oleh pelanggan saat checkout
+                            berada di luar tanggung jawab ALIGO. Jika produk berhasil terkirim ke akun/nomor yang
+                            dimasukkan pelanggan, transaksi tidak memenuhi syarat refund.
                         </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-7">
+                        <h2><span class="favor-legal-pasal">7</span> Pembayaran Ganda</h2>
+                        <p>
+                            Apabila terjadi pendebitan dana lebih dari satu kali untuk satu pesanan yang sama akibat
+                            gangguan teknis jalur pembayaran (bukan karena pelanggan membuat beberapa pesanan berbeda),
+                            pelanggan dapat melaporkan kejadian tersebut dengan melampirkan bukti mutasi/pembayaran
+                            untuk diverifikasi dan dikembalikan kelebihannya.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-8">
+                        <h2><span class="favor-legal-pasal">8</span> Pembatalan Transaksi</h2>
+                        <ul>
+                            <li>Pesanan yang belum dibayar (<code>UNPAID</code>) akan otomatis dibatalkan/kadaluarsa apabila melewati batas waktu pembayaran tanpa biaya apa pun.</li>
+                            <li>Pesanan yang sudah lunas dan telah diteruskan ke penyedia layanan tidak dapat dibatalkan sepihak oleh pelanggan.</li>
+                            <li>Untuk pembayaran manual/QRIS manual yang ditolak admin karena bukti tidak valid atau dana tidak masuk, pesanan dibatalkan tanpa pemrosesan produk.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-9">
+                        <h2><span class="favor-legal-pasal">9</span> Pemeriksaan dan Verifikasi Pengajuan Refund</h2>
+                        <p>
+                            Saat ini ALIGO <strong>tidak menyediakan fitur refund otomatis secara mandiri</strong> di
+                            sisi pengguna. Setiap pengajuan refund diperiksa dan diverifikasi secara manual oleh tim
+                            admin ALIGO dengan mencocokkan nomor invoice, status pembayaran (Duitku atau mutasi rekening
+                            manual), serta log status fulfillment dari penyedia layanan.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-10">
+                        <h2><span class="favor-legal-pasal">10</span> Metode Pengembalian Dana</h2>
+                        <p>
+                            Setelah pengajuan refund disetujui berdasarkan hasil verifikasi, pengembalian dana diproses
+                            secara manual oleh admin ALIGO melalui transfer ke rekening bank atau e-wallet milik
+                            pelanggan yang diverifikasi sesuai dengan data pemesan/pengirim. Transaksi yang di-refund
+                            secara otomatis juga membatalkan/me-reversal komisi affiliate terkait apabila transaksi
+                            tersebut berasal dari referral.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-11">
+                        <h2><span class="favor-legal-pasal">11</span> Estimasi Proses Berdasarkan Prosedur Aktual</h2>
+                        <p>
+                            Durasi penanganan bergantung pada kelengkapan data dari pelanggan serta waktu konfirmasi
+                            status akhir dari penyedia pembayaran (Duitku/bank) dan penyedia fulfillment (Digiflazz).
+                            Tim ALIGO akan memberikan pembaruan status pengecekan melalui kanal komunikasi resmi yang
+                            Anda gunakan saat melapor.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-12">
+                        <h2><span class="favor-legal-pasal">12</span> Kondisi yang Tidak Memenuhi Syarat Refund</h2>
+                        <ul>
+                            <li>Pesanan telah berstatus berhasil (<code>SUCCESS</code>) dan terkirim sesuai data pada invoice.</li>
+                            <li>Kesalahan penulisan ID game, Zone/Server, atau nomor tujuan oleh pelanggan.</li>
+                            <li>Perubahan keputusan pelanggan setelah pembayaran terkonfirmasi.</li>
+                            <li>Pembatasan, pemblokiran, atau sanksi pada akun game/penerima oleh pihak penerbit setelah produk berhasil dikirim.</li>
+                            <li>Pengajuan tanpa bukti transaksi/invoice yang dapat diverifikasi.</li>
+                        </ul>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-13">
+                        <h2><span class="favor-legal-pasal">13</span> Kontak Bantuan Resmi</h2>
+                        <p>Sertakan <strong>nomor invoice</strong>, bukti pembayaran, dan kronologi singkat saat menghubungi tim bantuan ALIGO:</p>
+                        <ul>
+                            @if ($refundWaHref)
+                                <li><strong>WhatsApp Bantuan:</strong> <a href="{{ $refundWaHref }}" target="_blank" rel="noopener noreferrer" style="color:#C6C62A;">{{ $waDisplay }}</a></li>
+                            @endif
+                            @if ($email)
+                                <li><strong>Email Resmi:</strong> <a href="mailto:{{ $email }}" style="color:#C6C62A;">{{ $email }}</a></li>
+                            @endif
+                        </ul>
                     </section>
                 </article>
             </div>

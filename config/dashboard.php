@@ -27,34 +27,14 @@ return [
 
     'groups' => [
         [
-            'label' => 'Utama',
+            'label' => 'Menu Utama',
             'items' => [
                 ['key' => 'dashboard', 'route' => 'storefront.dashboard.index', 'match' => 'storefront.dashboard.index',
                  'label' => 'Dashboard', 'short' => 'Dashboard', 'account' => 'Dashboard', 'icon' => 'grid', 'enabled' => true],
-                ['key' => 'order', 'route' => 'storefront.dashboard.order', 'match' => 'storefront.dashboard.order*',
-                 'label' => 'Order / Top Up', 'short' => 'Order', 'account' => 'Order / Top Up', 'icon' => 'plus', 'main' => true, 'enabled' => true],
-            ],
-        ],
-        [
-            'label' => 'Akun',
-            'items' => [
                 ['key' => 'history', 'route' => 'storefront.dashboard.history', 'match' => 'storefront.dashboard.history',
                  'label' => 'Riwayat Transaksi', 'short' => 'Transaksi', 'account' => 'Riwayat Transaksi', 'icon' => 'receipt', 'enabled' => true],
-                ['key' => 'report', 'route' => 'storefront.dashboard.report', 'match' => 'storefront.dashboard.report',
-                 'label' => 'Laporan', 'short' => 'Laporan', 'account' => 'Laporan', 'icon' => 'doc', 'enabled' => true],
-                ['key' => 'profile', 'route' => 'storefront.dashboard.profile', 'match' => 'storefront.dashboard.profile*',
-                 'label' => 'Profil & Keamanan', 'short' => 'Profil', 'account' => 'Profil', 'icon' => 'user', 'enabled' => true],
-            ],
-        ],
-        [
-            'label' => 'Bantuan',
-            'items' => [
-                ['key' => 'payment-confirmation', 'route' => 'storefront.payment-confirmation', 'match' => 'storefront.payment-confirmation*',
-                 'label' => 'Konfirmasi Pembayaran', 'account' => null, 'icon' => 'wallet', 'enabled' => true],
-                ['key' => 'whatsapp', 'config' => 'storefront.whatsapp.link', 'external' => true,
-                 'label' => 'Chat Admin', 'account' => null, 'icon' => 'whatsapp', 'enabled' => true],
-                ['key' => 'site', 'route' => 'storefront.home', 'match' => null,
-                 'label' => 'Lihat Situs', 'account' => null, 'icon' => 'bolt', 'enabled' => true],
+                ['key' => 'affiliate', 'route' => 'storefront.dashboard.affiliate', 'match' => 'storefront.dashboard.affiliate*',
+                 'label' => 'Program Affiliate', 'short' => 'Affiliate', 'account' => 'Program Affiliate', 'icon' => 'users', 'enabled' => true],
             ],
         ],
     ],
@@ -63,7 +43,7 @@ return [
     'avatar' => ['variants' => 8],
 
     /* Bottom bar mobile: kunci item dari 'groups', urut kiri → kanan. */
-    'bottom' => ['dashboard', 'history', 'order', 'report', 'profile'],
+    'bottom' => ['dashboard', 'history', 'affiliate'],
 
     /*
     |--------------------------------------------------------------------------

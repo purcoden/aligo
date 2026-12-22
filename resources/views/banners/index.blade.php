@@ -1,4 +1,4 @@
-@section('title', 'Banner Promotion')
+@section('title', 'Banner Promosi')
 <x-app-layout>
 
     @include('vipayment.partials.table-styles')
@@ -16,7 +16,7 @@
     <div class="container-fluid">
         <div class="header-box d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
             <div>
-                <h5 class="mb-0 fw-bold">Banner Promotion</h5>
+                <h5 class="mb-0 fw-bold">Banner Promosi</h5>
                 <span class="text-muted small">
                     Banner promosi etalase — urutan tampil mengikuti prioritas, angka terkecil di depan
                 </span>

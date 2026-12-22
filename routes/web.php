@@ -106,6 +106,7 @@ Route::view('/kebijakan-privasi', 'store.legal.privacy')->name('storefront.priva
 Route::view('/faq', 'store.legal.faq')->name('storefront.faq');
 Route::view('/refund-policy', 'store.legal.refund')->name('storefront.refund');
 Route::view('/kontak', 'store.legal.contact')->name('storefront.contact');
+Route::get('/referral', [\App\Http\Controllers\Store\AffiliateController::class, 'landing'])->name('storefront.referral');
 
 // Auth session pelanggan — guard 'customer', terpisah dari guard 'web' panel
 // admin. 'guest:customer' / 'auth:customer' supaya pelanggan yang sudah
@@ -227,15 +228,26 @@ Route::prefix('dashboard')
         Route::get('/history', [StoreDashboardController::class, 'history'])->name('history');
         Route::get('/report', [StoreDashboardController::class, 'report'])->name('report');
 
-        // Order dari dashboard: katalog per kategori + form beli. Hanya halaman;
-        // checkout tetap POST /checkout (storefront.checkout) dan pembayaran tetap
-        // /pembayaran/* — tidak diubah. {filterKey} = key CatalogFilter aktif.
-        Route::get('/order', [DashboardOrderController::class, 'index'])->name('order');
-        Route::get('/order/{filterKey}', [DashboardOrderController::class, 'catalog'])
+        // Program Affiliate / Referral pelanggan (menyatu di dashboard pelanggan).
+        Route::get('/affiliate', [\App\Http\Controllers\Store\AffiliateController::class, 'index'])->name('affiliate');
+        Route::post('/affiliate/join', [\App\Http\Controllers\Store\AffiliateController::class, 'join'])
+            ->middleware('throttle:10,1,dashboard-affiliate-join:')
+            ->name('affiliate.join');
+        Route::put('/affiliate/payout-info', [\App\Http\Controllers\Store\AffiliateController::class, 'updatePayoutInfo'])
+            ->middleware('throttle:15,1,dashboard-affiliate-info:')
+            ->name('affiliate.payout-info');
+        Route::post('/affiliate/payout', [\App\Http\Controllers\Store\AffiliateController::class, 'requestPayout'])
+            ->middleware('throttle:10,1,dashboard-affiliate-payout:')
+            ->name('affiliate.payout');
+
+        // Pemesanan dipusatkan di storefront publik; seluruh route lama /dashboard/order*
+        // diarahkan aman ke storefront agar dashboard murni menjadi Account Center.
+        Route::get('/order', fn () => redirect()->route('storefront.home'))->name('order');
+        Route::get('/order/{filterKey}', fn () => redirect()->route('storefront.home'))
             ->where('filterKey', '[a-z0-9\-]+')
             ->name('order.catalog');
-        Route::get('/order/{filterKey}/{category:slug}', [DashboardOrderController::class, 'form'])
-            ->where('filterKey', '[a-z0-9\-]+')
+        Route::get('/order/{filterKey}/{slug}', fn (string $filterKey, string $slug) => redirect()->route('storefront.product', ['category' => $slug]))
+            ->where(['filterKey' => '[a-z0-9\-]+', 'slug' => '[a-z0-9\-]+'])
             ->name('order.product');
 
         Route::get('/profile', [StoreDashboardController::class, 'profile'])->name('profile');
@@ -406,12 +418,27 @@ Route::prefix('admin')->group(function () {
         // --- MODUL TRANSFER MANUAL (rekening tujuan) ---
         Route::prefix('manual-transfer')->name('manual-transfer.')->whereNumber('manualTransferAccount')->group(function () {
             Route::get('/', [ManualTransferAccountController::class, 'index'])->name('index')->middleware('checkAccess:manual-transfer,view');
+            Route::put('/qris-manual', [PaymentSettingController::class, 'updateQrisManual'])->name('qris.update')->middleware('checkAccess:manual-transfer,edit');
             Route::post('/', [ManualTransferAccountController::class, 'store'])->name('store')->middleware('checkAccess:manual-transfer,create');
             Route::get('/{manualTransferAccount}', [ManualTransferAccountController::class, 'show'])->name('show')->middleware('checkAccess:manual-transfer,view');
             Route::put('/{manualTransferAccount}', [ManualTransferAccountController::class, 'update'])->name('update')->middleware('checkAccess:manual-transfer,edit');
             Route::patch('/{manualTransferAccount}/toggle', [ManualTransferAccountController::class, 'toggle'])->name('toggle')->middleware('checkAccess:manual-transfer,edit');
             Route::patch('/{manualTransferAccount}/move', [ManualTransferAccountController::class, 'move'])->name('move')->middleware('checkAccess:manual-transfer,edit');
             Route::delete('/{manualTransferAccount}', [ManualTransferAccountController::class, 'destroy'])->name('destroy')->middleware('checkAccess:manual-transfer,delete');
+        });
+
+        // --- MODUL AFFILIATE / REFERRAL ---
+        Route::prefix('affiliates')->name('affiliates.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AffiliateController::class, 'index'])
+                ->name('index')->middleware('checkAccess:customers,view');
+            Route::put('/settings', [\App\Http\Controllers\Admin\AffiliateController::class, 'updateSettings'])
+                ->name('settings.update')->middleware('checkAccess:customers,edit');
+            Route::patch('/{affiliate}/status', [\App\Http\Controllers\Admin\AffiliateController::class, 'updateStatus'])
+                ->whereNumber('affiliate')->name('status')->middleware('checkAccess:customers,edit');
+            Route::post('/payouts/{payout}/approve', [\App\Http\Controllers\Admin\AffiliateController::class, 'approvePayout'])
+                ->whereNumber('payout')->name('payouts.approve')->middleware('checkAccess:customers,edit');
+            Route::post('/payouts/{payout}/reject', [\App\Http\Controllers\Admin\AffiliateController::class, 'rejectPayout'])
+                ->whereNumber('payout')->name('payouts.reject')->middleware('checkAccess:customers,edit');
         });
 
         // --- MODUL VOUCHER ---

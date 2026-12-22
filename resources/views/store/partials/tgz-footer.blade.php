@@ -100,7 +100,7 @@
                 <h3 class="aligo-footer__heading">Kemitraan &amp; Legal</h3>
                 <nav class="aligo-footer__links" aria-label="Kemitraan dan Legal">
                     <a href="{{ route('storefront.payment-confirmation') }}">Konfirmasi Pembayaran</a>
-                    <a href="{{ route('storefront.contact') }}">Kemitraan &amp; Reseller</a>
+                    <a href="{{ route('storefront.referral') }}">Program Referral ALIGO</a>
                     <a href="{{ route('storefront.privacy') }}">Kebijakan Privasi</a>
                     <a href="{{ route('storefront.terms') }}">Syarat &amp; Ketentuan</a>
                     <a href="{{ route('storefront.refund') }}">Kebijakan Refund</a>

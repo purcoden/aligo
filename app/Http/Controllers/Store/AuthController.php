@@ -39,13 +39,17 @@ class AuthController extends Controller
         return $hash ??= \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32));
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
         if (Auth::guard('customer')->check()) {
             return redirect()->route('storefront.home');
         }
 
-        ClientKey::ensureDevice(request());
+        if ($request->query('from') === 'referral') {
+            $request->session()->put('url.intended', route('storefront.dashboard.affiliate'));
+        }
+
+        ClientKey::ensureDevice($request);
 
         return view('store.auth.login');
     }
@@ -107,13 +111,17 @@ class AuthController extends Controller
         return redirect()->intended(route('storefront.dashboard.index'));
     }
 
-    public function showRegister()
+    public function showRegister(Request $request)
     {
         if (Auth::guard('customer')->check()) {
             return redirect()->route('storefront.home');
         }
 
-        ClientKey::ensureDevice(request());
+        if ($request->query('from') === 'referral') {
+            $request->session()->put('url.intended', route('storefront.dashboard.affiliate'));
+        }
+
+        ClientKey::ensureDevice($request);
 
         return view('store.auth.register');
     }
@@ -194,6 +202,14 @@ class AuthController extends Controller
 
         $guard->recordRegistration($request, $data['email'], $phone);
 
+        // Kunci atribusi referral (last-click cookie 30 hari) sekali saat registrasi.
+        try {
+            app(\App\Services\Affiliate\AffiliateService::class)
+                ->attributeOnRegister($customer, $request->cookie(\App\Services\Affiliate\AffiliateService::COOKIE_NAME));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         if (config('registration.otp_enabled')) {
             return $this->startVerification($request, $customer, 'Pendaftaran berhasil. Verifikasi emailmu untuk mulai memakai akun.');
         }
@@ -202,7 +218,7 @@ class AuthController extends Controller
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
-        return redirect()->route('storefront.dashboard.index')->with('status', 'Pendaftaran berhasil. Selamat datang!');
+        return redirect()->intended(route('storefront.dashboard.index'))->with('status', 'Pendaftaran berhasil. Selamat datang!');
     }
 
     /**

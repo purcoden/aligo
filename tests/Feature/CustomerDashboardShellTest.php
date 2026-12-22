@@ -70,12 +70,15 @@ class CustomerDashboardShellTest extends TestCase
 
         $html = $this->get('/dashboard/history')->assertOk()->getContent();
 
-        foreach (['Dashboard', 'Riwayat Transaksi', 'Laporan', 'Profil &amp; Keamanan', 'Konfirmasi Pembayaran', 'Lihat Situs'] as $label) {
+        foreach (['Dashboard', 'Riwayat Transaksi', 'Program Affiliate'] as $label) {
             $this->assertStringContainsString($label, $html);
         }
 
+        $this->assertStringNotContainsString('Order / Top Up', $html);
+        $this->assertStringNotContainsString('Konfirmasi Pembayaran', $html);
+        $this->assertStringNotContainsString('Chat Admin', $html);
+        $this->assertStringNotContainsString('fv-dash-brand__wordmark', $html);
         $this->assertStringNotContainsString('Mutasi', $html);
-        $this->assertStringNotContainsString('Affiliate', $html);
         $this->assertStringNotContainsString('Saldo', $html);
 
         // Tepat satu tautan aktif di sidebar (+ satu di drawer, + satu di bottom bar).
@@ -93,7 +96,7 @@ class CustomerDashboardShellTest extends TestCase
         $this->assertStringContainsString('aria-controls="dash-drawer"', $html);
         $this->assertMatchesRegularExpression('/id="dash-drawer"[^>]*data-role="mobile-drawer"[^>]*inert/', $html);
         $this->assertStringContainsString('data-role="mobile-drawer-link"', $html);
-        $this->assertStringContainsString('class="ag-bottombar ag-bottombar--5"', $html);
+        $this->assertStringContainsString('class="ag-bottombar ag-bottombar--3"', $html);
         $this->assertStringContainsString('href="#dash-main"', $html);
     }
 
@@ -120,7 +123,6 @@ class CustomerDashboardShellTest extends TestCase
         // Tombol akun di navbar publik mengarah ke dashboard pelanggan.
         $this->assertStringContainsString(route('storefront.dashboard.index'), $html);
         $this->assertStringNotContainsString('/dashboard/mutation', $html);
-        $this->assertStringNotContainsString('/dashboard/affiliate', $html);
     }
 
     public function test_guest_sees_the_unchanged_public_page(): void

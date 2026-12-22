@@ -67,8 +67,7 @@
         {{-- Sidebar desktop (>=1280px) dan rail ikon (768-1279px). Disembunyikan di mobile. --}}
         <aside class="ag-dash__side">
             <a href="{{ route('storefront.dashboard.index') }}" class="fv-dash-brand" aria-label="Dashboard ALIGO">
-                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo" loading="eager">
-                <span class="fv-dash-brand__wordmark">ALIGO</span>
+                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }}" alt="ALIGO" class="fv-dash-brand__logo" width="112" height="32" loading="eager">
                 <span class="fv-dash-brand__badge">Akun</span>
             </a>
 
@@ -128,8 +127,7 @@
         <div class="ag-dash-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu dashboard">
             <div class="fv-drawer-brand">
                 <span class="fv-drawer-brand__lockup">
-                    <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo.webp') }}" alt="ALIGO" class="fv-dash-brand__logo">
-                    <span class="fv-dash-brand__wordmark">ALIGO</span>
+                    <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }}" alt="ALIGO" class="fv-dash-brand__logo" width="112" height="32">
                 </span>
                 <button type="button" class="fv-drawer-close" data-role="mobile-drawer-close" aria-label="Tutup menu">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
