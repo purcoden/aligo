@@ -23,11 +23,7 @@ class DigiflazzTenNewGamesCatalogTest extends TestCase
         $this->assertSame(10, ServiceCategory::where('kind', VipService::KIND_GAME)->count());
         $this->assertSame(55, VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->count());
 
-        // Apply official ALIGO competitive pricing policy
-        $result = app(DigiflazzPricingPolicy::class)->run(true);
-        $this->assertSame(55, $result['evaluated']);
-        $this->assertSame(0, $result['skipped_unsafe']);
-
+        // Pricing is applied directly by seeder (no global pricing policy needed, so old SKUs stay untouched)
         foreach (VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->get() as $svc) {
             $profit = $svc->sell_price - $svc->price_basic;
             $this->assertGreaterThan(0, $profit, "SKU {$svc->code} has non-positive profit");
@@ -35,6 +31,13 @@ class DigiflazzTenNewGamesCatalogTest extends TestCase
             $this->assertTrue((bool) $svc->unlimited_stock);
             $this->assertTrue((bool) $svc->buyer_product_status);
             $this->assertTrue((bool) $svc->seller_product_status);
+        }
+
+        // All 10 new games have local WebP images mapped in config/digiflazz.php
+        $images = (array) config('digiflazz.category_images', []);
+        foreach (array_keys(DigiflazzTenNewGamesSeeder::catalog()) as $brand) {
+            $this->assertArrayHasKey($brand, $images, "Missing category_images mapping for {$brand}");
+            $this->assertFileExists(public_path($images[$brand]), "Missing image file for {$brand}: {$images[$brand]}");
         }
     }
 

@@ -137,6 +137,25 @@ class DigiflazzTenNewGamesSeeder extends Seeder
         ];
     }
 
+    public static function calculateCompetitiveSellPrice(int $cost): array
+    {
+        $tiers = (array) config('digiflazz.pricing_policy.provider_category_tiers.Games', []);
+        $margin = 1000;
+        foreach ($tiers as $tier) {
+            $maxCost = $tier['max_cost'] ?? null;
+            if ($maxCost === null || $cost <= (int) $maxCost) {
+                $margin = (int) ($tier['value'] ?? 1000);
+                break;
+            }
+        }
+
+        $rounding = max(1, (int) config('digiflazz.price_rounding', 100));
+        $raw = $cost + $margin;
+        $sell = (int) (ceil($raw / $rounding) * $rounding);
+
+        return ['sell_price' => $sell, 'margin_value' => $margin];
+    }
+
     public function run(): void
     {
         $now = now();
@@ -156,6 +175,7 @@ class DigiflazzTenNewGamesSeeder extends Seeder
 
             foreach ($def['skus'] as $sku) {
                 $type = $sku['type'] ?? 'Umum';
+                $pricing = self::calculateCompetitiveSellPrice($sku['price']);
                 VipService::updateOrCreate(
                     ['code' => $sku['code']],
                     [
@@ -174,11 +194,11 @@ class DigiflazzTenNewGamesSeeder extends Seeder
                         'price_basic'           => $sku['price'],
                         'price_premium'         => $sku['price'],
                         'price_special'         => $sku['price'],
-                        'sell_price'            => $sku['price'], // dihitung ulang oleh DigiflazzPricingPolicy
+                        'sell_price'            => $pricing['sell_price'],
                         'status'                => 'available',
                         'is_active'             => true,
                         'margin_type'           => 'flat',
-                        'margin_value'          => 0,
+                        'margin_value'          => $pricing['margin_value'],
                         'last_synced_at'        => $now,
                         'provider'              => VipService::PROVIDER_DIGIFLAZZ,
                         'provider_category'     => 'Games',
