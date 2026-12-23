@@ -433,7 +433,6 @@ class StorefrontController extends Controller
         // Nominal berstatus empty ikut dimuat (tampil "Habis", tidak bisa dipilih);
         // urutan: yang tersedia dulu, baru yang habis, masing-masing termurah dulu.
         $services = $category->services()->listable()
-            ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
             ->orderBy('sell_price')
             ->get();
 
@@ -1038,6 +1037,7 @@ class StorefrontController extends Controller
             'isDiamond'   => $diamond,
             'passIcon'    => $passIcon,
             'price'       => $service->sell_price,
+            'promoDisplay' => \App\Support\PromotionalDiscountDisplay::forService($service),
             // Jumlah unit yang dicakup `price` (Sosial Media: per 1000 unit).
             'priceUnit'   => $service->quantityUnit(),
             // Keterangan provider yang sudah disaring jadi 1-2 kalimat baku

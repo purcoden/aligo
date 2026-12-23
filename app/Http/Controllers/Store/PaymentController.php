@@ -48,6 +48,7 @@ class PaymentController extends Controller
 
         $view = view('store.payment.show', [
             'transaction' => $transaction,
+            'promoDisplay' => \App\Support\PromotionalDiscountDisplay::forService($transaction->service),
             'orderStatus' => CustomerOrderStatus::resolve($transaction),
             'localExpired' => $transaction->payment_status === VipTransaction::PAY_UNPAID
                 && $transaction->payment_expired_at !== null

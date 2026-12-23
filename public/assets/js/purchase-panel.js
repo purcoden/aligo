@@ -1245,6 +1245,14 @@
             // Indonesia, dan pesanannya ditolak provider.
             (item.variant ? '<span class="pp-nominal-btn__variant">' + escapeHtml(item.variant) + '</span>' : '') +
             '</p>' +
+            (item.promoDisplay
+              ? '<div class="pp-nominal-promo">' +
+                '<span class="pp-nominal-promo__badge">' + escapeHtml(item.promoDisplay.label) + '</span>' +
+                (item.promoDisplay.hasValidReference && item.promoDisplay.referencePrice
+                  ? '<span class="pp-nominal-promo__ref">Rp ' + formatIDR(item.promoDisplay.referencePrice) + '</span>'
+                  : '') +
+                '</div>'
+              : '') +
             '<p class="pp-nominal-btn__price">' +
             nominalIconHtml(item, detail.kind) + 'Rp ' + formatIDR(item.price) +
             '</p>' +
@@ -1908,6 +1916,19 @@
         : '';
 
       var manualSummary = isManualPaymentGroup(state.paymentGroup);
+      var qty = Math.max(1, parseInt(state.quantity, 10) || 1);
+      var unitSell = Math.round(Number(item.price) || 0);
+      var hasPromo = Boolean(
+        item.promoDisplay &&
+        item.promoDisplay.hasValidReference &&
+        Math.round(Number(item.promoDisplay.referencePrice) || 0) > unitSell &&
+        !isOutOfStock(item)
+      );
+      var unitRef = hasPromo ? Math.round(Number(item.promoDisplay.referencePrice)) : unitSell;
+      var hargaProduk = unitRef * qty;
+      var diskonProduk = hasPromo ? (unitRef - unitSell) * qty : 0;
+      var subtotalProduk = hargaProduk - diskonProduk;
+      var adminFee = manualSummary ? 0 : Math.round(Number(fee) || 0);
 
       orderSummaryEl.innerHTML =
         '<div class="pp-order-summary__body">' +
@@ -1918,14 +1939,18 @@
         '</div></div>' +
         (state.nickname ? '<p class="pp-order-summary__for">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
         '<dl class="pp-order-summary__rows">' +
-        '<div class="pp-order-summary__row"><dt>Harga</dt><dd>Rp ' + formatIDR(item.price) + '</dd></div>' +
+        '<div class="pp-order-summary__row"><dt>Harga Produk</dt><dd>Rp ' + formatIDR(hargaProduk) + '</dd></div>' +
+        '<div class="pp-order-summary__row pp-order-summary__row--discount"><dt>Diskon Produk</dt><dd>' + (diskonProduk > 0 ? '-Rp ' + formatIDR(diskonProduk) : 'Rp 0') + '</dd></div>' +
+        '<div class="pp-order-summary__row" data-role="pp-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(adminFee) + '</dd></div>' +
+        '<div class="pp-order-summary__row pp-order-summary__row--subtotal"><dt>Subtotal Produk</dt><dd>Rp ' + formatIDR(subtotalProduk) + '</dd></div>' +
         (voucherDiscount() > 0 ? '<div class="pp-order-summary__row" data-role="pp-voucher-row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
-        '<div class="pp-order-summary__row"><dt>Jumlah</dt><dd>' + formatIDR(state.quantity) + '</dd></div>' +
-        (!manualSummary && fee > 0 ? '<div class="pp-order-summary__row" data-role="pp-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' : '') +
         (uniqueCode > 0 ? '<div class="pp-order-summary__row" data-role="pp-unique-code-row"><dt>Kode Unik</dt><dd>Rp ' + formatIDR(uniqueCode) + '</dd></div>' : '') +
         '</dl>' +
-        '<div class="pp-order-summary__total"><span>' + (manualSummary ? 'Total Transfer' : 'Total Pembayaran') + '</span>' +
+        '<div class="pp-order-summary__total"><span>Total Keseluruhan</span>' +
         '<span class="pp-order-summary__total-value" data-role="pp-total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
+        (hasPromo && item.promoDisplay.note
+          ? '<p class="pp-order-summary__promo-note">' + escapeHtml(item.promoDisplay.note) + '</p>'
+          : '') +
         '</div>';
     }
 
@@ -2199,6 +2224,9 @@
       }
       rows.push({ label: 'Item', value: itemText });
       rows.push({ label: 'Product', value: detail.name || '-' });
+      if (state.selectedNominal && state.selectedNominal.promoDisplay && !isOutOfStock(state.selectedNominal)) {
+        rows.push({ label: 'Diskon Produk', value: state.selectedNominal.promoDisplay.label });
+      }
       rows.push({ label: 'Payment', value: resolveSelectedPaymentLabel() });
 
       var rowsHtml = rows.map(function (r) {

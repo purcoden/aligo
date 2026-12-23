@@ -118,11 +118,40 @@
                             <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
                         @endif
 
-                        @if ($transaction->payment_fee > 0)
-                            <p class="ag-pay-total__fee">
-                                Harga produk Rp {{ number_format($transaction->sell_price, 0, ',', '.') }}
-                                + biaya layanan Rp {{ number_format($transaction->payment_fee, 0, ',', '.') }}
-                            </p>
+                        @php
+                            $qtyPay = max(1, (int) ($transaction->quantity ?? 1));
+                            $sellTotalPay = (int) $transaction->sell_price;
+                            $hasPromoPay = !empty($promoDisplay['hasValidReference']) && !empty($promoDisplay['referencePrice']);
+                            $refTotalPay = $hasPromoPay ? ((int) $promoDisplay['referencePrice'] * $qtyPay) : $sellTotalPay;
+                            $discountTotalPay = max(0, $refTotalPay - $sellTotalPay);
+                            $subtotalPay = $refTotalPay - $discountTotalPay;
+                            $adminFeePay = (int) ($transaction->payment_fee ?? 0);
+                        @endphp
+
+                        <dl class="ag-pay-breakdown">
+                            <div class="ag-pay-breakdown__row">
+                                <dt>Harga Produk</dt>
+                                <dd>Rp {{ number_format($refTotalPay, 0, ',', '.') }}</dd>
+                            </div>
+                            <div class="ag-pay-breakdown__row ag-pay-breakdown__row--discount">
+                                <dt>Diskon Produk</dt>
+                                <dd>{{ $discountTotalPay > 0 ? '-Rp ' . number_format($discountTotalPay, 0, ',', '.') : 'Rp 0' }}</dd>
+                            </div>
+                            <div class="ag-pay-breakdown__row">
+                                <dt>Biaya Admin</dt>
+                                <dd>Rp {{ number_format($adminFeePay, 0, ',', '.') }}</dd>
+                            </div>
+                            <div class="ag-pay-breakdown__row ag-pay-breakdown__row--subtotal">
+                                <dt>Subtotal Produk</dt>
+                                <dd>Rp {{ number_format($subtotalPay, 0, ',', '.') }}</dd>
+                            </div>
+                        </dl>
+
+                        <p class="ag-pay-total__label">Total Keseluruhan</p>
+                        <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
+
+                        @if (!empty($promoDisplay['note']) && $discountTotalPay > 0)
+                            <p class="ag-pay-promo__note">{{ $promoDisplay['note'] }}</p>
                         @endif
 
                         @if ($isGatewayUnpaid || $isManualUnpaid)

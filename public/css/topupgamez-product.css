@@ -608,6 +608,70 @@ body.ag-body.tgz-product {
   font-weight: 500;
 }
 
+.tgz-product .pp-nominal-promo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.tgz-product .pp-nominal-promo__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+}
+
+.tgz-product .pp-order-summary__promo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.tgz-product .pp-order-summary__promo-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #94A3B8;
+}
+
+.tgz-product .pp-nominal-promo__ref {
+  color: #CBD5E1;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: line-through;
+  text-decoration-color: rgba(203, 213, 225, 0.92);
+  text-decoration-thickness: 1.5px;
+}
+
+.tgz-product .pp-order-summary__row--discount dd {
+  color: #EF4444 !important;
+  font-weight: 700;
+}
+
+.tgz-product .pp-order-summary__row--subtotal {
+  padding-top: 6px;
+  margin-top: 2px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.tgz-product .pp-order-summary__row--subtotal dt,
+.tgz-product .pp-order-summary__row--subtotal dd {
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
 .tgz-product .pp-nominal-btn__price {
   margin: 2px 0 0;
   display: flex;
@@ -620,7 +684,71 @@ body.ag-body.tgz-product {
 }
 
 @media (min-width: 768px) {
-  .tgz-product .pp-nominal-btn__price {
+  .tgz-product .pp-nominal-promo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.tgz-product .pp-nominal-promo__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+}
+
+.tgz-product .pp-order-summary__promo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.tgz-product .pp-order-summary__promo-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #94A3B8;
+}
+
+.tgz-product .pp-nominal-promo__ref {
+  color: #CBD5E1;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: line-through;
+  text-decoration-color: rgba(203, 213, 225, 0.92);
+  text-decoration-thickness: 1.5px;
+}
+
+.tgz-product .pp-order-summary__row--discount dd {
+  color: #EF4444 !important;
+  font-weight: 700;
+}
+
+.tgz-product .pp-order-summary__row--subtotal {
+  padding-top: 6px;
+  margin-top: 2px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.tgz-product .pp-order-summary__row--subtotal dt,
+.tgz-product .pp-order-summary__row--subtotal dd {
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.tgz-product .pp-nominal-btn__price {
     gap: 10px;
     font-size: 16px;
     line-height: 24px;
