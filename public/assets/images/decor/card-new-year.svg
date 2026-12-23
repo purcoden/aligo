@@ -1,71 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" fill="none">
   <defs>
-    <radialGradient id="ny-gold-core" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="35%" stop-color="#FEF08A"/>
-      <stop offset="75%" stop-color="#F59E0B"/>
-      <stop offset="100%" stop-color="#B45309" stop-opacity="0"/>
+    <!-- Left Burst: Red (#FF3B30) & Gold (#FFD43B) -->
+    <radialGradient id="ny-red-gold-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F5F5F5"/>
+      <stop offset="35%" stop-color="#FFD43B"/>
+      <stop offset="72%" stop-color="#FF3B30"/>
+      <stop offset="100%" stop-color="#B91C1C" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="ny-cyan-core" cx="50%" cy="50%" r="50%">
+    <!-- Center Burst: Green (#25D366) & White (#F5F5F5) -->
+    <radialGradient id="ny-green-white-core" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="35%" stop-color="#67E8F9"/>
-      <stop offset="75%" stop-color="#0EA5E9"/>
-      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#F5F5F5"/>
+      <stop offset="75%" stop-color="#25D366"/>
+      <stop offset="100%" stop-color="#15803D" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="ny-ribbon-gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FEF08A"/>
-      <stop offset="50%" stop-color="#F59E0B"/>
-      <stop offset="100%" stop-color="#B45309"/>
-    </linearGradient>
-    <linearGradient id="ny-ribbon-pink" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FBCFE8"/>
-      <stop offset="50%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#9D174D"/>
-    </linearGradient>
+    <!-- Right Burst: Magenta (#D946EF) & Orange (#FF7A18) -->
+    <radialGradient id="ny-mag-org-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F5F5F5"/>
+      <stop offset="35%" stop-color="#FF7A18"/>
+      <stop offset="72%" stop-color="#D946EF"/>
+      <stop offset="100%" stop-color="#86198F" stop-opacity="0"/>
+    </radialGradient>
     <filter id="ny-sh" x="-15%" y="-15%" width="130%" height="135%">
       <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#050814" flood-opacity="0.65"/>
     </filter>
   </defs>
 
-  <!-- LEFT HUGE GOLDEN STARBURST FIREWORK -->
-  <g filter="url(#ny-sh)" transform="translate(128, 126)">
-    <circle cx="0" cy="0" r="115" fill="url(#ny-gold-core)" opacity="0.45"/>
-    <!-- 12 Thick Tapered Firework Rays -->
-    <g fill="#FDE047" stroke="#B45309" stroke-width="2">
-      <polygon points="0,-118 10,-28 -10,-28"/>
-      <polygon points="0,118 10,28 -10,28"/>
-      <polygon points="-118,0 -28,10 -28,-10"/>
-      <polygon points="118,0 28,10 28,-10"/>
-      <polygon points="-84,-84 -14,-26 -26,-14"/>
-      <polygon points="84,-84 26,-14 14,-26"/>
-      <polygon points="-84,84 -26,14 -14,26"/>
-      <polygon points="84,84 14,26 26,14"/>
-    </g>
-    <!-- Secondary Orange-Gold Rays -->
-    <g stroke="#FB923C" stroke-width="6" stroke-linecap="round">
-      <line x1="-42" y1="-96" x2="-18" y2="-40"/>
-      <line x1="42" y1="-96" x2="18" y2="-40"/>
-      <line x1="-96" y1="-42" x2="-40" y2="-18"/>
-      <line x1="96" y1="-42" x2="40" y2="-18"/>
-      <line x1="-96" y1="42" x2="-40" y2="18"/>
-      <line x1="96" y1="42" x2="40" y2="18"/>
-      <line x1="-42" y1="96" x2="-18" y2="40"/>
-      <line x1="42" y1="96" x2="18" y2="40"/>
-    </g>
-    <!-- Glowing White-Gold Center -->
-    <circle cx="0" cy="0" r="24" fill="#FFFFFF"/>
-    <circle cx="0" cy="0" r="14" fill="#FEF08A"/>
-    <!-- Outer Sparkle Dots -->
-    <circle cx="-112" cy="-54" r="7" fill="#FEF08A"/>
-    <circle cx="108" cy="-58" r="7" fill="#FEF08A"/>
-    <circle cx="-62" cy="112" r="7" fill="#FDE047"/>
-    <circle cx="72" cy="108" r="7" fill="#FDE047"/>
-  </g>
-
-  <!-- RIGHT HUGE CYAN & MAGENTA STARBURST FIREWORK -->
-  <g filter="url(#ny-sh)" transform="translate(670, 130)">
-    <circle cx="0" cy="0" r="118" fill="url(#ny-cyan-core)" opacity="0.48"/>
-    <g fill="#67E8F9" stroke="#0369A1" stroke-width="2">
+  <!-- 1. LEFT BURST (LARGE): RED (#FF3B30) & GOLD (#FFD43B) -->
+  <g filter="url(#ny-sh)" transform="translate(124, 126)">
+    <circle cx="0" cy="0" r="118" fill="url(#ny-red-gold-core)" opacity="0.5"/>
+    <!-- Primary Gold Tapered Rays -->
+    <g fill="#FFD43B" stroke="#9A3412" stroke-width="2">
       <polygon points="0,-116 10,-28 -10,-28"/>
       <polygon points="0,116 10,28 -10,28"/>
       <polygon points="-116,0 -28,10 -28,-10"/>
@@ -75,37 +40,115 @@
       <polygon points="-82,82 -26,14 -14,26"/>
       <polygon points="82,82 14,26 26,14"/>
     </g>
-    <g stroke="#F472B6" stroke-width="6" stroke-linecap="round">
-      <line x1="-40" y1="-94" x2="-16" y2="-38"/>
-      <line x1="40" y1="-94" x2="16" y2="-38"/>
-      <line x1="-94" y1="-40" x2="-38" y2="-16"/>
-      <line x1="94" y1="-40" x2="38" y2="-16"/>
-      <line x1="-94" y1="40" x2="-38" y2="16"/>
-      <line x1="94" y1="40" x2="38" y2="16"/>
-      <line x1="-40" y1="94" x2="-16" y2="38"/>
-      <line x1="40" y1="94" x2="16" y2="38"/>
+    <!-- Secondary Bright Red Rays -->
+    <g stroke="#FF3B30" stroke-width="7" stroke-linecap="round">
+      <line x1="-42" y1="-98" x2="-18" y2="-40"/>
+      <line x1="42" y1="-98" x2="18" y2="-40"/>
+      <line x1="-98" y1="-42" x2="-40" y2="-18"/>
+      <line x1="98" y1="-42" x2="40" y2="-18"/>
+      <line x1="-98" y1="42" x2="-40" y2="18"/>
+      <line x1="98" y1="42" x2="40" y2="18"/>
+      <line x1="-42" y1="98" x2="-18" y2="40"/>
+      <line x1="42" y1="98" x2="18" y2="40"/>
     </g>
-    <circle cx="0" cy="0" r="24" fill="#FFFFFF"/>
-    <circle cx="0" cy="0" r="14" fill="#A5F3FC"/>
-    <circle cx="-110" cy="-48" r="7" fill="#F472B6"/>
-    <circle cx="110" cy="-48" r="7" fill="#67E8F9"/>
-    <circle cx="-68" cy="112" r="7" fill="#67E8F9"/>
-    <circle cx="64" cy="112" r="7" fill="#F472B6"/>
+    <!-- Glowing Center -->
+    <circle cx="0" cy="0" r="24" fill="#F5F5F5"/>
+    <circle cx="0" cy="0" r="14" fill="#FFD43B"/>
+    <!-- Outer Sparkles -->
+    <circle cx="-108" cy="-56" r="7.5" fill="#FF3B30"/>
+    <circle cx="106" cy="-60" r="7.5" fill="#FFD43B"/>
+    <circle cx="-62" cy="110" r="7.5" fill="#FFD43B"/>
+    <circle cx="70" cy="108" r="7.5" fill="#FF3B30"/>
   </g>
 
-  <!-- LAYERED 3D CONFETTI RIBBONS & SPARKLES (Left & Right Corners) -->
+  <!-- 2. CENTER BURST (MEDIUM, HIGH ON TOP EDGE): GREEN (#25D366) & WHITE (#F5F5F5) -->
+  <g filter="url(#ny-sh)" transform="translate(400, 56)">
+    <circle cx="0" cy="0" r="66" fill="url(#ny-green-white-core)" opacity="0.52"/>
+    <!-- Primary Green Tapered Rays -->
+    <g fill="#25D366" stroke="#14532D" stroke-width="1.8">
+      <polygon points="0,-54 6,-16 -6,-16"/>
+      <polygon points="0,54 6,16 -6,16"/>
+      <polygon points="-64,0 -16,6 -16,-6"/>
+      <polygon points="64,0 16,6 16,-6"/>
+      <polygon points="-44,-44 -8,-14 -14,-8"/>
+      <polygon points="44,-44 14,-8 8,-14"/>
+      <polygon points="-44,44 -14,8 -8,14"/>
+      <polygon points="44,44 8,14 14,8"/>
+    </g>
+    <!-- Secondary Crisp White Rays -->
+    <g stroke="#F5F5F5" stroke-width="4.5" stroke-linecap="round">
+      <line x1="-24" y1="-48" x2="-10" y2="-22"/>
+      <line x1="24" y1="-48" x2="10" y2="-22"/>
+      <line x1="-54" y1="-22" x2="-24" y2="-10"/>
+      <line x1="54" y1="-22" x2="24" y2="-10"/>
+      <line x1="-54" y1="22" x2="-24" y2="10"/>
+      <line x1="54" y1="22" x2="24" y2="10"/>
+      <line x1="-24" y1="48" x2="-10" y2="22"/>
+      <line x1="24" y1="48" x2="10" y2="22"/>
+    </g>
+    <circle cx="0" cy="0" r="14" fill="#FFFFFF"/>
+    <circle cx="0" cy="0" r="8" fill="#25D366"/>
+    <circle cx="-62" cy="-28" r="5" fill="#F5F5F5"/>
+    <circle cx="62" cy="-28" r="5" fill="#25D366"/>
+    <circle cx="-38" cy="48" r="5" fill="#25D366"/>
+    <circle cx="38" cy="48" r="5" fill="#F5F5F5"/>
+  </g>
+
+  <!-- 3. RIGHT BURST (LARGE): MAGENTA (#D946EF) & ORANGE (#FF7A18) -->
+  <g filter="url(#ny-sh)" transform="translate(674, 128)">
+    <circle cx="0" cy="0" r="118" fill="url(#ny-mag-org-core)" opacity="0.5"/>
+    <!-- Primary Magenta Tapered Rays -->
+    <g fill="#D946EF" stroke="#701A75" stroke-width="2">
+      <polygon points="0,-116 10,-28 -10,-28"/>
+      <polygon points="0,116 10,28 -10,28"/>
+      <polygon points="-116,0 -28,10 -28,-10"/>
+      <polygon points="116,0 28,10 28,-10"/>
+      <polygon points="-82,-82 -14,-26 -26,-14"/>
+      <polygon points="82,-82 26,-14 14,-26"/>
+      <polygon points="-82,82 -26,14 -14,26"/>
+      <polygon points="82,82 14,26 26,14"/>
+    </g>
+    <!-- Secondary Vibrant Orange Rays -->
+    <g stroke="#FF7A18" stroke-width="7" stroke-linecap="round">
+      <line x1="-42" y1="-96" x2="-18" y2="-40"/>
+      <line x1="42" y1="-96" x2="18" y2="-40"/>
+      <line x1="-96" y1="-42" x2="-40" y2="-18"/>
+      <line x1="96" y1="-42" x2="40" y2="-18"/>
+      <line x1="-96" y1="42" x2="-40" y2="18"/>
+      <line x1="96" y1="42" x2="40" y2="18"/>
+      <line x1="-42" y1="96" x2="-18" y2="40"/>
+      <line x1="42" y1="96" x2="18" y2="40"/>
+    </g>
+    <!-- Glowing Center -->
+    <circle cx="0" cy="0" r="24" fill="#F5F5F5"/>
+    <circle cx="0" cy="0" r="14" fill="#FF7A18"/>
+    <!-- Outer Sparkles -->
+    <circle cx="-108" cy="-50" r="7.5" fill="#FF7A18"/>
+    <circle cx="108" cy="-52" r="7.5" fill="#D946EF"/>
+    <circle cx="-66" cy="110" r="7.5" fill="#D946EF"/>
+    <circle cx="64" cy="110" r="7.5" fill="#FF7A18"/>
+  </g>
+
+  <!-- MULTI-COLOR CONFETTI RIBBONS, SPARKS & CYAN ACCENTS -->
   <g filter="url(#ny-sh)">
     <!-- Curled Confetti Ribbons -->
-    <path d="M242 22 C264 56 226 88 258 124" stroke="url(#ny-ribbon-pink)" stroke-width="14" stroke-linecap="round" fill="none"/>
-    <path d="M558 22 C536 56 574 88 542 124" stroke="url(#ny-ribbon-gold)" stroke-width="14" stroke-linecap="round" fill="none"/>
-    <path d="M44 218 C64 252 34 278 66 312" stroke="url(#ny-ribbon-gold)" stroke-width="12" stroke-linecap="round" fill="none"/>
-    <path d="M756 218 C736 252 766 278 734 312" stroke="url(#ny-ribbon-pink)" stroke-width="12" stroke-linecap="round" fill="none"/>
-    <!-- Bold Confetti Rectangles / Diamonds -->
-    <rect x="294" y="28" width="22" height="14" rx="3" transform="rotate(-24 294 28)" fill="#FDE047" stroke="#A16207" stroke-width="2"/>
-    <rect x="486" y="28" width="22" height="14" rx="3" transform="rotate(24 486 28)" fill="#38BDF8" stroke="#0369A1" stroke-width="2"/>
-    <rect x="196" y="226" width="20" height="13" rx="3" transform="rotate(32 196 226)" fill="#F472B6" stroke="#9D174D" stroke-width="2"/>
-    <rect x="584" y="226" width="20" height="13" rx="3" transform="rotate(-32 584 226)" fill="#FDE047" stroke="#A16207" stroke-width="2"/>
-    <!-- Center-Top Crisp Sparkle Star -->
-    <path d="M400 10 L408 32 L430 40 L408 48 L400 70 L392 48 L370 40 L392 32 Z" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5"/>
+    <path d="M244 26 C264 56 230 86 258 118" stroke="#25D366" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M556 26 C536 56 570 86 542 118" stroke="#FFD43B" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M40 220 C60 250 32 276 62 308" stroke="#FF3B30" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <path d="M760 220 C740 250 768 276 738 308" stroke="#00C8FF" stroke-width="11" stroke-linecap="round" fill="none"/>
+
+    <!-- Colorful Confetti Pieces (Red, Gold, Green, Orange, Magenta, Cyan Accent, White) -->
+    <rect x="288" y="30" width="20" height="13" rx="3" transform="rotate(-24 288 30)" fill="#FF3B30" stroke="#7F1D1D" stroke-width="2"/>
+    <rect x="492" y="30" width="20" height="13" rx="3" transform="rotate(24 492 30)" fill="#00C8FF" stroke="#0369A1" stroke-width="2"/>
+    <rect x="196" y="226" width="19" height="12" rx="3" transform="rotate(32 196 226)" fill="#D946EF" stroke="#701A75" stroke-width="2"/>
+    <rect x="584" y="226" width="19" height="12" rx="3" transform="rotate(-32 584 226)" fill="#25D366" stroke="#14532D" stroke-width="2"/>
+    <rect x="312" y="88" width="16" height="10" rx="2.5" transform="rotate(18 312 88)" fill="#FFD43B" stroke="#92400E" stroke-width="1.8"/>
+    <rect x="472" y="88" width="16" height="10" rx="2.5" transform="rotate(-18 472 88)" fill="#FF7A18" stroke="#9A3412" stroke-width="1.8"/>
+
+    <!-- Small Natural Spark Dots (including subtle Cyan accent) -->
+    <circle cx="272" cy="144" r="6" fill="#00C8FF"/>
+    <circle cx="528" cy="144" r="6" fill="#FF3B30"/>
+    <circle cx="332" cy="22" r="5.5" fill="#F5F5F5"/>
+    <circle cx="468" cy="22" r="5.5" fill="#FFD43B"/>
   </g>
 </svg>
