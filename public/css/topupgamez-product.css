@@ -655,19 +655,23 @@ body.ag-body.tgz-product {
   text-decoration-thickness: 1.5px;
 }
 
-.tgz-product .pp-order-summary__row--discount dd {
+.tgz-product .pp-order-summary__row--discount dd,
+.tgz-product .pp-cta__row--discount dd {
   color: #EF4444 !important;
   font-weight: 700;
 }
 
-.tgz-product .pp-order-summary__row--subtotal {
+.tgz-product .pp-order-summary__row--subtotal,
+.tgz-product .pp-cta__row--subtotal {
   padding-top: 6px;
   margin-top: 2px;
   border-top: 1px dashed rgba(255, 255, 255, 0.14);
 }
 
 .tgz-product .pp-order-summary__row--subtotal dt,
-.tgz-product .pp-order-summary__row--subtotal dd {
+.tgz-product .pp-order-summary__row--subtotal dd,
+.tgz-product .pp-cta__row--subtotal dt,
+.tgz-product .pp-cta__row--subtotal dd {
   font-weight: 700;
   color: #F8FAFC;
 }
@@ -731,19 +735,23 @@ body.ag-body.tgz-product {
   text-decoration-thickness: 1.5px;
 }
 
-.tgz-product .pp-order-summary__row--discount dd {
+.tgz-product .pp-order-summary__row--discount dd,
+.tgz-product .pp-cta__row--discount dd {
   color: #EF4444 !important;
   font-weight: 700;
 }
 
-.tgz-product .pp-order-summary__row--subtotal {
+.tgz-product .pp-order-summary__row--subtotal,
+.tgz-product .pp-cta__row--subtotal {
   padding-top: 6px;
   margin-top: 2px;
   border-top: 1px dashed rgba(255, 255, 255, 0.14);
 }
 
 .tgz-product .pp-order-summary__row--subtotal dt,
-.tgz-product .pp-order-summary__row--subtotal dd {
+.tgz-product .pp-order-summary__row--subtotal dd,
+.tgz-product .pp-cta__row--subtotal dt,
+.tgz-product .pp-cta__row--subtotal dd {
   font-weight: 700;
   color: #F8FAFC;
 }

@@ -1812,6 +1812,20 @@
         ? '<img class="pp-cta__img" src="' + escapeHtml(imgSrc) + '" alt="" width="36" height="36">'
         : '';
 
+      var qty = Math.max(1, parseInt(state.quantity, 10) || 1);
+      var unitSell = Math.round(Number(nominal.price) || 0);
+      var hasPromo = Boolean(
+        nominal.promoDisplay &&
+        nominal.promoDisplay.hasValidReference &&
+        Math.round(Number(nominal.promoDisplay.referencePrice) || 0) > unitSell &&
+        !isOutOfStock(nominal)
+      );
+      var unitRef = hasPromo ? Math.round(Number(nominal.promoDisplay.referencePrice)) : unitSell;
+      var hargaProduk = unitRef * qty;
+      var diskonProduk = hasPromo ? (unitRef - unitSell) * qty : 0;
+      var subtotalProduk = hargaProduk - diskonProduk;
+      var adminFee = manualCta ? 0 : Math.round(Number(fee) || 0);
+
       return (
         '<button type="button" class="pp-cta__toggle" data-role="pp-cta-toggle" aria-expanded="' + (ctaOpen ? 'true' : 'false') +
         '" aria-controls="ppCtaDetails" aria-label="Rincian pesanan">' +
@@ -1825,12 +1839,13 @@
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
         '</button>' +
         '<dl class="pp-cta__details" id="ppCtaDetails"' + (ctaOpen ? '' : ' hidden') + '>' +
-        '<div class="pp-cta__row"><dt>Harga</dt><dd>Rp ' + formatIDR(nominal.price) + '</dd></div>' +
-        (voucherDiscount() > 0 ? '<div class="pp-cta__row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd>-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
-        '<div class="pp-cta__row"><dt>Jumlah</dt><dd>' + formatIDR(state.quantity) + '</dd></div>' +
-        (!manualCta && fee > 0 ? '<div class="pp-cta__row" data-role="pp-cta-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(fee) + '</dd></div>' : '') +
+        '<div class="pp-cta__row"><dt>Harga Produk</dt><dd>Rp ' + formatIDR(hargaProduk) + '</dd></div>' +
+        '<div class="pp-cta__row pp-cta__row--discount"><dt>Diskon Produk</dt><dd>' + (diskonProduk > 0 ? '-Rp ' + formatIDR(diskonProduk) : 'Rp 0') + '</dd></div>' +
+        '<div class="pp-cta__row" data-role="pp-cta-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(adminFee) + '</dd></div>' +
+        '<div class="pp-cta__row pp-cta__row--subtotal"><dt>Subtotal Produk</dt><dd>Rp ' + formatIDR(subtotalProduk) + '</dd></div>' +
+        (voucherDiscount() > 0 ? '<div class="pp-cta__row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
         (uniqueCode > 0 ? '<div class="pp-cta__row" data-role="pp-cta-unique-row"><dt>Kode Unik</dt><dd>Rp ' + formatIDR(uniqueCode) + '</dd></div>' : '') +
-        '<div class="pp-cta__row pp-cta__row--total"><dt>' + (manualCta ? 'Total Transfer' : 'Total Pembayaran') + '</dt><dd>Rp ' + formatIDR(grandTotal()) + '</dd></div>' +
+        '<div class="pp-cta__row pp-cta__row--total"><dt>Total Keseluruhan</dt><dd>Rp ' + formatIDR(grandTotal()) + '</dd></div>' +
         '</dl>'
       );
     }
