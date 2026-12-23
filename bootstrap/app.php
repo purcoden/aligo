@@ -4,7 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
         commands: __DIR__ . '/../routes/console.php',
@@ -97,3 +97,11 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['message' => $message], $status, $headers);
         });
     })->create();
+
+// Di local development (ketika .env.local ada dan .env tidak ada), muat .env.local.
+// Di production (/var/www/aligo), .env tetap dipakai otomatis tanpa perubahan.
+if (is_file(dirname(__DIR__) . '/.env.local') && ! is_file(dirname(__DIR__) . '/.env')) {
+    $app->loadEnvironmentFrom('.env.local');
+}
+
+return $app;
