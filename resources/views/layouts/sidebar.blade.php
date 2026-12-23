@@ -241,6 +241,12 @@
                             <span>Maintenance</span>
                         </a>
                     </li>
+                    <li class="aligo-nav-item no-sub {{ request()->routeIs('seasonal-themes.*') ? 'active' : '' }}">
+                        <a href="{{ route('seasonal-themes.edit') }}" data-tooltip="Dekorasi Website" aria-label="Dekorasi Website">
+                            <x-admin-icon name="banner" class="aligo-nav-icon" />
+                            <span>Dekorasi Website</span>
+                        </a>
+                    </li>
                 @endif
             @endif
         </ul>

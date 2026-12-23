@@ -1196,6 +1196,36 @@ body.ag-body.tgz-page {
   }
 }
 
+/* Festive seasonal themes (viewBox 800x360) — bold corner-draped volume without covering card center */
+.tgz-page .tgz-pcard__snow--festive,
+.tgz-pcard__snow--festive {
+  top: -10px;
+  left: -6px;
+  width: calc(100% + 12px) !important;
+  height: auto !important;
+  max-height: 64px;
+}
+
+@media (min-width: 640px) {
+  .tgz-page .tgz-pcard__snow--festive,
+  .tgz-pcard__snow--festive {
+    top: -13px;
+    left: -8px;
+    width: calc(100% + 16px) !important;
+    max-height: 78px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .tgz-page .tgz-pcard__snow--festive,
+  .tgz-pcard__snow--festive {
+    top: -15px;
+    left: -9px;
+    width: calc(100% + 18px) !important;
+    max-height: 90px;
+  }
+}
+
 .tgz-pcard.is-featured,
 .tgz-pcard:hover {
   border-color: var(--tgz-primary);

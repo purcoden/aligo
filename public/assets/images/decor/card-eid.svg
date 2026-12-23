@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" fill="none">
+  <defs>
+    <linearGradient id="eid-leaf-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E8E49"/>
+      <stop offset="100%" stop-color="#0B4722"/>
+    </linearGradient>
+    <linearGradient id="eid-leaf-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A8F056"/>
+      <stop offset="55%" stop-color="#38B54A"/>
+      <stop offset="100%" stop-color="#146B32"/>
+    </linearGradient>
+    <linearGradient id="eid-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF2A0"/>
+      <stop offset="50%" stop-color="#ECC034"/>
+      <stop offset="100%" stop-color="#A8740C"/>
+    </linearGradient>
+    <filter id="eid-sh" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#04180B" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- LEFT CORNER: Thick Layered Janur / Coconut Palm Leaves -->
+  <g filter="url(#eid-sh)">
+    <path d="M10 14 Q90 6 190 48 Q125 64 46 86 Z" fill="url(#eid-leaf-dark)" stroke="#073116" stroke-width="3"/>
+    <path d="M12 18 Q135 28 242 18 Q182 64 88 94 Z" fill="url(#eid-leaf-light)" stroke="#0B4722" stroke-width="3"/>
+    <path d="M14 26 Q62 115 24 205 Q6 142 14 26 Z" fill="url(#eid-leaf-light)" stroke="#0B4722" stroke-width="3"/>
+    <path d="M24 22 Q110 80 148 162 Q82 128 24 22 Z" fill="url(#eid-leaf-dark)" stroke="#073116" stroke-width="3"/>
+  </g>
+
+  <!-- RIGHT CORNER: Thick Layered Janur / Coconut Palm Leaves -->
+  <g filter="url(#eid-sh)">
+    <path d="M790 14 Q710 6 610 48 Q675 64 754 86 Z" fill="url(#eid-leaf-dark)" stroke="#073116" stroke-width="3"/>
+    <path d="M788 18 Q665 28 558 18 Q618 64 712 94 Z" fill="url(#eid-leaf-light)" stroke="#0B4722" stroke-width="3"/>
+    <path d="M786 26 Q738 115 776 205 Q794 142 786 26 Z" fill="url(#eid-leaf-light)" stroke="#0B4722" stroke-width="3"/>
+    <path d="M776 22 Q690 80 652 162 Q718 128 776 22 Z" fill="url(#eid-leaf-dark)" stroke="#073116" stroke-width="3"/>
+  </g>
+
+  <!-- LEFT GIANT 3D WOVEN KETUPAT -->
+  <g filter="url(#eid-sh)" transform="translate(46, 56) rotate(-10 85 110)">
+    <!-- Top hanging loop -->
+    <path d="M85 -34 L85 12" stroke="url(#eid-gold)" stroke-width="7" stroke-linecap="round"/>
+    <!-- Trailing janur ribbons at bottom -->
+    <path d="M74 206 C64 246 44 274 28 292 L50 292 C66 270 80 242 86 212 Z" fill="#46C256" stroke="#0B4722" stroke-width="3"/>
+    <path d="M96 206 C106 246 126 274 142 292 L120 292 C104 270 90 242 84 212 Z" fill="#9CE852" stroke="#0B4722" stroke-width="3"/>
+    <!-- Ketupat Outer Diamond Body -->
+    <polygon points="85,10 164,110 85,210 6,110" fill="#177A3B" stroke="#083B1A" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Woven Checkerboard Bands (3x3 diamond weave) -->
+    <!-- Row 1 -->
+    <polygon points="85,16 111,49 85,82 59,49" fill="#B5F264" stroke="#0B4722" stroke-width="3"/>
+    <!-- Row 2 -->
+    <polygon points="59,49 85,82 59,115 33,82" fill="#2CA84F" stroke="#0B4722" stroke-width="3"/>
+    <polygon points="111,49 137,82 111,115 85,82" fill="#E9C746" stroke="#0B4722" stroke-width="3"/>
+    <!-- Row 3 -->
+    <polygon points="33,82 59,115 33,148 11,110" fill="#A6EB58" stroke="#0B4722" stroke-width="3"/>
+    <polygon points="85,82 111,115 85,148 59,115" fill="#1E8B42" stroke="#0B4722" stroke-width="3"/>
+    <polygon points="137,82 159,110 137,148 111,115" fill="#32B454" stroke="#0B4722" stroke-width="3"/>
+    <!-- Row 4 -->
+    <polygon points="59,115 85,148 59,181 33,148" fill="#E9C746" stroke="#0B4722" stroke-width="3"/>
+    <polygon points="111,115 137,148 111,181 85,148" fill="#B5F264" stroke="#0B4722" stroke-width="3"/>
+    <!-- Row 5 -->
+    <polygon points="85,148 111,181 85,204 59,181" fill="#239647" stroke="#0B4722" stroke-width="3"/>
+  </g>
+
+  <!-- RIGHT GIANT 3D WOVEN KETUPAT #1 (Back-Right) -->
+  <g filter="url(#eid-sh)" transform="translate(620, 42) rotate(12 72 92)">
+    <path d="M72 -28 L72 10" stroke="url(#eid-gold)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M62 174 C52 210 38 234 26 250 L46 250 C58 232 68 206 74 180 Z" fill="#9CE852" stroke="#0B4722" stroke-width="3"/>
+    <path d="M82 174 C92 210 106 234 118 250 L98 250 C86 232 76 206 70 180 Z" fill="#32B454" stroke="#0B4722" stroke-width="3"/>
+    <polygon points="72,8 138,92 72,176 6,92" fill="#177A3B" stroke="#083B1A" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="72,14 94,42 72,70 50,42" fill="#E9C746" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="50,42 72,70 50,98 28,70" fill="#B5F264" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="94,42 116,70 94,98 72,70" fill="#2CA84F" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="72,70 94,98 72,126 50,98" fill="#B5F264" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="28,70 50,98 28,126 10,92" fill="#239647" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="116,70 134,92 116,126 94,98" fill="#E9C746" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="50,98 72,126 50,154 28,126" fill="#E9C746" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="94,98 116,126 94,154 72,126" fill="#2CA84F" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="72,126 94,154 72,170 50,154" fill="#B5F264" stroke="#0B4722" stroke-width="2.5"/>
+  </g>
+
+  <!-- RIGHT MEDIUM 3D WOVEN KETUPAT #2 (Foreground Overlapping) -->
+  <g filter="url(#eid-sh)" transform="translate(544, 90) rotate(-6 58 74)">
+    <path d="M58 -46 L58 8" stroke="url(#eid-gold)" stroke-width="5.5" stroke-linecap="round"/>
+    <polygon points="58,6 112,74 58,142 4,74" fill="#146E35" stroke="#083B1A" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="58,12 76,34 58,56 40,34" fill="#B5F264" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="40,34 58,56 40,78 22,56" fill="#E9C746" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="76,34 94,56 76,78 58,56" fill="#32B454" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="58,56 76,78 58,100 40,78" fill="#239647" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="40,78 58,100 40,122 22,100" fill="#B5F264" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="76,78 94,100 76,122 58,100" fill="#E9C746" stroke="#0B4722" stroke-width="2.5"/>
+    <polygon points="58,100 76,122 58,136 40,122" fill="#32B454" stroke="#0B4722" stroke-width="2.5"/>
+  </g>
+
+  <!-- Gold Islamic 8-Point Star Accents -->
+  <g filter="url(#eid-sh)">
+    <path d="M262 32 L270 50 L288 58 L270 66 L262 84 L254 66 L236 58 L254 50 Z" fill="url(#eid-gold)" stroke="#7A5205" stroke-width="2.5"/>
+    <path d="M524 30 L531 46 L547 53 L531 60 L524 76 L517 60 L501 53 L517 46 Z" fill="url(#eid-gold)" stroke="#7A5205" stroke-width="2.5"/>
+  </g>
+</svg>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" fill="none">
+  <defs>
+    <linearGradient id="hw-mist-purple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B125E"/>
+      <stop offset="65%" stop-color="#6B21A8"/>
+      <stop offset="100%" stop-color="#2E1065" stop-opacity="0.15"/>
+    </linearGradient>
+    <radialGradient id="hw-pumpkin" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFB238"/>
+      <stop offset="45%" stop-color="#F97316"/>
+      <stop offset="85%" stop-color="#C2410C"/>
+      <stop offset="100%" stop-color="#7C2D12"/>
+    </radialGradient>
+    <radialGradient id="hw-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="60%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </radialGradient>
+    <filter id="hw-sh" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#090314" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Layered Spooky Purple-Orange Mist Clouds Rolling Across Corners -->
+  <g filter="url(#hw-sh)">
+    <path d="M-8 16 Q110 -6 225 46 Q295 16 390 36 Q485 12 585 48 Q695 -4 808 18 L808 104 Q725 148 635 112 Q545 78 465 86 Q375 52 295 88 Q210 124 125 138 Q50 150 -8 108 Z" fill="url(#hw-mist-purple)"/>
+    <!-- Subtle glowing amber mist highlight underneath -->
+    <path d="M18 92 Q120 132 230 90 Q145 148 18 118 Z" fill="#F97316" opacity="0.4"/>
+    <path d="M782 92 Q680 132 570 90 Q655 148 782 118 Z" fill="#A855F7" opacity="0.45"/>
+  </g>
+
+  <!-- LEFT CORNER: HUGE 3D JACK-O'-LANTERN PUMPKIN -->
+  <g filter="url(#hw-sh)" transform="translate(24, 52) rotate(-8 100 105)">
+    <!-- Curly Stem -->
+    <path d="M96 34 C96 4 118 -8 136 4 C122 14 116 24 116 38 Z" fill="#3F6212" stroke="#1A2E05" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Pumpkin Back-Side Lobes -->
+    <ellipse cx="48" cy="118" rx="44" ry="72" fill="#C2410C" stroke="#5E1D07" stroke-width="4"/>
+    <ellipse cx="152" cy="118" rx="44" ry="72" fill="#C2410C" stroke="#5E1D07" stroke-width="4"/>
+    <!-- Pumpkin Mid Lobes -->
+    <ellipse cx="70" cy="118" rx="46" ry="78" fill="url(#hw-pumpkin)" stroke="#6B2108" stroke-width="4"/>
+    <ellipse cx="130" cy="118" rx="46" ry="78" fill="url(#hw-pumpkin)" stroke="#6B2108" stroke-width="4"/>
+    <!-- Pumpkin Center Lobe -->
+    <ellipse cx="100" cy="118" rx="38" ry="82" fill="url(#hw-pumpkin)" stroke="#6B2108" stroke-width="4"/>
+    <!-- Carved Glowing Eyes -->
+    <polygon points="54,102 84,84 82,114" fill="url(#hw-glow)" stroke="#5E1D07" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="146,102 116,84 118,114" fill="url(#hw-glow)" stroke="#5E1D07" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Carved Glowing Nose -->
+    <polygon points="100,114 90,130 110,130" fill="url(#hw-glow)" stroke="#5E1D07" stroke-width="2.5"/>
+    <!-- Carved Glowing Jagged Grin -->
+    <path d="M52 142 L72 154 L86 144 L100 158 L114 144 L128 154 L148 142 C136 176 64 176 52 142 Z" fill="url(#hw-glow)" stroke="#5E1D07" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+
+  <!-- RIGHT CORNER: BOLD FLYING BATS CLUSTER -->
+  <g filter="url(#hw-sh)">
+    <!-- Giant Bat #1 (Foreground Right) -->
+    <g transform="translate(596, 62) rotate(12)">
+      <path d="M88 32 C68 6 24 2 0 32 C22 44 26 68 18 86 C42 70 62 74 74 88 L88 64 L102 88 C114 74 134 70 158 86 C150 68 154 44 176 32 C152 2 108 6 88 32 Z" fill="#180826" stroke="#C084FC" stroke-width="3.5" stroke-linejoin="round"/>
+      <!-- Bat Ears & Glowing Eyes -->
+      <polygon points="78,28 74,10 86,24" fill="#180826" stroke="#C084FC" stroke-width="2.5"/>
+      <polygon points="98,28 102,10 90,24" fill="#180826" stroke="#C084FC" stroke-width="2.5"/>
+      <circle cx="81" cy="40" r="4" fill="#FDE047"/>
+      <circle cx="95" cy="40" r="4" fill="#FDE047"/>
+    </g>
+
+    <!-- Medium Bat #2 (Higher Inner-Right) -->
+    <g transform="translate(508, 22) rotate(-14) scale(0.68)">
+      <path d="M88 32 C68 6 24 2 0 32 C22 44 26 68 18 86 C42 70 62 74 74 88 L88 64 L102 88 C114 74 134 70 158 86 C150 68 154 44 176 32 C152 2 108 6 88 32 Z" fill="#1E0B30" stroke="#F97316" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="81" cy="40" r="4.5" fill="#FDE047"/>
+      <circle cx="95" cy="40" r="4.5" fill="#FDE047"/>
+    </g>
+
+    <!-- Small Bat #3 (Trailing Lower Right) -->
+    <g transform="translate(658, 178) rotate(-8) scale(0.55)">
+      <path d="M88 32 C68 6 24 2 0 32 C22 44 26 68 18 86 C42 70 62 74 74 88 L88 64 L102 88 C114 74 134 70 158 86 C150 68 154 44 176 32 C152 2 108 6 88 32 Z" fill="#180826" stroke="#C084FC" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="81" cy="40" r="5" fill="#FDE047"/>
+      <circle cx="95" cy="40" r="5" fill="#FDE047"/>
+    </g>
+  </g>
+</svg>

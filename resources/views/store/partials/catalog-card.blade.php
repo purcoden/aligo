@@ -15,5 +15,11 @@
     <div class="tgz-pcard__footer">
         <p class="tgz-pcard__title">{{ $category->label }}</p>
     </div>
-    <img class="tgz-pcard__snow" src="{{ \App\Support\Media::publicUrl('assets/images/decor/card-snow.svg') }}" alt="" width="200" height="49" aria-hidden="true" loading="lazy" decoding="async" draggable="false">
+    @php
+        $seasonalThemeKey = \App\Models\SiteSeasonalTheme::resolvedThemeKey();
+        $seasonalDecorAsset = \App\Models\SiteSeasonalTheme::resolvedAssetPath();
+    @endphp
+    @if ($seasonalDecorAsset)
+        <img class="tgz-pcard__snow {{ $seasonalThemeKey && $seasonalThemeKey !== 'christmas' ? 'tgz-pcard__snow--festive' : '' }}" src="{{ (\App\Support\Media::publicUrl($seasonalDecorAsset) ?? asset($seasonalDecorAsset)) . '?v=' . @filemtime(public_path($seasonalDecorAsset)) }}" alt="" width="200" height="90" aria-hidden="true" loading="lazy" decoding="async" draggable="false">
+    @endif
 </a>

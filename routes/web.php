@@ -482,6 +482,12 @@ Route::prefix('admin')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'edit'])->name('edit')->middleware('checkAccess:seo,view');
             Route::put('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'update'])->name('update')->middleware('checkAccess:seo,edit');
         });
+
+        // --- MODUL DEKORASI WEBSITE (SEASONAL THEME MANAGER) ---
+        Route::prefix('dekorasi-website')->name('seasonal-themes.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\SeasonalThemeController::class, 'edit'])->name('edit')->middleware('checkAccess:seo,view');
+            Route::put('/', [\App\Http\Controllers\Admin\SeasonalThemeController::class, 'update'])->name('update')->middleware('checkAccess:seo,edit');
+        });
     });
 
     // routes/auth.php (Breeze/Fortify bawaan): login, register, forgot-password,

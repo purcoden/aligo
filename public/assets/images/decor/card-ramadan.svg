@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" fill="none">
+  <defs>
+    <linearGradient id="rm-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF5C0"/>
+      <stop offset="35%" stop-color="#F6C84C"/>
+      <stop offset="75%" stop-color="#D4921A"/>
+      <stop offset="100%" stop-color="#8C5808"/>
+    </linearGradient>
+    <linearGradient id="rm-gold-v" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE898"/>
+      <stop offset="50%" stop-color="#E5A924"/>
+      <stop offset="100%" stop-color="#9A600A"/>
+    </linearGradient>
+    <radialGradient id="rm-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBE0"/>
+      <stop offset="45%" stop-color="#FFD152"/>
+      <stop offset="100%" stop-color="#E08400"/>
+    </radialGradient>
+    <linearGradient id="rm-moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF8CC"/>
+      <stop offset="45%" stop-color="#FACC3E"/>
+      <stop offset="100%" stop-color="#C97D0C"/>
+    </linearGradient>
+    <filter id="rm-sh" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#050814" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Sweeping draped gold chains connecting corners (open center so artwork stays clear) -->
+  <path d="M22 18 Q200 72 400 22 Q600 72 778 18" stroke="url(#rm-gold)" stroke-width="5" stroke-linecap="round" fill="none" filter="url(#rm-sh)"/>
+  <path d="M22 18 Q125 98 235 42" stroke="#F8D264" stroke-width="3" stroke-dasharray="6 7" fill="none"/>
+  <path d="M565 42 Q675 98 778 18" stroke="#F8D264" stroke-width="3" stroke-dasharray="6 7" fill="none"/>
+
+  <!-- LEFT CORNER: Huge Glowing Crescent Moon -->
+  <g filter="url(#rm-sh)">
+    <path d="M112 24 C50 28 12 80 18 142 C24 202 78 242 138 234 C156 232 172 224 184 214 C132 216 86 184 80 132 C74 82 104 38 148 26 C136 23 124 23 112 24 Z" fill="url(#rm-moon)" stroke="#7A4904" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Moon specular highlight -->
+    <path d="M98 40 C56 50 32 92 38 140 C42 176 68 206 104 216 C74 198 58 168 56 134 C54 96 72 60 98 40 Z" fill="#FFFDF0" opacity="0.55"/>
+    <!-- Hanging Star inside Crescent -->
+    <line x1="126" y1="34" x2="126" y2="108" stroke="#FDE28A" stroke-width="3"/>
+    <path d="M126 98 L134 118 L156 122 L139 136 L144 158 L126 146 L108 158 L113 136 L96 122 L118 118 Z" fill="#FFF2A8" stroke="#B4710A" stroke-width="3"/>
+  </g>
+
+  <!-- LEFT-MID: Large Ornate Fanous Lantern #1 -->
+  <g filter="url(#rm-sh)" transform="translate(178, 36)">
+    <line x1="48" y1="0" x2="48" y2="48" stroke="url(#rm-gold-v)" stroke-width="5"/>
+    <circle cx="48" cy="48" r="10" fill="none" stroke="url(#rm-gold)" stroke-width="5"/>
+    <!-- Dome -->
+    <path d="M16 96 C16 68 32 54 48 52 C64 54 80 68 80 96 Z" fill="url(#rm-gold)" stroke="#6B3E04" stroke-width="3.5"/>
+    <rect x="10" y="94" width="76" height="14" rx="5" fill="url(#rm-gold-v)" stroke="#6B3E04" stroke-width="3"/>
+    <!-- Glowing Body -->
+    <polygon points="16,108 80,108 72,202 24,202" fill="url(#rm-glow)" stroke="#6B3E04" stroke-width="4"/>
+    <!-- Metallic Lattice Bars -->
+    <path d="M32 108 L36 202 M64 108 L60 202" stroke="#8C5306" stroke-width="4"/>
+    <path d="M22 146 Q48 122 74 146" fill="none" stroke="#8C5306" stroke-width="4"/>
+    <path d="M24 182 Q48 164 72 182" fill="none" stroke="#8C5306" stroke-width="3.5"/>
+    <!-- Base & Tassel -->
+    <rect x="18" y="200" width="60" height="14" rx="5" fill="url(#rm-gold-v)" stroke="#6B3E04" stroke-width="3"/>
+    <polygon points="34,214 62,214 48,236" fill="url(#rm-gold)" stroke="#6B3E04" stroke-width="3"/>
+    <path d="M48 236 L38 278 Q48 286 58 278 Z" fill="#E69D18" stroke="#7A4904" stroke-width="2.5"/>
+    <line x1="48" y1="238" x2="48" y2="280" stroke="#FFF0A0" stroke-width="2.5"/>
+  </g>
+
+  <!-- RIGHT-MID: Large Ornate Fanous Lantern #2 (Hanging Lower) -->
+  <g filter="url(#rm-sh)" transform="translate(556, 40)">
+    <line x1="52" y1="0" x2="52" y2="56" stroke="url(#rm-gold-v)" stroke-width="5"/>
+    <circle cx="52" cy="56" r="11" fill="none" stroke="url(#rm-gold)" stroke-width="5"/>
+    <path d="M16 108 C16 76 34 62 52 60 C70 62 88 76 88 108 Z" fill="url(#rm-gold)" stroke="#6B3E04" stroke-width="3.5"/>
+    <rect x="10" y="106" width="84" height="15" rx="5" fill="url(#rm-gold-v)" stroke="#6B3E04" stroke-width="3"/>
+    <polygon points="16,121 88,121 78,224 26,224" fill="url(#rm-glow)" stroke="#6B3E04" stroke-width="4"/>
+    <path d="M35 121 L39 224 M69 121 L65 224" stroke="#8C5306" stroke-width="4.5"/>
+    <path d="M22 162 Q52 134 82 162" fill="none" stroke="#8C5306" stroke-width="4.5"/>
+    <rect x="20" y="222" width="64" height="15" rx="5" fill="url(#rm-gold-v)" stroke="#6B3E04" stroke-width="3"/>
+    <polygon points="36,237 68,237 52,260" fill="url(#rm-gold)" stroke="#6B3E04" stroke-width="3"/>
+    <path d="M52 260 L40 308 Q52 316 64 308 Z" fill="#E69D18" stroke="#7A4904" stroke-width="2.5"/>
+    <line x1="52" y1="262" x2="52" y2="310" stroke="#FFF0A0" stroke-width="2.5"/>
+  </g>
+
+  <!-- FAR RIGHT: Medium Lantern #3 (Staggered Higher) -->
+  <g filter="url(#rm-sh)" transform="translate(684, 18)">
+    <line x1="42" y1="0" x2="42" y2="32" stroke="url(#rm-gold-v)" stroke-width="4.5"/>
+    <circle cx="42" cy="34" r="9" fill="none" stroke="url(#rm-gold)" stroke-width="4.5"/>
+    <path d="M14 76 C14 52 28 40 42 38 C56 40 70 52 70 76 Z" fill="url(#rm-gold)" stroke="#6B3E04" stroke-width="3"/>
+    <rect x="8" y="74" width="68" height="12" rx="4" fill="url(#rm-gold-v)" stroke="#6B3E04" stroke-width="3"/>
+    <polygon points="14,86 70,86 62,168 22,168" fill="url(#rm-glow)" stroke="#6B3E04" stroke-width="3.5"/>
+    <path d="M29 86 L33 168 M55 86 L51 168" stroke="#8C5306" stroke-width="3.5"/>
+    <path d="M20 120 Q42 100 64 120" fill="none" stroke="#8C5306" stroke-width="3.5"/>
+    <rect x="16" y="166" width="52" height="12" rx="4" fill="url(#rm-gold-v)" stroke="#6B3E04" stroke-width="3"/>
+    <path d="M42 178 L33 222 Q42 228 51 222 Z" fill="#E69D18" stroke="#7A4904" stroke-width="2.5"/>
+  </g>
+
+  <!-- Sparkling Gold Stars -->
+  <path d="M320 44 L326 60 L342 66 L326 72 L320 88 L314 72 L298 66 L314 60 Z" fill="#FFF3AE" stroke="#B8760A" stroke-width="2"/>
+  <path d="M484 40 L490 56 L506 62 L490 68 L484 84 L478 68 L462 62 L478 56 Z" fill="#FFF3AE" stroke="#B8760A" stroke-width="2"/>
+</svg>

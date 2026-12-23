@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" fill="none">
+  <defs>
+    <!-- Volumetric 3D waving red satin ribbon -->
+    <linearGradient id="id-red-satin" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9E0812"/>
+      <stop offset="16%" stop-color="#EF1F2B"/>
+      <stop offset="34%" stop-color="#B00A14"/>
+      <stop offset="50%" stop-color="#F52A36"/>
+      <stop offset="68%" stop-color="#A80913"/>
+      <stop offset="85%" stop-color="#EF1F2B"/>
+      <stop offset="100%" stop-color="#960710"/>
+    </linearGradient>
+    <!-- Volumetric 3D waving white satin ribbon -->
+    <linearGradient id="id-white-satin" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C4D0DF"/>
+      <stop offset="16%" stop-color="#FFFFFF"/>
+      <stop offset="34%" stop-color="#B6C3D4"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#B6C3D4"/>
+      <stop offset="85%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C4D0DF"/>
+    </linearGradient>
+    <linearGradient id="id-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF4B0"/>
+      <stop offset="50%" stop-color="#EAB308"/>
+      <stop offset="100%" stop-color="#9A6704"/>
+    </linearGradient>
+    <filter id="id-sh" x="-10%" y="-15%" width="120%" height="145%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#070B14" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- SHORT CORNER RIBBON TAILS (Outer edges only, center stays 100% open) -->
+  <g filter="url(#id-sh)">
+    <!-- Left corner ribbon tail -->
+    <path d="M20 56 C12 104 20 142 36 176 L68 152 C56 124 58 92 70 58 Z" fill="#B50C17" stroke="#6E040A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M52 56 C46 98 56 130 70 158 L96 138 C86 114 88 86 98 56 Z" fill="#DCE4EE" stroke="#8594A8" stroke-width="2.5" stroke-linejoin="round"/>
+
+    <!-- Right corner ribbon tail -->
+    <path d="M780 56 C788 104 780 142 764 176 L732 152 C744 124 742 92 730 58 Z" fill="#B50C17" stroke="#6E040A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M748 56 C754 98 744 130 730 158 L704 138 C714 114 712 86 702 56 Z" fill="#DCE4EE" stroke="#8594A8" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- MAIN ELEGANT WAVING MERAH PUTIH SATIN RIBBON (Hugs top edge, arched high in center) -->
+  <g filter="url(#id-sh)">
+    <!-- Red Upper Satin Fold (height ~36-42 units, arches up at center y=10..44) -->
+    <path d="M18 32
+             C135 2, 265 44, 400 14
+             C535 44, 665 2, 782 32
+             L776 68
+             C660 40, 535 78, 400 48
+             C265 78, 140 40, 24 68 Z"
+          fill="url(#id-red-satin)" stroke="#75060D" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- White Lower Satin Fold (height ~34-38 units, stays above y=84 in center) -->
+    <path d="M24 66
+             C140 38, 265 76, 400 46
+             C535 76, 660 38, 776 66
+             L770 100
+             C655 74, 535 108, 400 78
+             C265 108, 145 74, 30 100 Z"
+          fill="url(#id-white-satin)" stroke="#8896AA" stroke-width="2.5" stroke-linejoin="round"/>
+
+    <!-- Specular Satin Sheen Highlights -->
+    <path d="M40 44 C148 18, 268 56, 400 26 C532 56, 652 18, 760 44" stroke="#FF8F96" stroke-width="4" stroke-linecap="round" opacity="0.6" fill="none"/>
+    <path d="M46 78 C150 54, 268 88, 400 58 C532 88, 650 54, 754 78" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.9" fill="none"/>
+  </g>
+
+  <!-- MINI CORNER FLAGS (Crisp patriot accents tucked cleanly at far corners) -->
+  <!-- Left Mini Flag -->
+  <g filter="url(#id-sh)" transform="translate(14, 16) rotate(-14 30 55)">
+    <!-- Gold Flagpole -->
+    <line x1="22" y1="8" x2="22" y2="112" stroke="url(#id-gold)" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="22" cy="8" r="8" fill="url(#id-gold)" stroke="#6B4403" stroke-width="2.5"/>
+    <!-- Mini Waving Flag Cloth -->
+    <path d="M25 18 Q58 8 92 22 L90 48 Q58 34 25 44 Z" fill="#E81C28" stroke="#75060D" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M25 44 Q58 34 90 48 L88 74 Q58 60 25 70 Z" fill="#FFFFFF" stroke="#8896AA" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Right Mini Flag -->
+  <g filter="url(#id-sh)" transform="translate(686, 16) rotate(14 70 55)">
+    <!-- Gold Flagpole -->
+    <line x1="78" y1="8" x2="78" y2="112" stroke="url(#id-gold)" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="78" cy="8" r="8" fill="url(#id-gold)" stroke="#6B4403" stroke-width="2.5"/>
+    <!-- Mini Waving Flag Cloth -->
+    <path d="M75 18 Q42 8 8 22 L10 48 Q42 34 75 44 Z" fill="#E81C28" stroke="#75060D" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M75 44 Q42 34 10 48 L12 74 Q42 60 75 70 Z" fill="#FFFFFF" stroke="#8896AA" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg>
