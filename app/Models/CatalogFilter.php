@@ -22,7 +22,7 @@ class CatalogFilter extends Model
     protected $table = 'catalog_filters';
 
     /** Filter fallback sistem — kategori yang belum di-assign Admin jatuh ke sini. */
-    public const FALLBACK_KEY = 'lainnya';
+    public const FALLBACK_KEY = 'layanan';
 
     /**
      * `key` SENGAJA tidak mass-assignable: dikunci sekali saat dibuat lewat
@@ -94,10 +94,11 @@ class CatalogFilter extends Model
     public static function ensureDefaults(): array
     {
         $defaults = [
-            ['key' => 'game', 'label' => 'GAME', 'sort_order' => 1],
-            ['key' => 'streaming', 'label' => 'STREAMING', 'sort_order' => 2],
-            ['key' => 'voucher', 'label' => 'VOUCHER', 'sort_order' => 3],
-            ['key' => self::FALLBACK_KEY, 'label' => 'Lainnya', 'sort_order' => 9999],
+            ['key' => 'semua',          'label' => 'Semua',             'sort_order' => 1],
+            ['key' => 'game',           'label' => 'Game',              'sort_order' => 2],
+            ['key' => 'e-wallet',       'label' => 'E-Wallet',          'sort_order' => 3],
+            ['key' => 'internet-pulsa', 'label' => 'Internet & Pulsa',  'sort_order' => 4],
+            ['key' => self::FALLBACK_KEY, 'label' => 'Voucher & Layanan', 'sort_order' => 5],
         ];
 
         return array_map(
@@ -111,7 +112,7 @@ class CatalogFilter extends Model
 
     public static function fallback(): self
     {
-        return static::ensureDefaults()[3];
+        return static::ensureDefaults()[4];
     }
 
     /**
