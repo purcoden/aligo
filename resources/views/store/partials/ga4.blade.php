@@ -40,13 +40,20 @@
                     var selectedItem = null;
                     var selectedPayment = null;
 
+                    function parseIdrPrice(text) {
+                        var digits = String(text || '').replace(/\D+/g, '');
+                        return digits ? Number(digits) : 0;
+                    }
+
                     document.addEventListener('click', function (ev) {
-                        var skuBtn = ev.target && ev.target.closest ? ev.target.closest('[data-sku-id], .pp-sku, .pp-item') : null;
+                        var skuBtn = ev.target && ev.target.closest ? ev.target.closest('.pp-nominal-btn[data-nominal-id]:not([disabled])') : null;
                         if (skuBtn) {
-                            var price = Number(skuBtn.getAttribute('data-price') || skuBtn.getAttribute('data-sell-price') || 0) || 0;
-                            var skuName = (skuBtn.getAttribute('data-name') || skuBtn.textContent || '').trim().slice(0, 80);
-                            var skuCode = skuBtn.getAttribute('data-code') || skuBtn.getAttribute('data-sku-id') || slug;
-                            selectedItem = { item_id: String(skuCode), item_name: skuName || catName, price: price, quantity: 1 };
+                            var nameEl = skuBtn.querySelector('.pp-nominal-btn__name');
+                            var priceEl = skuBtn.querySelector('.pp-nominal-btn__price');
+                            var price = parseIdrPrice(priceEl ? priceEl.textContent : '');
+                            var skuName = (nameEl ? nameEl.textContent : skuBtn.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+                            var skuId = String(skuBtn.getAttribute('data-nominal-id') || slug);
+                            selectedItem = { item_id: skuId, item_name: skuName || catName, price: price, quantity: 1 };
                             track('select_item', {
                                 item_list_name: catName,
                                 currency: 'IDR',
@@ -56,20 +63,22 @@
                             return;
                         }
 
-                        var payBtn = ev.target && ev.target.closest ? ev.target.closest('[data-payment-channel], .pp-method, .pp-pay-method') : null;
+                        var payBtn = ev.target && ev.target.closest ? ev.target.closest('.pp-pay-tile[data-method-key]:not([disabled])') : null;
                         if (payBtn) {
-                            selectedPayment = payBtn.getAttribute('data-payment-channel') || payBtn.getAttribute('data-channel') || 'payment_method';
+                            var rawKey = String(payBtn.getAttribute('data-method-key') || 'payment_method').trim();
+                            // Hanya simpan kode metode pembayaran yang aman (tanpa data akun/pribadi)
+                            selectedPayment = rawKey.replace(/[^a-zA-Z0-9_:-]/g, '').slice(0, 48) || 'payment_method';
                             track('add_payment_info', {
                                 currency: 'IDR',
                                 value: selectedItem ? selectedItem.price : 0,
-                                payment_type: String(selectedPayment),
+                                payment_type: selectedPayment,
                                 items: selectedItem ? [selectedItem] : [{ item_id: slug, item_name: catName, quantity: 1 }]
                             });
                             return;
                         }
 
-                        var submitBtn = ev.target && ev.target.closest ? ev.target.closest('#ppSubmitBtn, [data-role="checkout-submit"], .pp-submit-btn') : null;
-                        if (submitBtn && !submitBtn.disabled) {
+                        var submitBtn = ev.target && ev.target.closest ? ev.target.closest('[data-role="pp-confirm-submit"]:not([disabled])') : null;
+                        if (submitBtn) {
                             track('begin_checkout', {
                                 currency: 'IDR',
                                 value: selectedItem ? selectedItem.price : 0,

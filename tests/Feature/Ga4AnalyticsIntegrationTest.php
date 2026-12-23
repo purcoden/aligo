@@ -34,5 +34,18 @@ class Ga4AnalyticsIntegrationTest extends TestCase
         $csp = (string) ($response->headers->get('Content-Security-Policy-Report-Only') ?? $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString('https://www.googletagmanager.com', $csp);
         $this->assertStringContainsString('https://www.google-analytics.com', $csp);
+
+        // Verify actual DOM selectors for select_item, add_payment_info, begin_checkout
+        $response->assertSee('.pp-nominal-btn[data-nominal-id]:not([disabled])', false);
+        $response->assertSee('.pp-pay-tile[data-method-key]:not([disabled])', false);
+        $response->assertSee('[data-role="pp-confirm-submit"]:not([disabled])', false);
+    }
+
+    public function test_privacy_policy_discloses_google_analytics_4_usage(): void
+    {
+        $response = $this->get('/kebijakan-privasi');
+        $response->assertOk();
+        $response->assertSee('Google Analytics 4', false);
+        $response->assertSee('https://policies.google.com/privacy', false);
     }
 }

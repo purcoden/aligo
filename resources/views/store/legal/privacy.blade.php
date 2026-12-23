@@ -161,7 +161,28 @@
                     </section>
 
                     <section class="favor-legal-section" id="pasal-12">
-                        <h2><span class="favor-legal-pasal">12</span> Pengungkapan Data kepada Pihak Lain</h2>
+                        <h2><span class="favor-legal-pasal">12</span> Analisis Penggunaan Situs (Google Analytics 4)</h2>
+                        <p>
+                            ALIGO menggunakan layanan <strong>Google Analytics 4 (GA4)</strong> untuk memahami trafik
+                            pengunjung secara agregat dan meningkatkan kualitas layanan website. Data penggunaan yang
+                            dicatat secara umum meliputi halaman yang dikunjungi, interaksi navigasi dan pemilihan produk,
+                            jenis perangkat/browser, serta wilayah geografis umum.
+                        </p>
+                        <p>
+                            ALIGO tidak mengirimkan data pribadi yang mengidentifikasi pengguna (seperti nama, nomor
+                            telepon, alamat email, nomor rekening, atau ID akun game) ke Google Analytics, dan menonaktifkan
+                            fitur personalisasi iklan (<em>advertising personalization</em>). Google dapat memproses data
+                            penggunaan tersebut sesuai dengan
+                            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style="color:#C6C62A;">Kebijakan Privasi Google</a>.
+                        </p>
+                        <p>
+                            Anda dapat mengatur, membatasi, atau menonaktifkan cookie analitik kapan saja melalui
+                            pengaturan browser yang Anda gunakan sesuai preferensi privasi Anda.
+                        </p>
+                    </section>
+
+                    <section class="favor-legal-section" id="pasal-13">
+                        <h2><span class="favor-legal-pasal">13</span> Pengungkapan Data kepada Pihak Lain</h2>
                         <p>
                             ALIGO hanya mengungkapkan data pribadi di luar operasional normal apabila diwajibkan oleh
                             ketentuan peraturan perundang-undangan yang berlaku, perintah sah aparat penegak hukum, atau
@@ -169,8 +190,8 @@
                         </p>
                     </section>
 
-                    <section class="favor-legal-section" id="pasal-13">
-                        <h2><span class="favor-legal-pasal">13</span> Perubahan Kebijakan</h2>
+                    <section class="favor-legal-section" id="pasal-14">
+                        <h2><span class="favor-legal-pasal">14</span> Perubahan Kebijakan</h2>
                         <p>
                             ALIGO dapat memperbarui Kebijakan Privasi ini sewaktu-waktu menyesuaikan perkembangan fitur
                             atau ketentuan hukum yang berlaku. Tanggal pembaruan terbaru selalu dicantumkan di bagian
@@ -178,8 +199,8 @@
                         </p>
                     </section>
 
-                    <section class="favor-legal-section" id="pasal-14">
-                        <h2><span class="favor-legal-pasal">14</span> Kontak Resmi ALIGO</h2>
+                    <section class="favor-legal-section" id="pasal-15">
+                        <h2><span class="favor-legal-pasal">15</span> Kontak Resmi ALIGO</h2>
                         <p>Jika Anda memiliki pertanyaan terkait Kebijakan Privasi atau pengelolaan data pribadi, hubungi kami melalui kanal resmi:</p>
                         <ul>
                             @if ($email)
