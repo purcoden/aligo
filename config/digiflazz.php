@@ -245,7 +245,7 @@ return [
         'Marvel Rivals'       => 'assets/aligo/products/marvel-rivals.webp',
         'Sausage Man'         => 'assets/aligo/products/sausage-man.webp',
         'League of Legends PC' => 'assets/aligo/products/league-of-legends-pc.webp',
-        'Whiteout Survival Frost Star' => 'assets/aligo/products/whiteout-survival.webp',
+        'Whiteout Survival Frost Star' => 'assets/aligo/products/whiteout-survival-frost-star.webp',
     ],
 
     /*
