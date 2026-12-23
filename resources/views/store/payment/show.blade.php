@@ -55,6 +55,22 @@
 @endphp
 
 @section('content')
+    @if ($transaction->payment_status === 'paid')
+        @php
+            $ga4PurchasePayload = [
+                'transaction_id' => substr(hash('sha256', (string) $transaction->reference), 0, 16),
+                'currency'       => 'IDR',
+                'value'          => (int) $transaction->payment_amount,
+                'items'          => [[
+                    'item_id'   => (string) ($transaction->service_code ?? 'digital_item'),
+                    'item_name' => (string) ($transaction->service_name ?? 'Produk Digital'),
+                    'price'     => (int) $transaction->payment_amount,
+                    'quantity'  => 1,
+                ]],
+            ];
+        @endphp
+        <div hidden data-ga4-purchase="{{ json_encode($ga4PurchasePayload) }}"></div>
+    @endif
     <main class="ag-main">
         <section class="ag-section ag-section--tight">
             <div class="ag-shell" style="max-width:600px">

@@ -21,6 +21,9 @@ return [
 
     'brand' => 'ALIGO',
 
+    'ga4_measurement_id' => env('GA4_MEASUREMENT_ID', 'G-VDRQRQF7R3'),
+    'ga4_enabled'        => env('GA4_ENABLED'),
+
     /*
     | Produk Pilihan (kurasi redaksi) untuk blok populer di beranda ketika BELUM ada data
     | popularitas nyata (transaksi sukses 30 hari terakhir = 0). Urutan = urutan tampil.

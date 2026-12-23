@@ -26,6 +26,7 @@
     <meta name="description" content="@yield('description', 'Top up diamond, UC, pulsa, dan paket data otomatis 24 jam dengan harga bersaing dan metode pembayaran terlengkap di Indonesia.')">
     <link rel="canonical" href="@yield('canonical', url()->current())">
     @include('store.partials.seo-meta')
+    @include('store.partials.ga4')
 
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-48x48.png') }}" type="image/png" sizes="48x48">

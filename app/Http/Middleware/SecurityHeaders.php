@@ -95,13 +95,21 @@ class SecurityHeaders
         } else {
             // Storefront: tanpa event handler inline; skrip inline eksekusi
             // hanya lewat nonce. style= inline masih dipakai (atribut style).
+            $ga4Id = trim((string) config('storefront.ga4_measurement_id', ''));
+            $ga4Enabled = config('storefront.ga4_enabled');
+            $ga4Active = $ga4Id !== '' && ($ga4Enabled === null ? app()->environment('production') : (bool) $ga4Enabled);
+
+            $scriptSrc = "script-src 'self' 'nonce-{$nonce}'" . ($ga4Active ? ' https://www.googletagmanager.com' : '');
+            $connectSrc = "connect-src 'self'" . ($ga4Active ? ' https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com' : '');
+            $imgSrc = "img-src {$img}" . ($ga4Active ? ' https://www.google-analytics.com https://*.google-analytics.com' : '');
+
             $directives = [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}'",
+                $scriptSrc,
                 "style-src 'self' 'unsafe-inline'",
-                "img-src {$img}",
+                $imgSrc,
                 "font-src 'self' data:",
-                "connect-src 'self'",
+                $connectSrc,
             ];
         }
 
