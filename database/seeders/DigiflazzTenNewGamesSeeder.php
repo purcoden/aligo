@@ -37,7 +37,7 @@ class DigiflazzTenNewGamesSeeder extends Seeder
                 'skus' => [
                     ['code' => 'ab_pilihanpemula', 'name' => 'Arena Breakout Pilihan Pemula', 'seller' => 'PT***', 'price' => 12735],
                     ['code' => 'ab_60bonds', 'name' => 'Arena Breakout 60 Bonds', 'seller' => 'PT***', 'price' => 14403],
-                    ['code' => 'ab_battlepasslanj', 'name' => 'Arena Breakout Battle Pass Lanjutan', 'seller' => 'Ag***', 'price' => 15700],
+                    ['code' => 'ab_battlepasslanj', 'name' => 'Arena Breakout Battle Pass Lanjutan', 'seller' => 'In***', 'price' => 15947, 'sell_price' => 16400],
                     ['code' => 'ab_battlepassprem', 'name' => 'Arena Breakout Battle Pass Premium', 'seller' => 'Ag***', 'price' => 63200],
                     ['code' => 'ab_310bonds', 'name' => 'Arena Breakout 310 Bonds', 'seller' => 'PT***', 'price' => 71620],
                     ['code' => 'ab_630bonds', 'name' => 'Arena Breakout 630 Bonds', 'seller' => 'PT***', 'price' => 143109],
@@ -76,7 +76,7 @@ class DigiflazzTenNewGamesSeeder extends Seeder
                     ['code' => 'ffm_membershipming', 'name' => 'Free Fire Max Membership Mingguan', 'seller' => 'JO***', 'price' => 24611, 'type' => 'Membership'],
                     ['code' => 'ffm_355diamonds', 'name' => 'Free Fire Max 355 Diamonds', 'seller' => 'Di***', 'price' => 40550],
                     ['code' => 'ffm_membershipbula', 'name' => 'Free Fire Max Membership Bulanan', 'seller' => 'JO***', 'price' => 73785, 'type' => 'Membership'],
-                    ['code' => 'ffm_720diamonds', 'name' => 'Free Fire Max 720 Diamonds', 'seller' => 'Ku***', 'price' => 81099],
+                    ['code' => 'ffm_720diamonds', 'name' => 'Free Fire Max 720 Diamonds', 'seller' => 'TO***', 'price' => 81164, 'sell_price' => 82300],
                 ],
             ],
             'Growtopia' => [
@@ -120,7 +120,7 @@ class DigiflazzTenNewGamesSeeder extends Seeder
                     ['code' => 'sm_186candies', 'name' => 'Sausage Man 186 Candies', 'seller' => 'Yi***', 'price' => 32000],
                     ['code' => 'sm_318candies', 'name' => 'Sausage Man 318 Candies', 'seller' => 'Yi***', 'price' => 50000],
                     ['code' => 'sm_686candies', 'name' => 'Sausage Man 686 Candies', 'seller' => 'Yi***', 'price' => 100000],
-                    ['code' => 'sm_1280candies', 'name' => 'Sausage Man 1280 Candies', 'seller' => 'Ku***', 'price' => 244355],
+                    ['code' => 'sm_1280candies', 'name' => 'Sausage Man 1280 Candies', 'seller' => 'FA***', 'price' => 244757, 'sell_price' => 246400],
                 ],
             ],
             'League of Legends PC' => [
@@ -175,7 +175,9 @@ class DigiflazzTenNewGamesSeeder extends Seeder
 
             foreach ($def['skus'] as $sku) {
                 $type = $sku['type'] ?? 'Umum';
-                $pricing = self::calculateCompetitiveSellPrice($sku['price']);
+                $pricing = isset($sku['sell_price'])
+                    ? ['sell_price' => (int) $sku['sell_price'], 'margin_value' => (int) $sku['sell_price'] - (int) $sku['price']]
+                    : self::calculateCompetitiveSellPrice($sku['price']);
                 VipService::updateOrCreate(
                     ['code' => $sku['code']],
                     [
