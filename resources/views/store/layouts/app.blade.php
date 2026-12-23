@@ -33,6 +33,7 @@
     <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-32x32.png') }}" type="image/png" sizes="32x32">
     <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-16x16.png') }}" type="image/png" sizes="16x16">
     <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/seo/apple-touch-icon.png') }}">
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-600-normal.woff2') }}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-700-normal.woff2') }}" crossorigin>
 

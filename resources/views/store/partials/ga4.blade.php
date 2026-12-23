@@ -5,7 +5,6 @@
     $cspNonce = request()->attributes->get('csp_nonce');
 @endphp
 @if ($ga4Active)
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id }}"></script>
     <script @if ($cspNonce) nonce="{{ $cspNonce }}" @endif>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
@@ -18,6 +17,35 @@
         });
 
         (function () {
+            var ga4Loaded = false;
+            var ga4Src = 'https://www.googletagmanager.com/gtag/js?id=' + @json($ga4Id);
+            function loadGa4() {
+                if (ga4Loaded) return;
+                ga4Loaded = true;
+                var s = document.createElement('script');
+                s.async = true;
+                s.src = ga4Src;
+                document.head.appendChild(s);
+            }
+            if (document.readyState === 'complete') {
+                if (typeof window.requestIdleCallback === 'function') {
+                    window.requestIdleCallback(loadGa4, { timeout: 2500 });
+                } else {
+                    setTimeout(loadGa4, 1200);
+                }
+            } else {
+                window.addEventListener('load', function () {
+                    if (typeof window.requestIdleCallback === 'function') {
+                        window.requestIdleCallback(loadGa4, { timeout: 2500 });
+                    } else {
+                        setTimeout(loadGa4, 1200);
+                    }
+                }, { once: true });
+            }
+            ['pointerdown', 'keydown', 'scroll'].forEach(function (evt) {
+                window.addEventListener(evt, loadGa4, { once: true, passive: true });
+            });
+
             function track(name, params) {
                 if (typeof window.gtag !== 'function') return;
                 window.gtag('event', name, params || {});

@@ -26,7 +26,8 @@ class Ga4AnalyticsIntegrationTest extends TestCase
         $response->assertOk();
 
         $html = $response->getContent();
-        $this->assertSame(1, substr_count($html, 'https://www.googletagmanager.com/gtag/js?id=G-VDRQRQF7R3'));
+        $this->assertSame(1, substr_count($html, 'https://www.googletagmanager.com/gtag/js?id='));
+        $response->assertSee('G-VDRQRQF7R3', false);
         $response->assertSee("allow_google_signals', false", false);
         $response->assertSee("allow_ad_personalization_signals', false", false);
         $response->assertSee('anonymize_ip: true', false);
