@@ -150,10 +150,6 @@
                         <p class="ag-pay-total__label">Total Keseluruhan</p>
                         <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
 
-                        @if (!empty($promoDisplay['note']) && $discountTotalPay > 0)
-                            <p class="ag-pay-promo__note">{{ $promoDisplay['note'] }}</p>
-                        @endif
-
                         @if ($isGatewayUnpaid || $isManualUnpaid)
                             @if ($uniqueCode <= 0)
                                 <p class="ag-pay-total__note">Silakan lakukan pembayaran sesuai nominal yang tertera.</p>

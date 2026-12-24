@@ -8,16 +8,12 @@ use App\Models\VipService;
  * Fitur: Diskon Produk — satu sumber perhitungan label promo deterministik
  * per SKU berdasarkan kelompok harga jual.
  *
- * CATATAN KEAMANAN & TRANSPARANSI HARGA:
+ * CATATAN KEAMANAN HARGA:
  * - TIDAK PERNAH mengubah `sell_price`, modal, margin, seller, stok, maupun
  *   nominal checkout / invoice / payment gateway.
- * - `referencePrice` adalah harga referensi promosi SIMULASI
- *   (`isSimulatedReference = true`), BUKAN riwayat harga normal sebelumnya.
  */
 class PromotionalDiscountDisplay
 {
-    public const FINAL_PRICE_NOTE = 'Harga coret merupakan harga referensi simulasi, bukan riwayat harga normal sebelumnya. Harga jual yang ditampilkan adalah harga final yang dibayar.';
-
     /** @var array<int, array{min: int, max: ?int, tiers: array<int, int>}> */
     public const PRICE_BRACKETS = [
         ['min' => 1,      'max' => 4999,   'tiers' => [3, 4, 5]],
@@ -34,9 +30,7 @@ class PromotionalDiscountDisplay
      *     percent: int,
      *     bracket: string,
      *     referencePrice: int,
-     *     hasValidReference: true,
-     *     isSimulatedReference: true,
-     *     note: string
+     *     hasValidReference: true
      * }|null
      */
     public static function forService(?VipService $service): ?array
@@ -55,13 +49,11 @@ class PromotionalDiscountDisplay
         $referencePrice = self::calculateReferencePrice($sellPrice, $percent);
 
         return [
-            'label'                => $percent . '%',
-            'percent'              => $percent,
-            'bracket'              => $bracket['label'],
-            'referencePrice'       => $referencePrice,
-            'hasValidReference'    => true,
-            'isSimulatedReference' => true,
-            'note'                 => self::FINAL_PRICE_NOTE,
+            'label'             => $percent . '%',
+            'percent'           => $percent,
+            'bracket'           => $bracket['label'],
+            'referencePrice'    => $referencePrice,
+            'hasValidReference' => true,
         ];
     }
 

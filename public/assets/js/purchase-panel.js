@@ -1963,9 +1963,6 @@
         '</dl>' +
         '<div class="pp-order-summary__total"><span>Total Keseluruhan</span>' +
         '<span class="pp-order-summary__total-value" data-role="pp-total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
-        (hasPromo && item.promoDisplay.note
-          ? '<p class="pp-order-summary__promo-note">' + escapeHtml(item.promoDisplay.note) + '</p>'
-          : '') +
         '</div>';
     }
 

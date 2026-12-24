@@ -630,21 +630,6 @@ body.ag-body.tgz-product {
   box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
 }
 
-.tgz-product .pp-order-summary__promo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 5px;
-  flex-wrap: wrap;
-}
-
-.tgz-product .pp-order-summary__promo-note {
-  margin: 8px 0 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #94A3B8;
-}
-
 .tgz-product .pp-nominal-promo__ref {
   color: #CBD5E1;
   font-size: 13px;
@@ -708,21 +693,6 @@ body.ag-body.tgz-product {
   line-height: 1.25;
   letter-spacing: 0.03em;
   box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
-}
-
-.tgz-product .pp-order-summary__promo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 5px;
-  flex-wrap: wrap;
-}
-
-.tgz-product .pp-order-summary__promo-note {
-  margin: 8px 0 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #94A3B8;
 }
 
 .tgz-product .pp-nominal-promo__ref {

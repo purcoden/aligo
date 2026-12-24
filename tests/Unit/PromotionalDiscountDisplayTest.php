@@ -36,7 +36,8 @@ class PromotionalDiscountDisplayTest extends TestCase
             $this->assertGreaterThanOrEqual($minPct, $first['percent']);
             $this->assertLessThanOrEqual($maxPct, $first['percent']);
             $this->assertTrue($first['hasValidReference']);
-            $this->assertTrue($first['isSimulatedReference']);
+            $this->assertArrayNotHasKey('isSimulatedReference', $first);
+            $this->assertArrayNotHasKey('note', $first);
             $this->assertGreaterThan($price, $first['referencePrice']);
 
             $actualPct = (($first['referencePrice'] - $price) / $first['referencePrice']) * 100;
