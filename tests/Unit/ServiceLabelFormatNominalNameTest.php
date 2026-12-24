@@ -110,4 +110,32 @@ class ServiceLabelFormatNominalNameTest extends TestCase
         $this->assertSame('K-Vision & GOL Paket CLING (CL01) 30 Hari', ServiceLabel::formatNominalName('K-Vision & GOL Paket CLING (CL01)  30 Hari', 'K-VISION dan GOL', $prepaid));
         $this->assertSame('PLN 10.000', ServiceLabel::formatNominalName('PLN 10.000', 'PLN', $prepaid));
     }
+
+    public function test_mlbb_pass_icons_match_both_short_and_digiflazz_prefixed_names(): void
+    {
+        $this->assertSame(
+            ServiceLabel::MLBB_WEEKLY_ELITE_ICON,
+            ServiceLabel::mlbbPassIcon('MOBILE LEGENDS', 'MOBILE LEGENDS Weekly Elite Bundle')
+        );
+        $this->assertSame(
+            ServiceLabel::MLBB_WEEKLY_ELITE_ICON,
+            ServiceLabel::mlbbPassIcon('MOBILE LEGENDS', 'Weekly Elite Pack')
+        );
+        $this->assertSame(
+            ServiceLabel::MLBB_MONTHLY_EPIC_ICON,
+            ServiceLabel::mlbbPassIcon('MOBILE LEGENDS', 'MOBILE LEGENDS Monthly Epic Bundle')
+        );
+        $this->assertSame(
+            ServiceLabel::MLBB_MONTHLY_EPIC_ICON,
+            ServiceLabel::mlbbPassIcon('MOBILE LEGENDS', 'Monthly Epic Pack')
+        );
+        $this->assertSame(
+            ServiceLabel::MLBB_TWILIGHT_PASS_ICON,
+            ServiceLabel::mlbbPassIcon('MOBILE LEGENDS', 'Mobile Legends Twilight Pass (Indonesia)')
+        );
+        $this->assertSame(
+            ServiceLabel::MLBB_FIRST_TOPUP_ICON,
+            ServiceLabel::mlbbPassIcon('MOBILE LEGENDS', 'Mobile Legends First Top Up 50+Bonus Diamonds (Indonesia)')
+        );
+    }
 }

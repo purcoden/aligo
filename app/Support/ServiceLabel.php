@@ -130,15 +130,15 @@ class ServiceLabel
         $item = (string) $itemName;
 
         return match (true) {
-            self::isMlbbWeeklyPass($item)                                            => self::MLBB_WEEKLY_PASS_ICON,
+            self::isMlbbWeeklyPass($item)                                                     => self::MLBB_WEEKLY_PASS_ICON,
             preg_match('/first\s*top\s*up|double\s*diamond|top\s*up\s*pertama/i', $item) === 1 => self::MLBB_FIRST_TOPUP_ICON,
-            preg_match('/twilight\s*pass/i', $item) === 1                            => self::MLBB_TWILIGHT_PASS_ICON,
-            preg_match('/^weekly elite (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_WEEKLY_ELITE_ICON,
-            preg_match('/^monthly epic (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_MONTHLY_EPIC_ICON,
+            preg_match('/twilight\s*pass/i', $item) === 1                                     => self::MLBB_TWILIGHT_PASS_ICON,
+            preg_match('/\bweekly\s+elite\s+(?:bundle|pack)\b/i', $item) === 1                => self::MLBB_WEEKLY_ELITE_ICON,
+            preg_match('/\bmonthly\s+epic\s+(?:bundle|pack)\b/i', $item) === 1                => self::MLBB_MONTHLY_EPIC_ICON,
             // Keputusan produk: Monthly Elite memakai ikon yang sama dengan Monthly Epic
             // (belum ada aset resmi khusus Monthly Elite). Sengaja cabang terpisah agar
             // mudah diganti bila aset Monthly Elite tersedia.
-            preg_match('/^monthly elite (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_MONTHLY_ELITE_ICON,
+            preg_match('/\bmonthly\s+elite\s+(?:bundle|pack)\b/i', $item) === 1               => self::MLBB_MONTHLY_ELITE_ICON,
             default => null,
         };
     }
