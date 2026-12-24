@@ -808,7 +808,8 @@ class StorefrontController extends Controller
                             ? ServiceLabel::mlbbPassIcon($category->name, $service->name)
                             : null,
                         ServiceLabel::showsInstantLabel($category),
-                        $category->name
+                        $category->name,
+                        $category->kind
                     ))
                     ->values()
                     ->all(),
@@ -1023,7 +1024,7 @@ class StorefrontController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false, ?string $categoryName = null): array
+    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false, ?string $categoryName = null, ?string $categoryKind = null): array
     {
         $notice = $service->accountNotice();
         $min = data_get($service->meta, 'min');
@@ -1042,7 +1043,7 @@ class StorefrontController extends Controller
 
         return [
             'id'          => $service->id,
-            'name'        => ServiceLabel::formatNominalName($service->name, $categoryName),
+            'name'        => ServiceLabel::formatNominalName($service->name, $categoryName, $categoryKind),
             'badgesHtml'  => ServiceLabel::badgesHtml($service->name),
             'variant'     => $ambiguous ? $service->code : null,
             'isDiamond'   => $diamond,

@@ -281,38 +281,37 @@ class ServiceLabel
     }
 
     /**
-     * Alias nama brand/kategori dari provider yang sering muncul sebagai prefix
-     * nama SKU namun berbeda ejaan dengan nama kategori ALIGO.
+     * Alias nama game dari provider yang sering muncul sebagai prefix nama SKU
+     * namun berbeda ejaan dengan nama kategori game ALIGO.
+     * Hanya dipakai untuk kategori bertipe `game`.
      *
      * @var array<string, array<int, string>>
      */
-    private const CATEGORY_PREFIX_ALIASES = [
-        'arena of valor'       => ['AOV'],
-        'magic chess'          => ['Magic Chess Go Go', 'MCGG'],
-        'k-vision dan gol'     => ['K-Vision & GOL', 'K-Vision dan GOL', 'K-Vision'],
-        'pertamina gas'        => ['Pertagas'],
-        'tri'                  => ['Three', 'Tri'],
-        'go pay'               => ['GoPay', 'Go-Pay', 'Go Pay'],
-        'shopee pay'           => ['ShopeePay', 'Shopee-Pay', 'Shopee Pay'],
-        'steam wallet (idr)'   => ['Steam Wallet Code', 'Steam Wallet'],
-        'google play indonesia' => ['Google Play'],
-        'league of legends pc' => ['League of Legends'],
+    private const GAME_PREFIX_ALIASES = [
+        'arena of valor'               => ['AOV'],
+        'magic chess'                  => ['Magic Chess Go Go', 'MCGG'],
+        'league of legends pc'         => ['League of Legends'],
         'whiteout survival frost star' => ['Whiteout Survival'],
     ];
 
     /**
      * Rapikan nama nominal untuk kartu produk storefront saja (display-only):
-     * - Menghilangkan pengulangan nama game/brand/kategori di awal judul jika
-     *   sudah jelas dari konteks halaman kategori.
-     * - Menghilangkan keterangan region redundan "(Indonesia)" / "INDONESIA REGION"
-     *   di akhir judul tanpa menghapus region/server pembeda lain.
+     * - KHUSUS kategori `game`: menghilangkan pengulangan nama game di awal
+     *   judul jika sudah jelas dari konteks kategori, serta menghapus label
+     *   region redundan `(Indonesia)` di akhir judul (region non-Indonesia
+     *   seperti `(Brazil)` tetap dipertahankan).
+     * - Kategori non-game (Internet & Pulsa, E-Wallet, Voucher & Layanan):
+     *   nama produk asli dipertahankan utuh agar operator, provider, jenis
+     *   voucher, dan identitas produk tidak hilang.
      * - Merapikan pola bonus ("28 Diamonds (25 + 3 Bonus)" -> "28 (25+3) Diamonds").
+     * - Seluruh detail First Top Up (mis. "100 (50+50) Diamonds - First Top Up")
+     *   tetap utuh.
      *
      * HANYA dipakai di StorefrontController::nominalItem() — bukan pengganti
      * clean(). Nama asli di database, admin, email, invoice, dan riwayat
      * transaksi tetap utuh.
      */
-    public static function formatNominalName(?string $raw, ?string $categoryName = null): string
+    public static function formatNominalName(?string $raw, ?string $categoryName = null, ?string $categoryKind = null): string
     {
         $clean = self::clean($raw);
 
@@ -322,21 +321,17 @@ class ServiceLabel
 
         $out = $clean;
 
-        if ($categoryName !== null && trim($categoryName) !== '') {
-            $out = self::stripRedundantCategoryPrefix($out, $categoryName);
+        if ($categoryKind === \App\Models\VipService::KIND_GAME && $categoryName !== null && trim($categoryName) !== '') {
+            $out = self::stripRedundantGamePrefix($out, $categoryName);
+
+            // Hapus penanda "(Indonesia)" yang redundan di akhir judul kartu game.
+            // Region non-Indonesia seperti (Brazil), (Malaysia), (Global) tetap dipertahankan.
+            $withoutIndonesia = preg_replace('/\s*\(\s*indonesia\s*\)\s*$/iu', '', $out);
+            if (is_string($withoutIndonesia) && trim($withoutIndonesia) !== '') {
+                $out = trim($withoutIndonesia);
+            }
         }
 
-        // Hapus penanda region Indonesia yang redundan di akhir judul kartu
-        // (contoh: "Weekly Diamond Pass (Indonesia)" -> "Weekly Diamond Pass",
-        // "Rp. 5.000 INDONESIA REGION" -> "Rp 5.000"). Region non-Indonesia
-        // seperti (Brazil), (Malaysia), (Global) tetap dipertahankan.
-        $withoutIndonesia = preg_replace('/\s*(?:\(\s*indonesia\s*\)|indonesia\s+region)\s*$/iu', '', $out);
-        if (is_string($withoutIndonesia) && trim($withoutIndonesia) !== '') {
-            $out = trim($withoutIndonesia);
-        }
-
-        // Rapikan "Rp. 5.000" -> "Rp 5.000"
-        $out = preg_replace('/\bRp\.\s*/u', 'Rp ', $out) ?? $out;
         $out = preg_replace('/\s+/u', ' ', trim($out)) ?? trim($out);
 
         if ($out === '') {
@@ -355,29 +350,18 @@ class ServiceLabel
     }
 
     /**
-     * Hapus prefix nama kategori/brand yang berulang di awal judul kartu secara
+     * Hapus prefix nama game yang berulang di awal judul kartu game secara
      * kontekstual. Tidak menghapus jika sisa teks menjadi terlalu pendek/kosong.
      */
-    private static function stripRedundantCategoryPrefix(string $title, string $categoryName): string
+    private static function stripRedundantGamePrefix(string $title, string $categoryName): string
     {
         $catClean = trim(preg_replace('/\s+/u', ' ', $categoryName) ?? $categoryName);
         $catLower = mb_strtolower($catClean);
 
         $candidates = [$catClean];
 
-        // Variasi tanpa kata tambahan umum di nama kategori (mis. "ALFAMART VOUCHER" -> "ALFAMART",
-        // "Steam Wallet (IDR)" -> "Steam Wallet", "Unipin Voucher" -> "Unipin").
-        $strippedCat = trim((string) preg_replace(
-            '/\s*(?:\((?:idr|indonesia)\)|\b(?:voucher|indonesia|pc)\b)\s*$/iu',
-            '',
-            $catClean
-        ));
-        if ($strippedCat !== '' && mb_strtolower($strippedCat) !== $catLower) {
-            $candidates[] = $strippedCat;
-        }
-
-        if (isset(self::CATEGORY_PREFIX_ALIASES[$catLower])) {
-            foreach (self::CATEGORY_PREFIX_ALIASES[$catLower] as $alias) {
+        if (isset(self::GAME_PREFIX_ALIASES[$catLower])) {
+            foreach (self::GAME_PREFIX_ALIASES[$catLower] as $alias) {
                 $candidates[] = $alias;
             }
         }
@@ -392,8 +376,7 @@ class ServiceLabel
             }
 
             $quoted = preg_quote($prefix, '/');
-            // Izinkan "Voucher <Brand>" atau "<Brand>" diikuti pemisah spasi / strip / titik dua.
-            $regex = '/^(?:voucher\s+)?' . $quoted . '(?:\s*[\-\x{2013}\x{2014}:|\/]\s*|\s+)(.+)$/iu';
+            $regex = '/^' . $quoted . '(?:\s*[\-\x{2013}\x{2014}:|\/]\s*|\s+)(.+)$/iu';
 
             if (preg_match($regex, $title, $m) === 1) {
                 $rest = trim($m[1]);
