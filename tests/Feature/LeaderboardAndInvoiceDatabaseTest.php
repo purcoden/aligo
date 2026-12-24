@@ -175,7 +175,7 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
         $this->assertStringNotContainsString('alice.secret@gmail.com', $html);
         $this->assertStringNotContainsString('081374928111', $html);
         $this->assertStringNotContainsString('Alice Rahmawati', $html);
-        $this->assertStringContainsString('Al*** Ra*******', $html);
+        $this->assertStringContainsString('A***e R*******i', $html);
         $this->assertStringNotContainsString('Citra', $html);
         $this->assertStringContainsString('2 transaksi', $html);
         $this->assertStringContainsString('150.000', $html);
@@ -183,16 +183,19 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
 
     public function test_leaderboard_name_masking_rules_handle_all_cases(): void
     {
-        $this->assertSame('Ac**** Go****', LeaderboardBoard::lightMaskName('Achmad Gozali'));
-        $this->assertSame('Ju*****', LeaderboardBoard::lightMaskName('Julaiha'));
-        $this->assertSame('Ha******', LeaderboardBoard::lightMaskName('Hartanto'));
-        $this->assertSame('Mo** Nu* Ha******', LeaderboardBoard::lightMaskName('Moch Nur Hartanto'));
-        $this->assertSame('Al*', LeaderboardBoard::lightMaskName('Ali'));
+        $this->assertSame('A****d G****i', LeaderboardBoard::lightMaskName('Achmad Gozali'));
+        $this->assertSame('J*****i', LeaderboardBoard::lightMaskName('Junaedi'));
+        $this->assertSame('H******o', LeaderboardBoard::lightMaskName('Haryanto'));
+        $this->assertSame('P*****a', LeaderboardBoard::lightMaskName('Pratama'));
+        $this->assertSame('M**h N*r H******o', LeaderboardBoard::lightMaskName('Moch Nur Hartanto'));
+        $this->assertSame('A*i', LeaderboardBoard::lightMaskName('Ali'));
         $this->assertSame('Li', LeaderboardBoard::lightMaskName('Li'));
-        $this->assertSame('Pe*******', LeaderboardBoard::lightMaskName('   '));
-        $this->assertSame('Éd***** Ño**', LeaderboardBoard::lightMaskName('Édouard Ñoño'));
+        $this->assertSame('A', LeaderboardBoard::lightMaskName('A'));
+        $this->assertSame('P*******n', LeaderboardBoard::lightMaskName('   '));
+        $this->assertSame("\u{C9}*****d \u{D1}**o", LeaderboardBoard::lightMaskName("\u{C9}douard \u{D1}o\u{F1}o"));
         // Idempoten: tidak ada masking ganda
-        $this->assertSame('Ac**** Go****', LeaderboardBoard::lightMaskName(LeaderboardBoard::lightMaskName('Achmad Gozali')));
+        $this->assertSame('A****d G****i', LeaderboardBoard::lightMaskName(LeaderboardBoard::lightMaskName('Achmad Gozali')));
+
     }
 
     public function test_invoice_page_does_not_leak_other_users_transactions_to_guests(): void

@@ -166,15 +166,16 @@ class LeaderboardBoard
 
     /**
      * Standardisasi sensor nama customer leaderboard (privasi publik):
-     * - Setiap kata mempertahankan maksimal 2 karakter pertama; sisanya diganti "*".
-     * - Kata 1–2 karakter tetap utuh; spasi antar kata dipertahankan.
+     * - Setiap kata hanya menampilkan huruf pertama dan huruf terakhir; karakter
+     *   di tengah diganti "*" (mis. "Achmad Gozali" -> "A****d G****i").
+     * - Kata 1-2 karakter tetap utuh; spasi antar kata dipertahankan.
      * - Aman untuk nama kosong, Unicode, dan idempoten (tidak terjadi masking ganda).
      */
     public static function lightMaskName(string $name): string
     {
         $clean = trim((string) preg_replace('/\s+/u', ' ', $name));
         if ($clean === '') {
-            return 'Pe*******';
+            $clean = 'Pelanggan';
         }
 
         $parts = preg_split('/\s+/u', $clean) ?: [];
@@ -187,7 +188,9 @@ class LeaderboardBoard
                 continue;
             }
 
-            $masked[] = mb_substr($word, 0, 2, 'UTF-8') . str_repeat('*', $len - 2);
+            $masked[] = mb_substr($word, 0, 1, 'UTF-8')
+                . str_repeat('*', $len - 2)
+                . mb_substr($word, -1, 1, 'UTF-8');
         }
 
         return implode(' ', $masked);
