@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
 class ServiceLabel
 {
     public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
+    public const MLBB_FIRST_TOPUP_ICON   = 'mlbb-first-topup-icon.webp';
     public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.webp';
     public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
     public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
@@ -129,8 +130,9 @@ class ServiceLabel
         $item = (string) $itemName;
 
         return match (true) {
-            self::isMlbbWeeklyPass($item)                          => self::MLBB_WEEKLY_PASS_ICON,
-            preg_match('/twilight\s*pass/i', $item) === 1          => self::MLBB_TWILIGHT_PASS_ICON,
+            self::isMlbbWeeklyPass($item)                                            => self::MLBB_WEEKLY_PASS_ICON,
+            preg_match('/first\s*top\s*up|double\s*diamond|top\s*up\s*pertama/i', $item) === 1 => self::MLBB_FIRST_TOPUP_ICON,
+            preg_match('/twilight\s*pass/i', $item) === 1                            => self::MLBB_TWILIGHT_PASS_ICON,
             preg_match('/^weekly elite (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_WEEKLY_ELITE_ICON,
             preg_match('/^monthly epic (?:bundle|pack)$/i', trim($item)) === 1 => self::MLBB_MONTHLY_EPIC_ICON,
             // Keputusan produk: Monthly Elite memakai ikon yang sama dengan Monthly Epic
