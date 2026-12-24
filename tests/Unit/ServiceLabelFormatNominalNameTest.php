@@ -59,6 +59,23 @@ class ServiceLabelFormatNominalNameTest extends TestCase
             '100 (50+50) Diamonds - First Top Up',
             ServiceLabel::formatNominalName('100 (50+50) Diamonds - First Top Up', 'MOBILE LEGENDS', $game)
         );
+        // Format mentah dari sinkronisasi Digiflazz production: "Mobile Legends First Top Up 50+Bonus Diamonds (Indonesia)"
+        $this->assertSame(
+            '100 (50+50) Diamonds - First Top Up',
+            ServiceLabel::formatNominalName('Mobile Legends First Top Up 50+Bonus Diamonds (Indonesia)', 'MOBILE LEGENDS', $game)
+        );
+        $this->assertSame(
+            '300 (150+150) Diamonds - First Top Up',
+            ServiceLabel::formatNominalName('Mobile Legends First Top Up 150+Bonus Diamonds (Indonesia)', 'MOBILE LEGENDS', $game)
+        );
+        $this->assertSame(
+            '500 (250+250) Diamonds - First Top Up',
+            ServiceLabel::formatNominalName('Mobile Legends First Top Up 250+Bonus Diamonds (Indonesia)', 'MOBILE LEGENDS', $game)
+        );
+        $this->assertSame(
+            '1000 (500+500) Diamonds - First Top Up',
+            ServiceLabel::formatNominalName('Mobile Legends First Top Up 500+Bonus Diamonds (Indonesia)', 'MOBILE LEGENDS', $game)
+        );
         $this->assertSame(
             '28 (25+3) Diamonds',
             ServiceLabel::formatNominalName('MOBILE LEGENDS 28 Diamonds (25 + 3 Bonus)', 'MOBILE LEGENDS', $game)

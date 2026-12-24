@@ -330,6 +330,16 @@ class ServiceLabel
             if (is_string($withoutIndonesia) && trim($withoutIndonesia) !== '') {
                 $out = trim($withoutIndonesia);
             }
+
+            // Provider Digiflazz menamai SKU First Top Up (Double Diamonds) sebagai
+            // "First Top Up 50+Bonus Diamonds" (total = 2x base). Tampilkan format
+            // lengkap agar total diamond & rincian bonus (50+50) jelas di kartu produk.
+            if (preg_match('/^first\s+top\s+up\s+(\d+)\s*\+\s*bonus\s+diamonds?$/iu', $out, $ftu) === 1) {
+                $base = (int) $ftu[1];
+                $total = $base * 2;
+
+                return "{$total} ({$base}+{$base}) Diamonds - First Top Up";
+            }
         }
 
         $out = preg_replace('/\s+/u', ' ', trim($out)) ?? trim($out);
