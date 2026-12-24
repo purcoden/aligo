@@ -281,29 +281,128 @@ class ServiceLabel
     }
 
     /**
-     * Rapikan format nama nominal bonus untuk kartu storefront saja:
-     * "28 Diamonds (25 + 3 Bonus)" -> "28 (25+3) Diamonds" (gaya Bangjeff).
+     * Alias nama brand/kategori dari provider yang sering muncul sebagai prefix
+     * nama SKU namun berbeda ejaan dengan nama kategori ALIGO.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const CATEGORY_PREFIX_ALIASES = [
+        'arena of valor'       => ['AOV'],
+        'magic chess'          => ['Magic Chess Go Go', 'MCGG'],
+        'k-vision dan gol'     => ['K-Vision & GOL', 'K-Vision dan GOL', 'K-Vision'],
+        'pertamina gas'        => ['Pertagas'],
+        'tri'                  => ['Three', 'Tri'],
+        'go pay'               => ['GoPay', 'Go-Pay', 'Go Pay'],
+        'shopee pay'           => ['ShopeePay', 'Shopee-Pay', 'Shopee Pay'],
+        'steam wallet (idr)'   => ['Steam Wallet Code', 'Steam Wallet'],
+        'google play indonesia' => ['Google Play'],
+        'league of legends pc' => ['League of Legends'],
+        'whiteout survival frost star' => ['Whiteout Survival'],
+    ];
+
+    /**
+     * Rapikan nama nominal untuk kartu produk storefront saja (display-only):
+     * - Menghilangkan pengulangan nama game/brand/kategori di awal judul jika
+     *   sudah jelas dari konteks halaman kategori.
+     * - Menghilangkan keterangan region redundan "(Indonesia)" / "INDONESIA REGION"
+     *   di akhir judul tanpa menghapus region/server pembeda lain.
+     * - Merapikan pola bonus ("28 Diamonds (25 + 3 Bonus)" -> "28 (25+3) Diamonds").
      *
      * HANYA dipakai di StorefrontController::nominalItem() — bukan pengganti
-     * clean(). Nama asli (hasil clean() biasa) tetap dipakai di admin, email,
-     * invoice, dan riwayat transaksi, karena teks itu adalah catatan/bukti
-     * transaksi, bukan tampilan marketing.
-     *
-     * Nama yang tidak cocok pola "<total> <label> (<a> + <b> Bonus)" (mis.
-     * Weekly Pass, item tanpa bonus) dikembalikan apa adanya lewat clean().
+     * clean(). Nama asli di database, admin, email, invoice, dan riwayat
+     * transaksi tetap utuh.
      */
-    public static function formatNominalName(?string $raw): string
+    public static function formatNominalName(?string $raw, ?string $categoryName = null): string
     {
         $clean = self::clean($raw);
 
+        if ($clean === '') {
+            return '';
+        }
+
+        $out = $clean;
+
+        if ($categoryName !== null && trim($categoryName) !== '') {
+            $out = self::stripRedundantCategoryPrefix($out, $categoryName);
+        }
+
+        // Hapus penanda region Indonesia yang redundan di akhir judul kartu
+        // (contoh: "Weekly Diamond Pass (Indonesia)" -> "Weekly Diamond Pass",
+        // "Rp. 5.000 INDONESIA REGION" -> "Rp 5.000"). Region non-Indonesia
+        // seperti (Brazil), (Malaysia), (Global) tetap dipertahankan.
+        $withoutIndonesia = preg_replace('/\s*(?:\(\s*indonesia\s*\)|indonesia\s+region)\s*$/iu', '', $out);
+        if (is_string($withoutIndonesia) && trim($withoutIndonesia) !== '') {
+            $out = trim($withoutIndonesia);
+        }
+
+        // Rapikan "Rp. 5.000" -> "Rp 5.000"
+        $out = preg_replace('/\bRp\.\s*/u', 'Rp ', $out) ?? $out;
+        $out = preg_replace('/\s+/u', ' ', trim($out)) ?? trim($out);
+
+        if ($out === '') {
+            $out = $clean;
+        }
+
         $pattern = '/^([\d.,]+)\s+(.+?)\s*\(\s*([\d.,]+)\s*\+\s*([\d.,]+)\s*Bonus\s*\)$/iu';
 
-        if (!preg_match($pattern, $clean, $m)) {
-            return $clean;
+        if (!preg_match($pattern, $out, $m)) {
+            return $out;
         }
 
         [, $total, $label, $a, $b] = $m;
 
         return "{$total} ({$a}+{$b}) " . trim($label);
+    }
+
+    /**
+     * Hapus prefix nama kategori/brand yang berulang di awal judul kartu secara
+     * kontekstual. Tidak menghapus jika sisa teks menjadi terlalu pendek/kosong.
+     */
+    private static function stripRedundantCategoryPrefix(string $title, string $categoryName): string
+    {
+        $catClean = trim(preg_replace('/\s+/u', ' ', $categoryName) ?? $categoryName);
+        $catLower = mb_strtolower($catClean);
+
+        $candidates = [$catClean];
+
+        // Variasi tanpa kata tambahan umum di nama kategori (mis. "ALFAMART VOUCHER" -> "ALFAMART",
+        // "Steam Wallet (IDR)" -> "Steam Wallet", "Unipin Voucher" -> "Unipin").
+        $strippedCat = trim((string) preg_replace(
+            '/\s*(?:\((?:idr|indonesia)\)|\b(?:voucher|indonesia|pc)\b)\s*$/iu',
+            '',
+            $catClean
+        ));
+        if ($strippedCat !== '' && mb_strtolower($strippedCat) !== $catLower) {
+            $candidates[] = $strippedCat;
+        }
+
+        if (isset(self::CATEGORY_PREFIX_ALIASES[$catLower])) {
+            foreach (self::CATEGORY_PREFIX_ALIASES[$catLower] as $alias) {
+                $candidates[] = $alias;
+            }
+        }
+
+        // Urutkan dari terpanjang agar "Free Fire Max" dicocokkan sebelum "Free Fire".
+        $candidates = array_values(array_unique($candidates));
+        usort($candidates, static fn(string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
+
+        foreach ($candidates as $prefix) {
+            if (mb_strlen($prefix) < 2) {
+                continue;
+            }
+
+            $quoted = preg_quote($prefix, '/');
+            // Izinkan "Voucher <Brand>" atau "<Brand>" diikuti pemisah spasi / strip / titik dua.
+            $regex = '/^(?:voucher\s+)?' . $quoted . '(?:\s*[\-\x{2013}\x{2014}:|\/]\s*|\s+)(.+)$/iu';
+
+            if (preg_match($regex, $title, $m) === 1) {
+                $rest = trim($m[1]);
+                if (mb_strlen($rest) >= 2) {
+                    return $rest;
+                }
+            }
+        }
+
+        return $title;
     }
 }

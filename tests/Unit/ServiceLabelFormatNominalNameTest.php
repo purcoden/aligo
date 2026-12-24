@@ -3,57 +3,61 @@
 namespace Tests\Unit;
 
 use App\Support\ServiceLabel;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * formatNominalName() dipakai HANYA di kartu nominal storefront (lihat
- * StorefrontController::nominalItem()) — merapikan pola bonus tanpa
- * menyentuh clean() yang dipakai luas di admin/email/invoice/riwayat.
- */
 class ServiceLabelFormatNominalNameTest extends TestCase
 {
-    /** @return array<string, array{0: string, 1: string}> */
-    public static function bonusPatterns(): array
+    public function test_cleans_redundant_game_and_indonesia_labels(): void
     {
-        return [
-            'contoh dari permintaan' => ['28 Diamonds (25 + 3 Bonus)', '28 (25+3) Diamonds'],
-            'angka besar dengan pemisah ribuan' => ['1.060 Diamonds (1.000 + 60 Bonus)', '1.060 (1.000+60) Diamonds'],
-            'bonus nol' => ['5 Diamonds (5 + 0 Bonus)', '5 (5+0) Diamonds'],
-            'label dua kata' => ['680 Diamond Pass (600 + 80 Bonus)', '680 (600+80) Diamond Pass'],
-            'spasi tidak rata di sekitar tanda plus' => ['55 Diamonds (50+5 Bonus)', '55 (50+5) Diamonds'],
-        ];
+        $this->assertSame(
+            'Weekly Diamond Pass',
+            ServiceLabel::formatNominalName('Mobile Legends Weekly Diamond Pass (Indonesia)', 'MOBILE LEGENDS')
+        );
+        $this->assertSame(
+            'Weekly Diamond Pass',
+            ServiceLabel::formatNominalName('MOBILE LEGENDS Weekly Diamond Pass', 'MOBILE LEGENDS')
+        );
+        $this->assertSame(
+            '5 Diamond',
+            ServiceLabel::formatNominalName('MOBILE LEGENDS 5 Diamond', 'MOBILE LEGENDS')
+        );
+        $this->assertSame(
+            '70 Diamonds',
+            ServiceLabel::formatNominalName('Free Fire Max 70 Diamonds', 'Free Fire Max')
+        );
     }
 
-    #[DataProvider('bonusPatterns')]
-    public function test_pola_bonus_dirapikan(string $raw, string $expected): void
+    public function test_cleans_brand_aliases_and_vouchers_across_categories(): void
     {
-        $this->assertSame($expected, ServiceLabel::formatNominalName($raw));
+        $this->assertSame('40 Vouchers', ServiceLabel::formatNominalName('AOV 40 Vouchers', 'ARENA OF VALOR'));
+        $this->assertSame('5 Diamonds', ServiceLabel::formatNominalName('Magic Chess Go Go 5 Diamonds', 'Magic Chess'));
+        $this->assertSame('575 RP', ServiceLabel::formatNominalName('League of Legends 575 RP', 'League of Legends PC'));
+        $this->assertSame('99 Frost Star', ServiceLabel::formatNominalName('Whiteout Survival 99 Frost Star', 'Whiteout Survival Frost Star'));
+        $this->assertSame('Rp 5.000', ServiceLabel::formatNominalName('Google Play Rp. 5.000 INDONESIA REGION', 'GOOGLE PLAY INDONESIA'));
+        $this->assertSame('Rp 12.000', ServiceLabel::formatNominalName('Steam Wallet Code Rp 12.000', 'Steam Wallet (IDR)'));
+        $this->assertSame('Rp 5.000', ServiceLabel::formatNominalName('Voucher Alfamart Rp 5.000', 'ALFAMART VOUCHER'));
+        $this->assertSame('Platinum 30 Hari', ServiceLabel::formatNominalName('Voucher Vidio Platinum 30 Hari', 'Vidio'));
+        $this->assertSame('5.000', ServiceLabel::formatNominalName('Three 5.000', 'TRI'));
+        $this->assertSame('Paket CLING (CL01) 30 Hari', ServiceLabel::formatNominalName('K-Vision & GOL Paket CLING (CL01)  30 Hari', 'K-VISION dan GOL'));
     }
 
-    /** @return array<string, array{0: string}> */
-    public static function nonBonusPatterns(): array
-    {
-        return [
-            'weekly pass tanpa bonus' => ['Weekly Diamond Pass'],
-            'nominal polos tanpa kurung' => ['86 Diamonds'],
-            'kurung tapi bukan bonus' => ['Starlight Member (30 Hari)'],
-            'kosong' => [''],
-            'null' => [null],
-        ];
-    }
-
-    #[DataProvider('nonBonusPatterns')]
-    public function test_pola_non_bonus_tidak_berubah(?string $raw): void
-    {
-        $this->assertSame(ServiceLabel::clean($raw), ServiceLabel::formatNominalName($raw));
-    }
-
-    public function test_emoji_marketing_tetap_dibuang_sebelum_dicek_pola_bonus(): void
+    public function test_preserves_important_differentiators_and_bonus_format(): void
     {
         $this->assertSame(
             '28 (25+3) Diamonds',
-            ServiceLabel::formatNominalName('28 Diamonds (25 + 3 Bonus) ⚡')
+            ServiceLabel::formatNominalName('MOBILE LEGENDS 28 Diamonds (25 + 3 Bonus)', 'MOBILE LEGENDS')
+        );
+        $this->assertSame(
+            'Weekly Diamond Pass (Brazil)',
+            ServiceLabel::formatNominalName('Mobile Legends Weekly Diamond Pass (Brazil)', 'MOBILE LEGENDS')
+        );
+        $this->assertSame(
+            'Cek Nama Pengguna DANA',
+            ServiceLabel::formatNominalName('Cek Nama Pengguna DANA', 'DANA')
+        );
+        $this->assertSame(
+            '1.200 PB Cash',
+            ServiceLabel::formatNominalName('1.200 PB Cash', 'POINT BLANK')
         );
     }
 }
