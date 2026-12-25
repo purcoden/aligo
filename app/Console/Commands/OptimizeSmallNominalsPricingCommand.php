@@ -6,71 +6,92 @@ use App\Models\VipService;
 use Illuminate\Console\Command;
 
 /**
- * Optimasi harga jual secara idempotent untuk seluruh SKU nominal kecil
- * (sell_price <= Rp25.000) berdasarkan modal aktual Digiflazz.
+ * Optimasi harga jual progresif bertingkat secara idempotent untuk seluruh SKU
+ * nominal kecil aktif berdasarkan harga modal Digiflazz (`price_basic <= Rp25.000`).
  *
- * Aturan margin minimum:
- * - Margin minimum gross Rp50 per SKU (sebelum biaya payment gateway;
- *   biaya Duitku sudah di-gross-up ke pelanggan di PaymentSetting::feeFor()).
- * - SKU dengan margin < Rp50 dinaikkan ke ceil((modal + 50) / 100) * 100
- *   (minimal modal + 50).
- * - SKU yang sebelumnya dinaikkan oleh aturan Rp80 (margin 80..179 dan
- *   harga jual > target Rp50) diturunkan kembali ke target Rp50.
- * - SKU dengan margin bawaan tinggi (> Rp179) tidak otomatis diturunkan.
- * - Menyimpan margin_type = 'flat' dan margin_value = margin baru agar
- *   terlindungi saat sinkronisasi Digiflazz berikutnya.
- * - Tidak mengubah seller, stok, status, maupun SKU di luar target.
+ * Skema margin progresif:
+ * - Rp0–2.000      : target Rp50
+ * - Rp2.001–5.000  : target Rp100
+ * - Rp5.001–10.000 : target Rp200
+ * - Rp10.001–15.000: target Rp350
+ * - Rp15.001–20.000: target Rp500
+ * - Rp20.001–25.000: target Rp800
+ * - > Rp25.000     : tidak disentuh (pertahankan aturan sebelumnya)
+ *
+ * Pembulatan ratusan rupiah:
+ * - Minimum margin aktual Rp50, maksimum margin aktual Rp800.
+ * - Jika `ceil((modal + target) / 100) * 100` menghasilkan margin > Rp800,
+ *   turunkan ke `floor((modal + 800) / 100) * 100` agar tetap <= Rp800 dan >= Rp50.
+ * - Menyimpan `margin_type = 'flat'` dan `margin_value = margin baru`.
  */
 class OptimizeSmallNominalsPricingCommand extends Command
 {
     public const MIN_MARGIN = 50;
-
-    /** Batas atas margin hasil pembulatan aturan Rp80 lama (80 + 99 = 179). */
-    private const PREVIOUS_RULE_MAX_MARGIN = 179;
+    public const MAX_MARGIN = 800;
+    public const MAX_COST = 25000;
 
     protected $signature = 'pricing:optimize-small-nominals
                             {--dry-run : Simulasi tanpa menyimpan perubahan ke database}
-                            {--max-price=25000 : Batas atas harga jual target (default Rp25.000)}';
+                            {--max-cost=25000 : Batas atas harga modal target (default Rp25.000)}';
 
-    protected $description = 'Terapkan margin minimum Rp50 secara idempotent untuk SKU nominal kecil (<= Rp25.000) berdasarkan modal aktual Digiflazz';
+    protected $description = 'Terapkan margin progresif bertingkat (Rp50–Rp800) secara idempotent untuk SKU aktif dengan modal <= Rp25.000';
 
-    public static function calculateTargetPrice(int $cost, int $currentSell): int
+    public static function targetMarginForCost(int $cost): int
     {
-        $target = (int) (ceil(($cost + self::MIN_MARGIN) / 100) * 100);
+        return match (true) {
+            $cost <= 2000  => 50,
+            $cost <= 5000  => 100,
+            $cost <= 10000 => 200,
+            $cost <= 15000 => 350,
+            $cost <= 20000 => 500,
+            default        => 800,
+        };
+    }
 
-        if (($target - $cost) < self::MIN_MARGIN) {
-            $target = $cost + self::MIN_MARGIN;
+    public static function tierLabelForCost(int $cost): string
+    {
+        return match (true) {
+            $cost <= 2000  => 'Rp0–2.000',
+            $cost <= 5000  => 'Rp2.001–5.000',
+            $cost <= 10000 => 'Rp5.001–10.000',
+            $cost <= 15000 => 'Rp10.001–15.000',
+            $cost <= 20000 => 'Rp15.001–20.000',
+            default        => 'Rp20.001–25.000',
+        };
+    }
+
+    public static function calculateTargetPrice(int $cost, int $currentSell = 0): int
+    {
+        $targetMargin = self::targetMarginForCost($cost);
+        $sell = (int) (ceil(($cost + $targetMargin) / 100) * 100);
+
+        // Jika pembulatan ratusan membuat margin > Rp800, pilih ratusan terdekat <= Rp800.
+        if (($sell - $cost) > self::MAX_MARGIN) {
+            $sell = (int) (floor(($cost + self::MAX_MARGIN) / 100) * 100);
         }
 
-        $currentMargin = $currentSell - $cost;
-
-        // Jika margin saat ini < Rp50 (termasuk jika modal naik), wajib naikkan ke target Rp50.
-        if ($currentMargin < self::MIN_MARGIN) {
-            return $target;
+        // Jaga agar margin aktual tidak pernah < Rp50.
+        if (($sell - $cost) < self::MIN_MARGIN) {
+            $sell = $cost + self::MIN_MARGIN;
         }
 
-        // Jika SKU sebelumnya dinaikkan untuk memenuhi aturan Rp80 (margin <= 179)
-        // dan harga saat ini lebih tinggi dari target Rp50, turunkan ke target Rp50.
-        if ($currentSell > $target && $currentMargin <= self::PREVIOUS_RULE_MAX_MARGIN) {
-            return $target;
-        }
-
-        // SKU dengan margin bawaan tinggi (> 179) atau sudah optimal dipertahankan.
-        return $currentSell;
+        return $sell;
     }
 
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $maxPrice = max(100, (int) $this->option('max-price'));
+        $maxCost = max(100, (int) $this->option('max-cost'));
 
         $skus = VipService::query()
-            ->where('sell_price', '<=', $maxPrice)
+            ->where('is_active', 1)
             ->where('price_basic', '>', 0)
-            ->orderBy('sell_price')
+            ->where('price_basic', '<=', $maxCost)
+            ->orderBy('price_basic')
             ->get();
 
         $raised = 0;
+        $lowered = 0;
         $unchanged = 0;
         $oldTotalMargin = 0;
         $newTotalMargin = 0;
@@ -78,6 +99,7 @@ class OptimizeSmallNominalsPricingCommand extends Command
         $oldMaxMargin = 0;
         $newMinMargin = PHP_INT_MAX;
         $newMaxMargin = 0;
+        $tierCounts = [];
         $previewRows = [];
 
         foreach ($skus as $sku) {
@@ -86,6 +108,9 @@ class OptimizeSmallNominalsPricingCommand extends Command
             $oldMargin = $oldSell - $cost;
             $newSell = self::calculateTargetPrice($cost, $oldSell);
             $newMargin = $newSell - $cost;
+
+            $tier = self::tierLabelForCost($cost);
+            $tierCounts[$tier] = ($tierCounts[$tier] ?? 0) + 1;
 
             $oldTotalMargin += $oldMargin;
             $oldMinMargin = min($oldMinMargin, $oldMargin);
@@ -100,20 +125,23 @@ class OptimizeSmallNominalsPricingCommand extends Command
                 || $sku->margin_type !== 'flat'
                 || (int) $sku->margin_value !== $newMargin;
 
-            if ($priceChanged) {
+            if ($newSell > $oldSell) {
                 $raised++;
-                if (count($previewRows) < 12) {
-                    $previewRows[] = [
-                        $sku->code,
-                        $sku->name,
-                        'Rp' . number_format($cost, 0, ',', '.'),
-                        'Rp' . number_format($oldSell, 0, ',', '.'),
-                        'Rp' . number_format($newSell, 0, ',', '.'),
-                        'Rp' . number_format($oldMargin, 0, ',', '.') . ' -> Rp' . number_format($newMargin, 0, ',', '.'),
-                    ];
-                }
+            } elseif ($newSell < $oldSell) {
+                $lowered++;
             } else {
                 $unchanged++;
+            }
+
+            if ($priceChanged && count($previewRows) < 12) {
+                $previewRows[] = [
+                    $sku->code,
+                    $sku->name,
+                    'Rp' . number_format($cost, 0, ',', '.'),
+                    'Rp' . number_format($oldSell, 0, ',', '.'),
+                    'Rp' . number_format($newSell, 0, ',', '.'),
+                    'Rp' . number_format($oldMargin, 0, ',', '.') . ' -> Rp' . number_format($newMargin, 0, ',', '.'),
+                ];
             }
 
             if ($needsUpdate && ! $dryRun) {
@@ -131,18 +159,16 @@ class OptimizeSmallNominalsPricingCommand extends Command
         $newAvg = $count > 0 ? round($newTotalMargin / $count, 2) : 0;
         $modeLabel = $dryRun ? 'DRY-RUN (tidak ada perubahan ditulis)' : 'APPLY';
 
-        $this->info("[{$modeLabel}] Target <= Rp" . number_format($maxPrice, 0, ',', '.') . ' | Margin minimum Rp' . self::MIN_MARGIN);
-        $this->line("Total SKU target  : {$count}");
-        $this->line("SKU dinaikkan     : {$raised}");
-        $this->line("SKU tidak berubah : {$unchanged}");
+        $this->info("[{$modeLabel}] Modal <= Rp" . number_format($maxCost, 0, ',', '.') . ' | Margin progresif Rp50–Rp800');
+        $this->line("Total SKU aktif   : {$count}");
+        $this->line("Naik / Turun / Tetap : {$raised} / {$lowered} / {$unchanged}");
         $this->line('Margin sebelum    : total Rp' . number_format($oldTotalMargin, 0, ',', '.') . " | min Rp{$oldMinDisplay} | max Rp{$oldMaxMargin} | avg Rp{$oldAvg}");
         $this->line('Margin sesudah    : total Rp' . number_format($newTotalMargin, 0, ',', '.') . " | min Rp{$newMinDisplay} | max Rp{$newMaxMargin} | avg Rp{$newAvg}");
-        $this->line('Catatan           : Margin di atas adalah margin kotor (sebelum biaya payment gateway).');
 
         if ($previewRows !== []) {
             $this->table(['Code', 'Nama', 'Modal', 'Harga Lama', 'Harga Baru', 'Margin'], $previewRows);
         } else {
-            $this->info('Seluruh SKU nominal kecil sudah memenuhi margin minimum Rp' . self::MIN_MARGIN . ' (0 perubahan).');
+            $this->info('Seluruh SKU nominal kecil sudah sesuai margin progresif Rp50–Rp800 (0 perubahan).');
         }
 
         return self::SUCCESS;
