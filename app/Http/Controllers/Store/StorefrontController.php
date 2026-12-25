@@ -33,11 +33,13 @@ use App\Support\CustomerValidation;
 class StorefrontController extends Controller
 {
     public const SEARCH_INDEX_CACHE_KEY = 'storefront.search-index';
+    public const HOME_DATA_CACHE_KEY    = 'storefront.home-data';
 
     /** Hapus cache indeks pencarian publik setelah sinkronisasi atau perubahan katalog. */
     public static function forgetSearchIndexCache(): void
     {
         Cache::forget(self::SEARCH_INDEX_CACHE_KEY);
+        Cache::forget(self::HOME_DATA_CACHE_KEY);
     }
 
     /**
@@ -57,15 +59,19 @@ class StorefrontController extends Controller
 
     public function home(Request $request): View
     {
-        $popular = $this->popularCategories();
+        $data = Cache::remember(self::HOME_DATA_CACHE_KEY, now()->addSeconds(120), function () {
+            $popular = $this->popularCategories();
 
-        return view('store.home', [
-            ...$this->homeCatalog($this->catalogTabs(), $popular),
-            'popularIsReal' => $this->popularIsReal($popular),
-            'perPage'     => self::CATALOG_PAGE_SIZE,
-            'articles'    => Article::published()->latestPublished()->limit(self::HOME_ARTICLES_LIMIT)->get(),
-            'socialProof' => $this->socialProofPool(),
-        ]);
+            return [
+                ...$this->homeCatalog($this->catalogTabs(), $popular),
+                'popularIsReal' => $this->popularIsReal($popular),
+                'perPage'       => self::CATALOG_PAGE_SIZE,
+                'articles'      => Article::published()->latestPublished()->limit(self::HOME_ARTICLES_LIMIT)->get(),
+                'socialProof'   => $this->socialProofPool(),
+            ];
+        });
+
+        return view('store.home', $data);
     }
 
     /** Batas kartu pada section "Baru Dirilis". */
