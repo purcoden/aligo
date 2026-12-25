@@ -11,6 +11,8 @@ class SiteSeasonalTheme extends Model
 {
     public const CACHE_KEY = 'aligo.site_seasonal_theme.v1';
 
+    private static ?self $resolvedCurrent = null;
+
     protected $table = 'site_seasonal_themes';
 
     protected $fillable = [
@@ -25,6 +27,10 @@ class SiteSeasonalTheme extends Model
 
     public static function current(): self
     {
+        if (self::$resolvedCurrent !== null) {
+            return self::$resolvedCurrent;
+        }
+
         $default = new self([
             'is_enabled'   => true,
             'active_theme' => (string) config('seasonal_themes.default_theme', 'christmas'),
@@ -32,19 +38,20 @@ class SiteSeasonalTheme extends Model
 
         try {
             if (!Schema::hasTable('site_seasonal_themes')) {
-                return $default;
+                return self::$resolvedCurrent = $default;
             }
         } catch (\Throwable) {
-            return $default;
+            return self::$resolvedCurrent = $default;
         }
 
-        return Cache::remember(self::CACHE_KEY, 300, static function () use ($default) {
+        return self::$resolvedCurrent = Cache::remember(self::CACHE_KEY, 300, static function () use ($default) {
             return static::query()->first() ?? $default;
         });
     }
 
     public static function flushCache(): void
     {
+        self::$resolvedCurrent = null;
         Cache::forget(self::CACHE_KEY);
     }
 
