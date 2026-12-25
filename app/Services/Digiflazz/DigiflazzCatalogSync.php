@@ -172,10 +172,14 @@ class DigiflazzCatalogSync
                 $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
 
                 if (!$svc) {
+                    $autoActivateNew = (bool) config('digiflazz.auto_activate_new_skus', false);
+                    $isInquiry = self::isInquirySku($m['name'], $sku, $m['price_basic']);
                     $svc = new VipService([
                         'provider' => VipService::PROVIDER_DIGIFLAZZ,
                         'code' => $sku,
-                        'is_active' => !$excluded && $m['status'] === 'available' && !self::isInquirySku($m['name'], $sku, $m['price_basic']),
+                        // SKU baru dari Digiflazz default nonaktif (staging/pending_approval)
+                        // agar cron sinkronisasi tidak otomatis menayangkan kandidat HOLD/unverified.
+                        'is_active' => $autoActivateNew && !$excluded && $m['status'] === 'available' && !$isInquiry,
                         'margin_type' => $defaultMargin['type'],
                         'margin_value' => $defaultMargin['value'],
                     ]);
@@ -185,7 +189,9 @@ class DigiflazzCatalogSync
 
                     if ($excluded) {
                         $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'excluded_product']);
-                    } elseif ($m['status'] !== 'available' && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
+                    } elseif (!$autoActivateNew) {
+                        $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'pending_approval']);
+                    } elseif ($m['status'] !== 'available' && !$isInquiry) {
                         // Dinonaktifkan OTOMATIS karena kosong di provider: boleh diaktifkan kembali otomatis
                         // saat tersedia lagi (berbeda dari SKU yang dinonaktifkan manual oleh admin).
                         $svc->meta = array_merge((array) $svc->meta, ['auto_inactive' => 'provider_unavailable']);

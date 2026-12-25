@@ -49,6 +49,14 @@ return [
     'fulfillment_enabled' => (bool) env('DIGIFLAZZ_FULFILLMENT_ENABLED', false),
 
     /*
+    | Guard staging untuk SKU baru dari Digiflazz.
+    | Selama false (default aman), SKU yang baru pertama kali masuk dari
+    | digiflazz:sync-catalog dibuat nonaktif (meta.manual_deactivated = pending_approval)
+    | sehingga cron sinkronisasi tidak otomatis menayangkan kandidat HOLD/belum terverifikasi.
+    */
+    'auto_activate_new_skus' => (bool) env('DIGIFLAZZ_AUTO_ACTIVATE_NEW_SKUS', false),
+
+    /*
     | Margin default SKU Digiflazz (hanya dipakai saat SKU BARU dibuat oleh sync
     | dan oleh digiflazz:apply-default-margin). Tidak memengaruhi VIPayment.
     | Admin bisa mengubah margin per layanan atau massal per kategori.
