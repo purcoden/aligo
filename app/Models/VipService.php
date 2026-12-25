@@ -239,11 +239,11 @@ class VipService extends Model
         return $step > 1 ? (int) (ceil($price / $step) * $step) : $price;
     }
 
-    /** Kelipatan pembulatan harga jual: Digiflazz punya aturan sendiri, VIPayment tetap memakai konfigurasi lamanya. */
+    /** Kelipatan pembulatan harga jual: Digiflazz memakai pembulatan progresif ProgressivePricing, VIPayment tetap memakai konfigurasi lamanya. */
     public function roundingStep(): int
     {
         return $this->provider === self::PROVIDER_DIGIFLAZZ
-            ? (int) config('digiflazz.price_rounding', 0)
+            ? \App\Support\ProgressivePricing::roundingStepForCost((int) $this->base_price)
             : (int) config('vipayment.price_rounding', 0);
     }
 
