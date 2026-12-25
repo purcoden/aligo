@@ -125,6 +125,9 @@ class ServiceLabel
             if (preg_match('/\bweekly\s+card\b/i', $item) === 1) {
                 return self::MCGG_WEEKLY_CARD_ICON;
             }
+            if (preg_match('/first\s*(?:top\s*up|recharge)|double\s*diamond|top\s*up\s*pertama/i', $item) === 1) {
+                return self::MLBB_FIRST_TOPUP_ICON;
+            }
 
             return null;
         }
