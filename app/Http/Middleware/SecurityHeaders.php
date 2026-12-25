@@ -36,15 +36,21 @@ class SecurityHeaders
         $enforced = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
         $headers = [
-            'X-Frame-Options'        => 'SAMEORIGIN',
-            'X-Content-Type-Options' => 'nosniff',
-            'Referrer-Policy'        => 'strict-origin-when-cross-origin',
-            'Permissions-Policy'     => 'camera=(), microphone=(), geolocation=(), payment=(self)',
+            'Permissions-Policy'         => 'camera=(), microphone=(), geolocation=(), payment=(self)',
             // same-origin-allow-popups: jendela yang kita buka tetap bisa
             // dipakai (mis. tautan pembayaran), tapi jendela asing tidak
             // mendapat referensi ke window kita.
             'Cross-Origin-Opener-Policy' => 'same-origin-allow-popups',
         ];
+
+        // Di production, Nginx (/etc/nginx/sites-enabled/aligo.conf) sudah memasang
+        // 3 header dasar ini dengan `always` pada seluruh respons (termasuk aset statis),
+        // sehingga tidak diduplikasi oleh middleware Laravel.
+        if (! app()->environment('production')) {
+            $headers['X-Frame-Options']        = 'SAMEORIGIN';
+            $headers['X-Content-Type-Options'] = 'nosniff';
+            $headers['Referrer-Policy']        = 'strict-origin-when-cross-origin';
+        }
 
         $tightened = config('security.csp_enforce') ? $this->policy($request, $nonce) : null;
         $headers['Content-Security-Policy'] = $tightened ?? $enforced;
