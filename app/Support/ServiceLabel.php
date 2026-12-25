@@ -27,7 +27,7 @@ class ServiceLabel
 {
     public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
     public const MLBB_FIRST_TOPUP_ICON   = 'mlbb-first-topup-icon.webp';
-    public const MCGG_WEEKLY_CARD_ICON   = 'mcgg-weekly-card-icon.webp';
+    public const MCGG_WEEKLY_CARD_ICON   = 'mcgg-weekly-card-icon.webp?v=2';
     public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.webp';
     public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
     public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
