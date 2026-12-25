@@ -28,6 +28,7 @@ class ServiceLabel
     public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
     public const MLBB_FIRST_TOPUP_ICON   = 'mlbb-first-topup-icon.webp';
     public const MCGG_WEEKLY_CARD_ICON   = 'mcgg-weekly-card-icon.webp?v=2';
+    public const MCGG_FIRST_TOPUP_ICON   = 'mcgg-first-topup-icon.webp';
     public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.webp';
     public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
     public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
@@ -126,7 +127,7 @@ class ServiceLabel
                 return self::MCGG_WEEKLY_CARD_ICON;
             }
             if (preg_match('/first\s*(?:top\s*up|recharge)|double\s*diamond|top\s*up\s*pertama/i', $item) === 1) {
-                return self::MLBB_FIRST_TOPUP_ICON;
+                return self::MCGG_FIRST_TOPUP_ICON;
             }
 
             return null;
