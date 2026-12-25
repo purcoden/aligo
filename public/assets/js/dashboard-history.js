@@ -52,9 +52,13 @@
       dialog.showModal();
     });
 
+    if (!dialog.hasAttribute('closedby')) {
+      dialog.setAttribute('closedby', 'any');
+    }
+
     dialog.addEventListener('click', function (e) {
-      /* klik di luar panel (pada backdrop) menutup */
-      if (e.target === dialog) dialog.close();
+      /* Fallback untuk browser tanpa closedby="any" (mis. Safari) */
+      if (!('closedBy' in HTMLDialogElement.prototype) && e.target === dialog) dialog.close();
       if (e.target.closest('[data-role="trx-close"]')) dialog.close();
     });
 

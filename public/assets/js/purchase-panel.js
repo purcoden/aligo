@@ -1036,7 +1036,7 @@
 
       if (!status) {
         el.hidden = true;
-        el.innerHTML = '';
+        el.replaceChildren();
         el.className = 'pp-check-id__status';
         return;
       }

@@ -190,6 +190,22 @@
     .pp-check-card__spinner { animation: none; }
 }
 
+/* Modern Web Guidance: balanced short headings & native modal scroll containment */
+.ag-scope .product-hero__title,
+.ag-scope .tgz-section__title,
+.ag-scope .ag-article__title {
+    text-wrap: balance;
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
 .pp-field__hint {
     color: var(--ag-muted);
     cursor: help;
