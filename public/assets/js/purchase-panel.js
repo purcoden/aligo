@@ -1060,13 +1060,12 @@
                 '<strong class="pp-check-card__username">' + escapeHtml(username) + '</strong>' +
               '</div>' +
             '</div>' +
-            '<div class="pp-check-card__divider" aria-hidden="true"></div>' +
             '<div class="pp-check-card__note">' +
-              '<span class="pp-check-card__info-icon" aria-hidden="true">' +
+              '<span class="pp-check-card__warn-icon" aria-hidden="true">' +
                 '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-                  '<circle cx="10" cy="10" r="8"></circle>' +
-                  '<path d="M10 9.2v4.3"></path>' +
-                  '<circle cx="10" cy="6.4" r="0.7" fill="currentColor" stroke="none"></circle>' +
+                  '<path d="M9.13 3.85L2.35 15.5a1 1 0 0 0 .87 1.5h13.56a1 1 0 0 0 .87-1.5L10.87 3.85a1 1 0 0 0-1.74 0Z"></path>' +
+                  '<path d="M10 8v3.6"></path>' +
+                  '<circle cx="10" cy="14.2" r="0.75" fill="currentColor" stroke="none"></circle>' +
                 '</svg>' +
               '</span>' +
               '<span>Pastikan username sesuai dengan akun game Anda sebelum melanjutkan pesanan.</span>' +
