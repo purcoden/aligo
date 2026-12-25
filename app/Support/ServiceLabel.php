@@ -27,6 +27,7 @@ class ServiceLabel
 {
     public const MLBB_WEEKLY_PASS_ICON   = 'mlbb-weekly-diamond-pass-icon.webp';
     public const MLBB_FIRST_TOPUP_ICON   = 'mlbb-first-topup-icon.webp';
+    public const MCGG_WEEKLY_CARD_ICON   = 'mcgg-weekly-card-icon.webp';
     public const MLBB_TWILIGHT_PASS_ICON = 'mlbb-twilight-pass-icon.webp';
     public const MLBB_WEEKLY_ELITE_ICON  = 'mlbb-weekly-elite-bundle-icon.webp';
     public const MLBB_MONTHLY_EPIC_ICON  = 'mlbb-monthly-epic-bundle-icon.webp';
@@ -118,6 +119,16 @@ class ServiceLabel
     public static function mlbbPassIcon(?string $categoryName, ?string $itemName): ?string
     {
         $category = mb_strtolower(trim((string) $categoryName));
+        $item = (string) $itemName;
+
+        if (str_starts_with($category, 'magic chess')) {
+            if (preg_match('/\bweekly\s+card\b/i', $item) === 1) {
+                return self::MCGG_WEEKLY_CARD_ICON;
+            }
+
+            return null;
+        }
+
         $isMlbb = preg_match(
             '/^mobile legends(?: [ab]| gift| vilog| \((?:global|malaysia|philippines|brazil|russia|singapore|turkey)\))?$/u',
             $category
@@ -126,8 +137,6 @@ class ServiceLabel
         if (! $isMlbb) {
             return null;
         }
-
-        $item = (string) $itemName;
 
         return match (true) {
             self::isMlbbWeeklyPass($item)                                                     => self::MLBB_WEEKLY_PASS_ICON,
@@ -339,6 +348,24 @@ class ServiceLabel
                 $total = $base * 2;
 
                 return "{$total} ({$base}+{$base}) Diamonds - First Top Up";
+            }
+
+            // Magic Chess: Go Go menamai SKU First Top Up sebagai
+            // "Magic Chess Go Go First Recharge 50+50 Diamonds".
+            if (preg_match('/^(?:go\s+go\s+)?first\s+recharge\s+(\d+)\s*\+\s*(\d+)\s+diamonds?$/iu', $out, $fr) === 1) {
+                $base = (int) $fr[1];
+                $bonus = (int) $fr[2];
+                $total = $base + $bonus;
+
+                return "{$total} ({$base}+{$bonus}) Diamonds – First Top Up";
+            }
+
+            // Rapikan sisa prefix "Go Go " pada judul kartu Magic Chess: Go Go.
+            if (str_starts_with(mb_strtolower(trim($categoryName)), 'magic chess')) {
+                $withoutGoGo = preg_replace('/^go\s+go\s+/iu', '', $out);
+                if (is_string($withoutGoGo) && trim($withoutGoGo) !== '') {
+                    $out = trim($withoutGoGo);
+                }
             }
         }
 

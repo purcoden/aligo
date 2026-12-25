@@ -944,6 +944,10 @@ class StorefrontController extends Controller
     {
         $catName = strtolower(trim((string) $category->name));
 
+        if ($key === 'first-top-up' && str_starts_with($catName, 'magic chess')) {
+            return 'First Top Up';
+        }
+
         $fixedLabels = [
             'weekly-diamond-pass' => 'Weekly Diamond Pass',
             'special-items'       => 'Special Items',
