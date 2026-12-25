@@ -50,7 +50,7 @@ return [
     | kategori itu; kategori voucher ("Voucher Valorant") sengaja tidak dicakup.
     */
     'currency' => [
-        'mobile legends'      => 'Diamond & Weekly Diamond Pass',
+        'mobile legends'      => 'Diamond, Weekly Diamond Pass & First Top Up',
         'free fire'           => 'Diamond',
         'pubg mobile'         => 'UC',
         'pubg global'         => 'UC',
@@ -61,7 +61,7 @@ return [
         'genshin impact'      => 'Genesis Crystal & Welkin Moon',
         'honkai star rail'    => 'Oneiric Shard & Express Supply Pass',
         'zenless zone zero'   => 'Monochrome',
-        'magic chess'         => 'Diamond',
+        'magic chess'         => 'Diamond, Weekly Card & First Top Up',
         'honor of kings'      => 'Token',
     ],
 

@@ -25,11 +25,11 @@
         : '';
     $seoDescription = $seoName . ' di ALIGO'
         . ($seoCurrency ? ': ' . $seoCurrency . '.' . ($seoHasPrice ? ' ' . $seoPriceText : '') : ($seoHasPrice ? ': ' . $seoPriceText : '.'))
-        . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';
+        . ' Proses otomatis 24 jam tanpa login, bayar QRIS, e-wallet & VA.';
 @endphp
 
 @section('title', $seoTitle)
-@section('description', Str::limit($seoDescription, 158))
+@section('description', Str::limit($seoDescription, 155))
 @section('canonical', route('storefront.product', $category->slug))
 @section('og_image', $detail['image'])
 

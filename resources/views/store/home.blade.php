@@ -1,7 +1,7 @@
 @extends('store.layouts.app', ['page' => 'home', 'bodyClass' => 'tgz-page'])
 
-@section('title', 'Top Up Game, Pulsa & Data Internet Otomatis 24 Jam — ALIGO')
-@section('description', 'Top up game, pulsa, dan paket data otomatis 24 jam dengan harga bersaing dan metode pembayaran terlengkap di Indonesia.')
+@section('title', 'Top Up Game Murah QRIS Otomatis 24 Jam — ALIGO')
+@section('description', 'Top up game murah via QRIS tanpa login di ALIGO. Proses instan 24 jam untuk MLBB, Free Fire, PUBG, Magic Chess: Go Go, pulsa, e-wallet & token PLN.')
 @section('canonical', route('storefront.home'))
 
 @push('head')
@@ -51,7 +51,7 @@
     <main class="ag-main tgz-home">
         {{-- ======================= BANNER CAROUSEL ======================= --}}
         <section class="tgz-shell">
-            <h1 class="tgz-sr">Top Up Instan 24 Jam, Cepat &amp; Aman — Game, Pulsa dan Paket Data</h1>
+            <h1 class="tgz-sr">Top Up Game Murah &amp; Otomatis 24 Jam via QRIS</h1>
             @include('store.partials.promo-carousel')
         </section>
 
