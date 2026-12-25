@@ -77,11 +77,11 @@ return [
 
         // PLN ("beli token listrik pln online": pola judul hasil Google, lihat docs/riset-google-serp-2026-10-15.md)
         'token listrik' => 'Beli Token Listrik PLN Online',
-        'pln'           => 'Beli Token PLN Prabayar Online',
+        'pln'           => 'Beli Token Listrik PLN Online',
         'pln promo'     => 'Beli Token PLN Prabayar Promo',
 
         // E-wallet & saldo
-        'dana'           => 'Top Up Saldo DANA',
+        'dana'           => 'Top Up Saldo DANA Online',
         'ovo'            => 'Top Up Saldo OVO',
         'go pay'         => 'Top Up Saldo GoPay',
         'go pay driver'  => 'Top Up Saldo GoPay Driver',
@@ -92,6 +92,12 @@ return [
         'maxim'          => 'Top Up Saldo Maxim',
 
         // Game dengan mata uang khas / nama panjang
+        'mobile legends'               => 'Top Up Mobile Legends (MLBB)',
+        'magic chess'                  => 'Top Up Magic Chess: Go Go',
+        'arena of valor'               => 'Top Up Arena of Valor (AOV)',
+        'call of duty mobile'          => 'Top Up Call of Duty Mobile (CODM)',
+        'garena'                       => 'Top Up Garena Shell',
+        'k vision dan gol'             => 'Beli Paket TV K-Vision & GOL',
         'valorant'                     => 'Top Up Valorant Points (VP)',
         'call of duty mobile indonesia' => 'Top Up CODM (Call of Duty Mobile) Indonesia',
 

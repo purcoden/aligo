@@ -28,13 +28,13 @@
                     <div class="product-hero__avatar-outer">
                         <div class="product-hero__avatar-wrap">
                             <div class="product-hero__avatar">
-                                <img src="{{ $detail['image'] }}" alt="{{ $category->label }}" fetchpriority="high" decoding="async">
+                                <img src="{{ $detail['image'] }}" alt="{{ $seoName ?? $category->label }}" fetchpriority="high" decoding="async">
                             </div>
                         </div>
                     </div>
 
                     <div class="product-hero__meta">
-                        <h1 id="main-title" class="product-hero__title">{{ $category->label }}</h1>
+                        <h1 id="main-title" class="product-hero__title">{{ $seoName ?? $category->label }}</h1>
                         <p class="product-hero__publisher">{{ $category->subtitle }}</p>
 
                         <div class="product-hero__badges product-hero__badges--desktop">
