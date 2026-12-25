@@ -10,40 +10,53 @@ use Illuminate\Console\Command;
  * (sell_price <= Rp25.000) berdasarkan modal aktual Digiflazz.
  *
  * Aturan margin minimum:
- * - Margin minimum Rp80 per SKU (sebelum biaya payment gateway).
- * - SKU dengan margin < Rp80 dinaikkan ke ceil((modal + 80) / 100) * 100
- *   (minimal modal + 80).
- * - SKU dengan margin >= Rp80 TIDAK boleh diturunkan.
- * - Tidak ada batas maksimum margin baru.
+ * - Margin minimum gross Rp50 per SKU (sebelum biaya payment gateway;
+ *   biaya Duitku sudah di-gross-up ke pelanggan di PaymentSetting::feeFor()).
+ * - SKU dengan margin < Rp50 dinaikkan ke ceil((modal + 50) / 100) * 100
+ *   (minimal modal + 50).
+ * - SKU yang sebelumnya dinaikkan oleh aturan Rp80 (margin 80..179 dan
+ *   harga jual > target Rp50) diturunkan kembali ke target Rp50.
+ * - SKU dengan margin bawaan tinggi (> Rp179) tidak otomatis diturunkan.
  * - Menyimpan margin_type = 'flat' dan margin_value = margin baru agar
  *   terlindungi saat sinkronisasi Digiflazz berikutnya.
  * - Tidak mengubah seller, stok, status, maupun SKU di luar target.
  */
 class OptimizeSmallNominalsPricingCommand extends Command
 {
-    public const MIN_MARGIN = 80;
+    public const MIN_MARGIN = 50;
+
+    /** Batas atas margin hasil pembulatan aturan Rp80 lama (80 + 99 = 179). */
+    private const PREVIOUS_RULE_MAX_MARGIN = 179;
 
     protected $signature = 'pricing:optimize-small-nominals
                             {--dry-run : Simulasi tanpa menyimpan perubahan ke database}
                             {--max-price=25000 : Batas atas harga jual target (default Rp25.000)}';
 
-    protected $description = 'Terapkan margin minimum Rp80 secara idempotent untuk SKU nominal kecil (<= Rp25.000) berdasarkan modal aktual Digiflazz';
+    protected $description = 'Terapkan margin minimum Rp50 secara idempotent untuk SKU nominal kecil (<= Rp25.000) berdasarkan modal aktual Digiflazz';
 
     public static function calculateTargetPrice(int $cost, int $currentSell): int
     {
-        // SKU yang margin-nya sudah >= Rp80 tidak boleh diturunkan.
-        if (($currentSell - $cost) >= self::MIN_MARGIN) {
-            return $currentSell;
-        }
-
-        // SKU dengan margin < Rp80 dinaikkan ke kelipatan Rp100 terdekat dengan margin >= Rp80.
         $target = (int) (ceil(($cost + self::MIN_MARGIN) / 100) * 100);
 
         if (($target - $cost) < self::MIN_MARGIN) {
             $target = $cost + self::MIN_MARGIN;
         }
 
-        return $target;
+        $currentMargin = $currentSell - $cost;
+
+        // Jika margin saat ini < Rp50 (termasuk jika modal naik), wajib naikkan ke target Rp50.
+        if ($currentMargin < self::MIN_MARGIN) {
+            return $target;
+        }
+
+        // Jika SKU sebelumnya dinaikkan untuk memenuhi aturan Rp80 (margin <= 179)
+        // dan harga saat ini lebih tinggi dari target Rp50, turunkan ke target Rp50.
+        if ($currentSell > $target && $currentMargin <= self::PREVIOUS_RULE_MAX_MARGIN) {
+            return $target;
+        }
+
+        // SKU dengan margin bawaan tinggi (> 179) atau sudah optimal dipertahankan.
+        return $currentSell;
     }
 
     public function handle(): int
