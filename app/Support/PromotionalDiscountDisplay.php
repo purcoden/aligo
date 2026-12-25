@@ -45,12 +45,13 @@ class PromotionalDiscountDisplay
         }
 
         $bracket = self::resolveBracket($sellPrice);
-        $percent = self::deterministicPercent((int) $service->id, $bracket['tiers']);
-        $referencePrice = self::calculateReferencePrice($sellPrice, $percent);
+        $targetPercent = self::deterministicPercent((int) $service->id, $bracket['tiers']);
+        $referencePrice = self::calculateReferencePrice($sellPrice, $targetPercent);
+        $actualPercent = self::calculateActualPercent($sellPrice, $referencePrice);
 
         return [
-            'label'             => $percent . '%',
-            'percent'           => $percent,
+            'label'             => $actualPercent . '%',
+            'percent'           => $actualPercent,
             'bracket'           => $bracket['label'],
             'referencePrice'    => $referencePrice,
             'hasValidReference' => true,
@@ -93,19 +94,33 @@ class PromotionalDiscountDisplay
 
     /**
      * Harga referensi = Harga jual / (1 - Diskon / 100)
-     * Dibulatkan ke atas ke kelipatan Rp100 agar diskon aktual tidak pernah
-     * lebih rendah dari label persentase.
+     * Dibulatkan ke atas mengikuti kelipatan pembulatan progresif
+     * (Rp10 / Rp50 / Rp100 / Rp500 / Rp1.000) dari ProgressivePricing.
      */
     public static function calculateReferencePrice(int $sellPrice, int $percent): int
     {
+        $step = ProgressivePricing::roundingStepForCost($sellPrice);
         $divisor = 1.0 - ($percent / 100.0);
         $raw = round($sellPrice / $divisor, 6);
-        $reference = (int) (ceil($raw / 100.0) * 100);
+        $reference = (int) (ceil($raw / $step) * $step);
 
         if ($reference <= $sellPrice) {
-            $reference = $sellPrice + 100;
+            $reference = (int) (ceil(($sellPrice + 1) / $step) * $step);
         }
 
         return $reference;
+    }
+
+    /**
+     * Persentase diskon aktual dari harga coret final dan harga jual:
+     * round(((harga_coret - harga_jual) / harga_coret) * 100).
+     */
+    public static function calculateActualPercent(int $sellPrice, int $referencePrice): int
+    {
+        if ($referencePrice <= 0 || $referencePrice <= $sellPrice) {
+            return 0;
+        }
+
+        return max(1, (int) round((($referencePrice - $sellPrice) / $referencePrice) * 100));
     }
 }
