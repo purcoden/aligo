@@ -643,6 +643,7 @@
                     el.text(`${count.toLocaleString('id-ID')} / 2.000 kata`);
                     el.toggleClass('text-danger', count > MAX_BODY_WORDS).toggleClass('text-muted', count <= MAX_BODY_WORDS);
                 }
+                window.updateBodyWordCount = updateBodyWordCount;
                 $('#atBody').on('input', updateBodyWordCount);
 
                 $('#btnSaveArticle').on('click', function () {
