@@ -28,6 +28,10 @@ final class ProductCopy
     private const EQUIVALENT_REDIRECTS = [
         'mobile-legends-b'                   => ['mobile-legends'],
         'game-free-fire'                     => ['free-fire'],
+        'game-free-fire-max-global'          => ['free-fire-max', 'free-fire'],
+        'game-pubg-mobile-global'            => ['pubg-mobile'],
+        'game-super-sus'                     => ['super-sus'],
+        'game-voucher-garena-shell'          => ['garena'],
         'game-valorant'                      => ['valorant'],
         'game-genshin-impact'                => ['genshin-impact'],
         'game-ea-sports-fc-mobile'           => ['fc-mobile'],
@@ -37,6 +41,7 @@ final class ProductCopy
         'prepaid-dana'                       => ['dana'],
         'prepaid-ovo'                        => ['ovo'],
         'prepaid-go-pay'                     => ['go-pay'],
+        'prepaid-shopee-pay'                 => ['shopee-pay'],
         'prepaid-telkomsel'                  => ['telkomsel', 'telkomsel-2'],
         'telkomsel'                          => ['telkomsel-2'],
         'telkomsel-2'                        => ['telkomsel'],
