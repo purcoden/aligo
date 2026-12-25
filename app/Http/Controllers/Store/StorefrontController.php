@@ -840,7 +840,10 @@ class StorefrontController extends Controller
             if (str_contains($name, 'weekly diamond pass') || str_contains($name, 'weekly pass')) {
                 return 'weekly-diamond-pass';
             }
-            if (str_contains($name, 'first top up') || str_contains($name, 'double diamond') || str_contains($name, 'top up pertama')) {
+            if (str_contains($name, 'weekly card')) {
+                return 'special-items';
+            }
+            if (str_contains($name, 'first top up') || str_contains($name, 'first recharge') || str_contains($name, 'double diamond') || str_contains($name, 'top up pertama')) {
                 return 'first-top-up';
             }
             if (str_contains($name, 'weekly elite') || str_contains($name, 'monthly epic')) {
@@ -943,6 +946,7 @@ class StorefrontController extends Controller
 
         $fixedLabels = [
             'weekly-diamond-pass' => 'Weekly Diamond Pass',
+            'special-items'       => 'Special Items',
             'first-top-up'        => 'First Top Up (Double Diamonds) ✨',
             'weekly-monthly-pack' => 'Weekly/Monthly Pack ✨',
             'twilight-pass'       => 'Twilight Pass',
@@ -1002,6 +1006,7 @@ class StorefrontController extends Controller
     {
         return match ($key) {
             'weekly-diamond-pass' => 10,
+            'special-items'       => 10,
             'first-top-up'        => 12,
             'weekly-monthly-pack' => 14,
             'twilight-pass'       => 15,
