@@ -108,7 +108,7 @@
 @section('content')
     <main class="ag-main">
         @include('store.partials.product-detail', ['category' => $category, 'detail' => $detail])
-        @includeWhen(! empty($copy), 'store.partials.product-about', ['copy' => $copy])
+        @includeWhen(! empty($copy['faq']), 'store.partials.product-about', ['copy' => $copy])
     </main>
 @endsection
 
