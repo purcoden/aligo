@@ -26,10 +26,6 @@
     $seoDescription = $seoName . ' di ALIGO'
         . ($seoCurrency ? ': ' . $seoCurrency . '.' . ($seoHasPrice ? ' ' . $seoPriceText : '') : ($seoHasPrice ? ': ' . $seoPriceText : '.'))
         . ' Pesanan diproses otomatis, layanan 24 jam, bayar via QRIS, e-wallet, atau virtual account.';
-
-    // Narasi + FAQ manual per produk (config/product_copy.php, dinormalisasi via ProductCopy::forSlug).
-    // Title & meta description SENGAJA tetap dari SeoTitle di atas; copy manual tidak menimpanya.
-    $copy = \App\Support\ProductCopy::forSlug($category->slug);
 @endphp
 
 @section('title', $seoTitle)
@@ -68,19 +64,6 @@
             ]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
         </script>
     @endif
-    @if (! empty($copy['faq']))
-        <script type="application/ld+json">
-            {!! json_encode([
-                '@@context' => 'https://schema.org',
-                '@type' => 'FAQPage',
-                'mainEntity' => array_map(fn ($qa) => [
-                    '@type' => 'Question',
-                    'name' => $qa[0],
-                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
-                ], $copy['faq']),
-            ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-        </script>
-    @endif
     <script type="application/ld+json">
         {!! json_encode([
             '@@context' => 'https://schema.org',
@@ -108,7 +91,6 @@
 @section('content')
     <main class="ag-main">
         @include('store.partials.product-detail', ['category' => $category, 'detail' => $detail])
-        @includeWhen(! empty($copy['faq']), 'store.partials.product-about', ['copy' => $copy])
     </main>
 @endsection
 

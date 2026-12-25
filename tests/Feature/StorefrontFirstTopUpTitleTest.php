@@ -67,11 +67,13 @@ class StorefrontFirstTopUpTitleTest extends TestCase
         $this->assertStringNotContainsString('First Top Up 250+Bonus Diamonds', $html);
         $this->assertStringNotContainsString('First Top Up 500+Bonus Diamonds', $html);
 
-        // Pastikan blok artikel panjang di bawah checkout tidak lagi dirender,
-        // sementara FAQ & metadata SEO tetap dipertahankan.
+        // Pastikan blok artikel panjang, FAQ, dan FAQPage JSON-LD tidak dirender di halaman produk,
+        // sementara BreadcrumbList dan Product/AggregateOffer tetap dipertahankan.
         $this->assertStringNotContainsString('Kenapa top up di ALIGO', $html);
         $this->assertStringNotContainsString('Layanan &amp; Panduan Terkait', $html);
-        $this->assertStringContainsString('Pertanyaan yang sering diajukan', $html);
+        $this->assertStringNotContainsString('Pertanyaan yang sering diajukan', $html);
+        $this->assertStringNotContainsString('class="product-about"', $html);
+        $this->assertStringNotContainsString('"@type":"FAQPage"', $html);
         $this->assertStringContainsString('"@type":"BreadcrumbList"', $html);
     }
 }
