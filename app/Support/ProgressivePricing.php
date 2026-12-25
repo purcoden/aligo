@@ -3,27 +3,35 @@
 namespace App\Support;
 
 /**
- * Single source of truth untuk skema Progressive Pricing ALIGO (integer arithmetic,
- * kelipatan Rp100, tanpa floating-point error):
+ * Single source of truth untuk sistem Progressive Pricing ALIGO (100% integer
+ * arithmetic, tanpa floating-point error):
  *
  * 1. Modal <= Rp25.000 (SEMUA kategori, termasuk pengecualian E-Wallet & PLN):
- *    - 0–2.000: Rp50 | 2.001–5.000: Rp100 | 5.001–10.000: Rp200
- *    - 10.001–15.000: Rp350 | 15.001–20.000: Rp500 | 20.001–25.000: Rp800
- *    - Min Rp50, max Rp800.
+ *    - Rp0–5.000      : target Rp100
+ *    - Rp5.001–10.000 : target Rp200
+ *    - Rp10.001–15.000: target Rp350
+ *    - Rp15.001–20.000: target Rp500
+ *    - Rp20.001–25.000: target Rp800
+ *    - Min Rp100, max Rp800.
  *
- * 2. Khusus E-Wallet (slug: dana, ovo, go-pay, shopeepay/shopee-pay, linkaja), modal > Rp25.000:
- *    - 25.001–50.000: Rp2.000 | 50.001–100.000: Rp2.500 | 100.001–200.000: Rp3.000
- *    - 200.001–300.000: Rp4.000 | 300.001–500.000: Rp5.000 | 500.001–1.000.000: Rp7.500
- *    - > 1.000.000: Rp10.000 (min Rp2.000, max Rp10.000).
+ * 2. Khusus E-Wallet (dana, ovo, go-pay, shopee-pay, linkaja), modal > Rp25.000:
+ *    - 25k–50k: Rp2.000 | 50k–100k: Rp2.500 | 100k–200k: Rp3.000 | 200k–300k: Rp4.000
+ *    - 300k–500k: Rp5.000 | 500k–1M: Rp7.500 | >1M: Rp10.000 (min Rp2.000, max Rp10.000).
  *
- * 3. Khusus Token PLN (slug: pln), modal > Rp25.000:
- *    - 25.001–50.000: Rp1.000 | 50.001–100.000: Rp1.500 | 100.001–200.000: Rp2.000
- *    - 200.001–500.000: Rp2.500 | > 500.000: Rp3.000.
+ * 3. Khusus Token PLN (pln), modal > Rp25.000:
+ *    - 25k–50k: Rp1.000 | 50k–100k: Rp1.500 | 100k–200k: Rp2.000
+ *    - 200k–500k: Rp2.500 | >500k: Rp3.000.
  *
  * 4. Global (Game, Pulsa, Paket Data, TV, dll.), modal > Rp25.000:
- *    - 25.001–50.000: 3% (800–1.500) | 50.001–100.000: 2.5% (1.500–2.500)
- *    - 100.001–200.000: 2% (2.500–4.000) | 200.001–500.000: 1.5% (4.000–7.500)
- *    - 500.001–1.000.000: 1.2% (7.500–12.000) | > 1.000.000: 1% (12.000–20.000).
+ *    - 25k–50k: 3% (800–1.500) | 50k–100k: 2.5% (1.500–2.500) | 100k–200k: 2% (2.500–4.000)
+ *    - 200k–500k: 1.5% (4.000–7.500) | 500k–1M: 1.2% (7.500–12.000) | >1M: 1% (12.000–20.000).
+ *
+ * 5. Pembulatan progresif berdasarkan modal aktual (berlaku untuk SEMUA kategori):
+ *    - <= Rp5.000         : kelipatan Rp10
+ *    - Rp5.001–10.000     : kelipatan Rp50
+ *    - Rp10.001–100.000   : kelipatan Rp100
+ *    - Rp100.001–500.000  : kelipatan Rp500
+ *    - > Rp500.000        : kelipatan Rp1.000
  */
 class ProgressivePricing
 {
@@ -32,7 +40,7 @@ class ProgressivePricing
     public const GROUP_PLN     = 'pln';
 
     public const SMALL_MAX_COST   = 25000;
-    public const SMALL_MIN_MARGIN = 50;
+    public const SMALL_MIN_MARGIN = 100;
     public const SMALL_MAX_MARGIN = 800;
 
     public const EWALLET_MIN_MARGIN = 2000;
@@ -66,14 +74,23 @@ class ProgressivePricing
         return self::GROUP_GLOBAL;
     }
 
+    public static function roundingStepForCost(int $cost): int
+    {
+        return match (true) {
+            $cost <= 5000   => 10,
+            $cost <= 10000  => 50,
+            $cost <= 100000 => 100,
+            $cost <= 500000 => 500,
+            default         => 1000,
+        };
+    }
+
     public static function calculateSellPrice(int $cost, ?string $categorySlug = null): int
     {
         if ($cost <= 0) {
             return 0;
         }
 
-        // Modal <= Rp25.000: skema progresif existing untuk semua kelompok
-        // (termasuk pengecualian E-Wallet <= Rp25.000 dan PLN <= Rp25.000).
         if ($cost <= self::SMALL_MAX_COST) {
             return self::calculateSmallNominal($cost);
         }
@@ -88,7 +105,6 @@ class ProgressivePricing
     public static function calculateSmallNominal(int $cost): int
     {
         $target = match (true) {
-            $cost <= 2000  => 50,
             $cost <= 5000  => 100,
             $cost <= 10000 => 200,
             $cost <= 15000 => 350,
@@ -96,14 +112,15 @@ class ProgressivePricing
             default        => 800,
         };
 
-        $sell = self::ceilHundred($cost + $target);
+        $step = self::roundingStepForCost($cost);
+        $sell = self::ceilStep($cost + $target, $step);
 
         if (($sell - $cost) > self::SMALL_MAX_MARGIN) {
-            $sell = self::floorHundred($cost + self::SMALL_MAX_MARGIN);
+            $sell = self::floorStep($cost + self::SMALL_MAX_MARGIN, $step);
         }
 
         if (($sell - $cost) < self::SMALL_MIN_MARGIN) {
-            $sell = $cost + self::SMALL_MIN_MARGIN;
+            $sell = self::ceilStep($cost + self::SMALL_MIN_MARGIN, $step);
         }
 
         return $sell;
@@ -121,14 +138,15 @@ class ProgressivePricing
             default          => 10000,
         };
 
-        $sell = self::ceilHundred($cost + $target);
+        $step = self::roundingStepForCost($cost);
+        $sell = self::ceilStep($cost + $target, $step);
 
         if (($sell - $cost) > self::EWALLET_MAX_MARGIN) {
-            $sell = self::floorHundred($cost + self::EWALLET_MAX_MARGIN);
+            $sell = self::floorStep($cost + self::EWALLET_MAX_MARGIN, $step);
         }
 
         if (($sell - $cost) < self::EWALLET_MIN_MARGIN) {
-            $sell = self::ceilHundred($cost + self::EWALLET_MIN_MARGIN);
+            $sell = self::ceilStep($cost + self::EWALLET_MIN_MARGIN, $step);
         }
 
         return $sell;
@@ -144,12 +162,13 @@ class ProgressivePricing
             default         => 3000,
         };
 
-        return self::ceilHundred($cost + $target);
+        $step = self::roundingStepForCost($cost);
+
+        return self::ceilStep($cost + $target, $step);
     }
 
     public static function calculateGlobalGt25k(int $cost): int
     {
-        // Basis points (bps): 300 = 3.0%, 250 = 2.5%, 200 = 2.0%, 150 = 1.5%, 120 = 1.2%, 100 = 1.0%
         [$bps, $minM, $maxM] = match (true) {
             $cost <= 50000   => [300,   800,  1500],
             $cost <= 100000  => [250,  1500,  2500],
@@ -159,30 +178,30 @@ class ProgressivePricing
             default          => [100, 12000, 20000],
         };
 
-        // Integer arithmetic: ceil(cost * bps / 10000) tanpa floating-point error.
+        $step = self::roundingStepForCost($cost);
         $rawMargin = intdiv($cost * $bps + 9999, 10000);
         $clamped = max($minM, min($maxM, $rawMargin));
 
-        $sell = self::ceilHundred($cost + $clamped);
+        $sell = self::ceilStep($cost + $clamped, $step);
 
         if (($sell - $cost) > $maxM) {
-            $sell = self::floorHundred($cost + $maxM);
+            $sell = self::floorStep($cost + $maxM, $step);
         }
 
         if (($sell - $cost) < $minM) {
-            $sell = self::ceilHundred($cost + $minM);
+            $sell = self::ceilStep($cost + $minM, $step);
         }
 
         return $sell;
     }
 
-    private static function ceilHundred(int $value): int
+    private static function ceilStep(int $value, int $step): int
     {
-        return intdiv($value + 99, 100) * 100;
+        return intdiv($value + $step - 1, $step) * $step;
     }
 
-    private static function floorHundred(int $value): int
+    private static function floorStep(int $value, int $step): int
     {
-        return intdiv($value, 100) * 100;
+        return intdiv($value, $step) * $step;
     }
 }
