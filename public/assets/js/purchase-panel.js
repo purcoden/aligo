@@ -789,7 +789,7 @@
       // Pengecekan username berjalan otomatis (debounce 800 ms) begitu seluruh
       // field wajib terisi. Tidak ada tombol manual Cek Username.
       var statusHtml = canCheckId
-        ? '<p class="pp-check-id__status" data-role="pp-check-id-status" style="margin-top:10px;margin-bottom:0;" hidden></p>'
+        ? '<div class="pp-check-id__status" data-role="pp-check-id-status" aria-live="polite" hidden></div>'
         : '';
 
       var guide = detail.accountGuide && typeof detail.accountGuide === 'object' ? detail.accountGuide : null;
@@ -1036,14 +1036,70 @@
 
       if (!status) {
         el.hidden = true;
-        el.textContent = '';
+        el.innerHTML = '';
         el.className = 'pp-check-id__status';
         return;
       }
 
       el.hidden = false;
-      el.textContent = status.message;
       el.className = 'pp-check-id__status is-' + status.type;
+
+      if (status.type === 'ok') {
+        var username = String(status.username || status.message || '').trim();
+        el.innerHTML =
+          '<div class="pp-check-card pp-check-card--ok">' +
+            '<div class="pp-check-card__head">' +
+              '<span class="pp-check-card__icon pp-check-card__icon--ok" aria-hidden="true">' +
+                '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<circle cx="10" cy="10" r="8.2"></circle>' +
+                  '<path d="M6.6 10.2l2.3 2.3 4.6-4.8"></path>' +
+                '</svg>' +
+              '</span>' +
+              '<div class="pp-check-card__identity">' +
+                '<span class="pp-check-card__eyebrow">Akun berhasil ditemukan</span>' +
+                '<strong class="pp-check-card__username">' + escapeHtml(username) + '</strong>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pp-check-card__divider" aria-hidden="true"></div>' +
+            '<div class="pp-check-card__note">' +
+              '<span class="pp-check-card__info-icon" aria-hidden="true">' +
+                '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<circle cx="10" cy="10" r="8"></circle>' +
+                  '<path d="M10 9.2v4.3"></path>' +
+                  '<circle cx="10" cy="6.4" r="0.7" fill="currentColor" stroke="none"></circle>' +
+                '</svg>' +
+              '</span>' +
+              '<span>Pastikan username sesuai dengan akun game Anda sebelum melanjutkan pesanan.</span>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (status.type === 'loading') {
+        el.innerHTML =
+          '<div class="pp-check-card pp-check-card--loading">' +
+            '<span class="pp-check-card__spinner" aria-hidden="true"></span>' +
+            '<span class="pp-check-card__loading-text">' + escapeHtml(status.message || 'Memeriksa username...') + '</span>' +
+          '</div>';
+        return;
+      }
+
+      el.innerHTML =
+        '<div class="pp-check-card pp-check-card--error" role="alert">' +
+          '<div class="pp-check-card__head">' +
+            '<span class="pp-check-card__icon pp-check-card__icon--error" aria-hidden="true">' +
+              '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+                '<circle cx="10" cy="10" r="8.2"></circle>' +
+                '<path d="M10 6.2v4.4"></path>' +
+                '<circle cx="10" cy="13.6" r="0.8" fill="currentColor" stroke="none"></circle>' +
+              '</svg>' +
+            '</span>' +
+            '<div class="pp-check-card__identity">' +
+              '<span class="pp-check-card__eyebrow">Pengecekan akun tidak berhasil</span>' +
+              '<span class="pp-check-card__err-msg">' + escapeHtml(status.message || 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.') + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
     }
 
     // Nomor urut permintaan cek ID. Respons yang nomornya bukan yang terbaru
@@ -1113,7 +1169,7 @@
           } else {
             state.idVerified = true;
             state.nickname = body.nickname || null;
-            renderCheckStatus({ type: 'ok', message: 'Username ditemukan: ' + (body.message || body.nickname) + ' — Pastikan username sesuai akun Anda.' });
+            renderCheckStatus({ type: 'ok', username: body.nickname || body.message || '' });
           }
         })
         .catch(function (err) {
