@@ -3,92 +3,46 @@
 namespace App\Console\Commands;
 
 use App\Models\VipService;
+use App\Support\ProgressivePricing;
 use Illuminate\Console\Command;
 
 /**
- * Optimasi harga jual progresif bertingkat secara idempotent untuk seluruh SKU
- * nominal kecil aktif berdasarkan harga modal Digiflazz (`price_basic <= Rp25.000`).
- *
- * Skema margin progresif:
- * - Rp0–2.000      : target Rp50
- * - Rp2.001–5.000  : target Rp100
- * - Rp5.001–10.000 : target Rp200
- * - Rp10.001–15.000: target Rp350
- * - Rp15.001–20.000: target Rp500
- * - Rp20.001–25.000: target Rp800
- * - > Rp25.000     : tidak disentuh (pertahankan aturan sebelumnya)
- *
- * Pembulatan ratusan rupiah:
- * - Minimum margin aktual Rp50, maksimum margin aktual Rp800.
- * - Jika `ceil((modal + target) / 100) * 100` menghasilkan margin > Rp800,
- *   turunkan ke `floor((modal + 800) / 100) * 100` agar tetap <= Rp800 dan >= Rp50.
- * - Menyimpan `margin_type = 'flat'` dan `margin_value = margin baru`.
+ * Terapkan sistem Progressive Pricing terpusat (Global, E-Wallet, Token PLN)
+ * secara idempotent menggunakan App\Support\ProgressivePricing.
  */
 class OptimizeSmallNominalsPricingCommand extends Command
 {
-    public const MIN_MARGIN = 50;
-    public const MAX_MARGIN = 800;
-    public const MAX_COST = 25000;
+    public const MIN_MARGIN = ProgressivePricing::SMALL_MIN_MARGIN;
+    public const MAX_MARGIN = ProgressivePricing::SMALL_MAX_MARGIN;
+    public const MAX_COST   = ProgressivePricing::SMALL_MAX_COST;
 
     protected $signature = 'pricing:optimize-small-nominals
                             {--dry-run : Simulasi tanpa menyimpan perubahan ke database}
-                            {--max-cost=25000 : Batas atas harga modal target (default Rp25.000)}';
+                            {--max-cost=0 : Batas atas modal (0 = seluruh SKU aktif, mis. 25000 untuk nominal kecil saja)}';
 
-    protected $description = 'Terapkan margin progresif bertingkat (Rp50–Rp800) secara idempotent untuk SKU aktif dengan modal <= Rp25.000';
+    protected $description = 'Terapkan sistem Progressive Pricing (Global, E-Wallet, Token PLN) secara idempotent berdasarkan modal aktual Digiflazz';
 
-    public static function targetMarginForCost(int $cost): int
+    public static function calculateTargetPrice(int $cost, int $currentSell = 0, ?string $categorySlug = null): int
     {
-        return match (true) {
-            $cost <= 2000  => 50,
-            $cost <= 5000  => 100,
-            $cost <= 10000 => 200,
-            $cost <= 15000 => 350,
-            $cost <= 20000 => 500,
-            default        => 800,
-        };
-    }
-
-    public static function tierLabelForCost(int $cost): string
-    {
-        return match (true) {
-            $cost <= 2000  => 'Rp0–2.000',
-            $cost <= 5000  => 'Rp2.001–5.000',
-            $cost <= 10000 => 'Rp5.001–10.000',
-            $cost <= 15000 => 'Rp10.001–15.000',
-            $cost <= 20000 => 'Rp15.001–20.000',
-            default        => 'Rp20.001–25.000',
-        };
-    }
-
-    public static function calculateTargetPrice(int $cost, int $currentSell = 0): int
-    {
-        $targetMargin = self::targetMarginForCost($cost);
-        $sell = (int) (ceil(($cost + $targetMargin) / 100) * 100);
-
-        // Jika pembulatan ratusan membuat margin > Rp800, pilih ratusan terdekat <= Rp800.
-        if (($sell - $cost) > self::MAX_MARGIN) {
-            $sell = (int) (floor(($cost + self::MAX_MARGIN) / 100) * 100);
-        }
-
-        // Jaga agar margin aktual tidak pernah < Rp50.
-        if (($sell - $cost) < self::MIN_MARGIN) {
-            $sell = $cost + self::MIN_MARGIN;
-        }
-
-        return $sell;
+        return ProgressivePricing::calculateSellPrice($cost, $categorySlug);
     }
 
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $maxCost = max(100, (int) $this->option('max-cost'));
+        $maxCost = max(0, (int) $this->option('max-cost'));
 
-        $skus = VipService::query()
+        $query = VipService::query()
+            ->with('serviceCategory:id,slug,name')
             ->where('is_active', 1)
             ->where('price_basic', '>', 0)
-            ->where('price_basic', '<=', $maxCost)
-            ->orderBy('price_basic')
-            ->get();
+            ->orderBy('price_basic');
+
+        if ($maxCost > 0) {
+            $query->where('price_basic', '<=', $maxCost);
+        }
+
+        $skus = $query->get();
 
         $raised = 0;
         $lowered = 0;
@@ -99,18 +53,19 @@ class OptimizeSmallNominalsPricingCommand extends Command
         $oldMaxMargin = 0;
         $newMinMargin = PHP_INT_MAX;
         $newMaxMargin = 0;
-        $tierCounts = [];
+        $groupCounts = ['global' => 0, 'ewallet' => 0, 'pln' => 0];
         $previewRows = [];
 
         foreach ($skus as $sku) {
             $cost = (int) $sku->price_basic;
             $oldSell = (int) $sku->sell_price;
             $oldMargin = $oldSell - $cost;
-            $newSell = self::calculateTargetPrice($cost, $oldSell);
-            $newMargin = $newSell - $cost;
+            $slug = $sku->serviceCategory?->slug;
+            $group = ProgressivePricing::resolveGroup($slug);
+            $groupCounts[$group] = ($groupCounts[$group] ?? 0) + 1;
 
-            $tier = self::tierLabelForCost($cost);
-            $tierCounts[$tier] = ($tierCounts[$tier] ?? 0) + 1;
+            $newSell = ProgressivePricing::calculateSellPrice($cost, $slug);
+            $newMargin = $newSell - $cost;
 
             $oldTotalMargin += $oldMargin;
             $oldMinMargin = min($oldMinMargin, $oldMargin);
@@ -137,6 +92,7 @@ class OptimizeSmallNominalsPricingCommand extends Command
                 $previewRows[] = [
                     $sku->code,
                     $sku->name,
+                    strtoupper($group),
                     'Rp' . number_format($cost, 0, ',', '.'),
                     'Rp' . number_format($oldSell, 0, ',', '.'),
                     'Rp' . number_format($newSell, 0, ',', '.'),
@@ -158,17 +114,18 @@ class OptimizeSmallNominalsPricingCommand extends Command
         $oldAvg = $count > 0 ? round($oldTotalMargin / $count, 2) : 0;
         $newAvg = $count > 0 ? round($newTotalMargin / $count, 2) : 0;
         $modeLabel = $dryRun ? 'DRY-RUN (tidak ada perubahan ditulis)' : 'APPLY';
+        $scopeLabel = $maxCost > 0 ? 'Modal <= Rp' . number_format($maxCost, 0, ',', '.') : 'Seluruh SKU Aktif (Global + E-Wallet + PLN)';
 
-        $this->info("[{$modeLabel}] Modal <= Rp" . number_format($maxCost, 0, ',', '.') . ' | Margin progresif Rp50–Rp800');
-        $this->line("Total SKU aktif   : {$count}");
+        $this->info("[{$modeLabel}] {$scopeLabel}");
+        $this->line("Total SKU aktif      : {$count} (Global={$groupCounts['global']}, E-Wallet={$groupCounts['ewallet']}, PLN={$groupCounts['pln']})");
         $this->line("Naik / Turun / Tetap : {$raised} / {$lowered} / {$unchanged}");
-        $this->line('Margin sebelum    : total Rp' . number_format($oldTotalMargin, 0, ',', '.') . " | min Rp{$oldMinDisplay} | max Rp{$oldMaxMargin} | avg Rp{$oldAvg}");
-        $this->line('Margin sesudah    : total Rp' . number_format($newTotalMargin, 0, ',', '.') . " | min Rp{$newMinDisplay} | max Rp{$newMaxMargin} | avg Rp{$newAvg}");
+        $this->line('Margin sebelum       : total Rp' . number_format($oldTotalMargin, 0, ',', '.') . " | min Rp{$oldMinDisplay} | max Rp{$oldMaxMargin} | avg Rp{$oldAvg}");
+        $this->line('Margin sesudah       : total Rp' . number_format($newTotalMargin, 0, ',', '.') . " | min Rp{$newMinDisplay} | max Rp{$newMaxMargin} | avg Rp{$newAvg}");
 
         if ($previewRows !== []) {
-            $this->table(['Code', 'Nama', 'Modal', 'Harga Lama', 'Harga Baru', 'Margin'], $previewRows);
+            $this->table(['Code', 'Nama', 'Group', 'Modal', 'Harga Lama', 'Harga Baru', 'Margin'], $previewRows);
         } else {
-            $this->info('Seluruh SKU nominal kecil sudah sesuai margin progresif Rp50–Rp800 (0 perubahan).');
+            $this->info('Seluruh SKU sudah sesuai Progressive Pricing (0 perubahan).');
         }
 
         return self::SUCCESS;

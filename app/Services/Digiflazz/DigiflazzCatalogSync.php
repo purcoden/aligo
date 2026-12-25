@@ -213,10 +213,11 @@ class DigiflazzCatalogSync
                 // atau harga jual hasil hitung berubah (modal berubah / koreksi pembulatan).
                 $dirty = $svc->isDirty();
                 $svc->last_synced_at = $now;
-                // Terapkan margin progresif bertingkat (Rp50–Rp800) otomatis untuk SKU
-                // dengan modal <= Rp25.000 agar kenaikan/perpindahan tier selalu aman.
-                if ((int) $svc->price_basic > 0 && (int) $svc->price_basic <= \App\Console\Commands\OptimizeSmallNominalsPricingCommand::MAX_COST) {
-                    $progressiveSell = \App\Console\Commands\OptimizeSmallNominalsPricingCommand::calculateTargetPrice((int) $svc->price_basic, (int) $svc->sell_price);
+                // Terapkan sistem Progressive Pricing terpusat (Global, E-Wallet, Token PLN)
+                // untuk seluruh SKU aktif agar perubahan modal otomatis mengikuti tier.
+                if ((int) $svc->price_basic > 0) {
+                    $categorySlug = $svc->serviceCategory?->slug ?? \Illuminate\Support\Str::slug((string) ($svc->category ?? ''));
+                    $progressiveSell = \App\Support\ProgressivePricing::calculateSellPrice((int) $svc->price_basic, $categorySlug);
                     $svc->margin_type = 'flat';
                     $svc->margin_value = $progressiveSell - (int) $svc->price_basic;
                     $svc->sell_price = $progressiveSell;
