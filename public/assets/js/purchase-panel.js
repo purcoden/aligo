@@ -1975,11 +1975,11 @@
     function syncCheckoutButton() {
       if (!orderButtonEl) return;
       var checkoutReady = isCheckoutReady();
-      var disabled = state.submitting || !checkoutReady;
+      var disabled = state.submitting;
       orderButtonEl.disabled = disabled;
       orderButtonEl.setAttribute('aria-disabled', disabled ? 'true' : 'false');
       orderButtonEl.setAttribute('data-checkout-ready', checkoutReady ? 'true' : 'false');
-      orderButtonEl.classList.toggle('is-disabled', !checkoutReady && !state.submitting);
+      orderButtonEl.classList.remove('is-disabled');
       orderButtonEl.classList.toggle('is-loading', state.submitting);
     }
 
@@ -1989,9 +1989,9 @@
     }
 
     function validateBeforeOrder() {
+      if (!state.selectedNominal || isOutOfStock(state.selectedNominal)) return 'Pilih nominal terlebih dahulu.';
       if (accountMissing()) return 'Isi data akun terlebih dahulu.';
       if (requireCheck && !state.idVerified) return 'ID belum terverifikasi. Periksa kembali data akun.';
-      if (!state.selectedNominal || isOutOfStock(state.selectedNominal)) return 'Pilih nominal terlebih dahulu.';
       if (!state.paymentGroup) return 'Pilih metode pembayaran terlebih dahulu.';
       if (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) return 'Pilih rekening tujuan transfer.';
       if (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod) return 'Pilih metode pembayaran terlebih dahulu.';
@@ -2020,6 +2020,9 @@
      * { focus } = kolom/tombol yang paling relevan (boleh null).
      */
     function firstUnmetTarget() {
+      if (!state.selectedNominal || isOutOfStock(state.selectedNominal)) {
+        return { step: nominalStepEl, focus: nominalStepEl.querySelector('.pp-nominal-btn:not([disabled])') };
+      }
       if (!noTarget && !state.target.trim()) {
         return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };
       }
@@ -2032,14 +2035,18 @@
       if (requireCheck && !state.idVerified) {
         return { step: accountStepEl, focus: accountStepEl.querySelector('[data-role="pp-target"]') };
       }
-      if (!state.selectedNominal) {
-        return { step: nominalStepEl, focus: nominalStepEl.querySelector('.pp-nominal-btn:not([disabled])') };
-      }
 
       var paymentUnmet =
         !state.paymentGroup ||
         (state.paymentGroup === 'manual_transfer' && !state.manualAccountId) ||
         (state.paymentGroup !== 'manual_transfer' && !state.paymentMethod);
+      if (!paymentUnmet && state.paymentGroup !== 'manual_transfer') {
+        var selectedMethod = ((paymentChannels[state.paymentGroup] || {}).methods || [])
+          .filter(function (m) { return m.code === state.paymentMethod; })[0];
+        if (selectedMethod && methodLimitNote(state.paymentGroup, selectedMethod)) {
+          paymentUnmet = true;
+        }
+      }
       if (paymentUnmet) {
         var pf = paymentStepEl.querySelector('[data-method-key]:not([disabled])') ||
           paymentStepEl.querySelector('[data-pay-group]:not([disabled])');
