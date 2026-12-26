@@ -62,7 +62,7 @@ class CustomerNoFormatter
             'pln'                        => self::digitsOnly($target),
             'customer_id'                => preg_replace('/[\s\-]+/', '', $target) ?? $target,
             'game_id_zone'               => self::stripIdNoise($target) . self::stripIdNoise($zone),
-            'game_id_server'             => $zone !== ''
+            'game_id_server', 'game_id_server_text' => $zone !== ''
                 ? (trim(str_replace('|', '', $target)) . '|' . trim(str_replace('|', '', $zone)))
                 : trim(str_replace('|', '', $target)),
             'game_id'                    => $zone !== '' ? ($target . $zone) : $target,
