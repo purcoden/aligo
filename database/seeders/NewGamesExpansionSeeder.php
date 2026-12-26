@@ -91,8 +91,8 @@ class NewGamesExpansionSeeder extends Seeder
         $gameFilter = CatalogFilter::where('key', 'game')->first();
         $defs = self::definitions();
 
-        // Ambil daftar harga fresh dari Digiflazz API untuk mendapatkan modal & SKU aktual.
-        $priceList = app(DigiflazzClient::class)->priceList(['category' => 'Games'], true)['items'] ?? [];
+        // Ambil daftar harga dari Digiflazz API (memanfaatkan cache lokal agar aman terhadap RC 83).
+        $priceList = app(DigiflazzClient::class)->priceList(['category' => 'Games'], false)['items'] ?? [];
         $byBrand = [];
         foreach ($priceList as $row) {
             if (empty($row['buyer_product_status']) || empty($row['seller_product_status'])) {
