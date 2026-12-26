@@ -265,7 +265,15 @@ class DigiflazzFulfillmentService
                 return;
             }
 
-            $refId = $fresh->ensureProviderRefId();
+            $plnPostpaid = is_array(data_get($fresh->meta, 'pln_postpaid')) ? (array) data_get($fresh->meta, 'pln_postpaid') : null;
+            if ($plnPostpaid !== null && !empty($plnPostpaid['ref_id'])) {
+                $refId = (string) $plnPostpaid['ref_id'];
+                if ($fresh->provider_ref_id !== $refId) {
+                    $fresh->provider_ref_id = $refId;
+                }
+            } else {
+                $refId = $fresh->ensureProviderRefId();
+            }
 
             // Parameter order dibekukan SEKALI (juga saat percobaan ulang setelah ditolak
             // pasti tanpa transaksi, ref_id dan parameternya tetap sama).
@@ -278,12 +286,21 @@ class DigiflazzFulfillmentService
                 : ($costCap > 0 ? $costCap : null);
 
             $meta = (array) ($fresh->meta ?? []);
-            $meta['provider_request'] = $meta['provider_request'] ?? [
-                'ref_id' => $refId,
-                'buyer_sku_code' => (string) $fresh->service_code,
-                'customer_no' => $this->customerNo($fresh),
-                'max_price' => $maxPrice,
-            ];
+            if ($plnPostpaid !== null) {
+                $meta['provider_request'] = $meta['provider_request'] ?? [
+                    'commands' => 'pay-pasca',
+                    'ref_id' => $refId,
+                    'buyer_sku_code' => (string) ($plnPostpaid['buyer_sku_code'] ?? $fresh->service_code),
+                    'customer_no' => $this->customerNo($fresh),
+                ];
+            } else {
+                $meta['provider_request'] = $meta['provider_request'] ?? [
+                    'ref_id' => $refId,
+                    'buyer_sku_code' => (string) $fresh->service_code,
+                    'customer_no' => $this->customerNo($fresh),
+                    'max_price' => $maxPrice,
+                ];
+            }
             $fresh->meta = $meta;
 
             if (in_array($fresh->status, [VipTransaction::STATUS_UNPAID, VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED], true)) {
@@ -312,9 +329,17 @@ class DigiflazzFulfillmentService
     private function send(VipTransaction $transaction): VipTransaction
     {
         $order = (array) data_get($transaction->meta, 'provider_request');
+        $isPostpaid = ($order['commands'] ?? null) === 'pay-pasca';
+        $isChecking = (bool) data_get($transaction->meta, 'provider_dispatch.checking', false);
 
         try {
-            $data = $this->client->transaction($order);
+            if ($isPostpaid) {
+                $data = $isChecking
+                    ? $this->client->checkPostpaidStatus($order)
+                    : $this->client->payPostpaid($order);
+            } else {
+                $data = $this->client->transaction($order);
+            }
         } catch (DigiflazzException $e) {
             if ($e->rc === null) {
                 // Timeout / jaringan / respons tak terbaca: AMBIGU. Tidak ada ref_id baru,

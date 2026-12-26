@@ -87,7 +87,18 @@
                         <div>
                             <h1><x-service-name :value="$transaction->service_name" /></h1>
                             <p class="ag-pay-ref">No. Referensi <span class="ag-mono">{{ $transaction->reference }}</span></p>
-                            @if (!empty($transaction->meta['pln_customer_name']))
+                            @if (!empty($transaction->meta['pln_postpaid']) && is_array($transaction->meta['pln_postpaid']))
+                                @php $pp = $transaction->meta['pln_postpaid']; @endphp
+                                <p class="ag-pay-ref">
+                                    Pelanggan PLN: <strong>{{ $pp['customer_name'] ?? '-' }}</strong>
+                                    @if (!empty($pp['segment_power']))
+                                        <span>({{ $pp['segment_power'] }})</span>
+                                    @endif
+                                    @if (!empty($pp['period']))
+                                        — Periode <strong>{{ $pp['period'] }}</strong>
+                                    @endif
+                                </p>
+                            @elseif (!empty($transaction->meta['pln_customer_name']))
                                 <p class="ag-pay-ref">
                                     Pelanggan PLN: <strong>{{ $transaction->meta['pln_customer_name'] }}</strong>
                                     @if (!empty($transaction->meta['pln_segment_power']))

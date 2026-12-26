@@ -81,6 +81,10 @@ Route::post('/produk/{category:slug}/cek-id', [StorefrontController::class, 'che
     ->middleware('throttle:30,1,storefront-check-id:')
     ->name('storefront.check-id');
 
+Route::post('/produk/pln/cek-tagihan', [StorefrontController::class, 'inquirePlnPostpaid'])
+    ->middleware('throttle:30,1,storefront-pln-postpaid:')
+    ->name('storefront.pln-postpaid-inquiry');
+
 // Halaman publik storefront selain katalog.
 // Cek Transaksi — publik, tanpa login. Pencarian dibatasi per IP di dalam
 // controller (RateLimiter), bukan di sini, supaya pesan errornya konsisten.

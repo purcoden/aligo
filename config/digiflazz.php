@@ -49,6 +49,11 @@ return [
     'fulfillment_enabled' => (bool) env('DIGIFLAZZ_FULFILLMENT_ENABLED', false),
 
     /*
+    | SKU Pascabayar PLN di Digiflazz Buyer Dashboard (default: post816850).
+    */
+    'pln_postpaid_sku' => env('DIGIFLAZZ_PLN_POSTPAID_SKU', 'post816850'),
+
+    /*
     | Guard staging untuk SKU baru dari Digiflazz.
     | Selama false (default aman), SKU yang baru pertama kali masuk dari
     | digiflazz:sync-catalog dibuat nonaktif (meta.manual_deactivated = pending_approval)

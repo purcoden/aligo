@@ -336,13 +336,29 @@ class CheckoutController extends Controller
             throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia untuk dipesan.']);
         }
 
-        // Validasi nama pelanggan Token PLN (server-side, maks. 30 menit) khusus kategori PLN.
+        // Validasi pelanggan PLN (Token PLN vs PLN Pascabayar) server-side, maks. 30 menit.
         $plnInquiry = null;
-        if ($category->slug === 'pln') {
+        $plnPostpaidInquiry = null;
+        $isPlnPostpaid = $category->slug === 'pln'
+            && (data_get($service->meta, 'billing_type') === 'postpaid'
+                || $service->code === (string) config('digiflazz.pln_postpaid_sku', 'post816850'));
+
+        if ($isPlnPostpaid) {
+            $plnPostpaidInquiry = \App\Support\PlnPostpaidInquiryCache::get((string) ($data['target'] ?? ''));
+            if ($plnPostpaidInquiry === null || (int) ($plnPostpaidInquiry['sell_price'] ?? 0) <= 0) {
+                throw ValidationException::withMessages([
+                    'target' => 'Tagihan PLN belum dicek atau sudah kedaluwarsa. Silakan periksa tagihan terlebih dahulu.',
+                ]);
+            }
+
+            // Override harga & modal secara otoritatif dari hasil inquiry server-side (bukan dari frontend).
+            $service->price_basic = (int) $plnPostpaidInquiry['cost_price'];
+            $service->sell_price = (int) $plnPostpaidInquiry['sell_price'];
+        } elseif ($category->slug === 'pln') {
             $plnInquiry = \App\Support\PlnInquiryCache::get((string) ($data['target'] ?? ''));
             if ($plnInquiry === null) {
                 throw ValidationException::withMessages([
-                    'target' => 'Silakan klik "Cek Nama" untuk memvalidasi Nomor Meter / ID Pelanggan PLN terlebih dahulu.',
+                    'target' => 'Silakan tunggu pengecekan Nomor Meter / ID Pelanggan PLN selesai terlebih dahulu.',
                 ]);
             }
         }
@@ -450,7 +466,25 @@ class CheckoutController extends Controller
                 : [];
 
             $transactionMeta = ['checkout_fp' => $fingerprint];
-            if ($plnInquiry !== null) {
+            if ($plnPostpaidInquiry !== null) {
+                $transactionMeta['pln_customer_name'] = $plnPostpaidInquiry['customer_name'] ?? null;
+                $transactionMeta['pln_segment_power'] = $plnPostpaidInquiry['segment_power'] ?? null;
+                $transactionMeta['pln_postpaid'] = [
+                    'ref_id' => $plnPostpaidInquiry['ref_id'],
+                    'buyer_sku_code' => $plnPostpaidInquiry['buyer_sku_code'],
+                    'customer_name' => $plnPostpaidInquiry['customer_name'],
+                    'customer_no' => $plnPostpaidInquiry['customer_no'],
+                    'period' => $plnPostpaidInquiry['period'],
+                    'segment_power' => $plnPostpaidInquiry['segment_power'],
+                    'bill_amount' => (int) $plnPostpaidInquiry['bill_amount'],
+                    'admin_fee' => (int) $plnPostpaidInquiry['admin_fee'],
+                    'customer_admin' => (int) $plnPostpaidInquiry['customer_admin'],
+                    'cost_price' => (int) $plnPostpaidInquiry['cost_price'],
+                    'margin' => (int) $plnPostpaidInquiry['margin'],
+                    'sell_price' => (int) $plnPostpaidInquiry['sell_price'],
+                    'inquired_at' => $plnPostpaidInquiry['inquired_at'],
+                ];
+            } elseif ($plnInquiry !== null) {
                 $transactionMeta['pln_customer_name'] = $plnInquiry['name'] ?? null;
                 $transactionMeta['pln_meter_no'] = $plnInquiry['meter_no'] ?? null;
                 $transactionMeta['pln_subscriber_id'] = $plnInquiry['subscriber_id'] ?? null;

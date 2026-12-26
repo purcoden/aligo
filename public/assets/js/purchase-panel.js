@@ -295,6 +295,9 @@
     var canCheckId = Boolean(detail.nicknameUrl);
     var requireCheck = Boolean(detail.requireCheck) && canCheckId;
     var isPlnInquiry = Boolean(detail.isPlnInquiry) && canCheckId;
+    var plnPostpaid = detail.plnPostpaid && typeof detail.plnPostpaid === 'object' ? detail.plnPostpaid : null;
+    var plnMode = 'token'; // 'token' | 'postpaid'
+    var lastPostpaidBill = null;
 
     // Produk kode/voucher: tidak ada kolom Data Tujuan. Provider tetap butuh
     // data_no non-kosong -> backend mengisinya dari nomor HP pelanggan
@@ -832,9 +835,17 @@
             zoneFieldHtml() +
           '</div>';
 
+      var plnTabsHtml = (isPlnInquiry && plnPostpaid)
+        ? '<div class="pp-pln-tabs" role="tablist" aria-label="Pilih layanan PLN">' +
+            '<button type="button" role="tab" class="pp-pln-tab' + (plnMode === 'token' ? ' is-active' : '') + '" data-role="pp-pln-tab" data-mode="token" aria-selected="' + (plnMode === 'token' ? 'true' : 'false') + '">Token Listrik</button>' +
+            '<button type="button" role="tab" class="pp-pln-tab' + (plnMode === 'postpaid' ? ' is-active' : '') + '" data-role="pp-pln-tab" data-mode="postpaid" aria-selected="' + (plnMode === 'postpaid' ? 'true' : 'false') + '">Bayar Tagihan</button>' +
+          '</div>'
+        : '';
+
       accountStepEl.innerHTML =
         stepHeaderHtml(STEP_ACCOUNT, detail.accountHeading || 'Data Tujuan') +
         '<div class="pp-step__body">' +
+        plnTabsHtml +
         fieldsHtml +
         statusHtml +
         // Kotak "Informasi" amber — ringkasan keterangan provider yang penting
@@ -842,6 +853,17 @@
         // input; isinya diisi renderAccountNotice(), disembunyikan bila kosong.
         '<div class="pp-account-notice" data-role="pp-account-notice" hidden></div>' +
         '</div>';
+
+      if (isPlnInquiry && plnPostpaid) {
+        var tabBtns = accountStepEl.querySelectorAll('[data-role="pp-pln-tab"]');
+        tabBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var nextMode = btn.getAttribute('data-mode');
+            if (!nextMode || nextMode === plnMode) return;
+            switchPlnMode(nextMode);
+          });
+        });
+      }
 
       renderAccountNotice();
 
@@ -1024,6 +1046,46 @@
       if (spinner) spinner.hidden = !visible;
     }
 
+    function switchPlnMode(nextMode) {
+      if (!isPlnInquiry || !plnPostpaid) return;
+      plnMode = nextMode === 'postpaid' ? 'postpaid' : 'token';
+      if (checkIdTimer) clearTimeout(checkIdTimer);
+      checkIdTimer = null;
+      checkSeq++;
+      state.checking = false;
+      state.recheckPending = false;
+      state.idVerified = false;
+      state.nickname = null;
+      state.selectedNominal = null;
+      lastVerifiedPlnDigits = null;
+      lastPostpaidBill = null;
+      setPlnSpinner(false);
+
+      // Update tab active states
+      accountStepEl.querySelectorAll('[data-role="pp-pln-tab"]').forEach(function (btn) {
+        var active = btn.getAttribute('data-mode') === plnMode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      // Tampilkan / sembunyikan pilihan nominal Token Listrik
+      if (nominalStepEl) {
+        nominalStepEl.hidden = (plnMode === 'postpaid');
+      }
+
+      renderCheckStatus(null);
+      renderOrderSummary();
+      renderPaymentStep();
+
+      // Jika nomor sudah 11-12 digit saat pindah tab, jadwalkan inquiry otomatis
+      if (isPlnFormatReady(state.target)) {
+        checkIdTimer = setTimeout(function () {
+          checkIdTimer = null;
+          checkId();
+        }, DEBOUNCE_CHECK_MS);
+      }
+    }
+
     /** Dipanggil tiap ID/Server berubah. Membatalkan verifikasi sebelumnya —
      *  kalau tidak, pelanggan bisa cek ID A lalu mengganti ke ID B dan tetap
      *  lolos — lalu menjadwalkan cek ulang otomatis bila datanya sudah
@@ -1046,9 +1108,14 @@
         lastVerifiedPlnDigits = null;
       }
 
-      if (state.idVerified || state.nickname) {
+      if (state.idVerified || state.nickname || lastPostpaidBill) {
         state.idVerified = false;
         state.nickname = null;
+        if (isPlnInquiry && plnMode === 'postpaid') {
+          lastPostpaidBill = null;
+          state.selectedNominal = null;
+          renderPaymentStep();
+        }
       }
 
       // Perbarui ringkasan pesanan (termasuk nickname yang baru direset) dan
@@ -1086,6 +1153,44 @@
 
       el.hidden = false;
       el.className = 'pp-check-id__status is-' + status.type;
+
+      if (status.type === 'ok' && status.bill) {
+        var bill = status.bill;
+        el.innerHTML =
+          '<div class="pp-check-card pp-check-card--ok pp-check-card--bill">' +
+            '<div class="pp-check-card__head">' +
+              '<span class="pp-check-card__icon pp-check-card__icon--ok" aria-hidden="true">' +
+                '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<circle cx="10" cy="10" r="8.2"></circle>' +
+                  '<path d="M6.6 10.2l2.3 2.3 4.6-4.8"></path>' +
+                '</svg>' +
+              '</span>' +
+              '<div class="pp-check-card__identity">' +
+                '<span class="pp-check-card__eyebrow">Tagihan PLN Pascabayar ditemukan</span>' +
+                '<strong class="pp-check-card__username">' + escapeHtml(bill.customer_name || '-') + '</strong>' +
+              '</div>' +
+            '</div>' +
+            '<dl class="pp-bill-details">' +
+              '<div><dt>ID Pelanggan</dt><dd>' + escapeHtml(bill.customer_no || '-') + '</dd></div>' +
+              '<div><dt>Periode Tagihan</dt><dd>' + escapeHtml(bill.period || '-') + '</dd></div>' +
+              (bill.segment_power ? '<div><dt>Tarif / Daya</dt><dd>' + escapeHtml(bill.segment_power) + '</dd></div>' : '') +
+              '<div><dt>Jumlah Tagihan</dt><dd>' + formatRp(bill.bill_amount || 0) + '</dd></div>' +
+              '<div><dt>Biaya Admin</dt><dd>' + formatRp(bill.admin_fee || 0) + '</dd></div>' +
+              '<div class="pp-bill-details__total"><dt>Total Pembayaran</dt><dd>' + formatRp(bill.total_amount || 0) + '</dd></div>' +
+            '</dl>' +
+            '<div class="pp-check-card__note">' +
+              '<span class="pp-check-card__warn-icon" aria-hidden="true">' +
+                '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<path d="M9.13 3.85L2.35 15.5a1 1 0 0 0 .87 1.5h13.56a1 1 0 0 0 .87-1.5L10.87 3.85a1 1 0 0 0-1.74 0Z"></path>' +
+                  '<path d="M10 8v3.6"></path>' +
+                  '<circle cx="10" cy="14.2" r="0.75" fill="currentColor" stroke="none"></circle>' +
+                '</svg>' +
+              '</span>' +
+              '<span>Pastikan nama pelanggan dan rincian tagihan PLN sudah sesuai sebelum melanjutkan pembayaran.</span>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
 
       if (status.type === 'ok') {
         var username = String(status.username || status.message || '').trim();
@@ -1161,7 +1266,7 @@
             '<div class="pp-check-card__identity">' +
               '<span class="pp-check-card__eyebrow">' + (isPlnInquiry ? 'Pengecekan pelanggan PLN tidak berhasil' : 'Pengecekan akun tidak berhasil') + '</span>' +
               '<span class="pp-check-card__err-msg">' + escapeHtml(status.message || 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.') + '</span>' +
-              (isPlnInquiry
+              (isPlnInquiry && !status.noBill
                 ? '<div class="pp-check-card__actions"><button type="button" class="pp-check-card__retry" data-role="pp-pln-retry">Coba Lagi</button></div>'
                 : '') +
             '</div>' +
@@ -1231,15 +1336,60 @@
       var seq = ++checkSeq;
       var requestedTarget = state.target;
       var requestedZone = state.zone;
+      var isPostpaidCall = isPlnInquiry && plnMode === 'postpaid' && plnPostpaid;
 
       state.checking = true;
       state.recheckPending = false;
       setPlnSpinner(true);
-      renderCheckStatus({ type: 'loading', message: isPlnInquiry ? 'Memeriksa data pelanggan PLN...' : 'Memeriksa username...' });
+      renderCheckStatus({
+        type: 'loading',
+        message: isPostpaidCall
+          ? 'Memeriksa tagihan PLN Pascabayar...'
+          : (isPlnInquiry ? 'Memeriksa data pelanggan PLN...' : 'Memeriksa username...'),
+      });
 
-      postJSON(detail.nicknameUrl, { target: requestedTarget, zone: requestedZone || null })
+      var endpointUrl = isPostpaidCall ? plnPostpaid.inquiryUrl : detail.nicknameUrl;
+
+      postJSON(endpointUrl, { target: requestedTarget, zone: requestedZone || null })
         .then(function (body) {
           if (isStale(seq, requestedTarget, requestedZone)) return;
+
+          if (isPostpaidCall) {
+            if (!body.found || !body.has_bill || !body.bill) {
+              state.idVerified = false;
+              state.nickname = null;
+              state.selectedNominal = null;
+              lastVerifiedPlnDigits = null;
+              lastPostpaidBill = null;
+              renderCheckStatus({
+                type: 'error',
+                noBill: Boolean(body.no_bill),
+                message: body.message || 'Tagihan PLN tidak ditemukan.',
+              });
+              renderOrderSummary();
+              renderPaymentStep();
+              return;
+            }
+
+            var bill = body.bill;
+            state.idVerified = true;
+            state.nickname = bill.customer_name || null;
+            lastVerifiedPlnDigits = normalizePlnDigits(requestedTarget);
+            lastPostpaidBill = bill;
+            state.selectedNominal = {
+              id: plnPostpaid.serviceId,
+              code: plnPostpaid.serviceCode,
+              name: 'Tagihan PLN Pascabayar' + (bill.period ? ' (' + bill.period + ')' : ''),
+              price: Number(bill.total_amount || 0),
+              available: true,
+              min: 1,
+              max: 1,
+            };
+            renderCheckStatus({ type: 'ok', bill: bill });
+            renderOrderSummary();
+            renderPaymentStep();
+            return;
+          }
 
           if (body.found === false) {
             state.idVerified = false;

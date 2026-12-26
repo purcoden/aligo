@@ -161,6 +161,89 @@ class DigiflazzClient
         )['data'];
     }
 
+    /**
+     * Inquiry tagihan Pascabayar (POST /transaction, commands: inq-pasca).
+     * sign = md5(username + apiKey + ref_id), tanpa retry otomatis.
+     *
+     * @return array<string, mixed>
+     */
+    public function inquiryPostpaid(string $buyerSkuCode, string $customerNo, string $refId): array
+    {
+        $normalized = preg_replace('/\D+/', '', trim($customerNo)) ?? '';
+        $body = [
+            'commands' => 'inq-pasca',
+            'buyer_sku_code' => $buyerSkuCode,
+            'customer_no' => $normalized,
+            'ref_id' => $refId,
+        ];
+
+        if ($this->mode === 'development' && $this->pricelistCredentialSet() !== 'production') {
+            $body['testing'] = true;
+        }
+
+        return $this->request(
+            'transaction',
+            $body,
+            $refId,
+            'inquiry pascabayar',
+            $this->pricelistCredentialSet(),
+            0
+        )['data'];
+    }
+
+    /**
+     * Pembayaran tagihan Pascabayar (POST /transaction, commands: pay-pasca).
+     * Wajib menggunakan ref_id yang SAMA dengan inq-pasca.
+     *
+     * @param  array{ref_id: string, buyer_sku_code: string, customer_no: string}  $order
+     * @return array<string, mixed>
+     */
+    public function payPostpaid(array $order): array
+    {
+        if ($this->mode !== 'development' && !config('digiflazz.allow_production_transactions')) {
+            throw new DigiflazzException('Transaksi Digiflazz hanya diizinkan pada mode development (production terkunci).');
+        }
+
+        $body = [
+            'commands' => 'pay-pasca',
+            'buyer_sku_code' => (string) $order['buyer_sku_code'],
+            'customer_no' => (string) $order['customer_no'],
+            'ref_id' => (string) $order['ref_id'],
+        ];
+
+        if ($this->mode === 'development') {
+            $body['testing'] = true;
+        }
+
+        return $this->request('transaction', $body, (string) $order['ref_id'], 'bayar pascabayar', $this->mode, 0)['data'];
+    }
+
+    /**
+     * Cek status transaksi Pascabayar (POST /transaction, commands: status-pasca).
+     *
+     * @param  array{ref_id: string, buyer_sku_code: string, customer_no: string}  $order
+     * @return array<string, mixed>
+     */
+    public function checkPostpaidStatus(array $order): array
+    {
+        if ($this->mode !== 'development' && !config('digiflazz.allow_production_transactions')) {
+            throw new DigiflazzException('Transaksi Digiflazz hanya diizinkan pada mode development (production terkunci).');
+        }
+
+        $body = [
+            'commands' => 'status-pasca',
+            'buyer_sku_code' => (string) $order['buyer_sku_code'],
+            'customer_no' => (string) $order['customer_no'],
+            'ref_id' => (string) $order['ref_id'],
+        ];
+
+        if ($this->mode === 'development') {
+            $body['testing'] = true;
+        }
+
+        return $this->request('transaction', $body, (string) $order['ref_id'], 'cek status pascabayar', $this->mode, 0)['data'];
+    }
+
     /** Waktu (timestamp) data price-list di cache lokal, atau null bila tidak ada / sudah kedaluwarsa. */
     public function cachedPriceListAt(): ?int
     {

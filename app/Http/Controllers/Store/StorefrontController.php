@@ -386,6 +386,157 @@ class StorefrontController extends Controller
         ]);
     }
 
+    /**
+     * Inquiry tagihan PLN Pascabayar via Digiflazz POST /v1/transaction (commands: inq-pasca).
+     * Menyimpan hasil validasi & harga server-side di PlnPostpaidInquiryCache (TTL 30 menit, tanggal WIB sama).
+     */
+    public function inquirePlnPostpaid(Request $request): JsonResponse
+    {
+        $rawTarget = trim((string) $request->input('target', ''));
+        $customerNo = \App\Support\PlnPostpaidInquiryCache::normalize($rawTarget);
+
+        if ($customerNo === '' || !preg_match('/^\d{11,12}$/', $customerNo)) {
+            return response()->json([
+                'found'   => false,
+                'has_bill' => false,
+                'message' => 'Nomor meter atau ID pelanggan PLN tidak valid (harus 11–12 digit angka).',
+            ]);
+        }
+
+        // Gunakan cache server-side jika masih valid agar tidak menembak Digiflazz berulang.
+        $cached = \App\Support\PlnPostpaidInquiryCache::get($customerNo);
+        if ($cached !== null) {
+            return response()->json([
+                'found'    => true,
+                'has_bill' => true,
+                'cached'   => true,
+                'bill'     => [
+                    'customer_name' => $cached['customer_name'],
+                    'customer_no'   => $cached['customer_no'],
+                    'period'        => $cached['period'],
+                    'segment_power' => $cached['segment_power'],
+                    'bill_amount'   => (int) $cached['bill_amount'],
+                    'admin_fee'     => (int) $cached['customer_admin'],
+                    'total_amount'  => (int) $cached['sell_price'],
+                    'inquired_at'   => $cached['inquired_at'],
+                    'expires_at'    => $cached['expires_at'],
+                ],
+            ]);
+        }
+
+        $sku = (string) config('digiflazz.pln_postpaid_sku', 'post816850');
+        $refId = 'PLNP-' . now('Asia/Jakarta')->format('YmdHis') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
+
+        try {
+            $resp = app(\App\Services\Digiflazz\DigiflazzClient::class)->inquiryPostpaid($sku, $customerNo, $refId);
+        } catch (Throwable $e) {
+            Log::warning('Inquiry PLN Pascabayar Digiflazz gagal', [
+                'customer_no_suffix' => substr($customerNo, -4),
+                'message'            => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'found'    => false,
+                'has_bill' => false,
+                'message'  => 'Layanan pengecekan tagihan PLN sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.',
+            ], 422);
+        }
+
+        $status = strtolower(trim((string) ($resp['status'] ?? '')));
+        $rc = trim((string) ($resp['rc'] ?? ''));
+        $rawMsg = trim((string) ($resp['message'] ?? ''));
+        $lowerMsg = strtolower($rawMsg);
+
+        if ($status !== 'sukses' || ($rc !== '' && $rc !== '00')) {
+            $noBill = str_contains($lowerMsg, 'lunas')
+                || str_contains($lowerMsg, 'sudah terbayar')
+                || str_contains($lowerMsg, 'tidak ada tagihan')
+                || str_contains($lowerMsg, 'tagihan belum tersedia')
+                || $rc === '01';
+
+            return response()->json([
+                'found'    => false,
+                'has_bill' => false,
+                'no_bill'  => $noBill,
+                'message'  => $noBill
+                    ? 'Tidak ada tagihan PLN yang perlu dibayar untuk nomor ini (tagihan sudah lunas atau belum tersedia).'
+                    : 'Nomor pelanggan PLN tidak ditemukan atau tagihan gagal diperiksa. Periksa kembali nomor Anda.',
+            ]);
+        }
+
+        $costPrice = (int) ($resp['price'] ?? 0);
+        $providerAdmin = (int) ($resp['admin'] ?? 0);
+        $providerSelling = (int) ($resp['selling_price'] ?? 0);
+
+        if ($costPrice <= 0) {
+            return response()->json([
+                'found'    => false,
+                'has_bill' => false,
+                'no_bill'  => true,
+                'message'  => 'Tidak ada tagihan PLN yang perlu dibayar untuk nomor ini.',
+            ]);
+        }
+
+        // Tagihan pokok = selling_price - admin (jika selling_price tersedia), fallback costPrice - admin.
+        $baseTotal = $providerSelling > 0 ? $providerSelling : $costPrice;
+        $billAmount = max(0, $baseTotal - $providerAdmin);
+
+        // Hitung harga jual dari modal aktual Digiflazz menggunakan ProgressivePricing production.
+        $sellPrice = \App\Support\ProgressivePricing::calculateSellPrice($costPrice, 'pln');
+        if ($sellPrice < $costPrice) {
+            $sellPrice = $costPrice;
+        }
+        $margin = $sellPrice - $costPrice;
+        $customerAdmin = max(0, $sellPrice - $billAmount);
+
+        $desc = is_array($resp['desc'] ?? null) ? $resp['desc'] : [];
+        $tarif = trim((string) ($desc['tarif'] ?? ''));
+        $daya = trim((string) ($desc['daya'] ?? ''));
+        $segmentPower = trim(implode(' / ', array_filter([$tarif, $daya !== '' ? ($daya . (str_ends_with(strtoupper($daya), 'VA') ? '' : 'VA')) : ''])));
+
+        $periods = [];
+        if (is_array($desc['detail'] ?? null)) {
+            foreach ($desc['detail'] as $item) {
+                $p = trim((string) ($item['periode'] ?? ''));
+                if ($p !== '') {
+                    $periods[] = $p;
+                }
+            }
+        }
+        $period = $periods !== [] ? implode(', ', $periods) : trim((string) ($desc['lembar_tagihan'] ?? '-'));
+
+        $record = \App\Support\PlnPostpaidInquiryCache::put($customerNo, [
+            'ref_id'         => (string) ($resp['ref_id'] ?? $refId),
+            'buyer_sku_code' => $sku,
+            'customer_name'  => trim((string) ($resp['customer_name'] ?? 'Pelanggan PLN')),
+            'period'         => $period,
+            'segment_power'  => $segmentPower,
+            'bill_amount'    => $billAmount,
+            'admin_fee'      => $providerAdmin,
+            'cost_price'     => $costPrice,
+            'sell_price'     => $sellPrice,
+            'margin'         => $margin,
+            'customer_admin' => $customerAdmin,
+        ]);
+
+        return response()->json([
+            'found'    => true,
+            'has_bill' => true,
+            'cached'   => false,
+            'bill'     => [
+                'customer_name' => $record['customer_name'],
+                'customer_no'   => $record['customer_no'],
+                'period'        => $record['period'],
+                'segment_power' => $record['segment_power'],
+                'bill_amount'   => (int) $record['bill_amount'],
+                'admin_fee'     => (int) $record['customer_admin'],
+                'total_amount'  => (int) $record['sell_price'],
+                'inquired_at'   => $record['inquired_at'],
+                'expires_at'    => $record['expires_at'],
+            ],
+        ]);
+    }
+
     public function checkId(Request $request, ServiceCategory $category, \App\Services\VipReseller\VipResellerNicknameService $nicknameService): JsonResponse
     {
         abort_unless($category->is_active, 404);
@@ -711,9 +862,30 @@ class StorefrontController extends Controller
                 ? true
                 : ($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])),
             'isPlnInquiry' => $category->slug === 'pln',
+            'plnPostpaid'  => $category->slug === 'pln'
+                ? (function () use ($services) {
+                    $postpaidSku = (string) config('digiflazz.pln_postpaid_sku', 'post816850');
+                    $postpaidService = $services->first(fn (VipService $s) => data_get($s->meta, 'billing_type') === 'postpaid' || $s->code === $postpaidSku);
+                    if ($postpaidService === null) {
+                        return null;
+                    }
+
+                    return [
+                        'inquiryUrl'  => route('storefront.pln-postpaid-inquiry'),
+                        'serviceId'   => $postpaidService->id,
+                        'serviceCode' => $postpaidService->code,
+                        'serviceName' => $postpaidService->name,
+                    ];
+                })()
+                : null,
 
             'quantity'   => $this->quantityRules($category, $services),
-            'categories' => $this->nominalGroups($category, $services),
+            'categories' => $this->nominalGroups(
+                $category,
+                $category->slug === 'pln'
+                    ? $services->reject(fn (VipService $s) => data_get($s->meta, 'billing_type') === 'postpaid' || $s->code === (string) config('digiflazz.pln_postpaid_sku', 'post816850'))->values()
+                    : $services
+            ),
 
             'checkoutUrl' => route('storefront.checkout'),
             'quoteUrl' => route('storefront.checkout-quote'),
