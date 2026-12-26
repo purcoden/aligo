@@ -264,7 +264,6 @@
       submitting: false,
       activeTab: 'transaksi',
       priceFilterKey: null,
-      regionFilterKey: null,
       paymentGroup: null,
       paymentMethod: null,
       manualAccountId: null,
@@ -1417,23 +1416,11 @@
         return acc.concat(group.items || []);
       }, []);
 
-      // Khusus halaman produk yang memiliki KEDUA grup region (INDONESIA & GLOBAL)
-      // berdasarkan meta.region_group, ganti filter rentang harga dengan 3 pilihan:
-      // Semua, Indonesia, Global. Halaman single-region & non-game tetap pakai filter harga.
-      var hasIndoRegion = (detail.categories || []).some(function (g) {
-        return g.regionGroup === 'indonesia' && (g.items || []).length > 0;
-      });
-      var hasGlobalRegion = (detail.categories || []).some(function (g) {
-        return g.regionGroup === 'global' && (g.items || []).length > 0;
-      });
-      var useRegionFilter = hasIndoRegion && hasGlobalRegion;
-
-      var brackets = useRegionFilter ? [] : buildPriceBrackets(allItems);
+      var brackets = buildPriceBrackets(allItems);
 
       // Filter tersisa dari render sebelumnya dibuang kalau grupnya berubah
       // (mis. tidak lagi punya cukup item untuk difilter).
       if (brackets.length === 0) state.priceFilterKey = null;
-      if (!useRegionFilter) state.regionFilterKey = null;
 
       // Filter harga scroll horizontal di mobile sama seperti tab katalog
       // beranda (config/catalog_groups.php punya masalah yang sama), jadi
@@ -1443,29 +1430,7 @@
       // innerHTML, bukan sekali saat load halaman), hscroll-hint.js perlu
       // dipanggil ulang manual lewat window.AgHscroll.attach (lihat bawah).
       var filterHtml = '';
-      if (useRegionFilter) {
-        var regionOptions = [
-          { key: '',          label: 'Semua' },
-          { key: 'indonesia', label: 'Indonesia' },
-          { key: 'global',    label: 'Global' },
-        ];
-        var regionChips = regionOptions.map(function (opt) {
-          var isActive = (opt.key === '' ? state.regionFilterKey == null : state.regionFilterKey === opt.key);
-          return '<button type="button" class="pp-price-filter__chip' +
-            (isActive ? ' is-active' : '') + '" data-region-filter="' + opt.key + '">' +
-            escapeHtml(opt.label) + '</button>';
-        }).join('');
-        filterHtml =
-          '<div class="ag-hscroll ag-hscroll--pricefilter" data-role="hscroll" data-hscroll="none">' +
-            '<div class="pp-price-filter ag-hscroll__viewport" data-role="hscroll-viewport">' + regionChips + '</div>' +
-            '<button type="button" class="ag-hscroll__cue ag-hscroll__cue--start" aria-label="Geser filter region ke kiri" tabindex="-1">' +
-              '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>' +
-            '</button>' +
-            '<button type="button" class="ag-hscroll__cue ag-hscroll__cue--end" aria-label="Geser filter region ke kanan" tabindex="-1">' +
-              '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
-            '</button>' +
-          '</div>';
-      } else if (brackets.length > 0) {
+      if (brackets.length > 0) {
         var chips = '<button type="button" class="pp-price-filter__chip' +
           (state.priceFilterKey == null ? ' is-active' : '') + '" data-price-filter="">Semua</button>';
         brackets.forEach(function (b) {
@@ -1485,23 +1450,18 @@
           '</div>';
       }
 
-      var activeBracket = useRegionFilter
-        ? null
-        : (brackets.filter(function (b) { return b.key === state.priceFilterKey; })[0] || null);
+      var activeBracket = brackets.filter(function (b) { return b.key === state.priceFilterKey; })[0] || null;
 
       var visibleCount = 0;
       var mergedGroups = [];
       var mergedIndex = {};
       (detail.categories || []).forEach(function (group) {
-        if (useRegionFilter && state.regionFilterKey && group.regionGroup !== state.regionFilterKey) {
-          return;
-        }
         var visibleItems = (group.items || []).filter(function (item) { return itemInBracket(item, activeBracket); });
         if (visibleItems.length === 0) return;
         visibleCount += visibleItems.length;
 
         var labelKey = String(group.label || '');
-        if (useRegionFilter && mergedIndex[labelKey] !== undefined) {
+        if (mergedIndex[labelKey] !== undefined) {
           mergedGroups[mergedIndex[labelKey]].items = mergedGroups[mergedIndex[labelKey]].items.concat(visibleItems);
         } else {
           mergedIndex[labelKey] = mergedGroups.length;
@@ -1512,15 +1472,12 @@
         }
       });
 
-      // Pada filter "Semua" di halaman dual-region, urutkan nominal di setiap
-      // subkategori berdasarkan harga termurah agar rapi dalam satu grid.
-      if (useRegionFilter && !state.regionFilterKey) {
-        mergedGroups.forEach(function (g) {
-          g.items.sort(function (a, b) {
-            return (Number(a.price) || 0) - (Number(b.price) || 0);
-          });
+      // Urutkan nominal di setiap subkategori berdasarkan harga termurah.
+      mergedGroups.forEach(function (g) {
+        g.items.sort(function (a, b) {
+          return (Number(a.price) || 0) - (Number(b.price) || 0);
         });
-      }
+      });
 
       var groupsHtml = mergedGroups.map(function (group) {
         var itemsHtml = group.items.map(function (item) {
@@ -1604,14 +1561,6 @@
         btn.addEventListener('click', function () {
           var key = btn.getAttribute('data-price-filter');
           state.priceFilterKey = key === '' ? null : key;
-          renderNominalStep();
-        });
-      });
-
-      nominalStepEl.querySelectorAll('[data-region-filter]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var key = btn.getAttribute('data-region-filter');
-          state.regionFilterKey = key === '' ? null : key;
           renderNominalStep();
         });
       });
