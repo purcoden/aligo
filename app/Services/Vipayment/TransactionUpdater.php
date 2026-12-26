@@ -3,9 +3,11 @@
 namespace App\Services\Vipayment;
 
 use App\Mail\OrderStatusUpdatedMail;
+use App\Mail\PlnTokenMail;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
+use App\Support\PlnTokenExtractor;
 use App\Support\SafeMailLog;
 use App\Support\TransactionalMailIdempotency;
 use Illuminate\Support\Carbon;
@@ -155,12 +157,38 @@ class TransactionUpdater
             $claimedOutcome = true;
         }
 
+        $mailable = new OrderStatusUpdatedMail($transaction);
+
+        // Khusus Token Listrik PLN Prabayar yang sukses: wajib ekstrak 20 digit token dari SN.
+        // Jangan pernah kirim email token kosong; catat sebagai anomali untuk diperiksa admin.
+        if ($isSuccess && PlnTokenExtractor::isPlnPrepaid($transaction)) {
+            $extractedToken = PlnTokenExtractor::extract($transaction->note);
+            if ($extractedToken === null) {
+                if ($claimedOutcome) {
+                    app(FulfillmentOutcome::class)->releaseNotification($transaction);
+                }
+                app(OrderAttention::class)->flag(
+                    $transaction,
+                    OrderAttention::PROVIDER_ERROR_AFTER_PAID,
+                    'Transaksi Token PLN sukses tetapi nomor token 20 digit tidak ditemukan pada SN Digiflazz.'
+                );
+
+                return;
+            }
+
+            $mailable = new PlnTokenMail(
+                $transaction,
+                $extractedToken['formatted'],
+                $extractedToken['digits'],
+            );
+        }
+
         try {
             $sent = TransactionalMailIdempotency::sendOnce(
                 $event,
                 $transaction,
                 fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)
-                    ->send(new OrderStatusUpdatedMail($transaction)),
+                    ->send($mailable),
             );
 
             if (! $sent && $claimedOutcome) {
