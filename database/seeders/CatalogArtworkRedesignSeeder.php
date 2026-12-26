@@ -1,0 +1,73 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\ServiceCategory;
+use Illuminate\Database\Seeder;
+
+/**
+ * Seeder idempotent untuk memperbarui image_path 40 kategori katalog
+ * ke artwork redesign standar baru ALIGO (1005x1350 WebP).
+ * Tidak mengubah SKU, harga, seller, slug, status, atau konfigurasi bisnis.
+ */
+class CatalogArtworkRedesignSeeder extends Seeder
+{
+    /** @return array<int, string> */
+    public static function slugs(): array
+    {
+        return [
+            // Batch 1: 14 Flagship Games
+            'free-fire',
+            'mobile-legends',
+            'pubg-mobile',
+            'genshin-impact',
+            'honkai-star-rail',
+            'valorant',
+            'call-of-duty-mobile',
+            'arena-of-valor',
+            'honor-of-kings',
+            'super-sus',
+            'magic-chess',
+            'blood-strike',
+            'eggy-party',
+            'zenless-zone-zero',
+            // Batch 2: 13 Existing Games
+            'league-of-legends-wild-rift',
+            'fc-mobile',
+            'delta-force',
+            'stumble-guys',
+            'arena-breakout',
+            'free-fire-max',
+            'growtopia',
+            'honkai-impact-3',
+            'league-of-legends-pc',
+            'marvel-rivals',
+            'ragnarok-origin',
+            'sausage-man',
+            'whiteout-survival-frost-star',
+            // Batch 3: 13 Non-Game (E-Wallet, Pulsa/Data, Token PLN)
+            'dana',
+            'go-pay',
+            'ovo',
+            'shopee-pay',
+            'linkaja',
+            'telkomsel',
+            'indosat',
+            'xl',
+            'axis',
+            'tri',
+            'smartfren',
+            'byu',
+            'pln',
+        ];
+    }
+
+    public function run(): void
+    {
+        foreach (self::slugs() as $slug) {
+            ServiceCategory::where('slug', $slug)->update([
+                'image_path' => "/assets/images/catalog/{$slug}-redesign.webp",
+            ]);
+        }
+    }
+}
