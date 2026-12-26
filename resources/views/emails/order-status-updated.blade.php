@@ -4,32 +4,59 @@
     $wasPaid       = $transaction->payment_status === \App\Models\VipTransaction::PAY_PAID;
     $displayAmount = $transaction->payment_amount > 0 ? $transaction->payment_amount : $transaction->sell_price;
     $refundUrl     = $refundPolicyUrl ?? url('/refund-policy');
+    $hasPlnToken   = $isSuccess && !empty($plnToken['formatted']);
+    $hasPlnPostpaid = $isSuccess && !empty($plnPostpaid);
+    $buyerDisplay  = $plnCustomerName ?: ($transaction->buyer_name ?: 'Pelanggan');
 
-    $emailTitle    = ($isSuccess ? 'Top-Up Berhasil' : 'Top-Up Gagal') . ' — ' . $transaction->reference;
-    $badge         = $isSuccess ? 'TOP-UP BERHASIL' : 'TOP-UP GAGAL';
+    $emailTitle    = $hasPlnToken
+        ? 'Token Listrik PLN — ' . $transaction->reference
+        : ($hasPlnPostpaid
+            ? 'Tagihan Listrik PLN Lunas — ' . $transaction->reference
+            : (($isSuccess ? 'Pembelian Berhasil' : 'Pesanan Belum Berhasil') . ' — ' . $transaction->reference));
+    $badge         = $isSuccess ? 'PEMBELIAN BERHASIL' : 'PESANAN GAGAL';
     $badgeSubtitle = 'Status Pesanan';
-    $preheaderText = $isSuccess
-        ? 'Pesanan ' . $transaction->reference . ' telah berhasil diproses oleh ' . $brandName . '.'
-        : 'Pesanan ' . $transaction->reference . ' gagal diproses. Lihat informasi tindak lanjut dan refund di dalam email ini.';
+    $preheaderText = $hasPlnToken
+        ? 'Token Listrik PLN 20 digit kamu untuk pesanan ' . $transaction->reference . ' sudah siap digunakan.'
+        : ($isSuccess
+            ? 'Pembelian kamu untuk pesanan ' . $transaction->reference . ' sudah berhasil diproses.'
+            : 'Pesanan ' . $transaction->reference . ' belum berhasil diproses. Periksa detail transaksi di dalam email ini.');
     $waMessage     = $isSuccess
         ? "Halo {$brandName}, saya ingin menanyakan pesanan dengan nomor referensi {$transaction->reference}."
-        : "Halo {$brandName}, pesanan saya dengan nomor referensi {$transaction->reference} gagal diproses. Mohon bantuan proses refund atau tindak lanjutnya.";
+        : "Halo {$brandName}, pesanan saya dengan nomor referensi {$transaction->reference} belum berhasil diproses. Mohon bantuannya.";
 @endphp
 
 @extends('emails.layouts.base')
 
 @section('content')
-    <p style="margin:0;">Halo <strong style="color:#F5F5F5;">{{ $transaction->buyer_name }}</strong>,</p>
+    <p style="margin:0;">Halo <strong style="color:#F5F5F5;">{{ $buyerDisplay }}</strong>,</p>
 
-    @if ($isSuccess)
+    @if ($hasPlnToken)
         <p style="margin:10px 0 0 0;color:#B7B4B4;">
-            Kabar baik! Top-up untuk pesanan <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong> telah berhasil diproses.
-            Terima kasih telah bertransaksi di {{ $brandName }}.
+            Pembelian Token Listrik PLN kamu sudah berhasil. Berikut nomor token 20 digit yang bisa langsung dimasukkan ke meteran listrik.
+        </p>
+
+        <div class="panel" style="margin-top:18px;border-color:#38BDF8;background-color:#0B1E30;text-align:center;">
+            <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:1px;color:#93C5FD;">NOMOR TOKEN LISTRIK (20 DIGIT)</p>
+            <p style="margin:10px 0 0 0;font-family:'Courier New',Courier,monospace;font-size:23px;font-weight:800;letter-spacing:1.5px;color:#38BDF8;word-break:break-all;">
+                {{ $plnToken['formatted'] }}
+            </p>
+        </div>
+
+        <div class="panel" style="margin-top:14px;border-color:#26384B;background-color:#112334;">
+            <p style="margin:0;font-size:12px;font-weight:700;color:#F5F5F5;">Cara Memasukkan Token ke Meteran PLN:</p>
+            <ol style="margin:8px 0 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:#CBD5E1;">
+                <li>Ketik <strong>20 digit nomor token</strong> di atas pada keypad meteran listrik.</li>
+                <li>Tekan tombol <strong>Enter</strong> (ikon panah masuk / tombol hijau).</li>
+                <li>Tunggu layar meteran menampilkan <strong>BENAR / ACCEPT</strong> dan kWh bertambah.</li>
+            </ol>
+        </div>
+    @elseif ($isSuccess)
+        <p style="margin:10px 0 0 0;color:#B7B4B4;">
+            Pembelian kamu berhasil. Berikut informasi produk yang kamu terima untuk pesanan <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong>.
         </p>
     @else
         <p style="margin:10px 0 0 0;color:#B7B4B4;">
-            Mohon maaf, pesanan <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong> tidak dapat diselesaikan karena
-            terjadi kendala pemrosesan dari pihak penyedia layanan.
+            Pesanan kamu dengan nomor referensi <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong> belum berhasil diproses. Periksa detail transaksi berikut untuk mengetahui langkah selanjutnya.
         </p>
     @endif
 
@@ -40,56 +67,68 @@
             <td class="stack stack-val v">{{ $transaction->reference }}</td>
         </tr>
         <tr>
-            <td class="stack k">Layanan</td>
+            <td class="stack k">Produk</td>
             <td class="stack stack-val v">{{ \App\Support\ServiceLabel::clean($transaction->service_name) }}</td>
         </tr>
         <tr>
-            <td class="stack k">Tujuan</td>
+            <td class="stack k">{{ ($hasPlnToken || $hasPlnPostpaid) ? 'Nomor Meter / ID Pelanggan' : 'Tujuan' }}</td>
             <td class="stack stack-val v">{{ $transaction->target }}{{ $transaction->display_zone ? ' (Server: ' . $transaction->display_zone . ')' : '' }}</td>
         </tr>
+        @if (!empty($plnCustomerName))
+            <tr>
+                <td class="stack k">Nama Pelanggan PLN</td>
+                <td class="stack stack-val v">{{ $plnCustomerName }}</td>
+            </tr>
+        @endif
+        @if (!empty($plnSegmentPower))
+            <tr>
+                <td class="stack k">Tarif / Daya</td>
+                <td class="stack stack-val v">{{ $plnSegmentPower }}</td>
+            </tr>
+        @endif
+        @if ($hasPlnPostpaid && !empty($plnPostpaid['period']))
+            <tr>
+                <td class="stack k">Periode Tagihan</td>
+                <td class="stack stack-val v">{{ $plnPostpaid['period'] }}</td>
+            </tr>
+        @endif
         @if ($transaction->last_status_at)
             <tr>
-                <td class="stack k">Waktu Konfirmasi</td>
-                <td class="stack stack-val v">{{ $transaction->last_status_at->translatedFormat('d F Y, H:i') }} WIB</td>
+                <td class="stack k">Tanggal Transaksi</td>
+                <td class="stack stack-val v">{{ $transaction->last_status_at->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB</td>
             </tr>
         @endif
         <tr>
             <td class="stack k">Status</td>
             <td class="stack stack-val v">
-                <span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Top-Up Berhasil' : 'Top-Up Gagal' }}</span>
+                <span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Berhasil' : 'Belum Berhasil' }}</span>
             </td>
         </tr>
         <tr class="total">
-            <td class="stack k" style="color:#F5F5F5;">Total</td>
+            <td class="stack k" style="color:#F5F5F5;">Total Pembayaran</td>
             <td class="stack stack-val v">Rp{{ number_format($displayAmount, 0, ',', '.') }}</td>
         </tr>
     </table>
 
-    @if ($isSuccess)
+    @if ($isSuccess && !$hasPlnToken)
         @include('emails.partials.fulfillment-result', ['result' => $result, 'includeSecrets' => $includeSecrets])
     @endif
 
     @if (!$isSuccess)
         <div class="panel" style="margin-top:20px;border-color:#B42D6C;background-color:#2E1120;">
-            <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:0.8px;color:#F9A8D4;">INFORMASI REFUND &amp; TINDAK LANJUT</p>
+            <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:0.8px;color:#F9A8D4;">LANGKAH SELANJUTNYA</p>
             <p style="margin:8px 0 0 0;font-size:13.5px;line-height:1.6;color:#F5F5F5;">
                 @if ($wasPaid)
-                    Pembayaran Anda sudah tercatat oleh sistem. Dana Anda aman dan akan kami tindak lanjuti untuk proses
-                    <strong style="color:#FFFFFF;">pengembalian dana (refund)</strong> sesuai
-                    <a href="{{ $refundUrl }}" target="_blank" style="color:#C6C62A;text-decoration:underline;">Kebijakan Refund {{ $brandName }}</a>.
+                    Pembayaran kamu sudah tercatat di sistem. Tim kami akan membantu memeriksa transaksi ini dan menindaklanjuti sesuai
+                    <a href="{{ $refundUrl }}" target="_blank" style="color:#C6C62A;text-decoration:underline;">Kebijakan {{ $brandName }}</a>.
                 @else
-                    Tidak ada dana yang dipotong untuk pesanan gagal yang belum terbayar. Jika Anda merasa sudah melakukan pembayaran,
-                    hubungi tim kami dengan menyertakan nomor referensi di atas.
+                    Belum ada pembayaran yang tercatat untuk pesanan ini. Jika kamu merasa sudah melakukan pembayaran, hubungi tim bantuan kami dengan menyertakan nomor referensi di atas.
                 @endif
-            </p>
-            <p style="margin:8px 0 0 0;font-size:13px;line-height:1.6;color:#E2E8F0;">
-                Silakan hubungi tim dukungan kami melalui tombol WhatsApp di bawah dengan menyertakan nomor referensi
-                <strong style="color:#FFFFFF;">{{ $transaction->reference }}</strong> agar proses verifikasi refund lebih cepat.
             </p>
         </div>
     @endif
 
-    @if ($isSuccess && $result['type'] !== 'STATUS_ONLY')
+    @if ($isSuccess && ($hasPlnToken || ($result['type'] ?? 'STATUS_ONLY') !== 'STATUS_ONLY'))
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
             <tr>
                 <td align="center" style="border-radius:8px;background-color:#C6C62A;">

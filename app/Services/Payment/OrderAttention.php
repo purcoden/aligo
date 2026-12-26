@@ -165,28 +165,11 @@ class OrderAttention
 
     private function notifyAdmin(VipTransaction $transaction, string $reason, ?string $detail): void
     {
-        $to = config('mail-notifications.admin_email');
-
-        if (! config('mail-notifications.ops_alerts_enabled') || blank($to)) {
-            return;
-        }
-
-        try {
-            Mail::to($to)->send(new OpsAlertMail(
-                "[ALIGO] Pesanan butuh penanganan: {$transaction->reference}",
-                "Pesanan {$transaction->reference} butuh penanganan.\n\n"
-                . (self::LABELS[$reason] ?? $reason) . "\n"
-                . ($detail ? "Rincian: {$detail}\n" : '')
-                . "\nLayanan: {$transaction->service_name} — tujuan {$transaction->target}\n"
-                . 'Jumlah dibayar: Rp' . number_format((int) ($transaction->payment_amount ?: $transaction->sell_price), 0, ',', '.') . "\n"
-                . 'Status pembayaran: ' . $transaction->payment_status . ' | status pesanan: ' . $transaction->status . "\n"
-                . 'ID provider: ' . ($transaction->trx_id ?? '-') . "\n\n"
-                . "Buka detail transaksi di panel admin untuk menindaklanjuti. Sistem TIDAK melakukan refund atau kirim ulang otomatis untuk kondisi ini.\n"
-                . 'Peringatan ini dikirim paling sering sekali per ' . self::ALERT_INTERVAL_HOURS . ' jam untuk transaksi yang sama.',
-                $transaction->reference
-            ));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.ops.attention_alert_failed', $e, ['reference' => $transaction->reference, 'reason' => $reason]);
-        }
+        // Sistem email ALIGO khusus customer; perhatian admin tercatat di meta.attention & log operasional.
+        Log::warning('order.attention.flagged', [
+            'reference' => $transaction->reference,
+            'reason' => $reason,
+            'detail' => $detail,
+        ]);
     }
 }

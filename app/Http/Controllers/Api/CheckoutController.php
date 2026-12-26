@@ -744,18 +744,5 @@ class CheckoutController extends Controller
         } catch (Throwable $e) {
             SafeMailLog::error('mail.checkout.invoice_failed', $e, ['reference' => $transaction->reference]);
         }
-
-        $adminEmail = config('mail-notifications.admin_email');
-
-        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
-            return;
-        }
-
-        try {
-            Mail::to($adminEmail, config('mail-notifications.admin_name'))
-                ->send(new NewOrderAdminMail($transaction));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.checkout.admin_failed', $e, ['reference' => $transaction->reference]);
-        }
     }
 }

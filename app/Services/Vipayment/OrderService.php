@@ -643,19 +643,6 @@ class OrderService
         } catch (Throwable $e) {
             SafeMailLog::error('mail.order.fulfilled_customer_failed', $e, ['reference' => $transaction->reference]);
         }
-
-        $adminEmail = config('mail-notifications.admin_email');
-
-        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
-            return;
-        }
-
-        try {
-            Mail::to($adminEmail, config('mail-notifications.admin_name'))
-                ->send(new PaymentSettledAdminMail($transaction));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.order.fulfilled_admin_failed', $e, ['reference' => $transaction->reference]);
-        }
     }
 
     private function isBalanceShortage(string $message): bool
@@ -679,34 +666,20 @@ class OrderService
      */
     private function notifyBalanceShortage(VipTransaction $transaction, string $reason): void
     {
-        $adminEmail = config('mail-notifications.admin_email');
-
-        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
-            return;
-        }
-
-        try {
-            Mail::to($adminEmail, config('mail-notifications.admin_name'))
-                ->send(new ProviderBalanceShortageMail($transaction, $reason));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.order.balance_shortage_failed', $e, ['reference' => $transaction->reference]);
-        }
+        // Sistem email khusus customer; kekurangan saldo provider dicatat di log & panel admin.
+        Log::warning('order.provider_balance_shortage', [
+            'reference' => $transaction->reference,
+            'reason' => $reason,
+        ]);
     }
 
     private function notifyRejected(VipTransaction $transaction, string $reason): void
     {
-        $adminEmail = config('mail-notifications.admin_email');
-
-        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
-            return;
-        }
-
-        try {
-            Mail::to($adminEmail, config('mail-notifications.admin_name'))
-                ->send(new PaymentRejectedByProviderMail($transaction, $reason));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.order.rejected_admin_failed', $e, ['reference' => $transaction->reference]);
-        }
+        // Sistem email khusus customer; penolakan provider setelah lunas dicatat di log & panel admin.
+        Log::warning('order.provider_rejected_after_paid', [
+            'reference' => $transaction->reference,
+            'reason' => $reason,
+        ]);
     }
 
     /**

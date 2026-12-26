@@ -130,7 +130,6 @@ class PaymentUxCopyTest extends TestCase
     {
         foreach ([
             'transactions/index', 'vipayment/partials/order-modal',
-            'emails/payment-settled-admin', 'emails/payment-rejected-admin', 'emails/provider-balance-shortage',
         ] as $view) {
             $src = file_get_contents(resource_path("views/{$view}.blade.php"));
             // Komentar kode boleh menyebut riwayat; teks yang tampil tidak.

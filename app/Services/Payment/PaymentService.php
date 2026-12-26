@@ -888,19 +888,6 @@ class PaymentService
         } catch (Throwable $e) {
             SafeMailLog::error('mail.payment.proof_customer_failed', $e, ['reference' => $transaction->reference]);
         }
-
-        $adminEmail = config('mail-notifications.admin_email');
-
-        if (! config('mail-notifications.admin_emails_enabled') || blank($adminEmail)) {
-            return;
-        }
-
-        try {
-            Mail::to($adminEmail, config('mail-notifications.admin_name'))
-                ->send(new ManualTransferProofSubmittedMail($transaction));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.payment.proof_admin_failed', $e, ['reference' => $transaction->reference]);
-        }
     }
 
     /** Admin menyetujui bukti bayar (transfer manual maupun QRIS manual) —

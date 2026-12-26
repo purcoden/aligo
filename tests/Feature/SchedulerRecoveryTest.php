@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Jobs\OptimizeImageJob;
-use App\Mail\OpsAlertMail;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
@@ -299,7 +298,7 @@ class SchedulerRecoveryTest extends TestCase
 
         Artisan::call('ops:watchdog');
         Artisan::call('ops:watchdog');   // peringatan identik dibatasi per jendela
-        Mail::assertSent(OpsAlertMail::class, 1);
+        Mail::assertNothingSent();
     }
 
     public function test_watchdog_ignores_old_failed_jobs(): void

@@ -3,7 +3,6 @@
 namespace App\Services\Vipayment;
 
 use App\Mail\OrderStatusUpdatedMail;
-use App\Mail\PlnTokenMail;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\FulfillmentOutcome;
 use App\Services\Payment\OrderAttention;
@@ -157,8 +156,6 @@ class TransactionUpdater
             $claimedOutcome = true;
         }
 
-        $mailable = new OrderStatusUpdatedMail($transaction);
-
         // Khusus Token Listrik PLN Prabayar yang sukses: wajib ekstrak 20 digit token dari SN.
         // Jangan pernah kirim email token kosong; catat sebagai anomali untuk diperiksa admin.
         if ($isSuccess && PlnTokenExtractor::isPlnPrepaid($transaction)) {
@@ -175,12 +172,6 @@ class TransactionUpdater
 
                 return;
             }
-
-            $mailable = new PlnTokenMail(
-                $transaction,
-                $extractedToken['formatted'],
-                $extractedToken['digits'],
-            );
         }
 
         try {
@@ -188,7 +179,7 @@ class TransactionUpdater
                 $event,
                 $transaction,
                 fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)
-                    ->send($mailable),
+                    ->send(new OrderStatusUpdatedMail($transaction)),
             );
 
             if (! $sent && $claimedOutcome) {

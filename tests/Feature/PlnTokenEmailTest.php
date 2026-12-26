@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\CustomerEmailOtpMail;
 use App\Mail\OrderStatusUpdatedMail;
-use App\Mail\PlnTokenMail;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
@@ -99,14 +99,13 @@ class PlnTokenEmailTest extends TestCase
         // SN asli tetap utuh di kolom note
         $this->assertSame($sn, $updated->note);
 
-        // Email PlnTokenMail terkirim tepat 1x ke email pembeli
-        Mail::assertSent(PlnTokenMail::class, 1);
-        Mail::assertSent(PlnTokenMail::class, function (PlnTokenMail $mail) use ($tx) {
+        // Email OrderStatusUpdatedMail terkirim tepat 1x ke email pembeli dengan token PLN 20 digit
+        Mail::assertSent(OrderStatusUpdatedMail::class, 1);
+        Mail::assertSent(OrderStatusUpdatedMail::class, function (OrderStatusUpdatedMail $mail) use ($tx) {
             $html = $mail->render();
 
             return $mail->hasTo('guest-buyer@example.com')
-                && $mail->tokenDigits === '12345678901234567890'
-                && $mail->tokenFormatted === '1234-5678-9012-3456-7890'
+                && str_contains($mail->envelope()->subject, 'Token Listrik PLN')
                 && str_contains($html, '1234-5678-9012-3456-7890')
                 && str_contains($html, $tx->reference)
                 && str_contains($html, '530000000001')
@@ -129,14 +128,14 @@ class PlnTokenEmailTest extends TestCase
         ]);
         Mail::assertNothingSent();
 
-        // 2. Callback sukses tiba -> 1 email PlnTokenMail
+        // 2. Callback sukses tiba -> 1 email OrderStatusUpdatedMail
         $sn = '55556666777788889999/BUDI/R1/1300VA';
         $tx = $updater->apply($tx, [
             'status' => 'success',
             'trxid' => 'DF-2001',
             'note' => $sn,
         ]);
-        Mail::assertSent(PlnTokenMail::class, 1);
+        Mail::assertSent(OrderStatusUpdatedMail::class, 1);
 
         // 3. Callback duplikat tiba lagi -> tetap tepat 1 email (idempotent)
         $updater->apply($tx, [
@@ -144,7 +143,7 @@ class PlnTokenEmailTest extends TestCase
             'trxid' => 'DF-2001',
             'note' => $sn,
         ]);
-        Mail::assertSent(PlnTokenMail::class, 1);
+        Mail::assertSent(OrderStatusUpdatedMail::class, 1);
     }
 
     public function test_success_with_empty_or_invalid_sn_does_not_send_email_and_flags_anomaly(): void
@@ -159,7 +158,6 @@ class PlnTokenEmailTest extends TestCase
             'note' => 'SUKSES TANPA TOKEN',
         ]);
 
-        Mail::assertNotSent(PlnTokenMail::class);
         Mail::assertNotSent(OrderStatusUpdatedMail::class);
         $this->assertNotEmpty(data_get($updated->refresh()->meta, 'attention'));
     }
@@ -194,5 +192,15 @@ class PlnTokenEmailTest extends TestCase
         $tx->setRelation('service', $svc);
 
         $this->assertFalse(PlnTokenExtractor::isPlnPrepaid($tx));
+    }
+
+    public function test_customer_email_otp_uses_unified_aligo_base_layout(): void
+    {
+        $mail = new CustomerEmailOtpMail('Budi', '654321', 'register', 10);
+        $html = $mail->render();
+
+        $this->assertStringContainsString('654321', $html);
+        $this->assertStringContainsString('ALIGO', $html);
+        $this->assertStringContainsString('Budi', $html);
     }
 }

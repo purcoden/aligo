@@ -184,7 +184,7 @@ class OrderWithoutEmailResilienceTest extends TestCase
         $response->assertCreated();
         $reference = (string) $response->json('data.reference');
         $this->assertNotSame('', $reference);
-        $this->assertGreaterThanOrEqual(2, $this->failedMailAttempts);
+        $this->assertSame(1, $this->failedMailAttempts);
 
         $trx = VipTransaction::where('reference', $reference)->first();
         $this->assertNotNull($trx);
@@ -226,7 +226,7 @@ class OrderWithoutEmailResilienceTest extends TestCase
         $checkout->assertCreated();
         $reference = (string) $checkout->json('data.reference');
         $this->assertNotSame('', $reference);
-        $this->assertGreaterThanOrEqual(2, $this->failedMailAttempts);
+        $this->assertSame(1, $this->failedMailAttempts);
 
         $this->actingAs($customer, 'customer')
             ->get(route('storefront.dashboard.history'))
@@ -275,14 +275,14 @@ class OrderWithoutEmailResilienceTest extends TestCase
 
         $trx->refresh();
         $this->assertSame(VipTransaction::PAY_AWAITING_VERIFICATION, $trx->payment_status);
-        $this->assertSame(2, $this->failedMailAttempts);
+        $this->assertSame(1, $this->failedMailAttempts);
 
         $payments->rejectManualTransfer($trx, $this->admin, 'Nominal tidak sesuai');
 
         $trx->refresh();
         $this->assertSame(VipTransaction::PAY_FAILED, $trx->payment_status);
         $this->assertSame(VipTransaction::STATUS_CANCELED, $trx->status);
-        $this->assertSame(3, $this->failedMailAttempts);
+        $this->assertSame(2, $this->failedMailAttempts);
     }
 
     public function test_digiflazz_webhook_succeeds_and_handles_error_alert_when_mailer_fails(): void
@@ -380,7 +380,7 @@ class OrderWithoutEmailResilienceTest extends TestCase
         $trxErr->refresh();
         $this->assertSame(VipTransaction::STATUS_ERROR, $trxErr->status);
         $this->assertNotEmpty(data_get($trxErr->meta, 'attention'));
-        $this->assertSame(3, $this->failedMailAttempts);
+        $this->assertSame(2, $this->failedMailAttempts);
     }
 
     public function test_duplicate_digiflazz_webhook_does_not_send_duplicate_email(): void

@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\NewOrderAdminMail;
-use App\Mail\OpsAlertMail;
 use App\Mail\OrderFulfilledMail;
 use App\Mail\OrderInvoiceMail;
 use App\Mail\OrderStatusUpdatedMail;
@@ -104,7 +102,7 @@ class EmailPolicyFiveCustomerEmailsTest extends TestCase
 
         $res->assertCreated();
         Mail::assertSent(OrderInvoiceMail::class, 1);
-        Mail::assertNotSent(NewOrderAdminMail::class);
+        Mail::assertSentCount(1);
 
         // 2. Watchdog & OrderAttention menunda OpsAlertMail.
         DB::table('failed_jobs')->insert([
@@ -121,7 +119,7 @@ class EmailPolicyFiveCustomerEmailsTest extends TestCase
         $trx = VipTransaction::firstOrFail();
         app(OrderAttention::class)->flag($trx, OrderAttention::PAID_UNFULFILLED, 'Simulasi attention');
 
-        Mail::assertNotSent(OpsAlertMail::class);
+        Mail::assertSentCount(1);
         Http::assertNothingSent();
     }
 
@@ -211,7 +209,7 @@ class EmailPolicyFiveCustomerEmailsTest extends TestCase
         Mail::assertSent(OrderStatusUpdatedMail::class, 2);
         Mail::assertSent(OrderStatusUpdatedMail::class, fn ($m) => $m->hasTo('ani@gmail.com'));
         Mail::assertSent(OrderStatusUpdatedMail::class, fn ($m) => $m->hasTo('doni@gmail.com'));
-        Mail::assertNotSent(OpsAlertMail::class);
+        Mail::assertSentCount(2);
     }
 
     public function test_five_transactional_emails_render_aligo_branding_and_enforce_idempotency(): void
@@ -302,9 +300,9 @@ class EmailPolicyFiveCustomerEmailsTest extends TestCase
         ])->save();
 
         $successMail = new OrderStatusUpdatedMail($trx);
-        $this->assertSame('Top-Up Berhasil — ALG-TX-001 | ALIGO', $successMail->envelope()->subject);
+        $this->assertSame('Pembelian Berhasil — ALG-TX-001 | ALIGO', $successMail->envelope()->subject);
         $successHtml = $successMail->render();
-        $this->assertStringContainsString('Top-Up Berhasil', $successHtml);
+        $this->assertStringContainsString('Pembelian Berhasil', $successHtml);
         $this->assertStringNotContainsString('Halo FAVOR', $successHtml);
 
         // 4. Top-up gagal (dengan info refund)
@@ -314,11 +312,11 @@ class EmailPolicyFiveCustomerEmailsTest extends TestCase
         ])->save();
 
         $failedMail = new OrderStatusUpdatedMail($trx);
-        $this->assertSame('Top-Up Gagal — ALG-TX-001 | ALIGO', $failedMail->envelope()->subject);
+        $this->assertSame('Pesanan Belum Berhasil — ALG-TX-001 | ALIGO', $failedMail->envelope()->subject);
         $failedHtml = $failedMail->render();
-        $this->assertStringContainsString('Top-Up Gagal', $failedHtml);
-        $this->assertStringContainsString('INFORMASI REFUND', $failedHtml);
-        $this->assertStringContainsString('pengembalian dana (refund)', $failedHtml);
+        $this->assertStringContainsString('Pesanan Belum Berhasil', $failedHtml);
+        $this->assertStringContainsString('LANGKAH SELANJUTNYA', $failedHtml);
+        $this->assertStringContainsString('Hubungi Bantuan via WhatsApp', $failedHtml);
         $this->assertStringNotContainsString('Halo FAVOR', $failedHtml);
 
         // 5. Reset password

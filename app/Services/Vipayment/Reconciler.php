@@ -496,22 +496,11 @@ class Reconciler
             $fresh->save();
         });
 
-        try {
-            $to = config('mail-notifications.admin_email');
-
-            if (config('mail-notifications.ops_alerts_enabled') && filled($to)) {
-                Mail::raw(
-                    "Pesanan {$transaction->reference} sudah dibayar tetapi belum bisa diteruskan ke VIP Reseller.\n"
-                    . 'Status pengiriman: ' . ($state ?? 'kosong') . "\n"
-                    . "Layanan: {$transaction->service_name} — tujuan {$transaction->target}\n\n"
-                    . "Jangan kirim ulang sebelum memeriksa dashboard VIP Reseller (mungkin order sudah diterima).\n"
-                    . 'Buka detail transaksi di panel admin untuk menandai hasilnya (diterima / belum diterima).',
-                    fn($m) => $m->to($to)->subject("[ALIGO] Pesanan lunas tertahan: {$transaction->reference}")
-                );
-            }
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.reconciler.stuck_alert_failed', $e, ['reference' => $transaction->reference]);
-        }
+        // Sistem email ALIGO khusus customer; pesanan tertahan dicatat di log & meta.stuck_alert_at.
+        Log::warning('reconciler.paid_order_stuck', [
+            'reference' => $transaction->reference,
+            'dispatch_state' => $state,
+        ]);
     }
 
     /**

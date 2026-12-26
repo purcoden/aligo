@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\CustomerFulfillmentPresenter;
 use App\Services\Fulfillment\OrderAccess;
+use App\Support\PlnTokenExtractor;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -42,9 +43,19 @@ class OrderStatusUpdatedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $subject = $this->transaction->status === VipTransaction::STATUS_SUCCESS
-            ? "Top-Up Berhasil — {$this->transaction->reference} | ALIGO"
-            : "Top-Up Gagal — {$this->transaction->reference} | ALIGO";
+        $isSuccess = $this->transaction->status === VipTransaction::STATUS_SUCCESS;
+        $isPlnPrepaid = PlnTokenExtractor::isPlnPrepaid($this->transaction);
+        $isPlnPostpaid = !empty(data_get($this->transaction->meta, 'pln_postpaid'));
+
+        if ($isSuccess && $isPlnPrepaid) {
+            $subject = "Token Listrik PLN Anda — {$this->transaction->reference} | ALIGO";
+        } elseif ($isSuccess && $isPlnPostpaid) {
+            $subject = "Tagihan Listrik PLN Lunas — {$this->transaction->reference} | ALIGO";
+        } elseif ($isSuccess) {
+            $subject = "Pembelian Berhasil — {$this->transaction->reference} | ALIGO";
+        } else {
+            $subject = "Pesanan Belum Berhasil — {$this->transaction->reference} | ALIGO";
+        }
 
         return new Envelope(subject: $subject);
     }
@@ -58,6 +69,13 @@ class OrderStatusUpdatedMail extends Mailable
 
     public function content(): Content
     {
+        $isSuccess = $this->transaction->status === VipTransaction::STATUS_SUCCESS;
+        $isPlnPrepaid = PlnTokenExtractor::isPlnPrepaid($this->transaction);
+        $plnToken = ($isSuccess && $isPlnPrepaid)
+            ? PlnTokenExtractor::extract($this->transaction->note)
+            : null;
+        $plnPostpaid = data_get($this->transaction->meta, 'pln_postpaid');
+
         return new Content(
             view: 'emails.order-status-updated',
             with: [
@@ -67,6 +85,10 @@ class OrderStatusUpdatedMail extends Mailable
                 'result'          => $this->result(),
                 'resultUrl'       => app(OrderAccess::class)->signedUrl($this->transaction),
                 'includeSecrets'  => (bool) config('fulfillment_results.email_include_secrets', true),
+                'plnToken'        => $plnToken,
+                'plnPostpaid'     => is_array($plnPostpaid) ? $plnPostpaid : null,
+                'plnCustomerName' => data_get($this->transaction->meta, 'pln_customer_name'),
+                'plnSegmentPower' => data_get($this->transaction->meta, 'pln_segment_power'),
             ],
         );
     }

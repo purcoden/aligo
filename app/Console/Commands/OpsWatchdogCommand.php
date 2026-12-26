@@ -2,8 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Mail\OpsAlertMail;
-use App\Support\SafeMailLog;
 use App\Models\VipTransaction;
 use App\Services\Payment\OrderAttention;
 use App\Support\Heartbeat;
@@ -11,8 +9,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -156,16 +154,7 @@ class OpsWatchdogCommand extends Command
             return;
         }
 
-        try {
-            Mail::to($to)->send(new OpsAlertMail(
-                '[ALIGO] Peringatan sistem: reconcile/antrean bermasalah',
-                "Pemantau ALIGO menemukan masalah pada jaring pengaman pembayaran/pesanan:\n\n"
-                . implode("\n", $lines)
-                . "\n\nPeriksa cron `schedule:run`, log aplikasi, dan halaman Transaksi di panel admin."
-                . "\nPeringatan yang sama dikirim ulang paling cepat {$hours} jam kemudian."
-            ));
-        } catch (Throwable $e) {
-            SafeMailLog::error('mail.ops.watchdog_alert_failed', $e);
-        }
+        // Notifikasi email admin dinonaktifkan; seluruh temuan watchdog tetap dicatat di log operasional.
+        Log::warning('ops.watchdog.findings', ['findings' => $lines]);
     }
 }
