@@ -98,23 +98,79 @@ class DataTujuanField
     /**
      * Aturan validasi Laravel untuk `target` + `zone` berdasarkan input_type.
      *
-     * @return array{target: array<int, string>, zone: array<int, string>}
+     * @return array{target: array<int, mixed>, zone: array<int, string>}
      */
     public static function rules(?string $inputType): array
     {
         $spec = self::spec($inputType);
 
+        $targetRules = [
+            $spec['noTarget'] ? 'nullable' : 'required',
+            'string',
+            'max:' . ($spec['isPaymentLink'] ? 255 : 190),
+        ];
+
+        if ($spec['key'] === 'telegram_username') {
+            $targetRules[] = 'regex:/^@[A-Za-z][A-Za-z0-9_]{4,31}$/';
+        }
+
         return [
-            'target' => [
-                $spec['noTarget'] ? 'nullable' : 'required',
-                'string',
-                'max:' . ($spec['isPaymentLink'] ? 255 : 190),
-            ],
+            'target' => $targetRules,
             'zone' => [
                 $spec['zoneRequired'] ? 'required' : 'nullable',
                 'string',
                 'max:64',
             ],
         ];
+    }
+
+    /**
+     * Validasi prefix nomor HP sesuai operator (khusus Bundling Tri/Axis) agar
+     * nomor operator lain ditolak sebelum transaksi masuk ke Digiflazz.
+     */
+    public static function operatorPhoneRule(?\App\Models\VipService $service): ?\Closure
+    {
+        if ($service === null) {
+            return null;
+        }
+
+        if (mb_strtolower(trim((string) $service->provider_category)) !== 'bundling') {
+            return null;
+        }
+
+        $categoryName = mb_strtolower(trim((string) ($service->serviceCategory?->name ?? $service->category)));
+        $serviceName = mb_strtolower(trim((string) $service->name));
+
+        $operator = null;
+        $prefixes = [];
+
+        if ($categoryName === 'tri' || preg_match('/\btri\b/i', $serviceName) === 1) {
+            $operator = 'Tri (3)';
+            $prefixes = ['0895', '0896', '0897', '0898', '0899'];
+        } elseif ($categoryName === 'axis' || preg_match('/\baxis\b/i', $serviceName) === 1) {
+            $operator = 'AXIS';
+            $prefixes = ['0831', '0832', '0833', '0838'];
+        }
+
+        if ($operator === null) {
+            return null;
+        }
+
+        return static function (string $attribute, mixed $value, \Closure $fail) use ($operator, $prefixes): void {
+            $normalized = \App\Services\Digiflazz\CustomerNoFormatter::normalizeIndonesianPhone((string) $value);
+            if (!preg_match('/^08\d{8,12}$/', $normalized)) {
+                $fail("Masukkan nomor HP {$operator} yang valid (contoh: {$prefixes[0]}xxxxxxxx).");
+
+                return;
+            }
+
+            foreach ($prefixes as $prefix) {
+                if (str_starts_with($normalized, $prefix)) {
+                    return;
+                }
+            }
+
+            $fail("Nomor HP harus berasal dari operator {$operator} (awalan " . implode(', ', $prefixes) . ').');
+        };
     }
 }

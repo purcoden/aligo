@@ -41,12 +41,14 @@ class CatalogGroupsTest extends TestCase
         ['Tri Telpon & SMS', 'prepaid', ['Paket SMS & Telpon'], ['telpon-sms']],
         ['SMARTFREN', 'prepaid', ['Pulsa'], ['internet-pulsa']],
         ['by.U', 'prepaid', [], ['internet-pulsa']],                // cadangan brand (data lama)
-        // PLN & Streaming & Voucher & Layanan
+        // PLN & Hiburan & Voucher & Layanan
         ['PLN', 'prepaid', ['PLN'], ['pln-streaming']],
         ['Pertamina Gas', 'prepaid', ['Gas'], ['layanan']],
         ['K-VISION dan GOL', 'prepaid', ['TV'], ['layanan']],
         ['Google Play', 'prepaid', ['Voucher'], ['layanan']],       // voucher digital non-game
-        ['Netflix', 'prepaid', ['Streaming'], ['pln-streaming']],   // streaming masuk filter PLN & Streaming
+        ['Netflix', 'prepaid', ['Streaming'], ['pln-streaming']],   // streaming masuk filter PLN & Hiburan
+        ['Telegram', 'prepaid', ['Media Sosial'], ['pln-streaming']], // media sosial masuk filter PLN & Hiburan
+        ['TRI', 'prepaid', ['Pulsa', 'Data', 'Bundling'], ['internet-pulsa']], // bundling masuk Internet & Pulsa
         ['PDAM', 'prepaid', ['PDAM'], ['layanan']],
     ];
 

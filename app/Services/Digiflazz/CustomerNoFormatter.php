@@ -59,6 +59,7 @@ class CustomerNoFormatter
 
         return match ($inputType) {
             'phone', 'voucher_no_target' => self::normalizeIndonesianPhone($target !== '' ? $target : (string) $transaction->customer_phone),
+            'telegram_username'          => '@' . ltrim(preg_replace('/\s+/', '', $target) ?? $target, '@'),
             'pln'                        => self::digitsOnly($target),
             'customer_id'                => preg_replace('/[\s\-]+/', '', $target) ?? $target,
             'game_id_zone'               => self::stripIdNoise($target) . self::stripIdNoise($zone),

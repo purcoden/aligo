@@ -1247,6 +1247,15 @@ class StorefrontController extends Controller
                     ? 'membership-voucher'
                     : 'aktivasi-langsung';
             }
+            if ($catName === 'telegram') {
+                return str_contains($name, 'premium') ? 'telegram-premium' : 'telegram-stars';
+            }
+            if (
+                mb_strtolower(trim((string) $service->provider_category)) === 'bundling'
+                || (in_array($catName, ['tri', 'axis'], true) && str_contains($name, 'free fire'))
+            ) {
+                return 'bundling-free-fire';
+            }
             if (in_array($catName, [
                 'alfamart voucher', 'indomaret', 'google play indonesia',
                 'razer gold', 'spotify', 'steam wallet (idr)',
@@ -1350,6 +1359,9 @@ class StorefrontController extends Controller
             'aktivasi-langsung'   => 'Aktivasi Langsung',
             'akun-voucher'        => 'Akun & Voucher',
             'membership-voucher'  => 'Membership & Voucher',
+            'telegram-stars'      => 'Telegram Stars',
+            'telegram-premium'    => 'Telegram Premium',
+            'bundling-free-fire'  => 'Bundling Free Fire',
             'paket-telpon'        => 'Paket Telpon',
             'paket-sms'           => 'Paket SMS',
             'paket-sms-telpon'    => 'Paket SMS & Telpon',
@@ -1400,9 +1412,11 @@ class StorefrontController extends Controller
             'first-top-up'        => 12,
             'weekly-monthly-pack' => 14,
             'twilight-pass'       => 15,
+            'telegram-premium'    => 15,
             'starlight-member'    => 18,
             'membership-pass'     => 20,
             'membership'          => 20,
+            'telegram-stars'      => 25,
             'paket-populer'       => 25,
             'bundle-gems-tokens'  => 26,
             'silver'              => 28,
@@ -1412,6 +1426,7 @@ class StorefrontController extends Controller
             'paket-sms'           => 35,
             'paket-sms-telpon'    => 40,
             'paket-data'          => 40,
+            'bundling-free-fire'  => 42,
             'voucher-data'        => 45,
             'paket-telepon'       => 50,
             'masa-aktif'          => 55,

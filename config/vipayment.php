@@ -386,6 +386,13 @@ return [
                 'placeholder' => '',
                 'hint'        => 'Kode/voucher dikirim otomatis ke Riwayat Pesanan dan email setelah pembayaran dikonfirmasi. Tidak perlu mengisi data tujuan.',
             ],
+            /* Username Telegram (Telegram Stars & Telegram Premium) — wajib awalan @. */
+            'telegram_username' => [
+                'heading'     => 'Akun Telegram',
+                'label'       => 'Username Telegram',
+                'placeholder' => '@username',
+                'hint'        => 'Masukkan username Telegram dengan awalan @ (contoh: @namakamu, 5–32 karakter huruf/angka/underscore). Periksa kembali — pesanan yang sudah diproses tidak bisa dibatalkan.',
+            ],
             /* Sosmed — kata-katanya persis panduan "Contoh Target" VIP Reseller. */
             'social_profile' => [
                 'heading'     => 'Target Pesanan',

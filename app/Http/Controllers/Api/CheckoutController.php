@@ -208,6 +208,9 @@ class CheckoutController extends Controller
         }
 
         $targetZone = DataTujuanField::rules($inputType);
+        if ($operatorRule = DataTujuanField::operatorPhoneRule($preService)) {
+            $targetZone['target'][] = $operatorRule;
+        }
         $noTarget   = DataTujuanField::spec($inputType)['noTarget'];
 
         $data = $request->validate([
@@ -263,6 +266,9 @@ class CheckoutController extends Controller
             'email.required' => 'Email wajib diisi untuk pengiriman bukti pembayaran.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'target.required' => 'Data tujuan wajib diisi.',
+            'target.regex' => $inputType === 'telegram_username'
+                ? 'Username Telegram wajib diawali @ dan terdiri dari 5–32 karakter huruf, angka, atau underscore (contoh: @namakamu).'
+                : 'Format data tujuan tidak valid.',
             'zone.required'   => 'Server wajib diisi.',
             'payment_group.required'   => 'Pilih metode pembayaran terlebih dahulu.',
             'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',

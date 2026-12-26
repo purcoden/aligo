@@ -25,16 +25,16 @@ return [
         'e-wallet'       => 'E-Wallet',
         'internet-pulsa' => 'Internet & Pulsa',
         'telpon-sms'     => 'Telpon & SMS',
-        'pln-streaming'  => 'PLN & Streaming',
+        'pln-streaming'  => 'PLN & Hiburan',
     ],
 
     // kategori provider (case-insensitive) -> filter
     'provider_categories' => [
         'game'           => ['Games', 'Game'],
         'e-wallet'       => ['E-Money', 'E-Wallet'],
-        'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Aktivasi Voucher', 'Aktivasi Perdana'],
+        'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Aktivasi Voucher', 'Aktivasi Perdana', 'Bundling'],
         'telpon-sms'     => ['Paket SMS & Telpon'],
-        'pln-streaming'  => ['PLN', 'Streaming'],
+        'pln-streaming'  => ['PLN', 'Streaming', 'Media Sosial'],
         // TV, Gas, Voucher, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
     ],
 
@@ -46,5 +46,6 @@ return [
         'internet-pulsa' => ['TELKOMSEL', 'XL', 'AXIS', 'INDOSAT', 'TRI', '3', 'SMARTFREN', 'BY.U', 'BYU', 'TELKOMSEL DATA', 'XL DATA', 'AXIS DATA', 'INDOSAT DATA', 'THREE DATA', 'SMARTFREN DATA', 'BY.U DATA'],
         'telpon-sms'     => ['TELKOMSEL TELPON & SMS', 'XL TELPON & SMS', 'INDOSAT TELPON & SMS', 'TRI TELPON & SMS', 'BY.U TELPON & SMS', 'AXIS TELPON & SMS'],
         'e-wallet'       => ['DANA', 'OVO', 'GO PAY', 'GOPAY', 'SHOPEE PAY', 'SHOPEEPAY', 'LINKAJA', 'LINK AJA', 'ISAKU', 'I.SAKU'],
+        'pln-streaming'  => ['TELEGRAM', 'VIDIO', 'WETV', 'PLN', 'PLN PASCABAYAR'],
     ],
 ];

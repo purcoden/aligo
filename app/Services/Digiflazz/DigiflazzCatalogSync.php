@@ -562,10 +562,13 @@ class DigiflazzCatalogSync
         $isGame = trim((string) $row['category']) === self::GAME_CATEGORY;
         $providerCategory = trim((string) $row['category']);
         $brand = trim((string) $row['brand']);
-        $categoryName = mb_strtolower($providerCategory) === mb_strtolower(self::TELPON_SMS_CATEGORY)
-            ? self::telponSmsCategoryName($brand)
-            : $brand;
         $name = trim((string) $row['product_name']);
+        $categoryName = match (true) {
+            mb_strtolower($providerCategory) === mb_strtolower(self::TELPON_SMS_CATEGORY) => self::telponSmsCategoryName($brand),
+            mb_strtolower($providerCategory) === 'bundling' && preg_match('/\btri\b/i', $name) === 1 => 'TRI',
+            mb_strtolower($providerCategory) === 'bundling' && preg_match('/\baxis\b/i', $name) === 1 => 'AXIS',
+            default => $brand,
+        };
         $note = trim((string) $row['desc']);
         $hasStock = $row['unlimited_stock'] === true || (int) $row['stock'] > 0;
         $available = $row['buyer_product_status'] === true && $row['seller_product_status'] === true && $hasStock;

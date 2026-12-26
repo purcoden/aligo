@@ -60,7 +60,7 @@ class CatalogGroups
             return ['game'];
         }
 
-        // 1b. PLN (Token Listrik PLN & Tagihan Listrik PLN): masuk filter PLN & Streaming.
+        // 1b. PLN (Token Listrik PLN & Tagihan Listrik PLN): masuk filter PLN & Hiburan.
         if (in_array(strtolower(trim((string) $category->slug)), ['pln', 'pln-pascabayar'], true)) {
             return ['pln-streaming'];
         }
