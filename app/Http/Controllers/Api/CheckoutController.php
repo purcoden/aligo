@@ -336,6 +336,17 @@ class CheckoutController extends Controller
             throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia untuk dipesan.']);
         }
 
+        // Validasi nama pelanggan Token PLN (server-side, maks. 30 menit) khusus kategori PLN.
+        $plnInquiry = null;
+        if ($category->slug === 'pln') {
+            $plnInquiry = \App\Support\PlnInquiryCache::get((string) ($data['target'] ?? ''));
+            if ($plnInquiry === null) {
+                throw ValidationException::withMessages([
+                    'target' => 'Silakan klik "Cek Nama" untuk memvalidasi Nomor Meter / ID Pelanggan PLN terlebih dahulu.',
+                ]);
+            }
+        }
+
         // Validasi nickname VIP Reseller (maks. 5 menit, server-side) khusus game aktif.
         // Produk pulsa, e-wallet, data, voucher, dan non-game tidak terpengaruh.
         if ($service->kind === VipService::KIND_GAME) {
@@ -438,12 +449,21 @@ class CheckoutController extends Controller
                 ? app(\App\Services\Customers\CheckoutIdentityResolver::class)->resolve($contact['customer_email'], $contact['customer_phone'])
                 : [];
 
+            $transactionMeta = ['checkout_fp' => $fingerprint];
+            if ($plnInquiry !== null) {
+                $transactionMeta['pln_customer_name'] = $plnInquiry['name'] ?? null;
+                $transactionMeta['pln_meter_no'] = $plnInquiry['meter_no'] ?? null;
+                $transactionMeta['pln_subscriber_id'] = $plnInquiry['subscriber_id'] ?? null;
+                $transactionMeta['pln_segment_power'] = $plnInquiry['segment_power'] ?? null;
+                $transactionMeta['pln_verified_at'] = $plnInquiry['verified_at'] ?? now()->toIso8601String();
+            }
+
             $transaction = $this->orders->draft($service, $data, $contact + $match + [
                 'channel'        => VipTransaction::CHANNEL_WEB,
                 'status'         => VipTransaction::STATUS_UNPAID,
                 'payment_status' => VipTransaction::PAY_UNPAID,
                 'checkout_key'   => $keyHash,
-                'meta'           => ['checkout_fp' => $fingerprint],
+                'meta'           => $transactionMeta,
             ], guardPrice: true, voucher: filled($data['voucher_code'] ?? null) ? [
                 'code' => (string) $data['voucher_code'],
                 'email' => $contact['customer_email'],

@@ -325,10 +325,75 @@ class StorefrontController extends Controller
      * config('vipayment.nickname'). Karena pemetaan itu per kategori, satu
      * layanan mana pun di kategori ini sudah cukup untuk mendapatkannya.
      */
+    /**
+     * Validasi nama pelanggan Token PLN via Digiflazz POST /v1/inquiry-pln (gratis).
+     * Menyimpan hasil validasi server-side di PlnInquiryCache (TTL 30 menit).
+     */
+    private function checkPlnCustomer(Request $request): JsonResponse
+    {
+        $rawTarget = trim((string) $request->input('target', ''));
+        $customerNo = \App\Support\PlnInquiryCache::normalize($rawTarget);
+
+        if ($customerNo === '' || strlen($customerNo) < 11 || strlen($customerNo) > 13) {
+            return response()->json([
+                'found'   => false,
+                'message' => 'Nomor meter atau ID pelanggan PLN tidak valid (harus 11–13 digit angka).',
+            ]);
+        }
+
+        try {
+            $resp = app(\App\Services\Digiflazz\DigiflazzClient::class)->inquiryPln($customerNo);
+        } catch (Throwable $e) {
+            Log::warning('Inquiry PLN Digiflazz gagal', [
+                'customer_no_suffix' => substr($customerNo, -4),
+                'message'            => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Layanan pengecekan nama PLN sedang tidak tersedia. Silakan coba beberapa saat lagi.',
+            ], 422);
+        }
+
+        $status = strtolower(trim((string) ($resp['status'] ?? '')));
+        $rc = trim((string) ($resp['rc'] ?? ''));
+        $name = trim((string) ($resp['name'] ?? ''));
+
+        if ($status !== 'sukses' || ($rc !== '' && $rc !== '00') || $name === '') {
+            return response()->json([
+                'found'   => false,
+                'message' => 'Nomor meter atau ID pelanggan PLN tidak ditemukan. Periksa kembali nomor Anda.',
+            ]);
+        }
+
+        $record = \App\Support\PlnInquiryCache::put($customerNo, [
+            'customer_no'   => (string) ($resp['customer_no'] ?? $customerNo),
+            'name'          => $name,
+            'meter_no'      => isset($resp['meter_no']) ? (string) $resp['meter_no'] : null,
+            'subscriber_id' => isset($resp['subscriber_id']) ? (string) $resp['subscriber_id'] : null,
+            'segment_power' => isset($resp['segment_power']) ? (string) $resp['segment_power'] : null,
+        ]);
+
+        return response()->json([
+            'found'    => true,
+            'nickname' => $record['name'],
+            'pln'      => [
+                'name'          => $record['name'],
+                'customer_no'   => $record['customer_no'],
+                'meter_no'      => $record['meter_no'],
+                'subscriber_id' => $record['subscriber_id'],
+                'segment_power' => $record['segment_power'],
+            ],
+        ]);
+    }
+
     public function checkId(Request $request, ServiceCategory $category, \App\Services\VipReseller\VipResellerNicknameService $nicknameService): JsonResponse
     {
         abort_unless($category->is_active, 404);
         abort_if($category->is_blocked_from_sale, 404);
+
+        if ($category->slug === 'pln') {
+            return $this->checkPlnCustomer($request);
+        }
 
         // Cek ID memakai layanan khusus VIP Reseller (terpisah dari fulfillment Digiflazz).
         $candidate = \App\Services\VipReseller\VipResellerNicknameService::isEnabled()
@@ -639,8 +704,13 @@ class StorefrontController extends Controller
             // Cek ID memakai API nickname VIP Reseller; endpoint checkId() menolak bila VIP nonaktif
             // (Digiflazz tidak menyediakannya). Tanpa gerbang yang sama di sini, halaman tetap mewajibkan
             // verifikasi yang mustahil dan pesanan game tidak bisa dibuat.
-            'nicknameUrl' => ($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null,
-            'requireCheck' => $lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code']),
+            'nicknameUrl' => $category->slug === 'pln'
+                ? route('storefront.check-id', $category->slug)
+                : (($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null),
+            'requireCheck' => $category->slug === 'pln'
+                ? true
+                : ($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])),
+            'isPlnInquiry' => $category->slug === 'pln',
 
             'quantity'   => $this->quantityRules($category, $services),
             'categories' => $this->nominalGroups($category, $services),

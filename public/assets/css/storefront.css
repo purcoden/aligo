@@ -2330,6 +2330,74 @@ html {
     }
 }
 
+/* --- Token PLN: Input + Tombol Cek Nama & Metadata Kartu Pelanggan --- */
+.ag-scope .pp-pln-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.ag-scope .pp-pln-input-row .pp-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ag-scope .pp-pln-check-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+
+.ag-scope .pp-pln-check-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.ag-scope .pp-pln-check-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.ag-scope .pp-pln-check-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.ag-scope .pp-check-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--ag-muted, #94A3B8);
+}
+
+.ag-scope .pp-check-card__meta strong {
+    color: var(--ag-text, #F8FAFC);
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .ag-scope .pp-pln-input-row {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .ag-scope .pp-pln-check-btn {
+        width: 100%;
+    }
+}
+
 .ag-scope .ag-intro {
     padding-block: 32px 24px;
     text-align: left;

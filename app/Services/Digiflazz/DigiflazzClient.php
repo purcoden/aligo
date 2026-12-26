@@ -140,6 +140,27 @@ class DigiflazzClient
         return $this->request('transaction', $body, (string) $order['ref_id'], 'transaksi', $this->mode, 0)['data'];
     }
 
+    /**
+     * Validasi nama pelanggan Token PLN via API resmi Digiflazz (gratis / read-only):
+     * POST https://api.digiflazz.com/v1/inquiry-pln
+     * sign = md5(username + apiKey + customer_no), tanpa retry otomatis.
+     *
+     * @return array<string, mixed>
+     */
+    public function inquiryPln(string $customerNo): array
+    {
+        $normalized = preg_replace('/\D+/', '', trim($customerNo)) ?? '';
+
+        return $this->request(
+            'inquiry-pln',
+            ['customer_no' => $normalized],
+            $normalized,
+            'inquiry PLN',
+            $this->pricelistCredentialSet(),
+            0
+        )['data'];
+    }
+
     /** Waktu (timestamp) data price-list di cache lokal, atau null bila tidak ada / sudah kedaluwarsa. */
     public function cachedPriceListAt(): ?int
     {

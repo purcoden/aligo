@@ -87,6 +87,14 @@
                         <div>
                             <h1><x-service-name :value="$transaction->service_name" /></h1>
                             <p class="ag-pay-ref">No. Referensi <span class="ag-mono">{{ $transaction->reference }}</span></p>
+                            @if (!empty($transaction->meta['pln_customer_name']))
+                                <p class="ag-pay-ref">
+                                    Pelanggan PLN: <strong>{{ $transaction->meta['pln_customer_name'] }}</strong>
+                                    @if (!empty($transaction->meta['pln_segment_power']))
+                                        <span>({{ $transaction->meta['pln_segment_power'] }})</span>
+                                    @endif
+                                </p>
+                            @endif
                         </div>
                         <span class="ag-badge ag-badge--{{ $badge[1] }}">{{ $badge[0] }}</span>
                     </div>
