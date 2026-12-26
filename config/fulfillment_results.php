@@ -131,6 +131,10 @@ return [
         ['id' => 'G20', 'category' => 133, 'code' => '/^YTPREMIND(V|PO)/i', 'type' => 'ASSISTED', 'guide' => 'assisted_admin'],
         ['id' => 'G22', 'category' => 116, 'code' => '/ADMIN/i', 'type' => 'ACCESS'],
         ['id' => 'G23', 'category' => 134, 'code' => '/ADMIN/i', 'type' => 'ACCESS'],
+
+        // Streaming Digiflazz (Vidio & WeTV): pengiriman akun / voucher otomatis.
+        ['id' => 'S01', 'code' => '/^pre37481333$/i', 'type' => 'ACCESS', 'host_allow' => ['vidio.com']],
+        ['id' => 'S02', 'code' => '/^pre3748135[89]$|^pre37481360$/i', 'type' => 'CODE'],
     ],
 
     /* meta.type provider (hanya kind=prepaid) -> tipe, bila kategori tidak terdaftar. */
