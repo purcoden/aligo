@@ -123,7 +123,9 @@ class NewGamesExpansionSeeder extends Seeder
                     'kind' => VipService::KIND_GAME,
                     'input_type' => $cfg['input_type'],
                     'catalog_filter_id' => $gameFilter?->id,
-                    'image_path' => "/assets/images/catalog/{$slug}-v2.webp",
+                    'image_path' => $slug === 'ragnarok-x-next-generation'
+                        ? '/assets/images/catalog/ragnarok-x-next-generation-v3.webp'
+                        : "/assets/images/catalog/{$slug}-v2.webp",
                     'sort_order' => ++$maxSort,
                     'is_active' => true,
                 ]
