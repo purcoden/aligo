@@ -373,6 +373,12 @@ return [
     'excluded_skus' => [
         'pertagas20',
         'pre37441584',
+        'iactive90',
+        'tactive4m',
+    ],
+
+    'excluded_provider_categories' => [
+        'masa aktif',
     ],
 
     /*

@@ -37,7 +37,7 @@ class CatalogGroupsTest extends TestCase
         ['TELKOMSEL', 'prepaid', ['Data'], ['internet-pulsa']],
         ['XL', 'prepaid', ['Pulsa', 'Data', 'Aktivasi Voucher'], ['internet-pulsa']],
         ['AXIS', 'prepaid', ['Pulsa', 'Data'], ['internet-pulsa']],
-        ['INDOSAT', 'prepaid', ['Masa Aktif', 'Data'], ['internet-pulsa']],
+        ['INDOSAT', 'prepaid', ['Pulsa', 'Data'], ['internet-pulsa']],
         ['Tri Telpon & SMS', 'prepaid', ['Paket SMS & Telpon'], ['telpon-sms']],
         ['SMARTFREN', 'prepaid', ['Pulsa'], ['internet-pulsa']],
         ['by.U', 'prepaid', [], ['internet-pulsa']],                // cadangan brand (data lama)

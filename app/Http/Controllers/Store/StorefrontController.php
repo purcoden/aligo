@@ -1298,9 +1298,6 @@ class StorefrontController extends Controller
             if (str_contains($name, 'telepon') || str_contains($metaType, 'telepon')) {
                 return 'paket-telepon';
             }
-            if (str_contains($name, 'masa aktif')) {
-                return 'masa-aktif';
-            }
             if (str_contains($name, 'aktivasi voucher') || str_contains($name, 'voucher ')) {
                 return 'voucher-data';
             }
@@ -1366,7 +1363,6 @@ class StorefrontController extends Controller
             'paket-sms'           => 'Paket SMS',
             'paket-sms-telpon'    => 'Paket SMS & Telpon',
             'paket-telepon'       => 'Paket Telepon & SMS',
-            'masa-aktif'          => 'Masa Aktif Kartu',
             'voucher-data'        => 'Voucher Data',
             'paket-data'          => 'Paket Data',
             'pulsa-reguler'       => 'Pulsa Reguler',
@@ -1429,7 +1425,6 @@ class StorefrontController extends Controller
             'bundling-free-fire'  => 42,
             'voucher-data'        => 45,
             'paket-telepon'       => 50,
-            'masa-aktif'          => 55,
             'regular-game', 'gems' => 90,
             ''                    => 100,
             default               => 35,

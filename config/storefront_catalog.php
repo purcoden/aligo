@@ -32,7 +32,7 @@ return [
     'provider_categories' => [
         'game'           => ['Games', 'Game'],
         'e-wallet'       => ['E-Money', 'E-Wallet'],
-        'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Aktivasi Voucher', 'Aktivasi Perdana', 'Bundling'],
+        'internet-pulsa' => ['Pulsa', 'Data', 'Aktivasi Voucher', 'Aktivasi Perdana', 'Bundling'],
         'telpon-sms'     => ['Paket SMS & Telpon'],
         'pln-streaming'  => ['PLN', 'Streaming', 'Media Sosial'],
         // TV, Gas, Voucher, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
