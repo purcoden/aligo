@@ -1171,6 +1171,9 @@ class StorefrontController extends Controller
         }
 
         if ($category->kind === VipService::KIND_PREPAID) {
+            if ($catName === 'wetv') {
+                return 'membership-voucher';
+            }
             if (in_array($catName, ['dana', 'go pay', 'ovo', 'shopee pay', 'linkaja'], true)) {
                 return 'saldo-ewallet';
             }
@@ -1182,6 +1185,9 @@ class StorefrontController extends Controller
             }
             if ($catName === 'k-vision dan gol') {
                 return 'paket-tv';
+            }
+            if ($catName === 'wetv') {
+                return 'membership-voucher';
             }
             if (in_array($catName, [
                 'alfamart voucher', 'indomaret', 'google play indonesia',
@@ -1253,6 +1259,7 @@ class StorefrontController extends Controller
             'token-pertagas'      => 'Token Pertagas',
             'paket-tv'            => 'Paket TV K-Vision & GOL',
             'voucher-digital'     => 'Kode Voucher',
+            'membership-voucher'  => 'Membership & Voucher',
             'paket-telepon'       => 'Paket Telepon & SMS',
             'masa-aktif'          => 'Masa Aktif Kartu',
             'voucher-data'        => 'Voucher Data',
