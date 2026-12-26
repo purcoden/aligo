@@ -60,6 +60,11 @@ class CatalogGroups
             return ['game'];
         }
 
+        // 1b. PLN (Token Listrik PLN & Tagihan Listrik PLN): eksklusif di filter PLN.
+        if (in_array(strtolower(trim((string) $category->slug)), ['pln', 'pln-pascabayar'], true)) {
+            return ['pln'];
+        }
+
         // 2. Kategori provider pada SKU.
         $groups = [];
         foreach ($providerCategories as $pc) {

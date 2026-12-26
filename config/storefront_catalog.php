@@ -24,6 +24,7 @@ return [
         'game'           => 'Game',
         'e-wallet'       => 'E-Wallet',
         'internet-pulsa' => 'Internet & Pulsa',
+        'pln'            => 'PLN',
         'layanan'        => 'Voucher & Layanan',
     ],
 
