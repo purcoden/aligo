@@ -402,15 +402,9 @@ class DigiflazzCatalogSync
         return $ready->count();
     }
 
-    /** Produk yang dikeluarkan permanen (Spotify, UniPin, Pertamina Gas, Masa Aktif) tidak pernah diaktifkan sync. */
-    public static function isExcludedProduct(string $name, string $brand, string $code, string $providerCategory = ''): bool
+    /** Produk yang dikeluarkan permanen (Spotify, UniPin, Pertamina Gas) tidak pernah diaktifkan sync. */
+    public static function isExcludedProduct(string $name, string $brand, string $code): bool
     {
-        $catLower = strtolower(trim($providerCategory));
-        $excludedCats = array_map('strtolower', (array) config('digiflazz.excluded_provider_categories', []));
-        if ($catLower !== '' && in_array($catLower, $excludedCats, true)) {
-            return true;
-        }
-
         $skuLower = strtolower(trim($code));
         $excludedSkus = array_map('strtolower', (array) config('digiflazz.excluded_skus', []));
         if ($skuLower !== '' && in_array($skuLower, $excludedSkus, true)) {
@@ -418,9 +412,6 @@ class DigiflazzCatalogSync
         }
 
         $haystack = strtolower(trim($brand . ' ' . $name));
-        if (str_contains($haystack, 'tambah masa aktif')) {
-            return true;
-        }
         foreach ((array) config('digiflazz.excluded_brands', []) as $blocked) {
             $b = strtolower(trim((string) $blocked));
             if ($b !== '' && str_contains($haystack, $b)) {
