@@ -268,9 +268,10 @@ return [
     |  - Lainnya: e-wallet, token listrik/PLN, TV, gas, voucher digital, dan prepaid lain.
     */
     'catalog_filters' => [
-        'pulsa_provider_categories' => ['Pulsa', 'Paket SMS & Telpon', 'Masa Aktif', 'Aktivasi Voucher'],
-        'data_provider_categories'  => ['Data'],
-        'game_voucher_brands' => ['MEGAXUS'],
+        'pulsa_provider_categories'      => ['Pulsa', 'Masa Aktif', 'Aktivasi Voucher'],
+        'data_provider_categories'       => ['Data'],
+        'telpon_sms_provider_categories' => ['Paket SMS & Telpon'],
+        'game_voucher_brands'            => ['MEGAXUS'],
     ],
 
     /*

@@ -17,6 +17,7 @@ class CatalogClassifier
     public const GAME = 'game';
     public const PULSA = 'pulsa';
     public const DATA_INTERNET = 'data-internet';
+    public const TELPON_SMS = 'telpon-sms';
     public const LAINNYA = 'lainnya';
 
     /** @param array<int, string> $providerCategories kategori Digiflazz dari SKU di kategori ini */
@@ -33,9 +34,14 @@ class CatalogClassifier
         }
 
         $dataCats = array_map('mb_strtolower', (array) ($cfg['data_provider_categories'] ?? ['Data']));
+        $telponSmsCats = array_map('mb_strtolower', (array) ($cfg['telpon_sms_provider_categories'] ?? ['Paket SMS & Telpon']));
         $pulsa = array_map('mb_strtolower', (array) ($cfg['pulsa_provider_categories'] ?? ['Pulsa']));
 
         $lowerPcats = array_map(fn ($pc) => mb_strtolower((string) $pc), $providerCategories);
+        if ($lowerPcats !== [] && count(array_diff($lowerPcats, $telponSmsCats)) === 0) {
+            return self::TELPON_SMS;
+        }
+
         if ($lowerPcats !== [] && count(array_diff($lowerPcats, $dataCats)) === 0) {
             return self::DATA_INTERNET;
         }
@@ -51,8 +57,7 @@ class CatalogClassifier
 
     /**
      * Id filter berdasarkan key. Filter sistem (game, lainnya, ...) dibuat bila belum ada; filter
-     * "pulsa" (dibuat admin, bukan default sistem) dibuat bila hilang. Filter yang dipakai klasifikasi
-     * (game, pulsa) dipastikan AKTIF supaya tombolnya tampil dan pulsa tidak jatuh ke "Lainnya".
+     * "pulsa" dan "telpon-sms" dibuat bila hilang dan dipastikan AKTIF.
      */
     public function filterId(string $key): ?int
     {
@@ -64,7 +69,13 @@ class CatalogClassifier
             $filter = CatalogFilter::create(['label' => 'Pulsa', 'sort_order' => 2, 'is_active' => true]);
         }
 
-        if ($filter !== null && in_array($key, [self::GAME, self::PULSA], true) && !$filter->is_active) {
+        if ($filter === null && $key === self::TELPON_SMS) {
+            $filter = new CatalogFilter(['label' => 'Telpon & SMS', 'sort_order' => 4, 'is_active' => true]);
+            $filter->key = self::TELPON_SMS;
+            $filter->save();
+        }
+
+        if ($filter !== null && in_array($key, [self::GAME, self::PULSA, self::TELPON_SMS], true) && !$filter->is_active) {
             $filter->update(['is_active' => true]);
         }
 

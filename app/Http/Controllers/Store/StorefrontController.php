@@ -1203,6 +1203,36 @@ class StorefrontController extends Controller
                 return 'voucher-digital';
             }
 
+            // Kategori khusus Telpon & SMS: pisahkan sub-grup Paket Telpon, Paket SMS, dan Paket SMS & Telpon
+            if (
+                mb_strtolower(trim((string) $service->provider_category)) === 'paket sms & telpon'
+                || str_contains($catName, 'telpon & sms')
+            ) {
+                $hasSms = str_contains($name, 'sms') || str_contains($metaType, 'sms');
+                $hasTelpon = str_contains($name, 'telepon')
+                    || str_contains($name, 'telpon')
+                    || str_contains($name, 'nelpon')
+                    || str_contains($name, 'bicara')
+                    || str_contains($name, 'menit')
+                    || str_contains($name, 'mnt')
+                    || str_contains($name, 'mabrur')
+                    || str_contains($name, 'umroh')
+                    || str_contains($name, 'haji')
+                    || str_contains($name, 'ibadah')
+                    || str_contains($metaType, 'telepon')
+                    || str_contains($metaType, 'nelpon')
+                    || str_contains($metaType, 'anynet');
+
+                if ($hasSms && $hasTelpon) {
+                    return 'paket-sms-telpon';
+                }
+                if ($hasSms) {
+                    return 'paket-sms';
+                }
+
+                return 'paket-telpon';
+            }
+
             // Operator seluler (Telkomsel, Indosat, XL, AXIS, Tri, Smartfren, by.U)
             if (str_contains($name, 'telepon') || str_contains($metaType, 'telepon')) {
                 return 'paket-telepon';
@@ -1268,6 +1298,9 @@ class StorefrontController extends Controller
             'aktivasi-langsung'   => 'Aktivasi Langsung',
             'akun-voucher'        => 'Akun & Voucher',
             'membership-voucher'  => 'Membership & Voucher',
+            'paket-telpon'        => 'Paket Telpon',
+            'paket-sms'           => 'Paket SMS',
+            'paket-sms-telpon'    => 'Paket SMS & Telpon',
             'paket-telepon'       => 'Paket Telepon & SMS',
             'masa-aktif'          => 'Masa Aktif Kartu',
             'voucher-data'        => 'Voucher Data',
@@ -1323,6 +1356,9 @@ class StorefrontController extends Controller
             'silver'              => 28,
             'tokens'              => 29,
             'pulsa-reguler'       => 30,
+            'paket-telpon'        => 30,
+            'paket-sms'           => 35,
+            'paket-sms-telpon'    => 40,
             'paket-data'          => 40,
             'voucher-data'        => 45,
             'paket-telepon'       => 50,

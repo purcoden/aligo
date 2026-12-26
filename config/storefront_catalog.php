@@ -24,6 +24,7 @@ return [
         'game'           => 'Game',
         'e-wallet'       => 'E-Wallet',
         'internet-pulsa' => 'Internet & Pulsa',
+        'telpon-sms'     => 'Telpon & SMS',
         'pln'            => 'PLN',
         'streaming'      => 'Streaming',
     ],
@@ -32,9 +33,10 @@ return [
     'provider_categories' => [
         'game'           => ['Games', 'Game'],
         'e-wallet'       => ['E-Money', 'E-Wallet'],
-        'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Paket SMS & Telpon', 'Aktivasi Voucher', 'Aktivasi Perdana'],
+        'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Aktivasi Voucher', 'Aktivasi Perdana'],
+        'telpon-sms'     => ['Paket SMS & Telpon'],
         'streaming'      => ['Streaming'],
-        // PLN, TV, Gas, Voucher, Streaming, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
+        // PLN, TV, Gas, Voucher, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
     ],
 
     // Brand voucher game (kategori provider-nya "Voucher") yang harus masuk Game.
@@ -43,6 +45,7 @@ return [
     // Cadangan untuk kategori yang SKU-nya belum punya kategori provider (data lama).
     'brand_fallback' => [
         'internet-pulsa' => ['TELKOMSEL', 'XL', 'AXIS', 'INDOSAT', 'TRI', '3', 'SMARTFREN', 'BY.U', 'BYU', 'TELKOMSEL DATA', 'XL DATA', 'AXIS DATA', 'INDOSAT DATA', 'THREE DATA', 'SMARTFREN DATA', 'BY.U DATA'],
+        'telpon-sms'     => ['TELKOMSEL TELPON & SMS', 'XL TELPON & SMS', 'INDOSAT TELPON & SMS', 'TRI TELPON & SMS', 'BY.U TELPON & SMS', 'AXIS TELPON & SMS'],
         'e-wallet'       => ['DANA', 'OVO', 'GO PAY', 'GOPAY', 'SHOPEE PAY', 'SHOPEEPAY', 'LINKAJA', 'LINK AJA', 'ISAKU', 'I.SAKU'],
     ],
 ];

@@ -38,15 +38,15 @@ class CatalogGroupsTest extends TestCase
         ['XL', 'prepaid', ['Pulsa', 'Data', 'Aktivasi Voucher'], ['internet-pulsa']],
         ['AXIS', 'prepaid', ['Pulsa', 'Data'], ['internet-pulsa']],
         ['INDOSAT', 'prepaid', ['Masa Aktif', 'Data'], ['internet-pulsa']],
-        ['TRI', 'prepaid', ['Paket SMS & Telpon'], ['internet-pulsa']],
+        ['Tri Telpon & SMS', 'prepaid', ['Paket SMS & Telpon'], ['telpon-sms']],
         ['SMARTFREN', 'prepaid', ['Pulsa'], ['internet-pulsa']],
         ['by.U', 'prepaid', [], ['internet-pulsa']],                // cadangan brand (data lama)
-        // Voucher & Layanan
-        ['PLN', 'prepaid', ['PLN'], ['layanan']],
+        // PLN & Streaming & Voucher & Layanan
+        ['PLN', 'prepaid', ['PLN'], ['pln']],
         ['Pertamina Gas', 'prepaid', ['Gas'], ['layanan']],
         ['K-VISION dan GOL', 'prepaid', ['TV'], ['layanan']],
         ['Google Play', 'prepaid', ['Voucher'], ['layanan']],       // voucher digital non-game
-        ['Netflix', 'prepaid', ['Streaming'], ['layanan']],         // kategori provider tak dikenal -> layanan
+        ['Netflix', 'prepaid', ['Streaming'], ['streaming']],       // streaming masuk filter streaming
         ['PDAM', 'prepaid', ['PDAM'], ['layanan']],
     ];
 
@@ -118,7 +118,7 @@ class CatalogGroupsTest extends TestCase
 
         // Tombol berurutan sesuai config, hanya yang berisi produk.
         preg_match_all('/data-tgz-tab="([^"]+)"/', $html, $m);
-        $this->assertSame(['semua', 'game', 'e-wallet', 'internet-pulsa', 'layanan'], $m[1]);
+        $this->assertSame(['semua', 'game', 'e-wallet', 'internet-pulsa', 'telpon-sms', 'pln', 'streaming'], $m[1]);
 
         // Panel dibaca dari markup: key => daftar slug kartu di dalamnya.
         $panels = [];

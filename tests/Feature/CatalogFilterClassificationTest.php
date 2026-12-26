@@ -30,7 +30,8 @@ class CatalogFilterClassificationTest extends TestCase
         $cases = [
             ['MOBILE LEGENDS', 'game', ['Games'], 'game'],
             ['MEGAXUS', 'prepaid', ['Voucher'], 'game'],            // voucher game
-            ['TELKOMSEL', 'prepaid', ['Data', 'Paket SMS & Telpon'], 'pulsa'],
+            ['TELKOMSEL', 'prepaid', ['Data', 'Pulsa'], 'pulsa'],
+            ['Telkomsel Telpon & SMS', 'prepaid', ['Paket SMS & Telpon'], 'telpon-sms'],
             ['AXIS', 'prepaid', ['Pulsa', 'Data', 'Aktivasi Voucher'], 'pulsa'],
             ['INDOSAT', 'prepaid', ['Data', 'Masa Aktif'], 'pulsa'],
             ['DANA', 'prepaid', ['E-Money'], 'lainnya'],

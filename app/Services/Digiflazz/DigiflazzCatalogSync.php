@@ -35,6 +35,26 @@ class DigiflazzCatalogSync
     /** Kategori Digiflazz yang dipetakan ke katalog "Game & Streaming". */
     public const GAME_CATEGORY = 'Games';
 
+    /** Kategori Digiflazz untuk produk Paket SMS & Telpon (dipisah dari Pulsa & Data). */
+    public const TELPON_SMS_CATEGORY = 'Paket SMS & Telpon';
+
+    /** Label kategori terpisah per operator untuk Paket SMS & Telpon. */
+    public static function telponSmsCategoryName(string $brand): string
+    {
+        $label = match (mb_strtolower(trim($brand))) {
+            'telkomsel' => 'Telkomsel',
+            'xl'        => 'XL',
+            'indosat'   => 'Indosat',
+            'tri', '3'  => 'Tri',
+            'by.u', 'byu' => 'by.U',
+            'axis'      => 'AXIS',
+            'smartfren' => 'Smartfren',
+            default     => trim($brand),
+        };
+
+        return $label . ' Telpon & SMS';
+    }
+
     /**
      * ID kategori yang dibuat oleh proses yang sedang berjalan (apply() / reviewCatalog()).
      * Hanya kategori ini yang boleh dibuka otomatis; kategori lama tidak pernah disentuh.
@@ -313,15 +333,26 @@ class DigiflazzCatalogSync
 
         if (!$cat) {
             $providerCats = array_values(array_filter([(string) $svc->provider_category]));
+            $inheritedImage = null;
+            $inheritedThumb = null;
+            if (mb_strtolower((string) $svc->provider_category) === mb_strtolower(self::TELPON_SMS_CATEGORY) && $brand !== '') {
+                $baseCat = ServiceCategory::where('kind', VipService::KIND_PREPAID)
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($brand))])
+                    ->first(['image_path', 'image_thumb']);
+                $inheritedImage = $baseCat?->image_path;
+                $inheritedThumb = $baseCat?->image_thumb;
+            }
             $cat = ServiceCategory::create([
                 'kind' => $svc->kind,
                 'name' => $name,
                 'label' => $name,
                 'provider_brand' => $brand !== '' ? $brand : $name,
                 'input_type' => CustomerNoFormatter::inputTypeFor($svc->kind, $name, $providerCats),
+                'image_path' => $inheritedImage,
+                'image_thumb' => $inheritedThumb,
                 'sort_order' => (int) ServiceCategory::where('kind', $svc->kind)->max('sort_order') + 1,
                 'is_active' => false,
-                // Filter katalog langsung ditentukan (Game / Pulsa / Lainnya).
+                // Filter katalog langsung ditentukan (Game / Pulsa / Telpon & SMS / Lainnya).
                 'catalog_filter_id' => ($c = new CatalogClassifier())->filterId($c->filterKeyFor($svc->kind, $name, $providerCats)),
             ]);
             $stats['categories'] = ($stats['categories'] ?? 0) + 1;
@@ -526,7 +557,11 @@ class DigiflazzCatalogSync
     private function map(array $row): array
     {
         $isGame = trim((string) $row['category']) === self::GAME_CATEGORY;
+        $providerCategory = trim((string) $row['category']);
         $brand = trim((string) $row['brand']);
+        $categoryName = mb_strtolower($providerCategory) === mb_strtolower(self::TELPON_SMS_CATEGORY)
+            ? self::telponSmsCategoryName($brand)
+            : $brand;
         $name = trim((string) $row['product_name']);
         $note = trim((string) $row['desc']);
         $hasStock = $row['unlimited_stock'] === true || (int) $row['stock'] > 0;
@@ -535,8 +570,8 @@ class DigiflazzCatalogSync
 
         return [
             'kind' => $isGame ? VipService::KIND_GAME : VipService::KIND_PREPAID,
-            'category' => $brand,
-            'provider_category' => trim((string) $row['category']),
+            'category' => $categoryName,
+            'provider_category' => $providerCategory,
             'provider_type' => trim((string) $row['type']),
             'seller_name' => trim((string) $row['seller_name']),
             'name' => $name,
