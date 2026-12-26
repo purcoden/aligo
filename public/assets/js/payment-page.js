@@ -69,10 +69,10 @@
       var resetTimer = null;
 
       btn.addEventListener('click', function () {
-        var value = btn.getAttribute('data-copy') || '';
+        var value = String(btn.getAttribute('data-copy') || '').trim();
 
         function done(ok) {
-          btn.textContent = ok ? 'Tersalin!' : 'Gagal menyalin';
+          btn.textContent = ok ? 'Berhasil disalin' : 'Gagal menyalin';
           if (resetTimer !== null) clearTimeout(resetTimer);
           resetTimer = setTimeout(function () {
             btn.textContent = original;
@@ -80,21 +80,26 @@
           }, 1800);
         }
 
+        function fallbackCopy() {
+          var temp = document.createElement('textarea');
+          temp.value = value;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          document.body.removeChild(temp);
+          done(ok);
+        }
+
         if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(value).then(function () { done(true); }, function () { done(false); });
+          navigator.clipboard.writeText(value).then(function () { done(true); }, fallbackCopy);
           return;
         }
 
-        var temp = document.createElement('textarea');
-        temp.value = value;
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-        document.body.removeChild(temp);
-        done(ok);
+        fallbackCopy();
       });
     });
   }

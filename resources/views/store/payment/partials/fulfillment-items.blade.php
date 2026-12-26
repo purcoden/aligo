@@ -22,7 +22,7 @@
                     @endif
 
                     @if (!empty($item['copy']) && $item['value'] !== null)
-                        <button type="button" class="ag-result__mini" data-copy="{{ $item['value'] }}">Salin</button>
+                        <button type="button" class="ag-result__mini" data-copy="{{ $item['value'] }}" aria-label="Salin {{ $item['label'] }}">Salin</button>
                     @endif
                 </dd>
             </div>

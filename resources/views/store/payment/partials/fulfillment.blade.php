@@ -85,8 +85,8 @@
                     <p class="ag-result__error" role="alert">{{ $errors->first('contact') }}</p>
                 @endif
 
-                <button type="submit" class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:12px">Lihat Hasil Pesanan</button>
-                <p class="ag-result__hint">Atau buka tombol "Lihat Hasil Pesanan" di email konfirmasi Anda.</p>
+                <button type="submit" class="ag-btn ag-btn--primary ag-btn--block" style="margin-top:12px">Lihat Detail Pesanan</button>
+                <p class="ag-result__hint">Atau buka tombol "Lihat Detail Pesanan" di email konfirmasi Anda.</p>
             </form>
 
         {{-- TOKEN --}}
@@ -94,7 +94,7 @@
             <div class="ag-result__box">
                 <p class="ag-result__label">Token PLN</p>
                 <p class="ag-result__value ag-mono" data-role="result-value">{{ $f['value'] }}</p>
-                <button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-copy="{{ $f['copy'] }}">Salin Token</button>
+                <button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-copy="{{ $f['copy'] }}" aria-label="Salin Token Listrik PLN 20 digit">Salin Token</button>
             </div>
             @include('store.payment.partials.fulfillment-items', ['items' => $f['items']])
 
@@ -104,7 +104,7 @@
                 <div class="ag-result__box">
                     <p class="ag-result__label">{{ $item['label'] }}</p>
                     <p class="ag-result__value ag-mono">{{ $item['value'] }}</p>
-                    <button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-copy="{{ $item['value'] }}">Salin Kode</button>
+                    <button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-copy="{{ $item['value'] }}" aria-label="Salin {{ $item['label'] }}">Salin Kode</button>
                 </div>
             @endforeach
 
@@ -114,7 +114,7 @@
                 <p class="ag-result__label">Link Aktivasi</p>
                 <p class="ag-result__value ag-result__value--link ag-mono">{{ $f['value'] }}</p>
                 <div class="ag-result__actions">
-                    <button type="button" class="ag-btn ag-btn--ghost" data-copy="{{ $f['copy'] }}">Salin Link</button>
+                    <button type="button" class="ag-btn ag-btn--ghost" data-copy="{{ $f['copy'] }}" aria-label="Salin Link Aktivasi">Salin Link</button>
                     <a href="{{ $f['link']['url'] }}" class="ag-btn ag-btn--primary" target="_blank" rel="noopener noreferrer">Buka Link</a>
                 </div>
             </div>

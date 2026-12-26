@@ -276,4 +276,99 @@ class PlnTokenEmailTest extends TestCase
         $this->assertStringEndsWith('| ALIGO', (new ManualTransferProofReceivedMail($gameTx))->envelope()->subject);
         $this->assertStringEndsWith('| ALIGO', (new ManualTransferRejectedMail($gameTx, 'Nominal tidak sesuai'))->envelope()->subject);
     }
+
+    public function test_storefront_fulfillment_partial_renders_selective_copy_buttons_only_for_redeemable_types(): void
+    {
+        $tx = $this->seedPlnPrepaidTransaction([
+            'status' => VipTransaction::STATUS_SUCCESS,
+            'last_status_at' => now(),
+        ]);
+
+        // 1. TOKEN (PLN 20 digit): tampil berkelompok, data-copy 20 digit bersih + aria-label
+        $tokenHtml = view('store.payment.partials.fulfillment', [
+            'transaction' => $tx,
+            'fulfillment' => [
+                'status' => 'success',
+                'type' => 'TOKEN',
+                'locked' => false,
+                'available' => true,
+                'title' => 'Token PLN',
+                'message' => 'Simpan hasil ini.',
+                'value' => '1234-5678-9012-3456-7890',
+                'copy' => '12345678901234567890',
+                'items' => [['label' => 'Nama Pelanggan', 'value' => 'ACHMAD GOZALI', 'copy' => false]],
+                'link' => null,
+                'steps' => [],
+                'summary' => [],
+            ],
+            'verifyStatus' => null,
+        ])->render();
+        $this->assertStringContainsString('1234-5678-9012-3456-7890', $tokenHtml);
+        $this->assertStringContainsString('data-copy="12345678901234567890"', $tokenHtml);
+        $this->assertStringContainsString('aria-label="Salin Token Listrik PLN 20 digit"', $tokenHtml);
+
+        // 2. CODE (Voucher / Redeem / PIN): data-copy hanya pada kode voucher/PIN
+        $codeHtml = view('store.payment.partials.fulfillment', [
+            'transaction' => $tx,
+            'fulfillment' => [
+                'status' => 'success',
+                'type' => 'CODE',
+                'locked' => false,
+                'available' => true,
+                'title' => 'Kode Voucher',
+                'message' => 'Simpan hasil ini.',
+                'value' => 'GPID-9X8K-4M2P',
+                'copy' => 'GPID-9X8K-4M2P',
+                'items' => [['label' => 'Kode Voucher', 'value' => 'GPID-9X8K-4M2P', 'copy' => true]],
+                'link' => null,
+                'steps' => [],
+                'summary' => [],
+            ],
+            'verifyStatus' => null,
+        ])->render();
+        $this->assertStringContainsString('data-copy="GPID-9X8K-4M2P"', $codeHtml);
+        $this->assertStringContainsString('aria-label="Salin Kode Voucher"', $codeHtml);
+
+        // 3. STATUS_ONLY (Pulsa, Paket Data, Game auto top-up, E-Wallet, PLN Pascabayar, SN referensi): TIDAK ADA data-copy
+        $statusOnlyHtml = view('store.payment.partials.fulfillment', [
+            'transaction' => $tx,
+            'fulfillment' => [
+                'status' => 'success',
+                'type' => 'STATUS_ONLY',
+                'locked' => false,
+                'available' => false,
+                'title' => 'Pesanan berhasil',
+                'message' => 'Produk sudah dikirim ke tujuan Anda.',
+                'value' => null,
+                'copy' => null,
+                'items' => [],
+                'link' => null,
+                'steps' => [],
+                'summary' => ['product' => 'Pulsa Telkomsel 25.000', 'target' => '081234567890', 'finished_at' => now()],
+            ],
+            'verifyStatus' => null,
+        ])->render();
+        $this->assertStringNotContainsString('data-copy=', $statusOnlyHtml);
+
+        // 4. FAILED: TIDAK ADA data-copy
+        $failedHtml = view('store.payment.partials.fulfillment', [
+            'transaction' => $tx,
+            'fulfillment' => [
+                'status' => 'failed',
+                'type' => 'STATUS_ONLY',
+                'locked' => false,
+                'available' => false,
+                'title' => 'Pesanan gagal',
+                'message' => 'Pesanan tidak dapat diproses.',
+                'value' => null,
+                'copy' => null,
+                'items' => [],
+                'link' => null,
+                'steps' => [],
+                'summary' => [],
+            ],
+            'verifyStatus' => null,
+        ])->render();
+        $this->assertStringNotContainsString('data-copy=', $failedHtml);
+    }
 }
