@@ -1064,3 +1064,68 @@
 }
 .ag-pay-breakdown__row--subtotal dt,
 .ag-pay-breakdown__row--subtotal dd { font-weight: 700; color: #ffffff; }
+
+/* ==========================================================================
+   MOBILE RESPONSIVE OVERFLOW & SAFE-AREA POLISH
+   ========================================================================== */
+.ag-pay-card,
+.ag-pay-head,
+.ag-pay-head > *,
+.ag-pay-total,
+.ag-pay-breakdown,
+.ag-pay-breakdown__row,
+.ag-pay-unique,
+.ag-result,
+.ag-result__box,
+.ag-result__list,
+.ag-result__summary {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ag-result__value {
+  font-size: clamp(15px, 4.3vw, 22px);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .ag-section {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ag-shell {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .ag-pay-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 16px;
+  }
+
+  .ag-pay-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ag-pay-head h1 {
+    font-size: 18px;
+    word-break: break-word;
+  }
+
+  .ag-pay-breakdown__row,
+  .ag-pay-unique__row,
+  .ag-result__row,
+  .ag-result__summary > div {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .ag-result__value {
+    letter-spacing: 0.4px;
+  }
+}

@@ -92,7 +92,6 @@
         {{-- TOKEN --}}
         @elseif ($f['available'] && $type === 'TOKEN')
             <div class="ag-result__box">
-                <p class="ag-result__label">Token PLN</p>
                 <p class="ag-result__value ag-mono" data-role="result-value">{{ $f['value'] }}</p>
                 <button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-copy="{{ $f['copy'] }}" aria-label="Salin Token Listrik PLN 20 digit">Salin Token</button>
             </div>
@@ -102,7 +101,9 @@
         @elseif ($f['available'] && $type === 'CODE')
             @foreach ($f['items'] as $item)
                 <div class="ag-result__box">
-                    <p class="ag-result__label">{{ $item['label'] }}</p>
+                    @if (count($f['items']) > 1 || ($item['label'] ?? '') !== $f['title'])
+                        <p class="ag-result__label">{{ $item['label'] }}</p>
+                    @endif
                     <p class="ag-result__value ag-mono">{{ $item['value'] }}</p>
                     <button type="button" class="ag-btn ag-btn--primary ag-btn--block" data-copy="{{ $item['value'] }}" aria-label="Salin {{ $item['label'] }}">Salin Kode</button>
                 </div>
@@ -111,7 +112,9 @@
         {{-- LINK --}}
         @elseif ($f['available'] && $type === 'LINK')
             <div class="ag-result__box">
-                <p class="ag-result__label">Link Aktivasi</p>
+                @if ($f['title'] !== 'Link Aktivasi')
+                    <p class="ag-result__label">Link Aktivasi</p>
+                @endif
                 <p class="ag-result__value ag-result__value--link ag-mono">{{ $f['value'] }}</p>
                 <div class="ag-result__actions">
                     <button type="button" class="ag-btn ag-btn--ghost" data-copy="{{ $f['copy'] }}" aria-label="Salin Link Aktivasi">Salin Link</button>
@@ -168,7 +171,7 @@
     {{-- Member sudah login -> riwayat pesanan di dashboard-nya. Tamu -> Cek Transaksi
          dengan nomor referensi ini terisi (storefront.invoices.search). --}}
     <a href="{{ auth('customer')->check() ? route('storefront.dashboard.history') : route('storefront.invoices.search', ['reference' => $transaction->reference]) }}"
-       class="ag-btn {{ $status === 'success' ? 'ag-btn--ghost' : 'ag-btn--primary' }} ag-btn--block" style="margin-top:14px">
+       class="ag-btn {{ in_array($status, ['success', 'failed'], true) ? 'ag-btn--ghost' : 'ag-btn--primary' }} ag-btn--block" style="margin-top:14px">
         Lihat Status Pesanan
     </a>
 </div>
