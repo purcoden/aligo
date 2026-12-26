@@ -140,6 +140,7 @@ class NewGamesExpansionSeeder extends Seeder
                 if ($sell < $cost) {
                     $sell = $cost;
                 }
+                $margin = $sell - $cost;
 
                 VipService::updateOrCreate(
                     [
@@ -153,6 +154,8 @@ class NewGamesExpansionSeeder extends Seeder
                         'name' => trim((string) ($row['product_name'] ?? $sku)),
                         'kind' => VipService::KIND_GAME,
                         'price_basic' => $cost,
+                        'margin_type' => 'flat',
+                        'margin_value' => $margin,
                         'sell_price' => $sell,
                         'status' => 'available',
                         'is_active' => true,
