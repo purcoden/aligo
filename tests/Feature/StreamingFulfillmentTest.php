@@ -34,6 +34,19 @@ class StreamingFulfillmentTest extends TestCase
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($wetvCoins)->type);
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($wetvVip1b)->type);
         $this->assertSame(FulfillmentResultType::CODE, $mapping->resolve($wetvVip3b)->type);
+
+        // Pastikan ID kategori ALIGO tidak bentrok dengan legacy FAVOR IDs
+        $plnSvc = new VipService(['service_category_id' => 27, 'code' => 'pln20', 'name' => 'Token PLN 20.000', 'kind' => VipService::KIND_PREPAID]);
+        $tapcashSvc = new VipService(['service_category_id' => 65, 'code' => 'pre37480908', 'name' => 'Tapcash BNI 150.000', 'kind' => VipService::KIND_PREPAID]);
+        $ffSvc = new VipService(['service_category_id' => 4, 'code' => 'ff70', 'name' => 'Free Fire 70 Diamond', 'kind' => VipService::KIND_GAME]);
+        $isakuSvc = new VipService(['service_category_id' => 66, 'code' => 'pre37480922', 'name' => 'i.saku 10.000', 'kind' => VipService::KIND_PREPAID]);
+        $hokSvc = new VipService(['service_category_id' => 22, 'code' => 'hok16', 'name' => 'Honor of Kings 16 Tokens', 'kind' => VipService::KIND_GAME]);
+
+        $this->assertSame(FulfillmentResultType::TOKEN, $mapping->resolve($plnSvc)->type);
+        $this->assertSame(FulfillmentResultType::ASSISTED, $mapping->resolve($tapcashSvc)->type);
+        $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($ffSvc)->type);
+        $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($isakuSvc)->type);
+        $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($hokSvc)->type);
     }
 
     public function test_streaming_automatic_fulfillment_for_voucher_and_direct_activation_with_idempotency(): void

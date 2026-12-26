@@ -39,73 +39,15 @@ return [
     'categories' => [
 
         // ---- TOKEN ----
-        182 => ['name' => 'PLN',                    'type' => 'TOKEN'],
-        183 => ['name' => 'PLN Promo',              'type' => 'TOKEN'],
+        27  => ['name' => 'PLN',         'type' => 'TOKEN'],
 
-        // ---- CODE: voucher/gift card digital (form voucher_no_target) ----
-        4   => ['name' => 'Voucher Roblox',         'type' => 'CODE', 'guide' => 'code_roblox'],
-        184 => ['name' => 'ROBLOX',                 'type' => 'CODE', 'guide' => 'code_roblox'],
-        61  => ['name' => 'Voucher Fortnite V Bucks', 'type' => 'CODE'],
-        62  => ['name' => 'Apple Gift Card',        'type' => 'CODE'],
-        66  => ['name' => 'Voucher Garena Shell',   'type' => 'CODE'],
-        75  => ['name' => 'Warp Plus',              'type' => 'CODE'],
-        85  => ['name' => 'Voucher Megaxus',        'type' => 'CODE'],
-        99  => ['name' => 'Steam Wallet Code',      'type' => 'CODE'],
-        112 => ['name' => 'PO Garena Shell',        'type' => 'CODE'],
-        126 => ['name' => 'Voucher Razer Gold',     'type' => 'CODE'],
-        139 => ['name' => 'Voucher PB Zepetto',     'type' => 'CODE'],
-        140 => ['name' => 'Garena Shell Murah',     'type' => 'CODE'],
-        144 => ['name' => 'Voucher PSN',            'type' => 'CODE'],
-        145 => ['name' => 'PlayStation Network (PSN)', 'type' => 'CODE'],
-        146 => ['name' => 'Voucher Valorant',       'type' => 'CODE'],
-        252 => ['name' => 'Google Play Us Region',  'type' => 'CODE'],
-        170 => ['name' => 'ITUNES',                 'type' => 'CODE'],
-        203 => ['name' => 'SPOTIFY',                'type' => 'CODE'],
-        154 => ['name' => 'BAKMI GM',               'type' => 'CODE'],
-        196 => ['name' => 'ALFAMART VOUCHER',       'type' => 'CODE'],
-        197 => ['name' => 'CARREFOUR / TRANSMART',  'type' => 'CODE'],
-        200 => ['name' => 'INDOMARET',              'type' => 'CODE'],
-        201 => ['name' => 'JUNGLELAND',             'type' => 'CODE'],
-        202 => ['name' => 'RAZER GOLD',             'type' => 'CODE'],
-        204 => ['name' => 'ANCOL',                  'type' => 'CODE'],
-        206 => ['name' => 'YOSHINOYA',              'type' => 'CODE'],
-
-        // ---- LINK: undangan ----
-        31  => ['name' => 'Canva Pro',              'type' => 'LINK', 'host_allow' => ['canva.com']],
-        63  => ['name' => 'Gemini',                 'type' => 'LINK', 'host_allow' => ['google.com']],
-        116 => ['name' => 'Resso Premium',          'type' => 'LINK', 'host_allow' => ['resso.com', 'tiktok.com']],
-        134 => ['name' => 'TikTok Music',           'type' => 'LINK', 'host_allow' => ['tiktok.com', 'resso.com']],
-
-        // ---- ACCESS: akun langganan ----
-        22  => ['name' => 'Amazon Prime Video',     'type' => 'ACCESS', 'host_allow' => ['primevideo.com', 'amazon.com']],
-        27  => ['name' => 'Bstation Premium',       'type' => 'ACCESS', 'host_allow' => ['bilibili.tv', 'bstation.com']],
-        32  => ['name' => 'CapCut Pro',             'type' => 'ACCESS', 'host_allow' => ['capcut.com']],
-        34  => ['name' => 'ChatGPT',                'type' => 'ACCESS', 'host_allow' => ['chatgpt.com', 'openai.com']],
-        74  => ['name' => 'iQIYI Premium',          'type' => 'ACCESS', 'host_allow' => ['iq.com', 'iqiyi.com']],
-        106 => ['name' => 'Netflix Premium',        'type' => 'ACCESS', 'host_allow' => ['netflix.com']],
-        110 => ['name' => 'Perplexity AI',          'type' => 'ACCESS', 'host_allow' => ['perplexity.ai']],
-        111 => ['name' => 'PicsArt Pro',            'type' => 'ACCESS', 'host_allow' => ['picsart.com']],
-        115 => ['name' => 'RCTI Plus',              'type' => 'ACCESS', 'host_allow' => ['rctiplus.com', 'rctiplus.id']],
-        129 => ['name' => 'Spotify Premium',        'type' => 'ACCESS', 'host_allow' => ['spotify.com']],
-        133 => ['name' => 'Youtube Premium',        'type' => 'ACCESS', 'host_allow' => ['youtube.com', 'google.com']],
-        141 => ['name' => 'Vidio Premier',          'type' => 'ACCESS', 'host_allow' => ['vidio.com']],
-        142 => ['name' => 'Vision Plus',            'type' => 'ACCESS', 'host_allow' => ['visionplus.id']],
-        143 => ['name' => 'Viu Premium',            'type' => 'ACCESS', 'host_allow' => ['viu.com']],
-        147 => ['name' => 'WeTV Premium',           'type' => 'ACCESS', 'host_allow' => ['wetv.vip', 'wetv.com']],
-
-        // ---- ASSISTED: butuh tindakan lanjutan ----
-        40  => ['name' => 'Disney Hotstar',         'type' => 'ASSISTED', 'guide' => 'assisted_admin'],
-        64  => ['name' => 'Getcontact Premium',     'type' => 'ASSISTED', 'guide' => 'assisted_admin'],
-        132 => ['name' => 'Telegram Premium',       'type' => 'ASSISTED', 'guide' => 'assisted_admin'],
-        155 => ['name' => 'BRI BRIZZI',             'type' => 'ASSISTED', 'guide' => 'emoney_update'],
-        174 => ['name' => 'MANDIRI E-TOLL',         'type' => 'ASSISTED', 'guide' => 'emoney_update'],
-        191 => ['name' => 'TAPCASH BNI',            'type' => 'ASSISTED', 'guide' => 'emoney_update'],
+        // ---- ASSISTED: kartu NFC e-money (wajib update saldo setelah top-up) ----
+        65  => ['name' => 'TAPCASH BNI', 'type' => 'ASSISTED', 'guide' => 'emoney_update'],
     ],
 
     /*
     | LINK wajib punya host_allow (kategori atau aturan); tanpa itu link ditolak
-    | (default-deny). Domain di atas adalah perkiraan: verifikasi dengan sampel
-    | produksi, yang tidak cocok jatuh ke `unparsed` + alert ops.
+    | (default-deny).
     |
     | Aturan tingkat SKU — dievaluasi berurutan, yang pertama cocok menang, dan
     | MENDAHULUI default kategori. Kunci yang dipakai (semuanya opsional kecuali
@@ -113,25 +55,6 @@ return [
     | SKU — hanya untuk kasus yang tidak punya pola kode).
     */
     'sku_rules' => [
-        // Mobile Legends Gift: skin PO wajib berteman dengan akun gift.
-        ['id' => 'G01', 'category' => 1,   'code' => '/^MLGIFT/i', 'name' => '/\bSKIN\b/i', 'type' => 'ASSISTED', 'guide' => 'ml_gift'],
-
-        // Voucher yang hidup di dalam kategori topup: BUKAN topup langsung.
-        ['id' => 'G03', 'category' => 5,   'code' => '/^VPUBM/i', 'type' => 'CODE'],   // Voucher PUBG Mobile (bukan UC instant)
-        ['id' => 'G04', 'category' => 109, 'code' => '/^VPB/i',   'type' => 'CODE'],   // Voucher PB Cash (bukan PBID*)
-        ['id' => 'G05', 'category' => 146, 'code' => '/^VVAL/i',  'type' => 'CODE'],   // Valorant Gift Card
-        ['id' => 'G06', 'category' => 146, 'code' => '/^VRC/i',   'type' => 'STATUS_ONLY'], // Riot Cash langsung ke akun
-
-        // Streaming/aplikasi: pola pengiriman berbeda dalam satu kategori.
-        ['id' => 'G11', 'category' => 63,  'code' => '/HEAD/i', 'type' => 'ACCESS'],
-        ['id' => 'G14', 'category' => 106, 'code' => '/^NTFLXSHARE/i', 'type' => 'ASSISTED', 'guide' => 'netflix_share', 'host_allow' => ['netflix.com'], 'extract' => ['username', 'login_url']],
-        ['id' => 'G16', 'category' => 129, 'code' => '/INVT/i', 'type' => 'LINK', 'host_allow' => ['spotify.com']],
-        ['id' => 'G17', 'category' => 129, 'code' => '/^SPYINDVINDO/i', 'type' => 'ASSISTED', 'guide' => 'assisted_admin'],
-        ['id' => 'G19', 'category' => 133, 'code' => '/INVT|^YTPREM\d/i', 'type' => 'LINK', 'host_allow' => ['youtube.com', 'google.com']],
-        ['id' => 'G20', 'category' => 133, 'code' => '/^YTPREMIND(V|PO)/i', 'type' => 'ASSISTED', 'guide' => 'assisted_admin'],
-        ['id' => 'G22', 'category' => 116, 'code' => '/ADMIN/i', 'type' => 'ACCESS'],
-        ['id' => 'G23', 'category' => 134, 'code' => '/ADMIN/i', 'type' => 'ACCESS'],
-
         // Streaming Digiflazz (Vidio & WeTV): pengiriman akun / voucher otomatis.
         ['id' => 'S01', 'code' => '/^pre37481333$/i', 'type' => 'ACCESS', 'host_allow' => ['vidio.com']],
         ['id' => 'S02', 'code' => '/^pre37481359$|^pre37481360$/i', 'type' => 'CODE'],
