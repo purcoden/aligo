@@ -2330,47 +2330,32 @@ html {
     }
 }
 
-/* --- Token PLN: Input + Tombol Cek Nama & Metadata Kartu Pelanggan --- */
-.ag-scope .pp-pln-input-row {
+/* --- Token PLN: Input Auto-Check Spinner, Metadata & Tombol Coba Lagi --- */
+.ag-scope .pp-input-wrap {
+    position: relative;
     display: flex;
-    align-items: stretch;
-    gap: 10px;
-}
-
-.ag-scope .pp-pln-input-row .pp-input {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.ag-scope .pp-pln-check-btn {
-    flex: 0 0 auto;
-    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 0 18px;
-    min-height: 44px;
-    border-radius: 10px;
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-    color: #FFFFFF;
-    font-size: 13.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: filter 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
-.ag-scope .pp-pln-check-btn:hover:not(:disabled) {
-    filter: brightness(1.08);
+.ag-scope .pp-input-wrap .pp-input--pln {
+    width: 100%;
+    padding-right: 40px;
 }
 
-.ag-scope .pp-pln-check-btn:active:not(:disabled) {
-    transform: translateY(1px);
+.ag-scope .pp-input-spinner {
+    position: absolute;
+    right: 12px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(56, 189, 248, 0.25);
+    border-top-color: #38BDF8;
+    animation: pp-pln-spin 0.7s linear infinite;
+    pointer-events: none;
 }
 
-.ag-scope .pp-pln-check-btn:disabled {
-    opacity: 0.65;
-    cursor: wait;
+@keyframes pp-pln-spin {
+    to { transform: rotate(360deg); }
 }
 
 .ag-scope .pp-check-card__meta {
@@ -2387,15 +2372,29 @@ html {
     font-weight: 600;
 }
 
-@media (max-width: 480px) {
-    .ag-scope .pp-pln-input-row {
-        flex-direction: column;
-        gap: 8px;
-    }
+.ag-scope .pp-check-card__actions {
+    margin-top: 8px;
+}
 
-    .ag-scope .pp-pln-check-btn {
-        width: 100%;
-    }
+.ag-scope .pp-check-card__retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px;
+    min-height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: rgba(239, 68, 68, 0.14);
+    color: #FCA5A5;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ag-scope .pp-check-card__retry:hover {
+    background: rgba(239, 68, 68, 0.24);
+    color: #FFFFFF;
 }
 
 .ag-scope .ag-intro {

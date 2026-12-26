@@ -820,10 +820,10 @@
               '<span>' + escapeHtml(detail.idLabel) + '</span>' + guideIconBtn +
             '</label>' +
             (isPlnInquiry
-              ? '<div class="pp-pln-input-row">' +
-                  '<input id="ppTarget" type="text" inputmode="numeric" data-role="pp-target" class="pp-input" autocomplete="off" placeholder="' +
+              ? '<div class="pp-input-wrap">' +
+                  '<input id="ppTarget" type="text" inputmode="numeric" data-role="pp-target" class="pp-input pp-input--pln" autocomplete="off" placeholder="' +
                   escapeHtml(detail.idPlaceholder || 'Masukkan ' + detail.idLabel) + '">' +
-                  '<button type="button" class="pp-pln-check-btn" data-role="pp-pln-check-btn">Cek Nama</button>' +
+                  '<span class="pp-input-spinner" data-role="pp-pln-spinner" aria-hidden="true" hidden></span>' +
                 '</div>'
               : '<input id="ppTarget" type="text" data-role="pp-target" class="pp-input" autocomplete="off" placeholder="' +
                 escapeHtml(detail.idPlaceholder || 'Masukkan ' + detail.idLabel) + '">'
@@ -858,21 +858,6 @@
         targetInput.addEventListener('input', function (e) {
           state.target = e.target.value;
           onAccountFieldChanged();
-        });
-        if (isPlnInquiry) {
-          targetInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              triggerPlnCheck();
-            }
-          });
-        }
-      }
-
-      var plnCheckBtn = accountStepEl.querySelector('[data-role="pp-pln-check-btn"]');
-      if (plnCheckBtn && isPlnInquiry) {
-        plnCheckBtn.addEventListener('click', function () {
-          triggerPlnCheck();
         });
       }
 
@@ -1023,6 +1008,21 @@
     }
 
     var checkIdTimer = null;
+    var lastVerifiedPlnDigits = null;
+
+    function normalizePlnDigits(value) {
+      return String(value || '').replace(/[\s-]+/g, '');
+    }
+
+    function isPlnFormatReady(value) {
+      return /^\d{11,12}$/.test(normalizePlnDigits(value));
+    }
+
+    function setPlnSpinner(visible) {
+      if (!isPlnInquiry) return;
+      var spinner = accountStepEl.querySelector('[data-role="pp-pln-spinner"]');
+      if (spinner) spinner.hidden = !visible;
+    }
 
     /** Dipanggil tiap ID/Server berubah. Membatalkan verifikasi sebelumnya —
      *  kalau tidak, pelanggan bisa cek ID A lalu mengganti ke ID B dan tetap
@@ -1031,6 +1031,20 @@
     function onAccountFieldChanged() {
       if (checkIdTimer) clearTimeout(checkIdTimer);
       checkIdTimer = null;
+
+      if (isPlnInquiry) {
+        var currentDigits = normalizePlnDigits(state.target);
+        // Jangan request ulang jika nomor yang sama sudah berhasil diverifikasi.
+        if (state.idVerified && lastVerifiedPlnDigits !== null && currentDigits === lastVerifiedPlnDigits) {
+          return;
+        }
+        // Batalkan / abaikan response request lama yang masih berjalan.
+        checkSeq++;
+        state.checking = false;
+        state.recheckPending = false;
+        setPlnSpinner(false);
+        lastVerifiedPlnDigits = null;
+      }
 
       if (state.idVerified || state.nickname) {
         state.idVerified = false;
@@ -1048,8 +1062,8 @@
 
       renderCheckStatus(null);
 
-      // Token PLN: jangan auto-inquiry tiap ketukan; pelanggan klik tombol "Cek Nama".
-      if (isPlnInquiry) {
+      // Token PLN: hanya jadwalkan auto-check jika 11-12 digit angka valid.
+      if (isPlnInquiry && !isPlnFormatReady(state.target)) {
         return;
       }
 
@@ -1057,17 +1071,6 @@
         checkIdTimer = null;
         checkId();
       }, DEBOUNCE_CHECK_MS);
-    }
-
-    function triggerPlnCheck() {
-      var trimmed = state.target.trim();
-      if (!trimmed) {
-        renderCheckStatus({ type: 'error', message: 'Masukkan Nomor Meter atau ID Pelanggan PLN terlebih dahulu.' });
-        var input = accountStepEl.querySelector('[data-role="pp-target"]');
-        if (input) input.focus();
-        return;
-      }
-      checkId();
     }
 
     function renderCheckStatus(status) {
@@ -1158,9 +1161,22 @@
             '<div class="pp-check-card__identity">' +
               '<span class="pp-check-card__eyebrow">' + (isPlnInquiry ? 'Pengecekan pelanggan PLN tidak berhasil' : 'Pengecekan akun tidak berhasil') + '</span>' +
               '<span class="pp-check-card__err-msg">' + escapeHtml(status.message || 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.') + '</span>' +
+              (isPlnInquiry
+                ? '<div class="pp-check-card__actions"><button type="button" class="pp-check-card__retry" data-role="pp-pln-retry">Coba Lagi</button></div>'
+                : '') +
             '</div>' +
           '</div>' +
         '</div>';
+
+      if (isPlnInquiry) {
+        var retryBtn = el.querySelector('[data-role="pp-pln-retry"]');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', function () {
+            if (!isPlnFormatReady(state.target)) return;
+            checkId();
+          });
+        }
+      }
     }
 
     // Nomor urut permintaan cek ID. Respons yang nomornya bukan yang terbaru
@@ -1203,6 +1219,7 @@
 
     function checkId() {
       if (accountMissing() || !zoneReadyForCheck()) return;
+      if (isPlnInquiry && !isPlnFormatReady(state.target)) return;
 
       // Masih ada cek yang berjalan: jangan tumpuk request, cukup tandai
       // supaya data terbaru dicek begitu request itu selesai.
@@ -1217,11 +1234,7 @@
 
       state.checking = true;
       state.recheckPending = false;
-      var plnBtn = accountStepEl.querySelector('[data-role="pp-pln-check-btn"]');
-      if (plnBtn) {
-        plnBtn.disabled = true;
-        plnBtn.textContent = 'Memeriksa...';
-      }
+      setPlnSpinner(true);
       renderCheckStatus({ type: 'loading', message: isPlnInquiry ? 'Memeriksa data pelanggan PLN...' : 'Memeriksa username...' });
 
       postJSON(detail.nicknameUrl, { target: requestedTarget, zone: requestedZone || null })
@@ -1231,10 +1244,14 @@
           if (body.found === false) {
             state.idVerified = false;
             state.nickname = null;
+            lastVerifiedPlnDigits = null;
             renderCheckStatus({ type: 'error', message: body.message || (isPlnInquiry ? 'Nomor meter atau ID pelanggan PLN tidak ditemukan.' : 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.') });
           } else {
             state.idVerified = true;
             state.nickname = body.nickname || null;
+            if (isPlnInquiry) {
+              lastVerifiedPlnDigits = normalizePlnDigits(requestedTarget);
+            }
             renderCheckStatus({ type: 'ok', username: body.nickname || body.message || '', pln: body.pln || null });
           }
         })
@@ -1242,13 +1259,12 @@
           if (isStale(seq, requestedTarget, requestedZone)) return;
           state.idVerified = false;
           state.nickname = null;
+          lastVerifiedPlnDigits = null;
           renderCheckStatus({ type: 'error', message: (err && err.message) || (isPlnInquiry ? 'Layanan pengecekan pelanggan PLN sedang bermasalah. Coba lagi sebentar lagi.' : 'Layanan pengecekan username sedang bermasalah. Coba lagi sebentar lagi.') });
         })
         .then(function () {
-          var btn = accountStepEl.querySelector('[data-role="pp-pln-check-btn"]');
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = 'Cek Nama';
+          if (seq === checkSeq) {
+            setPlnSpinner(false);
           }
           state.checking = false;
           renderOrderSummary();
