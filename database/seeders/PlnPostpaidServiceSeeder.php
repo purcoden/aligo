@@ -53,7 +53,7 @@ class PlnPostpaidServiceSeeder extends Seeder
                 'label' => 'Tagihan Listrik PLN',
                 'kind' => $plnCategory->kind ?: VipService::KIND_PREPAID,
                 'catalog_filter_id' => $plnFilter->id,
-                'image_path' => '/assets/images/catalog/pln-pascabayar-v3.webp',
+                'image_path' => '/assets/images/catalog/pln-pascabayar-v4.webp',
                 'sort_order' => ((int) $plnCategory->sort_order) + 1,
                 'is_active' => true,
             ]
