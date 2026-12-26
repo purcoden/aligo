@@ -57,6 +57,9 @@ class ProgressivePricing
         'shopee-pay',
         'shopeepay',
         'linkaja',
+        'tapcash-bni',
+        'i-saku',
+        'isaku',
     ];
 
     public static function resolveGroup(?string $categorySlug): string
