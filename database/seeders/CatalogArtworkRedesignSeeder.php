@@ -77,14 +77,28 @@ class CatalogArtworkRedesignSeeder extends Seeder
         ];
     }
 
+    /** @return array<int, string> */
+    public static function v5Slugs(): array
+    {
+        return [
+            'valorant',
+            'garena',
+            'ragnarok-x-next-generation',
+            'league-of-legends-wild-rift',
+        ];
+    }
+
     public function run(): void
     {
         $v4 = array_flip(self::v4Slugs());
+        $v5 = array_flip(self::v5Slugs());
 
         foreach (self::slugs() as $slug) {
-            $path = isset($v4[$slug])
-                ? "/assets/images/catalog/{$slug}-v4.webp"
-                : "/assets/images/catalog/{$slug}-redesign.webp";
+            $path = isset($v5[$slug])
+                ? "/assets/images/catalog/{$slug}-v5.webp"
+                : (isset($v4[$slug])
+                    ? "/assets/images/catalog/{$slug}-v4.webp"
+                    : "/assets/images/catalog/{$slug}-redesign.webp");
 
             ServiceCategory::where('slug', $slug)->update([
                 'image_path' => $path,
@@ -92,9 +106,10 @@ class CatalogArtworkRedesignSeeder extends Seeder
             ]);
         }
 
-        // Pastikan kategori yang belum masuk slugs() (wuthering-waves, ragnarok-x-next-generation, garena) ikut terupdate ke v4.
         foreach (self::v4Slugs() as $slug) {
-            $path = "/assets/images/catalog/{$slug}-v4.webp";
+            $path = isset($v5[$slug])
+                ? "/assets/images/catalog/{$slug}-v5.webp"
+                : "/assets/images/catalog/{$slug}-v4.webp";
             ServiceCategory::where('slug', $slug)->update([
                 'image_path' => $path,
                 'image_thumb' => $path,
