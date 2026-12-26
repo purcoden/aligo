@@ -339,7 +339,7 @@ class CheckoutController extends Controller
         // Validasi pelanggan PLN (Token PLN vs PLN Pascabayar) server-side, maks. 30 menit.
         $plnInquiry = null;
         $plnPostpaidInquiry = null;
-        $isPlnPostpaid = $category->slug === 'pln'
+        $isPlnPostpaid = in_array($category->slug, ['pln', 'pln-pascabayar'], true)
             && (data_get($service->meta, 'billing_type') === 'postpaid'
                 || $service->code === (string) config('digiflazz.pln_postpaid_sku', 'post816850'));
 

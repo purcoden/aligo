@@ -855,14 +855,14 @@ class StorefrontController extends Controller
             // Cek ID memakai API nickname VIP Reseller; endpoint checkId() menolak bila VIP nonaktif
             // (Digiflazz tidak menyediakannya). Tanpa gerbang yang sama di sini, halaman tetap mewajibkan
             // verifikasi yang mustahil dan pesanan game tidak bisa dibuat.
-            'nicknameUrl' => $category->slug === 'pln'
+            'nicknameUrl' => in_array($category->slug, ['pln', 'pln-pascabayar'], true)
                 ? route('storefront.check-id', $category->slug)
                 : (($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null),
-            'requireCheck' => $category->slug === 'pln'
+            'requireCheck' => in_array($category->slug, ['pln', 'pln-pascabayar'], true)
                 ? true
                 : ($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])),
-            'isPlnInquiry' => $category->slug === 'pln',
-            'plnPostpaid'  => $category->slug === 'pln'
+            'isPlnInquiry' => in_array($category->slug, ['pln', 'pln-pascabayar'], true),
+            'plnPostpaid'  => $category->slug === 'pln-pascabayar'
                 ? (function () use ($services) {
                     $postpaidSku = (string) config('digiflazz.pln_postpaid_sku', 'post816850');
                     $postpaidService = $services->first(fn (VipService $s) => data_get($s->meta, 'billing_type') === 'postpaid' || $s->code === $postpaidSku);
@@ -880,12 +880,14 @@ class StorefrontController extends Controller
                 : null,
 
             'quantity'   => $this->quantityRules($category, $services),
-            'categories' => $this->nominalGroups(
-                $category,
-                $category->slug === 'pln'
-                    ? $services->reject(fn (VipService $s) => data_get($s->meta, 'billing_type') === 'postpaid' || $s->code === (string) config('digiflazz.pln_postpaid_sku', 'post816850'))->values()
-                    : $services
-            ),
+            'categories' => $category->slug === 'pln-pascabayar'
+                ? []
+                : $this->nominalGroups(
+                    $category,
+                    $category->slug === 'pln'
+                        ? $services->reject(fn (VipService $s) => data_get($s->meta, 'billing_type') === 'postpaid' || $s->code === (string) config('digiflazz.pln_postpaid_sku', 'post816850'))->values()
+                        : $services
+                ),
 
             'checkoutUrl' => route('storefront.checkout'),
             'quoteUrl' => route('storefront.checkout-quote'),

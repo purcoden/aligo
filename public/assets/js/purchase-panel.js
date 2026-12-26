@@ -296,7 +296,7 @@
     var requireCheck = Boolean(detail.requireCheck) && canCheckId;
     var isPlnInquiry = Boolean(detail.isPlnInquiry) && canCheckId;
     var plnPostpaid = detail.plnPostpaid && typeof detail.plnPostpaid === 'object' ? detail.plnPostpaid : null;
-    var plnMode = 'token'; // 'token' | 'postpaid'
+    var plnMode = plnPostpaid ? 'postpaid' : 'token'; // dedicated page mode
     var lastPostpaidBill = null;
 
     // Produk kode/voucher: tidak ada kolom Data Tujuan. Provider tetap butuh
@@ -835,17 +835,9 @@
             zoneFieldHtml() +
           '</div>';
 
-      var plnTabsHtml = (isPlnInquiry && plnPostpaid)
-        ? '<div class="pp-pln-tabs" role="tablist" aria-label="Pilih layanan PLN">' +
-            '<button type="button" role="tab" class="pp-pln-tab' + (plnMode === 'token' ? ' is-active' : '') + '" data-role="pp-pln-tab" data-mode="token" aria-selected="' + (plnMode === 'token' ? 'true' : 'false') + '">Token Listrik</button>' +
-            '<button type="button" role="tab" class="pp-pln-tab' + (plnMode === 'postpaid' ? ' is-active' : '') + '" data-role="pp-pln-tab" data-mode="postpaid" aria-selected="' + (plnMode === 'postpaid' ? 'true' : 'false') + '">Bayar Tagihan</button>' +
-          '</div>'
-        : '';
-
       accountStepEl.innerHTML =
         stepHeaderHtml(STEP_ACCOUNT, detail.accountHeading || 'Data Tujuan') +
         '<div class="pp-step__body">' +
-        plnTabsHtml +
         fieldsHtml +
         statusHtml +
         // Kotak "Informasi" amber — ringkasan keterangan provider yang penting
@@ -854,15 +846,9 @@
         '<div class="pp-account-notice" data-role="pp-account-notice" hidden></div>' +
         '</div>';
 
-      if (isPlnInquiry && plnPostpaid) {
-        var tabBtns = accountStepEl.querySelectorAll('[data-role="pp-pln-tab"]');
-        tabBtns.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var nextMode = btn.getAttribute('data-mode');
-            if (!nextMode || nextMode === plnMode) return;
-            switchPlnMode(nextMode);
-          });
-        });
+      // Halaman khusus Tagihan Listrik PLN (/produk/pln-pascabayar): sembunyikan grid nominal token.
+      if (isPlnInquiry && plnPostpaid && nominalStepEl) {
+        nominalStepEl.hidden = true;
       }
 
       renderAccountNotice();
@@ -1044,46 +1030,6 @@
       if (!isPlnInquiry) return;
       var spinner = accountStepEl.querySelector('[data-role="pp-pln-spinner"]');
       if (spinner) spinner.hidden = !visible;
-    }
-
-    function switchPlnMode(nextMode) {
-      if (!isPlnInquiry || !plnPostpaid) return;
-      plnMode = nextMode === 'postpaid' ? 'postpaid' : 'token';
-      if (checkIdTimer) clearTimeout(checkIdTimer);
-      checkIdTimer = null;
-      checkSeq++;
-      state.checking = false;
-      state.recheckPending = false;
-      state.idVerified = false;
-      state.nickname = null;
-      state.selectedNominal = null;
-      lastVerifiedPlnDigits = null;
-      lastPostpaidBill = null;
-      setPlnSpinner(false);
-
-      // Update tab active states
-      accountStepEl.querySelectorAll('[data-role="pp-pln-tab"]').forEach(function (btn) {
-        var active = btn.getAttribute('data-mode') === plnMode;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-
-      // Tampilkan / sembunyikan pilihan nominal Token Listrik
-      if (nominalStepEl) {
-        nominalStepEl.hidden = (plnMode === 'postpaid');
-      }
-
-      renderCheckStatus(null);
-      renderOrderSummary();
-      renderPaymentStep();
-
-      // Jika nomor sudah 11-12 digit saat pindah tab, jadwalkan inquiry otomatis
-      if (isPlnFormatReady(state.target)) {
-        checkIdTimer = setTimeout(function () {
-          checkIdTimer = null;
-          checkId();
-        }, DEBOUNCE_CHECK_MS);
-      }
     }
 
     /** Dipanggil tiap ID/Server berubah. Membatalkan verifikasi sebelumnya —

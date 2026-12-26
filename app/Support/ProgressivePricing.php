@@ -63,7 +63,7 @@ class ProgressivePricing
     {
         $slug = strtolower(trim((string) $categorySlug));
 
-        if ($slug === 'pln') {
+        if (in_array($slug, ['pln', 'pln-pascabayar'], true)) {
             return self::GROUP_PLN;
         }
 
