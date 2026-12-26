@@ -107,9 +107,11 @@ class CatalogArtworkRedesignSeeder extends Seeder
         }
 
         foreach (self::v4Slugs() as $slug) {
-            $path = isset($v5[$slug])
-                ? "/assets/images/catalog/{$slug}-v5.webp"
-                : "/assets/images/catalog/{$slug}-v4.webp";
+            $path = $slug === 'garena'
+                ? '/assets/images/catalog/garena-v6.webp'
+                : (isset($v5[$slug])
+                    ? "/assets/images/catalog/{$slug}-v5.webp"
+                    : "/assets/images/catalog/{$slug}-v4.webp");
             ServiceCategory::where('slug', $slug)->update([
                 'image_path' => $path,
                 'image_thumb' => $path,
