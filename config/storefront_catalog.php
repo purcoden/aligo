@@ -25,8 +25,7 @@ return [
         'e-wallet'       => 'E-Wallet',
         'internet-pulsa' => 'Internet & Pulsa',
         'telpon-sms'     => 'Telpon & SMS',
-        'pln'            => 'PLN',
-        'streaming'      => 'Streaming',
+        'pln-streaming'  => 'PLN & Streaming',
     ],
 
     // kategori provider (case-insensitive) -> filter
@@ -35,8 +34,8 @@ return [
         'e-wallet'       => ['E-Money', 'E-Wallet'],
         'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Aktivasi Voucher', 'Aktivasi Perdana'],
         'telpon-sms'     => ['Paket SMS & Telpon'],
-        'streaming'      => ['Streaming'],
-        // PLN, TV, Gas, Voucher, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
+        'pln-streaming'  => ['PLN', 'Streaming'],
+        // TV, Gas, Voucher, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
     ],
 
     // Brand voucher game (kategori provider-nya "Voucher") yang harus masuk Game.

@@ -42,11 +42,11 @@ class CatalogGroupsTest extends TestCase
         ['SMARTFREN', 'prepaid', ['Pulsa'], ['internet-pulsa']],
         ['by.U', 'prepaid', [], ['internet-pulsa']],                // cadangan brand (data lama)
         // PLN & Streaming & Voucher & Layanan
-        ['PLN', 'prepaid', ['PLN'], ['pln']],
+        ['PLN', 'prepaid', ['PLN'], ['pln-streaming']],
         ['Pertamina Gas', 'prepaid', ['Gas'], ['layanan']],
         ['K-VISION dan GOL', 'prepaid', ['TV'], ['layanan']],
         ['Google Play', 'prepaid', ['Voucher'], ['layanan']],       // voucher digital non-game
-        ['Netflix', 'prepaid', ['Streaming'], ['streaming']],       // streaming masuk filter streaming
+        ['Netflix', 'prepaid', ['Streaming'], ['pln-streaming']],   // streaming masuk filter PLN & Streaming
         ['PDAM', 'prepaid', ['PDAM'], ['layanan']],
     ];
 
@@ -118,7 +118,7 @@ class CatalogGroupsTest extends TestCase
 
         // Tombol berurutan sesuai config, hanya yang berisi produk.
         preg_match_all('/data-tgz-tab="([^"]+)"/', $html, $m);
-        $this->assertSame(['semua', 'game', 'e-wallet', 'internet-pulsa', 'telpon-sms', 'pln', 'streaming'], $m[1]);
+        $this->assertSame(['semua', 'game', 'e-wallet', 'internet-pulsa', 'telpon-sms', 'pln-streaming'], $m[1]);
 
         // Panel dibaca dari markup: key => daftar slug kartu di dalamnya.
         $panels = [];
@@ -165,7 +165,7 @@ class CatalogGroupsTest extends TestCase
     public function test_provider_category_decides_when_brand_is_unknown_and_game_never_absorbs_services(): void
     {
         $this->make('Voucher Streaming X', 'prepaid', ['Voucher']);
-        $this->make('PLN Token', 'prepaid', ['PLN']);
+        $this->make('PDAM Kota', 'prepaid', ['PDAM']);
         $this->make('Pertagas', 'prepaid', ['Gas']);
 
         $cats = ServiceCategory::all();
