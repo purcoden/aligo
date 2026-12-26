@@ -80,9 +80,9 @@
   var DIAMOND_ICON_FILE = 'aligo-diamond-icon.webp';
   var DEBOUNCE_CHECK_MS = 800;
   // Filter rentang harga baru ditampilkan kalau satu grup nominal punya lebih
-  // dari ini banyak item — grup kecil (Free Fire, PLN, dst) tidak perlu
-  // difilter sama sekali.
-  var NOMINAL_FILTER_THRESHOLD = 24;
+  // Tampilkan filter harga hanya jika produk memiliki minimal 15 nominal aktif
+  // yang benar-benar tersedia di storefront.
+  var NOMINAL_FILTER_THRESHOLD = 15;
   // Rentang harga filter nominal: tetap untuk semua kategori.
   // min/max keduanya inklusif; item tepat di batas masuk rentang bawahnya
   // (250.000 -> "100.000–250.000"), kecuali batas rentang pertama (< 100.000).
@@ -1384,7 +1384,10 @@
      * @return {Array<{key: string, label: string, min: number, max: number|null}>}
      */
     function buildPriceBrackets(items) {
-      if (items.length <= NOMINAL_FILTER_THRESHOLD) return [];
+      var availableCount = (items || []).filter(function (item) {
+        return !isOutOfStock(item);
+      }).length;
+      if (availableCount < NOMINAL_FILTER_THRESHOLD) return [];
       return PRICE_BRACKETS;
     }
 
