@@ -62,10 +62,39 @@ class CatalogArtworkRedesignSeeder extends Seeder
         ];
     }
 
+    /** @return array<int, string> */
+    public static function v4Slugs(): array
+    {
+        return [
+            'whiteout-survival-frost-star',
+            'wuthering-waves',
+            'ragnarok-x-next-generation',
+            'marvel-rivals',
+            'league-of-legends-pc',
+            'valorant',
+            'garena',
+            'delta-force',
+        ];
+    }
+
     public function run(): void
     {
+        $v4 = array_flip(self::v4Slugs());
+
         foreach (self::slugs() as $slug) {
-            $path = "/assets/images/catalog/{$slug}-redesign.webp";
+            $path = isset($v4[$slug])
+                ? "/assets/images/catalog/{$slug}-v4.webp"
+                : "/assets/images/catalog/{$slug}-redesign.webp";
+
+            ServiceCategory::where('slug', $slug)->update([
+                'image_path' => $path,
+                'image_thumb' => $path,
+            ]);
+        }
+
+        // Pastikan kategori yang belum masuk slugs() (wuthering-waves, ragnarok-x-next-generation, garena) ikut terupdate ke v4.
+        foreach (self::v4Slugs() as $slug) {
+            $path = "/assets/images/catalog/{$slug}-v4.webp";
             ServiceCategory::where('slug', $slug)->update([
                 'image_path' => $path,
                 'image_thumb' => $path,
