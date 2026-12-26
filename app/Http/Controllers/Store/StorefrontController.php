@@ -1186,13 +1186,22 @@ class StorefrontController extends Controller
             if ($catName === 'k-vision dan gol') {
                 return 'paket-tv';
             }
+            if ($catName === 'vidio') {
+                $fType = app(\App\Services\Fulfillment\FulfillmentMapping::class)->resolve($service)->type;
+                return in_array($fType, [\App\Enums\FulfillmentResultType::ACCESS, \App\Enums\FulfillmentResultType::CODE], true)
+                    ? 'akun-voucher'
+                    : 'aktivasi-langsung';
+            }
             if ($catName === 'wetv') {
-                return 'membership-voucher';
+                $fType = app(\App\Services\Fulfillment\FulfillmentMapping::class)->resolve($service)->type;
+                return in_array($fType, [\App\Enums\FulfillmentResultType::ACCESS, \App\Enums\FulfillmentResultType::CODE], true)
+                    ? 'membership-voucher'
+                    : 'aktivasi-langsung';
             }
             if (in_array($catName, [
                 'alfamart voucher', 'indomaret', 'google play indonesia',
                 'razer gold', 'spotify', 'steam wallet (idr)',
-                'unipin voucher', 'vidio',
+                'unipin voucher',
             ], true)) {
                 return 'voucher-digital';
             }
@@ -1259,6 +1268,8 @@ class StorefrontController extends Controller
             'token-pertagas'      => 'Token Pertagas',
             'paket-tv'            => 'Paket TV K-Vision & GOL',
             'voucher-digital'     => 'Kode Voucher',
+            'aktivasi-langsung'   => 'Aktivasi Langsung',
+            'akun-voucher'        => 'Akun & Voucher',
             'membership-voucher'  => 'Membership & Voucher',
             'paket-telepon'       => 'Paket Telepon & SMS',
             'masa-aktif'          => 'Masa Aktif Kartu',
