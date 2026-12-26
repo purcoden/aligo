@@ -1192,7 +1192,7 @@ class StorefrontController extends Controller
                 return 'weekly-monthly-pack';
             }
             if (str_contains($name, 'twilight pass')) {
-                return 'twilight-pass';
+                return 'weekly-diamond-pass';
             }
             if (str_contains($name, 'starlight')) {
                 return 'starlight-member';
