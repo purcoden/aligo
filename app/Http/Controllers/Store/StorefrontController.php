@@ -1171,10 +1171,7 @@ class StorefrontController extends Controller
         }
 
         if ($category->kind === VipService::KIND_PREPAID) {
-            if ($catName === 'wetv') {
-                return 'membership-voucher';
-            }
-            if (in_array($catName, ['dana', 'go pay', 'ovo', 'shopee pay', 'linkaja'], true)) {
+            if (in_array($catName, ['dana', 'go pay', 'ovo', 'shopee pay', 'linkaja', 'tapcash bni', 'i.saku'], true)) {
                 return 'saldo-ewallet';
             }
             if ($catName === 'pln') {
