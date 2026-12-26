@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\VipaymentClient;
 use App\Support\DevSimulator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +17,6 @@ class DevSimulatorAndFlowTest extends TestCase
         config()->set('dev_simulator.enabled', false);
 
         $this->assertFalse(DevSimulator::isActive('vipayment'));
-        $this->assertFalse(DevSimulator::isActive('tripay'));
         $this->assertFalse(DevSimulator::isActive('storage'));
     }
 
@@ -46,37 +44,6 @@ class DevSimulatorAndFlowTest extends TestCase
 
         $status = $client->status('game', $order['trxid']);
         $this->assertSame('success', $status['status']);
-
-        Http::assertNothingSent();
-    }
-
-    public function test_dev_simulator_tripay_works_without_external_http(): void
-    {
-        Http::fake();
-
-        config()->set('dev_simulator.enabled', true);
-        config()->set('dev_simulator.services.tripay', true);
-        config()->set('tripay.api_key', '');
-        config()->set('tripay.private_key', '');
-        config()->set('tripay.merchant_code', '');
-
-        $client = new TripayClient();
-
-        $this->assertTrue($client->isSimulated());
-
-        $channels = $client->paymentChannels();
-        $this->assertIsArray($channels);
-        $this->assertNotEmpty($channels);
-
-        $tx = $client->createTransaction([
-            'merchant_ref' => 'FAV-DEV-001',
-            'method'       => 'BRIVA',
-            'amount'       => 25000,
-        ]);
-
-        $this->assertSame('FAV-DEV-001', $tx['merchant_ref']);
-        $this->assertSame('UNPAID', $tx['status']);
-        $this->assertNotEmpty($tx['pay_code']);
 
         Http::assertNothingSent();
     }

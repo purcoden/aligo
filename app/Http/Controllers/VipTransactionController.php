@@ -355,21 +355,18 @@ class VipTransactionController extends Controller
     }
 
     /**
-     * Tarik status pembayaran langsung dari Tripay (transaction/detail) —
-     * untuk kasus callback tidak sampai. Pemrosesnya sama dengan callback
-     * dan tripay:reconcile, jadi aman diklik berulang.
+     * Tarik status pembayaran langsung dari Duitku (transactionStatus) —
+     * untuk kasus callback tidak sampai. Aman diklik berulang.
      */
     public function syncPayment(VipTransaction $vipTransaction, PaymentService $payments): JsonResponse
     {
-        if (!in_array($vipTransaction->payment_gateway, [VipTransaction::GATEWAY_TRIPAY, VipTransaction::GATEWAY_DUITKU], true)) {
-            return response()->json(['message' => 'Transaksi ini tidak dibayar lewat gateway otomatis (Duitku/Tripay).'], 422);
+        if ($vipTransaction->payment_gateway !== VipTransaction::GATEWAY_DUITKU) {
+            return response()->json(['message' => 'Transaksi ini tidak dibayar lewat gateway otomatis (Duitku).'], 422);
         }
 
         if ($vipTransaction->payment_status !== VipTransaction::PAY_UNPAID) {
             return response()->json(['message' => 'Status pembayaran sudah final.'], 422);
         }
-
-        $gatewayLabel = $vipTransaction->payment_gateway === VipTransaction::GATEWAY_DUITKU ? 'Duitku' : 'Tripay';
 
         try {
             $log = $payments->syncFromGateway($vipTransaction);
@@ -377,31 +374,25 @@ class VipTransactionController extends Controller
             report($e);
 
             return response()->json([
-                'message' => SafeMessage::forUser($e, "Gagal menghubungi {$gatewayLabel}. Coba lagi beberapa saat lagi."),
+                'message' => SafeMessage::forUser($e, 'Gagal menghubungi Duitku. Coba lagi beberapa saat lagi.'),
             ], 502);
         }
 
         if ($log === null) {
-            if ($vipTransaction->payment_gateway === VipTransaction::GATEWAY_TRIPAY
-                && (string) data_get($vipTransaction->meta, 'tripay_reference') === '') {
-                return response()->json(['message' => 'Transaksi ini belum punya reference Tripay.'], 422);
-            }
-
-            if ($vipTransaction->payment_gateway === VipTransaction::GATEWAY_DUITKU
-                && (string) $vipTransaction->payment_reference === '') {
+            if ((string) $vipTransaction->payment_reference === '') {
                 return response()->json(['message' => 'Transaksi ini belum punya merchantOrderId Duitku.'], 422);
             }
 
             return response()->json([
-                'message'        => "Status {$gatewayLabel}: belum ada perubahan, pembayaran masih menunggu.",
+                'message'        => 'Status Duitku: belum ada perubahan, pembayaran masih menunggu.',
                 'payment_status' => $vipTransaction->fresh()->payment_status,
             ]);
         }
 
-        LogHelper::storeLog('Sinkron Pembayaran Tripay', "Cek status {$vipTransaction->reference}: " . ($log->status ?? '-'));
+        LogHelper::storeLog('Sinkron Pembayaran Duitku', "Cek status {$vipTransaction->reference}: " . ($log->status ?? '-'));
 
         return response()->json([
-            'message'        => 'Status Tripay: ' . ($log->status ?? '-') . '. ' . ($log->note ?? ''),
+            'message'        => 'Status Duitku: ' . ($log->status ?? '-') . '. ' . ($log->note ?? ''),
             'payment_status' => $vipTransaction->fresh()->payment_status,
         ]);
     }

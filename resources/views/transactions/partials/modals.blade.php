@@ -124,7 +124,7 @@
                         <span class="value" id="trxPaymentGroup">-</span>
                     </div>
                     <div class="ios-row d-none" id="trxTripayRefRow">
-                        <span class="label">Ref. Tripay</span>
+                        <span class="label">Ref. Gateway</span>
                         <span class="value font-monospace" id="trxTripayRef">-</span>
                     </div>
                     <div class="ios-row d-none" id="trxMerchantRefRow">
@@ -144,9 +144,9 @@
                         <span class="value" id="trxPaidAt">-</span>
                     </div>
                     <div class="ios-row d-none" id="trxTripaySyncRow">
-                        <span class="label">Tripay</span>
+                        <span class="label">Duitku</span>
                         <span class="value">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;" onclick="syncTripayPayment()">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;" onclick="syncGatewayPayment()">
                                 <i class="fa-solid fa-rotate me-1"></i> Cek Status
                             </button>
                         </span>

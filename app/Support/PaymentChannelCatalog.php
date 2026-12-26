@@ -6,11 +6,10 @@ use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
 use App\Models\VipTransaction;
 use App\Services\Duitku\DuitkuClient;
-use App\Services\Tripay\TripayClient;
 
 /**
  * Merangkai config/payment_channels.php + PaymentSetting + channel aktif
- * Tripay menjadi satu payload untuk purchase-panel.js. Hanya ATURAN fee yang
+ * Duitku menjadi satu payload untuk purchase-panel.js. Hanya ATURAN fee yang
  * dikirim; fee final dihitung ulang otoritatif oleh PaymentService::quote()
  * saat checkout.
  */
@@ -63,17 +62,13 @@ class PaymentChannelCatalog
             $groupFee = $settingsKey ? $settings->feeRuleFor($settingsKey) : ['flat' => 0, 'percent' => 0.0];
 
             $methods = collect($group['methods'])
-                // Dua gerbang independen (AND): AKTIF di Tripay (provider)
+                // Dua gerbang independen (AND): AKTIF di Duitku (provider)
                 // DAN diizinkan tampil dari admin (channelEnabled — toggle
                 // per channel, beda dari isActive() yang levelnya grup).
-                ->filter(fn(array $method, string $code) => self::gatewayChannelActive($method)
+                ->filter(fn(array $method, string $code) => self::gatewayChannelActive($method, $key)
                     && (!$settingsKey || $settings->channelEnabled($settingsKey, $code)))
                 ->map(function (array $method, string $code) use ($settings, $settingsKey, $groupFee) {
                     $fee = $settingsKey ? $settings->feeRuleFor($settingsKey, $code) : $groupFee;
-
-                    $limits = self::activeGateway() === VipTransaction::GATEWAY_TRIPAY
-                        ? self::tripayLimits($method)
-                        : ['min' => null, 'max' => null];
 
                     return array_filter([
                         'code'  => $code,
@@ -81,16 +76,12 @@ class PaymentChannelCatalog
                         'logo'  => Media::publicUrl('assets/images/payment/' . $method['logo']) ?? asset('assets/images/payment/' . $method['logo']),
                         // Hanya dikirim bila berbeda dari biaya grup (Alfamart/Indomaret).
                         'fee'   => $fee !== $groupFee ? $fee : null,
-                        // Batas nominal Tripay — berlaku untuk TOTAL tagihan
-                        // (harga + biaya layanan), bukan harga produk saja.
-                        'min'   => $limits['min'],
-                        'max'   => $limits['max'],
                     ], fn($v) => $v !== null);
                 })
                 ->values()
                 ->all();
 
-            // Grup gateway yang seluruh channel-nya nonaktif di Tripay tidak
+            // Grup gateway yang seluruh channel-nya nonaktif di Duitku tidak
             // ditampilkan sama sekali.
             if ($methods === []) {
                 continue;
@@ -130,74 +121,16 @@ class PaymentChannelCatalog
             return false;
         }
 
-        return self::gatewayChannelActive($method);
+        return self::gatewayChannelActive($method, $group);
     }
 
     /**
-     * Kode Tripay yang dipakai untuk satu metode: 'tripay' boleh string atau
-     * daftar kandidat — yang pertama aktif di akun merchant menang. Bila
-     * daftar channel tidak diketahui (Tripay down), kandidat pertama dipakai.
-     *
-     * @param array<string, mixed> $method
-     */
-    public static function resolveTripayCode(array $method): ?string
-    {
-        $candidates = array_values(array_filter((array) ($method['tripay'] ?? []), 'is_string'));
-
-        if ($candidates === []) {
-            return null;
-        }
-
-        // activeChannelCodes() di-cache (config tripay.channel_cache_minutes).
-        $active = app(TripayClient::class)->activeChannelCodes();
-
-        if ($active === null) {
-            return $candidates[0];
-        }
-
-        foreach ($candidates as $code) {
-            if (in_array($code, $active, true)) {
-                return $code;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Minimal & maksimal nominal channel Tripay (minimum_amount /
-     * maximum_amount dari merchant/payment-channel). Null = tanpa batas
-     * diketahui (metode manual, atau daftar channel tidak bisa diambil).
-     *
-     * @param  array<string, mixed> $method
-     * @return array{min: int|null, max: int|null}
-     */
-    public static function tripayLimits(array $method): array
-    {
-        $code    = self::resolveTripayCode($method);
-        $channel = $code ? app(TripayClient::class)->channel($code) : null;
-
-        $min = (int) data_get($channel, 'minimum_amount', 0);
-        $max = (int) data_get($channel, 'maximum_amount', 0);
-
-        return ['min' => $min > 0 ? $min : null, 'max' => $max > 0 ? $max : null];
-    }
-
-    /**
-     * Gateway pembayaran otomatis yang aktif saat ini.
-     * Duitku diprioritaskan bila kredensialnya terisi; fallback ke Tripay
-     * bila Tripay dikonfigurasi/disimulasikan; null bila hanya pembayaran manual.
+     * Gateway pembayaran otomatis yang aktif saat ini (Duitku-only).
      */
     public static function activeGateway(): ?string
     {
         if (app(DuitkuClient::class)->isConfigured()) {
             return VipTransaction::GATEWAY_DUITKU;
-        }
-
-        $tripay = app(TripayClient::class);
-
-        if ($tripay->isConfigured() || $tripay->isSimulated()) {
-            return VipTransaction::GATEWAY_TRIPAY;
         }
 
         return null;
@@ -235,21 +168,22 @@ class PaymentChannelCatalog
     }
 
     /**
-     * Metode gateway tampil hanya bila gateway aktif dan kodenya tersedia di
-     * akun merchant. Metode manual (tanpa kunci 'tripay'/'duitku') selalu lolos.
+     * Metode gateway tampil hanya bila Duitku aktif dan kodenya tersedia di
+     * akun merchant. Grup manual (manual_transfer, qris_manual) selalu lolos.
      *
      * @param array<string, mixed> $method
      */
-    private static function gatewayChannelActive(array $method): bool
+    private static function gatewayChannelActive(array $method, string $groupKey = ''): bool
     {
-        if (empty($method['tripay']) && empty($method['duitku'])) {
+        if (in_array($groupKey, [VipTransaction::GROUP_MANUAL_TRANSFER, VipTransaction::GROUP_QRIS_MANUAL], true)) {
             return true;
         }
 
-        return match (self::activeGateway()) {
-            VipTransaction::GATEWAY_DUITKU => self::resolveDuitkuCode($method) !== null,
-            VipTransaction::GATEWAY_TRIPAY => self::resolveTripayCode($method) !== null,
-            default                        => false,
-        };
+        if (empty($method['duitku'])) {
+            return false;
+        }
+
+        return self::activeGateway() === VipTransaction::GATEWAY_DUITKU
+            && self::resolveDuitkuCode($method) !== null;
     }
 }

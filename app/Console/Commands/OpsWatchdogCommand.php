@@ -47,11 +47,6 @@ class OpsWatchdogCommand extends Command
             if (str_starts_with($name, 'digiflazz-') && !config('digiflazz.fulfillment_enabled')) {
                 continue;
             }
-            // Pembayaran FAVOR manual: tanpa kredensial Tripay jadwalnya tidak ada.
-            if (str_starts_with($name, 'tripay-')
-                && !(filled(config('tripay.api_key')) && filled(config('tripay.private_key')) && filled(config('tripay.merchant_code')))) {
-                continue;
-            }
 
             $last  = Heartbeat::last($name);
             $limit = Carbon::now()->subMinutes(max(1, (int) $minutes));

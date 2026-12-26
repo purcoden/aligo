@@ -517,11 +517,11 @@
                 }
             }
 
-            // Tarik status pembayaran dari Tripay (callback tidak sampai).
-            function syncTripayPayment() {
+            // Tarik status pembayaran dari Duitku (callback tidak sampai).
+            function syncGatewayPayment() {
                 if (!currentTrxId) return;
 
-                showLoadingIos('Mengecek status di Tripay...');
+                showLoadingIos('Mengecek status di Duitku...');
 
                 $.ajax({
                     url: `${routes.base}/${currentTrxId}/sync-payment`,

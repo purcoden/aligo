@@ -309,8 +309,8 @@ class SiteMaintenanceControlTest extends TestCase
         $json->assertStatus(503)->assertHeader('Retry-After', '300');
         $this->assertStringContainsString('no-store', (string) $json->headers->get('Cache-Control'));
 
-        // All 4 active webhook endpoints bypass Full Maintenance Mode
-        foreach (['/webhooks/duitku', '/webhooks/digiflazz', '/webhooks/tripay', '/webhooks/vipayment'] as $webhookPath) {
+        // All active webhook endpoints bypass Full Maintenance Mode
+        foreach (['/webhooks/duitku', '/webhooks/digiflazz', '/webhooks/vipayment'] as $webhookPath) {
             $res = $this->postJson($webhookPath, []);
             $this->assertFalse((bool) $res->json('maintenance'), "Webhook {$webhookPath} should bypass maintenance.");
         }

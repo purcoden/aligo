@@ -14,7 +14,6 @@ use App\Http\Controllers\Store\DashboardController as StoreDashboardController;
 use App\Http\Controllers\Store\DashboardOrderController;
 use App\Http\Controllers\Store\EmailVerificationController;
 use App\Http\Controllers\Webhooks\VipaymentWebhookController;
-use App\Http\Controllers\Webhooks\TripayWebhookController;
 use App\Http\Controllers\Store\StorefrontController;
 use App\Http\Controllers\Store\AuthController as StoreAuthController;
 use App\Http\Controllers\Store\PasswordResetController;
@@ -415,7 +414,7 @@ Route::prefix('admin')->group(function () {
             Route::post('/{vipTransaction}/verify-payment', [VipTransactionController::class, 'verifyPayment'])->name('verify-payment')->middleware('checkAccess:transactions,edit');
             Route::post('/{vipTransaction}/reject-payment', [VipTransactionController::class, 'rejectPayment'])->name('reject-payment')->middleware('checkAccess:transactions,edit');
 
-            // Cek status ke Tripay bila callback tidak sampai.
+            // Cek status ke Duitku bila callback tidak sampai.
             Route::post('/{vipTransaction}/sync-payment', [VipTransactionController::class, 'syncPayment'])->name('sync-payment')->middleware('checkAccess:transactions,edit');
         });
 
@@ -516,13 +515,6 @@ Route::post('/webhooks/vipayment', VipaymentWebhookController::class)
 Route::post('/webhooks/digiflazz', \App\Http\Controllers\Webhooks\DigiflazzWebhookController::class)
     ->middleware('throttle:300,1,webhook-digiflazz:')
     ->name('webhooks.digiflazz');
-
-// Callback Tripay: diverifikasi lewat X-Callback-Signature (HMAC-SHA256).
-// Wajib dikecualikan dari CSRF di bootstrap/app.php. URL ini dikirim sebagai
-// callback_url per transaksi, jadi tidak wajib diisi di dashboard Tripay.
-Route::post('/webhooks/tripay', TripayWebhookController::class)
-    ->middleware('throttle:300,1,webhook-tripay:')
-    ->name('webhooks.tripay');
 
 // Callback Duitku: diverifikasi lewat MD5(merchantCode + amount + merchantOrderId + apiKey).
 // Wajib dikecualikan dari CSRF di bootstrap/app.php.

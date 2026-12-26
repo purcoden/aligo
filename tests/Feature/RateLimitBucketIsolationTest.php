@@ -211,10 +211,10 @@ class RateLimitBucketIsolationTest extends TestCase
 
         // Signature sengaja salah: yang diuji hanya bahwa request TIDAK ditolak
         // oleh limiter sebelum sampai ke verifikasi signature.
-        $tripay = $this->postJson('/webhooks/tripay', []);
+        $duitku = $this->postJson('/webhooks/duitku', []);
         $vipayment = $this->postJson('/webhooks/vipayment', []);
 
-        $this->assertNotThrottled($tripay, 'Webhook Tripay ter-throttle oleh traffic pelanggan.');
+        $this->assertNotThrottled($duitku, 'Webhook Duitku ter-throttle oleh traffic pelanggan.');
         $this->assertNotThrottled($vipayment, 'Webhook VIPayment ter-throttle oleh traffic pelanggan.');
     }
 

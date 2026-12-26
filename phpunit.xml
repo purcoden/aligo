@@ -31,9 +31,6 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <!-- Kunci provider SELALU kosong saat tes, apa pun isi .env lokal. -->
-        <env name="TRIPAY_API_KEY" value="" force="true"/>
-        <env name="TRIPAY_PRIVATE_KEY" value="" force="true"/>
-        <env name="TRIPAY_MERCHANT_CODE" value="" force="true"/>
         <env name="DUITKU_MERCHANT_CODE" value="" force="true"/>
         <env name="DUITKU_API_KEY" value="" force="true"/>
         <env name="DUITKU_IS_PRODUCTION" value="false" force="true"/>

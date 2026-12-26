@@ -117,103 +117,13 @@ class FinalDevelopmentAuditTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_simulated_tripay_checkout_and_internal_webhook_transitions(): void
+    public function test_manual_approval_and_digiflazz_fulfillment_flow(): void
     {
         Http::fake();
 
-        config()->set('dev_simulator.enabled', true);
-        config()->set('dev_simulator.services.tripay', true);
-        config()->set('dev_simulator.services.vipayment', true);
-        config()->set('tripay.api_key', '');
-        config()->set('tripay.private_key', '');
-        config()->set('tripay.merchant_code', '');
-        config()->set('vipayment.api_id', '');
-        config()->set('vipayment.api_key', '');
-
         [, $service] = $this->seedSellableGameService();
 
-        // 1. Checkout via simulated Tripay VA (no external HTTP)
-        $res = $this->postJson('/checkout', [
-            'service_id'      => $service->id,
-            'target'          => '87654321',
-            'zone'            => '4321',
-            'name'            => 'Siti Aminah',
-            'email'           => 'siti@gmail.com',
-            'phone'           => '081374928155',
-            'payment_group'   => 'virtual_account',
-            'payment_channel' => 'bri',
-        ]);
-
-        $res->assertStatus(201);
-        $ref = (string) $res->json('data.reference');
-        $trx = VipTransaction::where('reference', $ref)->firstOrFail();
-        $tripayRef = (string) ($trx->meta['tripay_reference'] ?? '');
-        $this->assertStringStartsWith('DEV-T-', $tripayRef);
-
-        // 2. Webhook rejects invalid signature with 403
-        config()->set('tripay.private_key', 'test-webhook-secret');
-        $badPayload = json_encode(['reference' => $tripayRef, 'merchant_ref' => $ref, 'status' => 'FAILED']);
-        $this->call('POST', '/webhooks/tripay', [], [], [], [
-            'CONTENT_TYPE'            => 'application/json',
-            'HTTP_X_CALLBACK_EVENT'   => 'payment_status',
-            'HTTP_X_CALLBACK_SIGNATURE' => 'invalid-hmac',
-        ], $badPayload)->assertStatus(403);
-
-        // 3. Valid HMAC webhook transitions order to EXPIRED
-        $expiredPayload = json_encode([
-            'reference'    => $tripayRef,
-            'merchant_ref' => $trx->payment_reference,
-            'status'       => 'EXPIRED',
-            'total_amount' => $trx->payment_amount,
-        ]);
-        $sigExpired = hash_hmac('sha256', $expiredPayload, 'test-webhook-secret');
-        $this->call('POST', '/webhooks/tripay', [], [], [], [
-            'CONTENT_TYPE'              => 'application/json',
-            'HTTP_X_CALLBACK_EVENT'     => 'payment_status',
-            'HTTP_X_CALLBACK_SIGNATURE' => $sigExpired,
-        ], $expiredPayload)->assertStatus(200)->assertJson(['success' => true]);
-
-        $this->assertSame(VipTransaction::PAY_EXPIRED, $trx->fresh()->payment_status);
-
-        // 4. Valid HMAC webhook transitions a fresh order to FAILED
-        $trx2 = VipTransaction::create([
-            'reference'            => 'FAV-FAIL-TEST-01',
-            'vip_service_id'       => $service->id,
-            'kind'                 => 'game',
-            'service_code'         => $service->code,
-            'service_name'         => $service->name,
-            'target'               => '11223344',
-            'zone'                 => '1234',
-            'quantity'             => 1,
-            'cost_price'           => 18000,
-            'sell_price'           => 20000,
-            'payment_amount'       => 20000,
-            'payment_fee'          => 0,
-            'payment_gateway'      => VipTransaction::GATEWAY_TRIPAY,
-            'payment_reference'    => 'FAV-FAIL-TEST-01-1',
-            'payment_group'        => 'virtual_account',
-            'payment_channel_code' => 'BRIVA',
-            'payment_status'       => VipTransaction::PAY_UNPAID,
-            'status'               => VipTransaction::STATUS_UNPAID,
-            'meta'                 => ['tripay_reference' => 'DEV-T-FAIL01'],
-        ]);
-
-        $failPayload = json_encode([
-            'reference'    => 'DEV-T-FAIL01',
-            'merchant_ref' => 'FAV-FAIL-TEST-01-1',
-            'status'       => 'FAILED',
-            'total_amount' => 20000,
-        ]);
-        $sigFail = hash_hmac('sha256', $failPayload, 'test-webhook-secret');
-        $this->call('POST', '/webhooks/tripay', [], [], [], [
-            'CONTENT_TYPE'              => 'application/json',
-            'HTTP_X_CALLBACK_EVENT'     => 'payment_status',
-            'HTTP_X_CALLBACK_SIGNATURE' => $sigFail,
-        ], $failPayload)->assertStatus(200)->assertJson(['success' => true]);
-
-        $this->assertSame(VipTransaction::PAY_FAILED, $trx2->fresh()->payment_status);
-
-        // 5. Manual approval -> Digiflazz (development, testing:true) fulfillment. VIPayment tidak lagi dipakai.
+        // Manual approval -> Digiflazz (development, testing:true) fulfillment. VIPayment tidak lagi dipakai.
         $role = Role::create(['name' => 'Verifier']);
         $admin = User::create([
             'role_id'  => $role->id,
@@ -345,13 +255,11 @@ class FinalDevelopmentAuditTest extends TestCase
     {
         config()->set('dev_simulator.enabled', true);
         config()->set('dev_simulator.services.vipayment', true);
-        config()->set('dev_simulator.services.tripay', true);
         config()->set('dev_simulator.services.storage', true);
 
         $this->app->detectEnvironment(fn () => 'production');
 
         $this->assertFalse(DevSimulator::isActive('vipayment'));
-        $this->assertFalse(DevSimulator::isActive('tripay'));
         $this->assertFalse(DevSimulator::isActive('storage'));
     }
 }

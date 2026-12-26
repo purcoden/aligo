@@ -19,6 +19,6 @@ return [
 
     // Origin tambahan (dipisah koma) untuk img-src, mis. CDN gambar R2.
     // Origin R2_PUBLIC_URL otomatis ikut.
-    'csp_extra_img_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('SECURITY_CSP_IMG_ORIGINS', 'https://tripay.co.id'))))),
+    'csp_extra_img_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('SECURITY_CSP_IMG_ORIGINS', ''))))),
 
 ];

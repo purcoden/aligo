@@ -154,11 +154,7 @@ class SchedulerRecoveryTest extends TestCase
         Artisan::call('schedule:list');
         $out = Artisan::output();
 
-        // Pembayaran FAVOR manual: Tripay hanya dijadwalkan bila kredensialnya ada.
-        $hasTripay = filled(config('tripay.api_key')) && filled(config('tripay.private_key')) && filled(config('tripay.merchant_code'));
-        $hasTripay
-            ? $this->assertStringContainsString('tripay:reconcile', $out)
-            : $this->assertStringNotContainsString('tripay:reconcile', $out);
+        $this->assertStringNotContainsString('tripay:reconcile', $out);
         $this->assertStringContainsString('payments:expire-unpaid', $out);
         $this->assertStringContainsString('ops:watchdog', $out);
         $this->assertStringNotContainsString('queue:work', $out);
@@ -219,65 +215,12 @@ class SchedulerRecoveryTest extends TestCase
         Http::assertNothingSent();
     }
 
-    // ------------------------------------------------------------ tripay:reconcile
+    // ------------------------------------------------------------ tripay decommissioned
 
-    public function test_tripay_reconcile_fails_safe_without_credentials(): void
+    public function test_tripay_webhook_and_reconcile_command_are_decommissioned(): void
     {
-        config(['tripay.api_key' => '', 'tripay.private_key' => '', 'tripay.merchant_code' => '']);
-        Http::fake();
-
-        $this->assertSame(1, Artisan::call('tripay:reconcile'));
-        Http::assertNothingSent();
-    }
-
-    public function test_tripay_reconcile_recovers_a_lost_paid_callback_and_is_idempotent(): void
-    {
-        config(['tripay.api_key' => 'k', 'tripay.private_key' => 's', 'tripay.merchant_code' => 'M1']);
-
-        $t = $this->trx([
-            'payment_gateway'   => VipTransaction::GATEWAY_TRIPAY,
-            'payment_group'     => 'virtual_account',
-            'payment_reference' => 'ALG-SR-REC-1',
-            'payment_amount'    => 19800,
-            'meta'              => ['tripay_reference' => 'T-REC-1'],
-        ]);
-
-        Http::fake(['*transaction/detail*' => Http::response(['success' => true, 'data' => [
-            'reference' => 'T-REC-1', 'merchant_ref' => 'ALG-SR-REC-1', 'status' => 'PAID', 'amount' => 19800, 'paid_at' => 1780000000,
-        ]])]);
-
-        Artisan::call('tripay:reconcile');
-        $first = $t->fresh();
-        $this->assertSame(VipTransaction::PAY_PAID, $first->payment_status);
-        $paidAt = $first->paid_at;
-        $this->assertNotNull($paidAt);
-
-        // Putaran berikutnya (transaksi sudah lunas tidak lagi diambil) tidak mengubah apa pun.
-        Artisan::call('tripay:reconcile');
-        Artisan::call('tripay:reconcile', ['--reference' => $t->reference]);
-
-        $again = $t->fresh();
-        $this->assertSame(VipTransaction::PAY_PAID, $again->payment_status);
-        $this->assertEquals($paidAt, $again->paid_at);
-        $this->assertNull($again->trx_id);   // fulfillment terkunci: tidak ada order ke provider
-    }
-
-    public function test_tripay_reconcile_ignores_amount_mismatch(): void
-    {
-        config(['tripay.api_key' => 'k', 'tripay.private_key' => 's', 'tripay.merchant_code' => 'M1']);
-
-        $t = $this->trx([
-            'payment_gateway' => VipTransaction::GATEWAY_TRIPAY, 'payment_group' => 'virtual_account',
-            'payment_reference' => 'ALG-SR-MM-1', 'payment_amount' => 19800, 'meta' => ['tripay_reference' => 'T-MM-1'],
-        ]);
-
-        Http::fake(['*transaction/detail*' => Http::response(['success' => true, 'data' => [
-            'reference' => 'T-MM-1', 'merchant_ref' => 'ALG-SR-MM-1', 'status' => 'PAID', 'amount' => 100,
-        ]])]);
-
-        Artisan::call('tripay:reconcile');
-
-        $this->assertSame(VipTransaction::PAY_UNPAID, $t->fresh()->payment_status);
+        $this->post('/webhooks/tripay')->assertStatus(404);
+        $this->assertArrayNotHasKey('tripay:reconcile', Artisan::all());
     }
 
     // ------------------------------------------------------------ watchdog & queue
@@ -312,10 +255,9 @@ class SchedulerRecoveryTest extends TestCase
         $this->assertStringNotContainsString('job antrean gagal', Artisan::output());
     }
 
-    public function test_watchdog_does_not_flag_tripay_heartbeat_without_gateway_credentials(): void
+    public function test_watchdog_does_not_flag_tripay_heartbeat_after_decommission(): void
     {
         Mail::fake();
-        config(['tripay.api_key' => null, 'tripay.private_key' => null, 'tripay.merchant_code' => null]);
         Cache::put('ops:watchdog:since', now()->subDays(2)->timestamp);
 
         Artisan::call('ops:watchdog', ['--dry-run' => true]);

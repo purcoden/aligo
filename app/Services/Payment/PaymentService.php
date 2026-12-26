@@ -3,21 +3,17 @@
 namespace App\Services\Payment;
 
 use App\Mail\ManualTransferProofReceivedMail;
-use App\Mail\ManualTransferProofSubmittedMail;
 use App\Mail\ManualTransferRejectedMail;
 use App\Mail\OrderFulfilledMail;
 use App\Models\DuitkuCallback;
 use App\Models\ManualTransferAccount;
 use App\Models\PaymentSetting;
-use App\Models\TripayCallback;
 use App\Models\User;
 use App\Models\VipTransaction;
 use App\Services\Duitku\DuitkuAmbiguousException;
 use App\Services\Duitku\DuitkuCallbackRetryException;
 use App\Services\Duitku\DuitkuClient;
 use App\Services\Duitku\DuitkuException;
-use App\Services\Tripay\TripayAmbiguousException;
-use App\Services\Tripay\TripayClient;
 use App\Services\Vipayment\OrderService;
 use App\Support\SafeMailLog;
 use App\Services\Vipayment\VipaymentDispatchBlockedException;
@@ -81,7 +77,6 @@ class PaymentService
     private readonly DuitkuClient $duitku;
 
     public function __construct(
-        private readonly TripayClient $tripay,
         private readonly OrderService $orders,
         ?DuitkuClient $duitku = null,
     ) {
@@ -161,215 +156,12 @@ class PaymentService
             return $this->chargeWithDuitku($transaction, $group, $methodCode, $quote);
         }
 
-        $method      = config("payment_channels.groups.{$group}.methods.{$methodCode}");
-        $channelCode = is_array($method) ? PaymentChannelCatalog::resolveTripayCode($method) : null;
-
-        if ($channelCode === null) {
-            throw new InvalidArgumentException("Metode pembayaran tidak dikenal: {$group}.{$methodCode}");
-        }
-
-        // Batas nominal channel Tripay berlaku untuk total tagihan. Ditolak di
-        // sini dengan pesan jelas, bukan dibiarkan ditolak Tripay dengan pesan
-        // generik.
-        $limits = PaymentChannelCatalog::tripayLimits($method);
-
-        if ($limits['min'] !== null && $quote['total'] < $limits['min']) {
-            throw new RuntimeException('Minimal pembayaran dengan ' . $method['label'] . ' Rp' . number_format($limits['min'], 0, ',', '.') . '. Pilih metode lain.');
-        }
-
-        if ($limits['max'] !== null && $quote['total'] > $limits['max']) {
-            throw new RuntimeException('Maksimal pembayaran dengan ' . $method['label'] . ' Rp' . number_format($limits['max'], 0, ',', '.') . '. Pilih metode lain.');
-        }
-
-        $attempt     = (int) $transaction->payment_attempt + 1;
-        $merchantRef = $transaction->reference . '-' . $attempt;
-        $expiresAt   = Carbon::now()->addMinutes(max(5, (int) config('tripay.expiry_minutes', 60)));
-
-        try {
-            $data = $this->tripay->createTransaction([
-                'method'         => $channelCode,
-                'merchant_ref'   => $merchantRef,
-                'amount'         => $quote['total'],
-                'customer_name'  => $transaction->customer_name ?: 'Pelanggan ALIGO',
-                'customer_email' => $transaction->customer_email ?: config('mail-notifications.admin_email'),
-                'customer_phone' => $transaction->customer_phone,
-                'order_items'    => $this->orderItems($transaction, $quote['total']),
-                'callback_url'   => route('webhooks.tripay'),
-                'return_url'     => route('storefront.payment.show', $transaction->reference),
-                'expired_time'   => $expiresAt->timestamp,
-            ]);
-        } catch (TripayAmbiguousException $e) {
-            // Timeout/koneksi putus/5xx: tagihan MUNGKIN sudah terbentuk. Jangan
-            // dianggap gagal dan jangan buat tagihan kedua; periksa dulu.
-            $data = $this->recoverAmbiguousCreate($transaction, $e, $merchantRef, $attempt, $group, $methodCode, $channelCode, $quote, $expiresAt);
-        }
-
-        $meta = $this->extractChannelMeta($data, $group, $methodCode);
-
-        // Tripay adalah sumber kebenaran expired_time; jatuh ke nilai lokal
-        // bila respons tidak menyertakannya. Zona waktu WAJIB eksplisit:
-        // Carbon 3 membuat createFromTimestamp() dalam UTC, dan kolom datetime
-        // disimpan tanpa zona — tanpa ini batas bayar mundur 7 jam (WIB).
-        $expiredTime = (int) data_get($data, 'expired_time');
-
-        $attributes = [
-            'payment_status'        => VipTransaction::PAY_UNPAID,
-            'payment_gateway'       => VipTransaction::GATEWAY_TRIPAY,
-            'payment_group'         => $group,
-            'payment_channel_code'  => $methodCode,
-            'payment_method'        => $channelCode,
-            'payment_reference'     => $merchantRef,
-            'payment_attempt'       => $attempt,
-            'payment_fee'           => $quote['fee'],
-            'payment_amount'        => $quote['total'],
-            'payment_expired_at'    => $expiredTime > 0 ? Carbon::createFromTimestamp($expiredTime, config('app.timezone')) : $expiresAt,
-            'status'                => VipTransaction::STATUS_UNPAID,
-            // Detail kanal percobaan sebelumnya dibuang supaya halaman bayar
-            // tidak menampilkan nomor VA / QR yang sudah tidak berlaku.
-            'meta'                  => array_merge(
-                array_diff_key($transaction->meta ?? [], array_flip(self::GATEWAY_META_KEYS)),
-                $meta
-            ),
-        ];
-
-        // Tagihan Tripay SUDAH terbentuk di titik ini. Bila menyimpannya ke database
-        // gagal (deadlock, koneksi putus), pesanan TIDAK boleh dibuang: callback lunas
-        // hanya menemukan pesanan lewat payment_reference. Coba sekali lagi; kalau tetap
-        // gagal, simpan versi minimal bertanda "create pending" supaya tripay:reconcile
-        // bisa mengadopsi tagihannya, lalu hentikan checkout tanpa menghapus draft.
-        try {
-            $transaction->update($attributes);
-        } catch (Throwable $first) {
-            report($first);
-
-            try {
-                $transaction->update($attributes);
-            } catch (Throwable $second) {
-                report($second);
-
-                try {
-                    $transaction->update([
-                        'payment_status'       => VipTransaction::PAY_UNPAID,
-                        'payment_gateway'      => VipTransaction::GATEWAY_TRIPAY,
-                        'payment_group'        => $group,
-                        'payment_channel_code' => $methodCode,
-                        'payment_method'       => $channelCode,
-                        'payment_reference'    => $merchantRef,
-                        'payment_attempt'      => $attempt,
-                        'payment_fee'          => $quote['fee'],
-                        'payment_amount'       => $quote['total'],
-                        'payment_expired_at'   => $expiresAt,
-                        'status'               => VipTransaction::STATUS_UNPAID,
-                        'meta'                 => array_merge($transaction->meta ?? [], [self::CREATE_PENDING_KEY => Carbon::now()->toIso8601String()]),
-                    ]);
-                } catch (Throwable $third) {
-                    report($third);
-                }
-
-                Log::critical("Tagihan Tripay {$merchantRef} (ref " . data_get($data, 'reference') . ") terbentuk tetapi gagal disimpan ke pesanan {$transaction->reference}. Pesanan ditahan; periksa dengan tripay:reconcile.");
-
-                throw new PaymentPendingVerificationException($second);
-            }
-        }
-
-        return $meta;
+        throw new RuntimeException('Metode pembayaran otomatis (Duitku) belum dikonfigurasi.');
     }
 
     /**
-     * transaction/create tidak pasti hasilnya. Tanya Tripay lewat merchant_ref:
-     *
-     *  - tagihan ada & cocok  -> dipakai (pesanan tetap bisa dibayar);
-     *  - Tripay memastikan tidak ada -> gagal biasa (pemanggil menghapus draft);
-     *  - tidak bisa dipastikan -> pesanan DITAHAN (bukan dihapus, bukan dianggap
-     *    lunas) supaya callback/tripay:reconcile dapat menemukannya nanti.
-     *
-     * @param  array{eligible: bool, fee: int, total: int, min_amount: int, message: ?string} $quote
-     * @return array<string, mixed> data tagihan Tripay (seperti respons create)
-     */
-    private function recoverAmbiguousCreate(
-        VipTransaction $transaction,
-        TripayAmbiguousException $cause,
-        string $merchantRef,
-        int $attempt,
-        string $group,
-        string $methodCode,
-        string $channelCode,
-        array $quote,
-        Carbon $expiresAt,
-    ): array {
-        Log::warning("Pembuatan tagihan Tripay {$merchantRef} tidak pasti ({$cause->getMessage()}); memeriksa lewat merchant_ref.");
-
-        try {
-            $data = $this->lookupInvoice($merchantRef);
-        } catch (Throwable $lookupFailure) {
-            report($lookupFailure);
-
-            $transaction->update([
-                'payment_status'       => VipTransaction::PAY_UNPAID,
-                'payment_gateway'      => VipTransaction::GATEWAY_TRIPAY,
-                'payment_group'        => $group,
-                'payment_channel_code' => $methodCode,
-                'payment_method'       => $channelCode,
-                'payment_reference'    => $merchantRef,
-                'payment_attempt'      => $attempt,
-                'payment_fee'          => $quote['fee'],
-                'payment_amount'       => $quote['total'],
-                'payment_expired_at'   => $expiresAt,
-                'status'               => VipTransaction::STATUS_UNPAID,
-                'meta'                 => array_merge($transaction->meta ?? [], [self::CREATE_PENDING_KEY => Carbon::now()->toIso8601String()]),
-            ]);
-
-            Log::critical("Tagihan Tripay {$merchantRef} belum bisa dipastikan; pesanan {$transaction->reference} ditahan menunggu tripay:reconcile.");
-
-            throw new PaymentPendingVerificationException($cause);
-        }
-
-        if ($data === null) {
-            throw new RuntimeException(PaymentPendingVerificationException::CUSTOMER_MESSAGE, 0, $cause);
-        }
-
-        // Ada tetapi tidak cocok dengan tagihan kita: jangan dipakai, jangan diabaikan.
-        if ((int) data_get($data, 'amount') !== (int) $quote['total']) {
-            Log::critical("Tagihan Tripay {$merchantRef} ditemukan dengan nominal berbeda; tidak dipakai.");
-
-            throw new PaymentPendingVerificationException($cause);
-        }
-
-        return $data;
-    }
-
-    /**
-     * Tagihan Tripay untuk merchant_ref ini yang masih bisa dipakai (UNPAID/PAID),
-     * lengkap dengan detail bayar. Null = pasti tidak ada / sudah mati.
-     * Exception = belum bisa dipastikan.
-     *
-     * @return array<string, mixed>|null
-     */
-    private function lookupInvoice(string $merchantRef): ?array
-    {
-        $row = $this->tripay->findByMerchantRef($merchantRef);
-
-        if ($row === null) {
-            return null;
-        }
-
-        $detail = $this->tripay->transactionDetail((string) data_get($row, 'reference'));
-
-        if ((string) data_get($detail, 'merchant_ref') !== $merchantRef) {
-            throw new RuntimeException('merchant_ref detail tidak cocok.');
-        }
-
-        return in_array(strtoupper((string) data_get($detail, 'status')), ['UNPAID', 'PAID'], true) ? $detail : null;
-    }
-
-    /**
-     * Selesaikan pesanan yang ditahan karena create Tripay tak pasti
-     * (`meta.gateway_create_pending`). Dipanggil oleh tripay:reconcile dan oleh
-     * checkout yang diulang dengan kunci idempotency yang sama.
-     *
-     * Hasil: 'adopted' = tagihan ternyata ada dan kini terpasang di pesanan;
-     * 'absent' = Tripay memastikan tidak ada, pesanan ditutup dan kunci dilepas;
-     * 'unknown' = masih belum bisa dipastikan, tidak diubah.
+     * Selesaikan pesanan yang ditahan karena create Duitku tak pasti
+     * (`meta.gateway_create_pending`).
      */
     public function recoverPendingCreate(VipTransaction $transaction): string
     {
@@ -377,55 +169,7 @@ class PaymentService
             return $this->recoverPendingDuitkuCreate($transaction);
         }
 
-        $merchantRef = (string) $transaction->payment_reference;
-
-        if ($merchantRef === '' || !data_get($transaction->meta, self::CREATE_PENDING_KEY)) {
-            return 'unknown';
-        }
-
-        try {
-            $data = $this->lookupInvoice($merchantRef);
-        } catch (Throwable $e) {
-            report($e);
-
-            return 'unknown';
-        }
-
-        return DB::transaction(function () use ($transaction, $data) {
-            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
-
-            if ($fresh === null || !data_get($fresh->meta, self::CREATE_PENDING_KEY) || $fresh->trx_id !== null) {
-                return 'unknown';
-            }
-
-            $meta = array_diff_key($fresh->meta ?? [], [self::CREATE_PENDING_KEY => true]);
-
-            if ($data === null) {
-                // Pasti tidak ada tagihan: tutup, dan lepaskan kunci supaya pelanggan bisa memesan lagi.
-                $fresh->update([
-                    'payment_status' => VipTransaction::PAY_EXPIRED,
-                    'status'         => VipTransaction::STATUS_CANCELED,
-                    'note'           => 'Tagihan pembayaran tidak terbentuk.',
-                    'checkout_key'   => null,
-                    'meta'           => $meta,
-                ]);
-
-                $transaction->setRawAttributes($fresh->getAttributes(), true);
-
-                return 'absent';
-            }
-
-            $expiredTime = (int) data_get($data, 'expired_time');
-
-            $fresh->update([
-                'payment_expired_at' => $expiredTime > 0 ? Carbon::createFromTimestamp($expiredTime, config('app.timezone')) : $fresh->payment_expired_at,
-                'meta'               => array_merge($meta, $this->extractChannelMeta($data, (string) $fresh->payment_group, (string) $fresh->payment_channel_code)),
-            ]);
-
-            $transaction->setRawAttributes($fresh->getAttributes(), true);
-
-            return 'adopted';
-        });
+        return 'unknown';
     }
 
     /**
@@ -1005,200 +749,17 @@ class PaymentService
      * callback bila balasan tidak sesuai, jadi penerapannya idempoten lewat
      * kunci baris di apply().
      */
-    public function handleCallback(string $rawBody, ?string $signature, ?string $event, ?string $ip = null): TripayCallback
-    {
-        // Signature diperiksa SEBELUM apa pun disimpan: endpoint ini publik,
-        // jadi menyimpan payload sembarang pengirim membuka jalan untuk
-        // memenuhi tabel tripay_callbacks. Callback tak valid cukup jadi satu
-        // baris log aplikasi (tanpa payload) dan model yang tidak disimpan
-        // supaya pemanggil tetap bisa membaca signature_valid = false.
-        if (!$this->tripay->callbackSignatureValid($rawBody, $signature)) {
-            Log::warning('Callback Tripay ditolak: signature tidak valid.', ['ip' => $ip, 'event' => $event]);
-
-            return (new TripayCallback())->forceFill([
-                'event'           => $event,
-                'ip'              => $ip,
-                'signature_valid' => false,
-                'note'            => 'Signature tidak cocok.',
-            ]);
-        }
-
-        $payload = json_decode($rawBody, true);
-        $payload = is_array($payload) ? $payload : [];
-
-        $log = $this->logCallback($payload, [
-            'event'           => $event,
-            'ip'              => $ip,
-            'signature_valid' => true,
-        ]);
-
-        if ($event !== 'payment_status') {
-            $log->update(['note' => 'Event diabaikan: ' . ($event ?: '-')]);
-
-            return $log;
-        }
-
-        // Balasan ke Tripay tidak boleh menunggu order ke VIP Reseller (timeout
-        // sampai 70 dtk) dan email — fulfillment dijalankan SESUDAH respons
-        // terkirim. Kodenya sama persis (fulfillSafely -> OrderService::fulfill,
-        // dijaga Cache::lock + claimDispatch); bila proses mati sebelum selesai,
-        // vipayment:reconcile --only=paid yang memulihkan.
-        return $this->process($log, $payload, false, true);
-    }
-
     /**
-     * Tarik status resmi satu transaksi langsung dari gateway (Duitku / Tripay) —
+     * Tarik status resmi satu transaksi langsung dari gateway Duitku —
      * jaring pengaman bila callback tidak pernah sampai.
      */
-    public function syncFromGateway(VipTransaction $transaction): TripayCallback|DuitkuCallback|null
+    public function syncFromGateway(VipTransaction $transaction): ?DuitkuCallback
     {
         if ($transaction->payment_gateway === VipTransaction::GATEWAY_DUITKU) {
             return $this->syncFromDuitku($transaction);
         }
 
-        $tripayReference = (string) data_get($transaction->meta, 'tripay_reference');
-
-        if ($tripayReference === '') {
-            return null;
-        }
-
-        $detail = $this->tripay->transactionDetail($tripayReference);
-
-        // Reconcile berjalan berkala untuk SETIAP tagihan yang menunggu bayar;
-        // jawaban yang tidak mengubah apa pun tidak layak jadi baris log baru
-        // (tabelnya tumbuh per transaksi per putaran). Log hanya ditulis bila
-        // ada status baru yang akan diterapkan.
-        $status = $this->resolve($detail);
-
-        if ($status === null
-            || ($status === $transaction->payment_status
-                && !($status === VipTransaction::PAY_PAID && $transaction->trx_id === null))) {
-            return null;
-        }
-
-        $log = $this->logCallback($detail, [
-            'event'           => 'reconcile',
-            'ip'              => 'console',
-            'signature_valid' => true, // ditarik sendiri lewat koneksi kita ke Tripay
-        ]);
-
-        return $this->process($log, $detail, true);
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     * @param array<string, mixed> $extra
-     */
-    private function logCallback(array $payload, array $extra): TripayCallback
-    {
-        return TripayCallback::create($extra + [
-            'reference'    => data_get($payload, 'reference'),
-            'merchant_ref' => data_get($payload, 'merchant_ref'),
-            'status'       => data_get($payload, 'status'),
-            'method_code'  => data_get($payload, 'payment_method_code') ?? data_get($payload, 'payment_method'),
-            'total_amount' => data_get($payload, 'total_amount') ?? data_get($payload, 'amount'),
-            'payload'      => $payload,
-        ]);
-    }
-
-    /** @param array<string, mixed> $payload */
-    private function process(TripayCallback $log, array $payload, bool $verified, bool $deferFulfill = false): TripayCallback
-    {
-        $merchantRef = (string) data_get($payload, 'merchant_ref');
-
-        $transaction = $merchantRef === ''
-            ? null
-            : VipTransaction::where('payment_reference', $merchantRef)
-                ->where('payment_gateway', VipTransaction::GATEWAY_TRIPAY)
-                ->first();
-
-        if ($transaction === null) {
-            $log->update(['note' => 'Transaksi tidak ditemukan.']);
-
-            return $log;
-        }
-
-        // merchant_ref menyertakan nomor percobaan, tapi reference Tripay tetap
-        // dicocokkan: callback tagihan lama tidak boleh menyentuh tagihan baru.
-        $expectedReference = (string) data_get($transaction->meta, 'tripay_reference');
-
-        if ($expectedReference !== '' && $expectedReference !== (string) data_get($payload, 'reference')) {
-            $log->update(['note' => 'Reference Tripay tidak cocok dengan tagihan aktif.']);
-
-            return $log;
-        }
-
-        $status = $this->resolve($payload);
-
-        if ($status === null) {
-            $log->update(['applied' => true, 'note' => 'Status diabaikan (belum final).']);
-
-            return $log;
-        }
-
-        if ($status === VipTransaction::PAY_PAID) {
-            // Signature cocok belum tentu cukup bila private key pernah bocor —
-            // untuk status lunas, jawaban transaction/detail yang dipakai.
-            if (!$verified) {
-                try {
-                    $detail = $this->tripay->transactionDetail((string) data_get($payload, 'reference'));
-                } catch (Throwable $e) {
-                    report($e);
-                    $log->update(['note' => 'Verifikasi ulang ke Tripay gagal: ' . $e->getMessage()]);
-
-                    // Callback lunas yang belum bisa diverifikasi BELUM diproses:
-                    // dilempar supaya webhook membalas gagal dan Tripay
-                    // mengirim ulang (tripay:reconcile tetap jaring cadangan).
-                    throw new TripayCallbackRetryException('Verifikasi ulang ke Tripay gagal.', 0, $e);
-                }
-
-                if ($this->resolve($detail) !== VipTransaction::PAY_PAID) {
-                    $log->update(['note' => 'Tripay tidak mengonfirmasi status lunas.']);
-
-                    return $log;
-                }
-
-                // Jawaban resmi harus milik tagihan yang sama, bukan sekadar
-                // berstatus lunas.
-                $detailRef = (string) data_get($detail, 'merchant_ref');
-
-                if ($detailRef !== '' && $detailRef !== (string) $transaction->payment_reference) {
-                    $log->update(['note' => 'merchant_ref pada transaction/detail tidak cocok dengan tagihan.']);
-
-                    return $log;
-                }
-
-                $payload = $detail + $payload;
-            }
-
-            if ((int) data_get($payload, 'amount') !== (int) $transaction->payment_amount) {
-                $log->update(['note' => 'Nominal Tripay (' . data_get($payload, 'amount') . ') tidak sama dengan tagihan (' . $transaction->payment_amount . ').']);
-
-                return $log;
-            }
-        }
-
-        $this->apply($transaction, $status, $payload, $deferFulfill);
-
-        $log->update(['applied' => true, 'note' => 'Diterapkan sebagai ' . $status . '.']);
-
-        return $log;
-    }
-
-    /**
-     * Status Tripay → status pembayaran lokal. Null = belum final (UNPAID).
-     *
-     * @param array<string, mixed> $payload
-     */
-    private function resolve(array $payload): ?string
-    {
-        return match (strtoupper((string) data_get($payload, 'status'))) {
-            'PAID'    => VipTransaction::PAY_PAID,
-            'EXPIRED' => VipTransaction::PAY_EXPIRED,
-            'FAILED'  => VipTransaction::PAY_FAILED,
-            'REFUND'  => VipTransaction::PAY_REFUND,
-            default   => null,
-        };
+        return null;
     }
 
     /** @param array<string, mixed> $payload */

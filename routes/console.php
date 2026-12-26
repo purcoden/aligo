@@ -82,19 +82,6 @@ if (config('digiflazz.fulfillment_enabled')) {
         ->runInBackground();
 }
 
-// Jaring pengaman STATUS PEMBAYARAN di sisi gateway: callback Tripay yang
-// gagal sampai (server mati, URL berubah) dipulihkan dari transaction/detail.
-// Callback tetap jalur utama; ini cadangan tiap 2 menit dengan jeda per umur
-// tagihan dan budget waktu (lihat TripayReconcileCommand).
-// FAVOR memakai transfer manual; Tripay hanya dijadwalkan bila kredensialnya diisi
-// (tanpa itu perintahnya gagal tiap 2 menit dan denyutnya tidak pernah tercatat).
-if (filled(config('tripay.api_key')) && filled(config('tripay.private_key')) && filled(config('tripay.merchant_code'))) {
-    Schedule::command('tripay:reconcile')
-        ->everyTwoMinutes()
-        ->withoutOverlapping(10)
-        ->runInBackground();
-}
-
 // Jaring pengaman STATUS PEMBAYARAN Duitku: callback yang hilang dipulihkan
 // lewat POST /transactionStatus. Hanya dijadwalkan bila kredensial Duitku diisi.
 if (filled(config('duitku.merchant_code')) && filled(config('duitku.api_key'))) {

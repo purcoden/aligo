@@ -10,7 +10,6 @@
 return [
 
     'stale_after_minutes' => [
-        'tripay-reconcile' => (int) env('OPS_STALE_TRIPAY_MINUTES', 15),
         'vipayment-paid'   => (int) env('OPS_STALE_VIP_PAID_MINUTES', 20),
         'vipayment-status' => (int) env('OPS_STALE_VIP_STATUS_MINUTES', 15),
         'digiflazz-reconcile' => (int) env('OPS_STALE_DIGIFLAZZ_MINUTES', 15),

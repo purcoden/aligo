@@ -135,7 +135,6 @@ class SecurityRemediationTest extends TestCase
     public function test_reconcilers_are_bounded(): void
     {
         $this->assertStringContainsString('->limit(300)', $this->src('app/Console/Commands/DuitkuReconcileCommand.php'));
-        $this->assertStringContainsString('->limit(300)', $this->src('app/Console/Commands/TripayReconcileCommand.php'));
         $this->assertStringContainsString("->where('attempts', '<', 10)", $this->src('app/Services/Vipayment/Reconciler.php'));
     }
 }

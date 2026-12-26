@@ -467,9 +467,9 @@ class ManualCheckoutEndToEndTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_gateway_channels_are_hidden_and_refused_when_tripay_is_not_configured(): void
+    public function test_gateway_channels_are_hidden_and_refused_when_duitku_is_not_configured(): void
     {
-        config(['tripay.api_key' => null, 'tripay.private_key' => null, 'tripay.merchant_code' => null, 'dev_simulator.enabled' => false]);
+        config(['duitku.merchant_code' => null, 'duitku.api_key' => null, 'dev_simulator.enabled' => false]);
         Cache::flush();
         Http::fake();
 
@@ -477,8 +477,8 @@ class ManualCheckoutEndToEndTest extends TestCase
 
         foreach (config('payment_channels.groups') as $group => $cfg) {
             foreach ((array) ($cfg['methods'] ?? []) as $code => $method) {
-                if (!empty($method['tripay'])) {
-                    $this->assertFalse(\App\Support\PaymentChannelCatalog::isMethodAvailable($group, $code), "$group/$code harus tersembunyi tanpa Tripay");
+                if (!empty($method['duitku'])) {
+                    $this->assertFalse(\App\Support\PaymentChannelCatalog::isMethodAvailable($group, $code), "$group/$code harus tersembunyi tanpa Duitku");
                 }
             }
         }
