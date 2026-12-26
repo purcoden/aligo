@@ -487,6 +487,10 @@ class VipService extends Model
      */
     public function accountNotice(): ?string
     {
+        if (mb_strtolower(trim((string) $this->provider_category)) === 'bundling') {
+            return 'Masukkan nomor HP sesuai operator. Paket data langsung aktif dan instruksi redeem Free Fire Diamonds akan dikirim melalui SMS ke nomor tujuan.';
+        }
+
         $raw = trim(ServiceLabel::clean(implode("\n", $this->note_lines)));
 
         if ($raw === '') {
