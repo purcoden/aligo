@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\CatalogFilter;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use Illuminate\Database\Seeder;
@@ -15,11 +16,34 @@ class PlnPostpaidServiceSeeder extends Seeder
             return;
         }
 
-        // Perjelas label Token Listrik PLN tanpa mengubah slug/URL /produk/pln.
+        // Pastikan filter khusus PLN tersedia tepat sebelum Voucher & Layanan:
+        // Semua (1), Game (2), E-Wallet (3), Internet & Pulsa (4), PLN (5), Voucher & Layanan (6).
+        $layananFilter = CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->first();
+        if ($layananFilter !== null && (int) $layananFilter->sort_order <= 5) {
+            $layananFilter->sort_order = 6;
+            $layananFilter->save();
+        }
+
+        $plnFilter = CatalogFilter::where('key', 'pln')->first();
+        if ($plnFilter === null) {
+            $plnFilter = CatalogFilter::create([
+                'label' => 'PLN',
+                'sort_order' => 5,
+                'is_active' => true,
+            ]);
+        } else {
+            $plnFilter->label = 'PLN';
+            $plnFilter->sort_order = 5;
+            $plnFilter->is_active = true;
+            $plnFilter->save();
+        }
+
+        // Perjelas label Token Listrik PLN dan pindahkan ke filter khusus PLN tanpa mengubah slug /produk/pln.
         if (in_array(strtolower(trim((string) $plnCategory->label)), ['pln', 'token pln'], true)) {
             $plnCategory->label = 'Token Listrik PLN';
-            $plnCategory->save();
         }
+        $plnCategory->catalog_filter_id = $plnFilter->id;
+        $plnCategory->save();
 
         $postpaidCategory = ServiceCategory::updateOrCreate(
             ['slug' => 'pln-pascabayar'],
@@ -27,7 +51,7 @@ class PlnPostpaidServiceSeeder extends Seeder
                 'name' => 'PLN Pascabayar',
                 'label' => 'Tagihan Listrik PLN',
                 'kind' => $plnCategory->kind ?: VipService::KIND_PREPAID,
-                'catalog_filter_id' => $plnCategory->catalog_filter_id,
+                'catalog_filter_id' => $plnFilter->id,
                 'image_path' => '/assets/images/catalog/pln-pascabayar.webp',
                 'sort_order' => ((int) $plnCategory->sort_order) + 1,
                 'is_active' => true,
