@@ -1850,7 +1850,7 @@
       if (!state.selectedNominal) {
         paymentStepEl.innerHTML =
           stepHeaderHtml(STEP_PAYMENT, 'Metode pembayaran') +
-          '<div class="pp-step__body"><div class="pp-note">Pilih nominal terlebih dahulu.</div></div>';
+          '<div class="pp-step__body"><div class="pp-note">' + (plnMode === 'postpaid' ? 'Tagihan akan tersedia setelah pengecekan berhasil.' : 'Pilih nominal terlebih dahulu.') + '</div></div>';
         return;
       }
 
@@ -2151,7 +2151,7 @@
       renderStickyCta();
 
       if (!state.selectedNominal) {
-        orderSummaryEl.innerHTML = '<span data-role="pp-order-summary-empty">Belum ada item produk yang dipilih.</span>';
+        orderSummaryEl.innerHTML = '<span data-role="pp-order-summary-empty">' + (plnMode === 'postpaid' ? 'Tagihan akan tersedia setelah pengecekan berhasil.' : 'Belum ada item produk yang dipilih.') + '</span>';
         return;
       }
 
@@ -2228,7 +2228,7 @@
     }
 
     function validateBeforeOrder() {
-      if (!state.selectedNominal || isOutOfStock(state.selectedNominal)) return 'Pilih nominal terlebih dahulu.';
+      if (!state.selectedNominal || isOutOfStock(state.selectedNominal)) return plnMode === 'postpaid' ? 'Tagihan akan tersedia setelah pengecekan berhasil.' : 'Pilih nominal terlebih dahulu.';
       if (accountMissing()) return 'Isi data akun terlebih dahulu.';
       if (requireCheck && !state.idVerified) return 'ID belum terverifikasi. Periksa kembali data akun.';
       if (!state.paymentGroup) return 'Pilih metode pembayaran terlebih dahulu.';

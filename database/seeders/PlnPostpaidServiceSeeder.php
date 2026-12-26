@@ -16,13 +16,14 @@ class PlnPostpaidServiceSeeder extends Seeder
             return;
         }
 
-        // Pastikan filter khusus PLN tersedia tepat sebelum Voucher & Layanan:
-        // Semua (1), Game (2), E-Wallet (3), Internet & Pulsa (4), PLN (5), Voucher & Layanan (6).
+        // Nonaktifkan filter Voucher & Layanan dan kategori K-VISION dan GOL dari katalog publik
+        // tanpa menghapus record database, SKU Digiflazz, atau histori transaksi.
         $layananFilter = CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->first();
-        if ($layananFilter !== null && (int) $layananFilter->sort_order <= 5) {
-            $layananFilter->sort_order = 6;
+        if ($layananFilter !== null) {
+            $layananFilter->is_active = false;
             $layananFilter->save();
         }
+        ServiceCategory::where('slug', 'k-vision-dan-gol')->update(['is_active' => false]);
 
         $plnFilter = CatalogFilter::where('key', 'pln')->first();
         if ($plnFilter === null) {
@@ -52,7 +53,7 @@ class PlnPostpaidServiceSeeder extends Seeder
                 'label' => 'Tagihan Listrik PLN',
                 'kind' => $plnCategory->kind ?: VipService::KIND_PREPAID,
                 'catalog_filter_id' => $plnFilter->id,
-                'image_path' => '/assets/images/catalog/pln-pascabayar-v2.webp',
+                'image_path' => '/assets/images/catalog/pln-pascabayar-v3.webp',
                 'sort_order' => ((int) $plnCategory->sort_order) + 1,
                 'is_active' => true,
             ]

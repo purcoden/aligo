@@ -25,7 +25,6 @@ return [
         'e-wallet'       => 'E-Wallet',
         'internet-pulsa' => 'Internet & Pulsa',
         'pln'            => 'PLN',
-        'layanan'        => 'Voucher & Layanan',
     ],
 
     // kategori provider (case-insensitive) -> filter

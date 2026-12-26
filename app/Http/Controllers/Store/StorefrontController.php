@@ -430,15 +430,22 @@ class StorefrontController extends Controller
         try {
             $resp = app(\App\Services\Digiflazz\DigiflazzClient::class)->inquiryPostpaid($sku, $customerNo, $refId);
         } catch (Throwable $e) {
+            $isTimeout = str_contains(strtolower($e->getMessage()), 'timeout')
+                || str_contains(strtolower($e->getMessage()), 'koneksi');
+
             Log::warning('Inquiry PLN Pascabayar Digiflazz gagal', [
                 'customer_no_suffix' => substr($customerNo, -4),
+                'timeout'            => $isTimeout,
                 'message'            => $e->getMessage(),
             ]);
 
             return response()->json([
-                'found'    => false,
-                'has_bill' => false,
-                'message'  => 'Layanan pengecekan tagihan PLN sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.',
+                'found'      => false,
+                'has_bill'   => false,
+                'error_type' => $isTimeout ? 'timeout' : 'provider_unavailable',
+                'message'    => $isTimeout
+                    ? 'Koneksi ke layanan PLN sedang lambat (timeout). Silakan coba lagi.'
+                    : 'Layanan pengecekan tagihan PLN sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.',
             ], 422);
         }
 
@@ -454,13 +461,46 @@ class StorefrontController extends Controller
                 || str_contains($lowerMsg, 'tagihan belum tersedia')
                 || $rc === '01';
 
+            if ($noBill) {
+                return response()->json([
+                    'found'      => false,
+                    'has_bill'   => false,
+                    'no_bill'    => true,
+                    'error_type' => 'no_bill',
+                    'message'    => 'Tidak ada tagihan PLN yang perlu dibayar untuk nomor ini (tagihan sudah lunas atau belum tersedia).',
+                ]);
+            }
+
+            $isProviderIssue = in_array($rc, ['44', '56', '61', '62', '66', '99'], true)
+                || str_contains($lowerMsg, 'deposit')
+                || str_contains($lowerMsg, 'saldo')
+                || str_contains($lowerMsg, 'cut off')
+                || str_contains($lowerMsg, 'gangguan')
+                || str_contains($lowerMsg, 'maintenance');
+
+            if ($isProviderIssue) {
+                Log::warning('Inquiry PLN Pascabayar terkendala provider', [
+                    'customer_no_suffix' => substr($customerNo, -4),
+                    'rc'                 => $rc,
+                    'status'             => $status,
+                    'provider_message'   => $rawMsg,
+                ]);
+
+                return response()->json([
+                    'found'      => false,
+                    'has_bill'   => false,
+                    'no_bill'    => false,
+                    'error_type' => 'provider_unavailable',
+                    'message'    => 'Layanan pengecekan tagihan PLN sedang terkendala di sisi provider. Silakan coba beberapa saat lagi atau hubungi admin.',
+                ]);
+            }
+
             return response()->json([
-                'found'    => false,
-                'has_bill' => false,
-                'no_bill'  => $noBill,
-                'message'  => $noBill
-                    ? 'Tidak ada tagihan PLN yang perlu dibayar untuk nomor ini (tagihan sudah lunas atau belum tersedia).'
-                    : 'Nomor pelanggan PLN tidak ditemukan atau tagihan gagal diperiksa. Periksa kembali nomor Anda.',
+                'found'      => false,
+                'has_bill'   => false,
+                'no_bill'    => false,
+                'error_type' => 'not_found',
+                'message'    => 'Nomor meter atau ID pelanggan PLN tidak ditemukan. Periksa kembali nomor Anda.',
             ]);
         }
 
