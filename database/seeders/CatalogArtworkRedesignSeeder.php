@@ -65,8 +65,10 @@ class CatalogArtworkRedesignSeeder extends Seeder
     public function run(): void
     {
         foreach (self::slugs() as $slug) {
+            $path = "/assets/images/catalog/{$slug}-redesign.webp";
             ServiceCategory::where('slug', $slug)->update([
-                'image_path' => "/assets/images/catalog/{$slug}-redesign.webp",
+                'image_path' => $path,
+                'image_thumb' => $path,
             ]);
         }
     }
