@@ -25,6 +25,7 @@ return [
         'e-wallet'       => 'E-Wallet',
         'internet-pulsa' => 'Internet & Pulsa',
         'pln'            => 'PLN',
+        'streaming'      => 'Streaming',
     ],
 
     // kategori provider (case-insensitive) -> filter
@@ -32,6 +33,7 @@ return [
         'game'           => ['Games', 'Game'],
         'e-wallet'       => ['E-Money', 'E-Wallet'],
         'internet-pulsa' => ['Pulsa', 'Masa Aktif', 'Data', 'Paket SMS & Telpon', 'Aktivasi Voucher', 'Aktivasi Perdana'],
+        'streaming'      => ['Streaming'],
         // PLN, TV, Gas, Voucher, Streaming, PDAM, dst. tidak perlu didaftar: otomatis "layanan".
     ],
 
