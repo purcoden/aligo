@@ -134,7 +134,7 @@ return [
 
         // Streaming Digiflazz (Vidio & WeTV): pengiriman akun / voucher otomatis.
         ['id' => 'S01', 'code' => '/^pre37481333$/i', 'type' => 'ACCESS', 'host_allow' => ['vidio.com']],
-        ['id' => 'S02', 'code' => '/^pre3748135[89]$|^pre37481360$/i', 'type' => 'CODE'],
+        ['id' => 'S02', 'code' => '/^pre37481359$|^pre37481360$/i', 'type' => 'CODE'],
     ],
 
     /* meta.type provider (hanya kind=prepaid) -> tipe, bila kategori tidak terdaftar. */

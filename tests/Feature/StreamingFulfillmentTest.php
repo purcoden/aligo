@@ -26,12 +26,14 @@ class StreamingFulfillmentTest extends TestCase
         $vidioDirect = new VipService(['code' => 'pre37481331', 'name' => 'Vidio Paket Streaming Basic 30 Hari', 'kind' => VipService::KIND_PREPAID]);
         $vidioAccount = new VipService(['code' => 'pre37481333', 'name' => 'Vidio Platinum 30 Hari', 'kind' => VipService::KIND_PREPAID]);
         $wetvCoins = new VipService(['code' => 'pre37481346', 'name' => 'WeTV 25 Coins', 'kind' => VipService::KIND_PREPAID]);
-        $wetvVip = new VipService(['code' => 'pre37481359', 'name' => 'WeTV VIP 3 Bulan', 'kind' => VipService::KIND_PREPAID]);
+        $wetvVip1b = new VipService(['code' => 'pre37481358', 'name' => 'WeTV VIP 1 Bulan', 'kind' => VipService::KIND_PREPAID]);
+        $wetvVip3b = new VipService(['code' => 'pre37481359', 'name' => 'WeTV VIP 3 Bulan', 'kind' => VipService::KIND_PREPAID]);
 
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($vidioDirect)->type);
         $this->assertSame(FulfillmentResultType::ACCESS, $mapping->resolve($vidioAccount)->type);
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($wetvCoins)->type);
-        $this->assertSame(FulfillmentResultType::CODE, $mapping->resolve($wetvVip)->type);
+        $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($wetvVip1b)->type);
+        $this->assertSame(FulfillmentResultType::CODE, $mapping->resolve($wetvVip3b)->type);
     }
 
     public function test_streaming_automatic_fulfillment_for_voucher_and_direct_activation_with_idempotency(): void
