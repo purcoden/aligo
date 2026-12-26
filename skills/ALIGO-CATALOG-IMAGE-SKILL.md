@@ -1,165 +1,86 @@
 # ALIGO Catalog Image Creation Skill
 
-**Purpose:** Use this skill whenever creating, editing, replacing, or
-batch-generating product/catalog artwork for the ALIGO website. Its goal
-is to keep every catalog image visually consistent with the approved
-ALIGO card system.
+**Status:** **Single Source of Truth** untuk seluruh proses pembuatan, revisi, quality control (QC), deployment, dan cleanup image katalog produk ALIGO.
+**Berlaku untuk:** Antigravity, Claude Code, dan seluruh agent/contributor yang mengerjakan artwork katalog ALIGO (`public/assets/images/catalog/` & Cloudflare R2 `https://image.aligo.id/assets/images/catalog/`).
 
-## 1. Non-negotiable design rules
+---
 
--   Standard canvas: **1005 × 1350 px** (portrait, 3:4).
--   Preserve the established ALIGO voucher-card composition: blue curved
-    voucher/panel, consistent background treatment, decorative
-    wave/panel, and product identity placed in the established
-    positions.
--   Keep card dimensions, proportions, visual hierarchy, and composition
-    consistent across the catalog.
--   The product/game/provider identity must be immediately recognizable.
--   Use the official ALIGO brand assets supplied by the project. Do not
-    recreate, approximate, distort, recolor, or substitute the official
-    logo.
--   The central brand emblem must use the approved ALIGO icon, never the
-    old NT/NESSTA monogram.
--   Any vertical brand strip must say **ALIGO TOP UP**, not NESSTA TOPUP
-    or another brand.
--   Preserve the native colors and appearance of game artwork, provider
-    logos, characters, product marks, and third-party brand assets. Do
-    not recolor them merely to match the ALIGO palette.
--   Keep text readable, correctly spelled, and free of clipping. Do not
-    invent product names, denominations, provider marks, or promotional
-    claims.
--   Do not add unnecessary text, badges, mockup framing, device frames,
-    shadows, or decorative elements that are not part of the approved
-    template.
+## 1. Standar Artwork Final (Wajib)
 
-## 2. Standard card composition
+- **Resolusi:** Tepat **`1005 × 1350 px`** (portrait, rasio 3:4).
+- **Format:** **`WebP`** berkualitas tinggi (quality 88–90, terkompresi optimal tanpa artefak).
+- **Struktur Template ALIGO:**
+  - **Area Atas:** Background gelap sinematik dengan grid halus khas ALIGO atau atmosfer warna resmi produk.
+  - **Pemisah Tengah:** Pemisah putih melengkung konsisten dengan katalog production + **emblem resmi ALIGO** di tengah pemisah.
+  - **Area Bawah:** Panel biru bertekstur halus khas ALIGO + **logo resmi produk** di tengah panel.
+- **Branding Resmi:**
+  - Gunakan hanya emblem resmi ALIGO dari aset project. Dilarang membuat ulang, mengubah warna, atau mendistorsi emblem.
+  - Dilarang menampilkan branding legacy (`NT`, `NESSTA`, `NESSTA TOPUP`).
+  - Khusus template voucher (non-game seperti PLN Pascabayar), vertical strip wajib bertuliskan **`ALIGO TOP UP`**.
+- **Larangan Tegas:**
+  - Dilarang menambahkan nominal harga, badge promo, teks tambahan yang tidak perlu, frame HP/mockup, atau watermark.
+  - Dilarang meregangkan (stretch) logo atau karakter; pertahankan rasio aspek asli.
+  - **Garena Shell sudah dihapus permanen dari katalog ALIGO** — jangan pernah membuat atau memasukkan kembali artwork Garena Shell.
 
-For ordinary products, follow the existing approved voucher template:
+---
 
-1.  Use a portrait 1005 × 1350 px canvas.
-2.  Retain the established blue curved voucher shape and its placement.
-3.  Retain the approved background texture/color and lower wave or panel
-    treatment.
-4.  Place the correct game/provider logo and product artwork in the
-    appropriate established area.
-5.  Place the product name in the established lower area, aligned
-    consistently with existing cards.
-6.  Apply the approved ALIGO central emblem and vertical **ALIGO TOP
-    UP** branding where those elements belong in the template.
-7.  Match the scale, margins, spacing, and alignment of the existing
-    approved catalog cards.
+## 2. Aturan Karakter & Objek Utama
 
-Do not invent a new layout for each product. Product-specific artwork
-may change; the template must not.
+### A. Produk Game
+- **Wajib riset internet terlebih dahulu** sebelum membuat artwork: cari aset resmi dari website developer/publisher, press kit, Riot Data Dragon / Valorant API, Steam CDN, atau App Store resmi.
+- Bandingkan minimal beberapa kandidat karakter/key art resmi, lalu pilih yang paling ikonik, tajam, dan cocok untuk komposisi portrait.
+- Karakter **wajib berasal dari game terkait** — dilarang menggunakan karakter game lain, karakter generik, atau karakter AI yang identitasnya tidak terverifikasi.
+- **Dilarang menggunakan desain voucher pita putih atau kotak singkatan generik** untuk produk game.
+- Karakter utama harus **besar, penuh, dominan, dan mudah dikenali** (bukan kecil di tengah ruang kosong).
+- Jaga proporsi kepala, wajah, tubuh, dan ruang aman dari cropping; pastikan tidak menutupi emblem ALIGO atau logo produk di panel bawah.
 
-## 3. Special case: Garena Shell
+### B. Produk Non-Game (E-Wallet, Pulsa, Paket Data, PLN, Layanan Digital)
+- Gunakan objek, logo, dan identitas visual resmi masing-masing layanan dalam warna native.
+- Jangan memaksakan karakter game pada produk non-game.
+- Komposisi harus setara kualitasnya dengan kartu game: bersih, tajam, seimbang, tidak terlalu kecil/kosong, dan tidak berlebihan.
 
-Garena Shell uses its specifically approved exception:
+---
 
--   Show the gold 3D Garena Shell object as the primary standalone
-    subject.
--   **Do not place a voucher card behind the shell.**
--   Retain the approved blue/grid background and lower wave/panel
-    treatment.
--   Match the background treatment and composition already approved for
-    the Garena Shell catalog image.
--   Do not apply the ordinary voucher silhouette to this product.
+## 3. Aturan Revisi Image
 
-This exception applies only to Garena Shell unless the user explicitly
-approves another exception.
+- **Audit terlebih dahulu** sebelum memutuskan revisi; jangan mengubah artwork yang sudah lolos QC dan tampil baik di production hanya demi membuat versi baru.
+- Revisi hanya bagian yang bermasalah berdasarkan feedback pengguna atau temuan QC.
+- Pertahankan konsistensi visual antarproduk dalam katalog.
+- Setelah versi final disetujui dan live, **wajib hapus** file percobaan dan versi lama (`v1`, `v2`, `v3`, dst.) dari local, Git, VPS, dan R2 agar tidak terjadi penumpukan.
 
-## 4. Before creating or editing
+---
 
-1.  Inspect the current ALIGO catalog images and identify the closest
-    approved reference card.
-2.  Inspect the official ALIGO logo/icon and relevant product/provider
-    artwork from the project.
-3.  Confirm the product name, provider, and correct artwork from trusted
-    project data.
-4.  Determine whether the product follows the standard voucher template
-    or an explicitly approved exception.
-5.  If the required reference asset or product identity is unclear, ask
-    one concise clarification instead of guessing.
-6.  Preserve an untouched copy of every source image before editing.
+## 4. Workflow Wajib (11 Langkah Berurutan)
 
-## 5. Image production requirements
+1. **Audit:** Periksa daftar produk aktif dan `image_path` / `image_thumb` existing di database & katalog publik.
+2. **Riset Resmi:** Cari dan bandingkan referensi resmi produk melalui internet; catat sumber URL, nama karakter/objek, dan publisher.
+3. **Seleksi Visual:** Pilih karakter atau objek utama yang paling kuat, akurat, dan sesuai komposisi portrait.
+4. **Komposisi Template:** Susun artwork pada canvas `1005 × 1350 px` menggunakan template ALIGO (area atas gelap/karakter dominan + pemisah putih melengkung + emblem ALIGO + panel biru bawah + logo resmi).
+5. **Export & Optimasi:** Simpan sebagai `WebP` (`public/assets/images/catalog/<slug>-<versi>.webp`) dengan ukuran optimal tanpa merusak ketajaman.
+6. **Quality Control (QC):** Periksa resolusi (`1005×1350`), ketepatan karakter/logo, ukuran objek, cropping, kebersihan tepi (tanpa UI gameplay bocor/sisa crop putih), dan konsistensi dengan kartu production.
+7. **Contact Sheet:** Wajib buat contact sheet perbandingan (before–after atau berdampingan dengan katalog existing) jika mengerjakan beberapa artwork sekaligus.
+8. **Perbaikan Terarah:** Revisi hanya artwork yang gagal QC.
+9. **Deploy & Sinkronisasi:** Upload artwork final ke Cloudflare R2 (`Cache-Control: public, max-age=31536000, immutable`), perbarui **kedua** kolom `service_categories.image_path` dan `service_categories.image_thumb` melalui seeder idempotent, lalu clear cache Laravel (`cache:clear`, `view:clear`).
+10. **Verifikasi Live:** Pastikan seluruh URL artwork aktif mengembalikan `HTTP 200` (`Content-Type: image/webp`), `0` broken image, `0` horizontal overflow, dan `0` JS console error pada Desktop (`1366×900`) dan Mobile (`390×844`).
+11. **Cleanup:** Hapus seluruh file percobaan, scratch, dan artwork versi lama yang tidak lagi direferensikan di database, source code, VPS, maupun R2.
 
--   Export at **1005 × 1350 px** unless the user explicitly requests
-    another size.
--   Use a suitable high-quality format (prefer WebP for website delivery
-    when supported; retain transparent PNG/SVG sources when needed).
--   Keep edges clean and avoid halos, unwanted blur, compression
-    artifacts, jagged curves, or accidental transparency.
--   Ensure all important content stays within safe margins.
--   Use consistent image sharpness, lighting, and visual weight across
-    the catalog.
--   Do not stretch logos or artwork. Preserve aspect ratios.
--   Do not use a single generic image for multiple different products.
--   Never use placeholder text or fabricated provider logos.
+---
 
-## 6. Batch generation and consistency
+## 5. Integrasi, Keamanan & Cleanup
 
-When creating multiple cards:
+- **Sinkronisasi Penuh:** Database (`image_path` & `image_thumb`), seeder, source code, dan Cloudflare R2 wajib selalu sinkron.
+- **Pertahankan Aset Bersama:** Jangan pernah menghapus aset template bersama (emblem ALIGO, template dasar di `public/assets/aligo/products/`, dll.) yang masih dibutuhkan untuk pembuatan image berikutnya.
+- **Audit Sebelum Hapus:** Dilarang menghapus artwork aktif atau aset sumber tanpa audit referensi database terlebih dahulu.
+- **Batasan Perubahan:** Pekerjaan artwork tidak boleh mengubah SKU, harga, seller, slug, input pelanggan, checkout, Duitku, fulfillment, atau histori transaksi.
+- **Perlindungan Backup:** Jangan pernah menghapus backup database production (`/home/cloudra/backups/aligo_prod_*.sql.gz`), file `.env`, kredensial, atau backup keamanan dalam proses cleanup artwork.
 
--   Create one approved master/template first.
--   Apply the same canvas, background, voucher geometry, brand
-    placement, typography, margins, and lower panel to every standard
-    card.
--   Change only the product-specific artwork, logo, and confirmed
-    product name.
--   Review the complete batch together using a contact sheet.
--   Check that no card is visually larger, smaller, brighter, darker,
-    more crowded, or differently aligned without a deliberate reason.
--   Reuse the same approved template rather than independently
-    redesigning each card.
+---
 
-## 7. Quality-control checklist
+## 6. Format Laporan Penyelesaian
 
-Before declaring the work complete, verify:
-
--   [ ] Canvas is 1005 × 1350 px (unless otherwise approved).
--   [ ] Standard voucher silhouette and blue curved composition are
-    preserved.
--   [ ] Official ALIGO icon is used correctly.
--   [ ] Vertical branding reads **ALIGO TOP UP** wherever applicable.
--   [ ] No NT, NESSTA TOPUP, or unrelated legacy branding remains.
--   [ ] Product/provider logo and artwork are correct and retain their
-    native appearance.
--   [ ] Product name is accurate, legible, and correctly positioned.
--   [ ] No clipping, stretching, blur, artifacts, or inconsistent
-    margins.
--   [ ] Garena Shell follows its standalone-object exception.
--   [ ] Batch cards are consistent when viewed side by side.
--   [ ] Final files are checked at actual catalog display size.
-
-## 8. Project safety rules
-
--   Do not redesign catalog cards, change catalog layout, or modify
-    CSS/Blade/JavaScript when the task is only to create image assets.
--   Do not change product data, SKU, pricing, provider configuration, or
-    checkout behavior.
--   Do not overwrite existing approved assets without making a backup
-    first.
--   Do not delete source images or reference assets unless explicitly
-    authorized.
--   Do not commit, push, or deploy unless the user explicitly requests
-    it.
--   Keep work local by default.
--   If the user asks for a different visual direction, discuss the
-    change first and obtain approval before changing the established
-    template.
-
-## 9. Expected delivery
-
-For each task, report:
-
-1.  Products/images created or edited.
-2.  Source/reference assets used.
-3.  Final dimensions and file formats.
-4.  Output file paths.
-5.  Any deviations from the approved template and why they were
-    necessary.
-6.  Quality-control results, including a contact sheet for batches.
-
-**Default principle:** Preserve the approved ALIGO catalog template.
-Change the product artwork, not the design system.
+Setiap tugas pembuatan/revisi artwork wajib melaporkan:
+1. Daftar produk & nama karakter/objek resmi yang dipilih beserta URL sumbernya.
+2. Dimensi, format, ukuran file, dan URL CDN R2 (`HTTP 200`).
+3. Contact sheet before–after (untuk batch/revisi).
+4. Hasil verifikasi Desktop & Mobile (`0` broken image, `0` overflow, `0` console error).
+5. Status cleanup file lama & commit hash (jika di-deploy).
