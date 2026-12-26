@@ -368,7 +368,7 @@ class DigiflazzCatalogSync
         return $ready->count();
     }
 
-    /** Produk yang dikeluarkan permanen (Vidio, Spotify, UniPin, Pertamina Gas) tidak pernah diaktifkan sync. */
+    /** Produk yang dikeluarkan permanen (Spotify, UniPin, Pertamina Gas) tidak pernah diaktifkan sync. */
     public static function isExcludedProduct(string $name, string $brand, string $code): bool
     {
         $skuLower = strtolower(trim($code));

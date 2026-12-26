@@ -7,6 +7,7 @@ use App\Mail\OrderStatusUpdatedMail;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
 use App\Models\VipTransaction;
+use App\Services\Digiflazz\DigiflazzCatalogSync;
 use App\Services\Fulfillment\CustomerFulfillmentPresenter;
 use App\Services\Fulfillment\FulfillmentMapping;
 use App\Services\Vipayment\TransactionUpdater;
@@ -129,5 +130,98 @@ class StreamingFulfillmentTest extends TestCase
         $this->assertSame(3980, $wetvSell);
         $this->assertGreaterThan(12510, $vidioSell);
         $this->assertGreaterThan(3877, $wetvSell);
+    }
+
+    public function test_digiflazz_sync_does_not_exclude_or_deactivate_14_vidio_skus_while_preserving_other_exclusions(): void
+    {
+        $vidioSkus = [
+            ['pre37483046', 'Vidio Paket Streaming Basic 30 Hari', 12510],
+            ['pre37483047', 'Vidio Paket Streaming Lite 30 Hari', 22510],
+            ['pre37481333', 'Vidio Platinum 30 Hari', 38000],
+            ['pre37483048', 'Vidio Platinum Extra 30 Hari', 58275],
+            ['pre37483049', 'Vidio Ultimate Mobile 30 Hari', 88190],
+            ['pre37483050', 'Vidio Platinum 3 Bulan', 95957],
+            ['pre37483051', 'Vidio Platinum Extra 3 Bulan', 137400],
+            ['pre37483052', 'Vidio Ultimate All Screen 30 Hari', 156710],
+            ['pre37483053', 'Vidio Ultimate Mobile 3 Bulan', 211950],
+            ['pre37483054', 'Vidio Platinum 1 Tahun', 289900],
+            ['pre37483055', 'Vidio Ultimate All Screen 3 Bulan', 375530],
+            ['pre37483056', 'Vidio Platinum Extra 1 Tahun', 418278],
+            ['pre37483057', 'Vidio Ultimate Mobile 1 Tahun', 639790],
+            ['pre37483058', 'Vidio Ultimate All Screen 1 Tahun', 1222600],
+        ];
+
+        $cat = ServiceCategory::create([
+            'name' => 'Vidio',
+            'label' => 'Vidio',
+            'slug' => 'vidio',
+            'kind' => VipService::KIND_PREPAID,
+            'input_type' => 'phone',
+            'is_active' => true,
+        ]);
+
+        $providerItems = [];
+        foreach ($vidioSkus as [$code, $name, $cost]) {
+            $this->assertFalse(DigiflazzCatalogSync::isExcludedProduct($name, 'Vidio', $code));
+            $sell = ProgressivePricing::calculateSellPrice($cost, 'vidio');
+            VipService::create([
+                'provider' => VipService::PROVIDER_DIGIFLAZZ,
+                'service_category_id' => $cat->id,
+                'kind' => VipService::KIND_PREPAID,
+                'category' => 'Vidio',
+                'provider_category' => 'Streaming',
+                'code' => $code,
+                'name' => $name,
+                'price_basic' => $cost,
+                'price_premium' => $cost,
+                'price_special' => $cost,
+                'sell_price' => $sell,
+                'margin_type' => 'flat',
+                'margin_value' => $sell - $cost,
+                'status' => 'available',
+                'is_active' => true,
+                'unlimited_stock' => true,
+            ]);
+            $providerItems[] = [
+                'product_name' => $name,
+                'category' => 'Streaming',
+                'brand' => 'Vidio',
+                'type' => 'Umum',
+                'seller_name' => 'Si***',
+                'price' => $cost,
+                'buyer_sku_code' => $code,
+                'buyer_product_status' => true,
+                'seller_product_status' => true,
+                'unlimited_stock' => true,
+                'stock' => 0,
+                'multi' => true,
+                'start_cut_off' => '00:00',
+                'end_cut_off' => '00:00',
+                'desc' => 'Aktivasi Vidio',
+            ];
+        }
+
+        // Aturan pengecualian brand/SKU lain tetap utuh
+        $this->assertTrue(DigiflazzCatalogSync::isExcludedProduct('Spotify Premium 1 Bulan', 'Spotify', 'spot1'));
+        $this->assertTrue(DigiflazzCatalogSync::isExcludedProduct('UniPin Voucher 10k', 'UniPin', 'up10'));
+        $this->assertTrue(DigiflazzCatalogSync::isExcludedProduct('Pertamina Gas 20k', 'Pertamina Gas', 'pertagas20'));
+
+        // Simulasikan DigiflazzCatalogSync::apply() dengan data mock 14 SKU Vidio
+        $sync = app(DigiflazzCatalogSync::class);
+        $plan = $sync->plan($providerItems);
+        $sync->apply($plan);
+
+        $synced = VipService::where('service_category_id', $cat->id)->get();
+        $this->assertCount(14, $synced);
+        foreach ($synced as $s) {
+            $this->assertTrue($s->is_active, "SKU {$s->code} harus tetap aktif setelah sync");
+            $this->assertSame('available', $s->status);
+            $this->assertSame('flat', $s->margin_type);
+            $this->assertNotSame('excluded_product', data_get($s->meta, 'manual_deactivated'));
+            $this->assertSame(
+                ProgressivePricing::calculateSellPrice((int) $s->price_basic, 'vidio'),
+                (int) $s->sell_price
+            );
+        }
     }
 }

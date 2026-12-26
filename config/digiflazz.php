@@ -359,7 +359,6 @@ return [
     | record & histori transaksi lama.
     */
     'excluded_brands' => [
-        'vidio',
         'spotify',
         'unipin',
         'unipin voucher',
