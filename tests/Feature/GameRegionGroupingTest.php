@@ -134,4 +134,66 @@ class GameRegionGroupingTest extends TestCase
         $sync->apply($plan);
         $this->assertFalse(VipService::where('code', 'pre37441584')->exists());
     }
+
+    public function test_storefront_game_page_groups_mixed_and_single_region_skus_correctly(): void
+    {
+        // 1. Mixed-region game (Mobile Legends: INDONESIA + GLOBAL + 1 unverified)
+        $ml = ServiceCategory::create([
+            'kind' => 'game', 'name' => 'MOBILE LEGENDS', 'label' => 'Mobile Legends',
+            'slug' => 'mobile-legends', 'input_type' => 'game_id_zone', 'is_active' => true, 'sort_order' => 1,
+        ]);
+        VipService::create([
+            'kind' => 'game', 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $ml->id, 'code' => 'ml_id_86',
+            'category' => 'MOBILE LEGENDS', 'provider_category' => 'Games',
+            'name' => 'Mobile Legends 86 Diamonds', 'price_basic' => 20000,
+            'margin_type' => 'flat', 'margin_value' => 500, 'sell_price' => 20500,
+            'status' => 'available', 'is_active' => true,
+            'meta' => ['region_group' => GameRegionClassifier::INDONESIA],
+        ]);
+        VipService::create([
+            'kind' => 'game', 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $ml->id, 'code' => 'ml_glb_3423',
+            'category' => 'MOBILE LEGENDS', 'provider_category' => 'Games',
+            'name' => 'Mobile Legends 3423 Diamonds', 'price_basic' => 823525,
+            'margin_type' => 'flat', 'margin_value' => 10475, 'sell_price' => 834000,
+            'status' => 'available', 'is_active' => true,
+            'meta' => ['region_group' => GameRegionClassifier::GLOBAL],
+        ]);
+        VipService::create([
+            'kind' => 'game', 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $ml->id, 'code' => 'ml_unverified',
+            'category' => 'MOBILE LEGENDS', 'provider_category' => 'Games',
+            'name' => 'Mobile Legends Unverified 999 Diamonds', 'price_basic' => 50000,
+            'margin_type' => 'flat', 'margin_value' => 1500, 'sell_price' => 51500,
+            'status' => 'available', 'is_active' => true,
+            'meta' => [],
+        ]);
+
+        $mlHtml = $this->get('/produk/mobile-legends')->assertOk()->getContent();
+        $this->assertStringContainsString('"regionGroup":"indonesia"', $mlHtml);
+        $this->assertStringContainsString('"regionLabel":"INDONESIA"', $mlHtml);
+        $this->assertStringContainsString('"regionGroup":"global"', $mlHtml);
+        $this->assertStringContainsString('"regionLabel":"GLOBAL"', $mlHtml);
+        $this->assertStringNotContainsString('Mobile Legends Unverified 999 Diamonds', $mlHtml);
+
+        // 2. Single-region game (Free Fire: INDONESIA only -> must NOT emit GLOBAL)
+        $ff = ServiceCategory::create([
+            'kind' => 'game', 'name' => 'FREE FIRE', 'label' => 'Free Fire',
+            'slug' => 'free-fire', 'input_type' => 'game_id', 'is_active' => true, 'sort_order' => 2,
+        ]);
+        VipService::create([
+            'kind' => 'game', 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $ff->id, 'code' => 'ff_id_70',
+            'category' => 'FREE FIRE', 'provider_category' => 'Games',
+            'name' => 'Free Fire 70 Diamonds', 'price_basic' => 9000,
+            'margin_type' => 'flat', 'margin_value' => 200, 'sell_price' => 9200,
+            'status' => 'available', 'is_active' => true,
+            'meta' => ['region_group' => GameRegionClassifier::INDONESIA],
+        ]);
+
+        $ffHtml = $this->get('/produk/free-fire')->assertOk()->getContent();
+        $this->assertStringContainsString('"regionGroup":"indonesia"', $ffHtml);
+        $this->assertStringNotContainsString('"regionGroup":"global"', $ffHtml);
+    }
 }

@@ -1076,6 +1076,58 @@ class StorefrontController extends Controller
      */
     private function nominalGroups(ServiceCategory $category, Collection $services): array
     {
+        // Untuk kategori GAME yang SKU-nya sudah memiliki klasifikasi region per SKU
+        // (meta.region_group = indonesia | global), kelompokkan terlebih dahulu menurut
+        // region (INDONESIA lalu GLOBAL), sambil mempertahankan sub-grup jenis/nominal
+        // di dalam masing-masing region dan mengecualikan SKU yang belum terverifikasi.
+        if (
+            $category->kind === VipService::KIND_GAME
+            && $services->contains(fn (VipService $s) => \App\Support\GameRegionClassifier::forService($s) !== null)
+        ) {
+            $repeated = $services->countBy('name')->filter(fn (int $count) => $count > 1);
+            $result = [];
+
+            foreach ([\App\Support\GameRegionClassifier::INDONESIA, \App\Support\GameRegionClassifier::GLOBAL] as $regionKey) {
+                $regionServices = $services
+                    ->filter(fn (VipService $s) => \App\Support\GameRegionClassifier::forService($s) === $regionKey)
+                    ->values();
+
+                if ($regionServices->isEmpty()) {
+                    continue;
+                }
+
+                $regionGroups = $regionServices
+                    ->groupBy(fn (VipService $service): string => $this->resolveNominalGroupKey($category, $service))
+                    ->map(fn (Collection $items, string $key) => [
+                        'regionGroup' => $regionKey,
+                        'regionLabel' => \App\Support\GameRegionClassifier::label($regionKey),
+                        'label'       => $this->resolveNominalGroupLabel($category, $key),
+                        'items'       => $items
+                            ->map(fn (VipService $service) => $this->nominalItem(
+                                $service,
+                                $repeated->has($service->name),
+                                ServiceLabel::mentionsDiamond($service->name),
+                                ServiceLabel::mlbbPassIcon($category->name, $service->name),
+                                ServiceLabel::showsInstantLabel($category),
+                                $category->name,
+                                $category->kind
+                            ))
+                            ->values()
+                            ->all(),
+                    ])
+                    ->filter(fn (array $group) => $group['items'] !== [])
+                    ->sortBy(fn ($group, string $key) => $this->nominalGroupSortWeight($key))
+                    ->values()
+                    ->all();
+
+                foreach ($regionGroups as $rg) {
+                    $result[] = $rg;
+                }
+            }
+
+            return $result;
+        }
+
         // Provider menjual nominal yang sama untuk beberapa region dengan nama
         // yang identik — "55 Diamonds (50 + 5 Bonus)" ada versi MLBR (Brazil),
         // MLPH, MLMY, MLSG, MLGLOBAL, dan hanya kodenya yang membedakan. Nama
