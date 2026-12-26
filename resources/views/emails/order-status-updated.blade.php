@@ -37,8 +37,11 @@
 
         <div class="panel" style="margin-top:18px;border-color:#38BDF8;background-color:#0B1E30;text-align:center;">
             <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:1px;color:#93C5FD;">NOMOR TOKEN LISTRIK (20 DIGIT)</p>
-            <p style="margin:10px 0 0 0;font-family:'Courier New',Courier,monospace;font-size:23px;font-weight:800;letter-spacing:1.5px;color:#38BDF8;word-break:break-all;">
+            <p class="code-token" style="margin:10px 0 0 0;font-family:'Courier New',Courier,monospace;font-size:21px;font-weight:800;letter-spacing:1.2px;color:#38BDF8;word-break:break-word;user-select:all;-webkit-user-select:all;">
                 {{ $plnToken['formatted'] }}
+            </p>
+            <p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#94A3B8;">
+                Pilih atau tekan dan tahan token untuk menyalin, atau salin cepat lewat tombol <strong style="color:#E2E8F0;">Lihat Detail Pesanan</strong> di bawah.
             </p>
         </div>
 
@@ -128,20 +131,10 @@
         </div>
     @endif
 
-    @if ($isSuccess && ($hasPlnToken || ($result['type'] ?? 'STATUS_ONLY') !== 'STATUS_ONLY'))
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
-            <tr>
-                <td align="center" style="border-radius:8px;background-color:#C6C62A;">
-                    <a href="{{ $resultUrl }}" target="_blank" style="color:#10242C;text-decoration:none;">Lihat Hasil Pesanan</a>
-                </td>
-            </tr>
-        </table>
-    @endif
-
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:14px 0 0 0;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn cta-btn" style="margin:22px 0 0 0;">
         <tr>
             <td align="center" style="border-radius:8px;background-color:#C6C62A;">
-                <a href="{{ $invoiceUrl }}" target="_blank" style="color:#10242C;text-decoration:none;">Lihat Detail Pesanan</a>
+                <a href="{{ $resultUrl ?: $invoiceUrl }}" target="_blank" style="color:#10242C;text-decoration:none;">Lihat Detail Pesanan</a>
             </td>
         </tr>
     </table>

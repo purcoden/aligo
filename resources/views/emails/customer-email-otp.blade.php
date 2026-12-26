@@ -21,8 +21,11 @@
 
     <div class="panel" style="margin-top:18px;border-color:#C6C62A;background-color:#0B1E30;text-align:center;">
         <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:1px;color:#C6C62A;">KODE OTP VERIFIKASI</p>
-        <p style="margin:10px 0 0 0;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:10px;color:#F5F5F5;">
+        <p class="code-otp" style="margin:10px 0 0 0;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#F5F5F5;user-select:all;-webkit-user-select:all;">
             {{ $code }}
+        </p>
+        <p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#94A3B8;">
+            Pilih atau tekan dan tahan kode untuk menyalin.
         </p>
     </div>
 

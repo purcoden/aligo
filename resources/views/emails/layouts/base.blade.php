@@ -5,7 +5,8 @@
     */
     $brandName    = config('storefront.brand', 'ALIGO');
     $supportEmail = config('storefront.email', 'halo@aligo.id');
-    $logoUrl      = trim((string) config('mail-notifications.logo_url', ''));
+    $defaultLogo  = rtrim((string) config('app.url', 'https://aligo.id'), '/') . '/assets/images/logo/logo-aligo.png';
+    $logoUrl      = trim((string) config('mail-notifications.logo_url', '')) ?: $defaultLogo;
     $waNumber     = config('mail-notifications.whatsapp_number');
     $waLink       = $waMessage ?? null;
     $waHref       = ($waLink && $waNumber) ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode($waLink) : null;
@@ -180,17 +181,22 @@
         }
 
         @media only screen and (max-width:620px) {
-            .wrap { width: 100% !important; }
-            .px { padding-left: 20px !important; padding-right: 20px !important; }
+            .wrap { width: 100% !important; max-width: 100% !important; }
+            .px { padding-left: 16px !important; padding-right: 16px !important; }
+            .hdr-col { display: block !important; width: 100% !important; text-align: left !important; }
+            .hdr-badge { padding-top: 10px !important; }
+            .code-token { font-size: 16.5px !important; letter-spacing: 0.8px !important; }
+            .code-otp { font-size: 26px !important; letter-spacing: 6px !important; }
+            .code-voucher { font-size: 16px !important; letter-spacing: 0.6px !important; }
             .stack { display: block !important; width: 100% !important; }
             .stack-val { padding-top: 4px !important; padding-left: 0 !important; text-align: left !important; }
             .btn a { display: block !important; text-align: center !important; }
-            .dtable td.k { display: block !important; width: 100% !important; box-sizing: border-box; padding: 10px 18px 0 18px !important; }
-            .dtable td.v { display: block !important; width: 100% !important; box-sizing: border-box; text-align: left !important; padding: 2px 18px 10px 18px !important; }
-            .dtable tr:first-child td.k { padding-top: 16px !important; }
-            .dtable tr:last-child td.v { padding-bottom: 16px !important; }
-            .dtable tr.total td.k { padding-top: 14px !important; padding-bottom: 0 !important; }
-            .dtable tr.total td.v { padding-top: 2px !important; padding-bottom: 14px !important; }
+            .dtable td.k { display: block !important; width: 100% !important; box-sizing: border-box; padding: 10px 16px 0 16px !important; }
+            .dtable td.v { display: block !important; width: 100% !important; box-sizing: border-box; text-align: left !important; padding: 2px 16px 10px 16px !important; }
+            .dtable tr:first-child td.k { padding-top: 14px !important; }
+            .dtable tr:last-child td.v { padding-bottom: 14px !important; }
+            .dtable tr.total td.k { padding-top: 12px !important; padding-bottom: 0 !important; }
+            .dtable tr.total td.v { padding-top: 2px !important; padding-bottom: 12px !important; }
         }
     </style>
 </head>
@@ -205,8 +211,8 @@
         <tr>
             <td align="center" style="padding:24px 12px 36px 12px;">
 
-                <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0"
-                    style="width:600px;max-width:600px;background-color:#181F27;border:1px solid #363636;border-radius:14px;overflow:hidden;">
+                <table role="presentation" class="wrap" width="100%" cellpadding="0" cellspacing="0" border="0"
+                    style="width:100%;max-width:600px;table-layout:fixed;background-color:#181F27;border:1px solid #363636;border-radius:14px;overflow:hidden;">
 
                     <!-- BRAND ACCENT BAR (Vein Gold #C6C62A) -->
                     <tr>
@@ -218,21 +224,17 @@
                         <td class="px" style="background-color:#121721;padding:24px 32px;border-bottom:1px solid #363636;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
-                                    <td align="left" style="vertical-align:middle;">
-                                        @if ($logoUrl !== '')
-                                            <img src="{{ $logoUrl }}" width="124" alt="{{ $brandName }}"
-                                                style="display:block;border:0;max-width:124px;height:auto;" />
-                                        @else
-                                            <span style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:2.5px;color:#F5F5F5;display:inline-block;">
-                                                {{ $brandName }}
-                                            </span>
-                                            <span style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:1.2px;color:#C6C62A;display:block;margin-top:2px;">
-                                                TOP UP GAME &amp; VOUCHER DIGITAL
-                                            </span>
-                                        @endif
+                                    <td class="hdr-col" align="left" style="vertical-align:middle;">
+                                        <a href="{{ config('app.url') }}" target="_blank" style="text-decoration:none;display:inline-block;">
+                                            <img src="{{ $logoUrl }}" width="116" alt="{{ $brandName }}"
+                                                style="display:block;border:0;max-width:116px;height:auto;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:20px;font-weight:900;letter-spacing:2px;color:#F5F5F5;" />
+                                        </a>
+                                        <span style="font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:10px;font-weight:600;letter-spacing:1px;color:#C6C62A;display:block;margin-top:4px;">
+                                            TOP UP GAME &amp; VOUCHER DIGITAL
+                                        </span>
                                     </td>
-                                    <td align="right" style="vertical-align:middle;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
-                                        <span style="font-size:16px;font-weight:800;color:#F5F5F5;letter-spacing:1px;display:block;">{{ $badge }}</span>
+                                    <td class="hdr-col hdr-badge" align="right" style="vertical-align:middle;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+                                        <span style="font-size:15px;font-weight:800;color:#F5F5F5;letter-spacing:0.8px;display:block;">{{ $badge }}</span>
                                         @isset($badgeSubtitle)
                                             <span style="font-size:11.5px;color:#B7B4B4;letter-spacing:0.3px;display:block;margin-top:2px;">{{ $badgeSubtitle }}</span>
                                         @endisset
@@ -307,7 +309,7 @@
 
                 </table>
 
-                <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+                <table role="presentation" class="wrap" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;table-layout:fixed;">
                     <tr>
                         <td class="px" align="center" style="padding:16px 24px 0 24px;">
                             <p style="margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:11.5px;line-height:1.7;color:#B7B4B4;">

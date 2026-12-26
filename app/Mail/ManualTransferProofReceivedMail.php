@@ -27,7 +27,7 @@ class ManualTransferProofReceivedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Konfirmasi Pembayaran Diterima — {$this->transaction->reference}",
+            subject: "Konfirmasi Pembayaran Diterima — {$this->transaction->reference} | ALIGO",
         );
     }
 

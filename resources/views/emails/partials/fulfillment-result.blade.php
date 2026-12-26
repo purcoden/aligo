@@ -6,9 +6,12 @@
     <p style="margin:18px 0 6px 0;"><strong style="color:#F5F5F5;">{{ $result['title'] }}</strong></p>
 
     @if ($includeSecrets)
-        <div class="panel" style="font-size:14px;color:#E2E8F0;">
+        <div class="panel" style="font-size:14px;color:#E2E8F0;border-color:#C6C62A;background-color:#0B1E30;">
             @if (in_array($result['type'], ['TOKEN', 'CODE'], true) && $result['value'])
-                <p style="margin:0 0 8px 0;font-size:20px;letter-spacing:1px;font-family:Consolas,Menlo,monospace;color:#C6C62A;font-weight:700;word-break:break-all;">{{ $result['value'] }}</p>
+                <p class="code-voucher" style="margin:0 0 8px 0;font-size:19px;letter-spacing:1px;font-family:'Courier New',Courier,monospace;color:#C6C62A;font-weight:800;word-break:break-all;user-select:all;-webkit-user-select:all;">{{ $result['value'] }}</p>
+                <p style="margin:0 0 8px 0;font-size:11.5px;line-height:1.5;color:#94A3B8;">
+                    Pilih atau tekan dan tahan kode untuk menyalin, atau salin cepat lewat tombol <strong style="color:#E2E8F0;">Lihat Detail Pesanan</strong> di bawah.
+                </p>
             @endif
 
             @if ($result['type'] === 'LINK' && !empty($result['link']['url']))

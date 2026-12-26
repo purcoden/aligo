@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Mail\CustomerEmailOtpMail;
+use App\Mail\ManualTransferProofReceivedMail;
+use App\Mail\ManualTransferRejectedMail;
 use App\Mail\OrderStatusUpdatedMail;
 use App\Models\ServiceCategory;
 use App\Models\VipService;
@@ -196,11 +198,82 @@ class PlnTokenEmailTest extends TestCase
 
     public function test_customer_email_otp_uses_unified_aligo_base_layout(): void
     {
-        $mail = new CustomerEmailOtpMail('Budi', '654321', 'register', 10);
+        $mail = new CustomerEmailOtpMail('654321', 10, 'Achmad Gozali', 'register');
         $html = $mail->render();
 
         $this->assertStringContainsString('654321', $html);
-        $this->assertStringContainsString('ALIGO', $html);
-        $this->assertStringContainsString('Budi', $html);
+        $this->assertStringContainsString('10 menit', $html);
+        $this->assertStringContainsString('Achmad Gozali', $html);
+        $this->assertStringContainsString('logo-aligo.png', $html);
+        $this->assertStringContainsString('alt="ALIGO"', $html);
+        $this->assertStringContainsString('Pilih atau tekan dan tahan kode untuk menyalin.', $html);
+        $this->assertStringNotContainsString('Lihat Detail Pesanan', $html);
+    }
+
+    public function test_order_status_updated_has_single_cta_and_selective_copy_ux(): void
+    {
+        // 1. Token PLN: single CTA "Lihat Detail Pesanan", no "Lihat Hasil Pesanan", has copy hint
+        $plnTx = $this->seedPlnPrepaidTransaction([
+            'status' => VipTransaction::STATUS_SUCCESS,
+            'note' => '1234-5678-9012-3456-7890/ACHMAD GOZALI/R1/1300VA',
+            'last_status_at' => now(),
+        ]);
+        $plnHtml = (new OrderStatusUpdatedMail($plnTx))->render();
+        $this->assertStringContainsString('Lihat Detail Pesanan', $plnHtml);
+        $this->assertStringNotContainsString('Lihat Hasil Pesanan', $plnHtml);
+        $this->assertStringContainsString('tekan dan tahan token untuk menyalin', $plnHtml);
+        $this->assertStringContainsString('logo-aligo.png', $plnHtml);
+
+        // 2. Pulsa / Game auto top-up / Failed order: NO copy hint
+        $gameCat = ServiceCategory::create([
+            'name' => 'Mobile Legends',
+            'label' => 'Mobile Legends',
+            'slug' => 'mlbb-copy-test',
+            'kind' => VipService::KIND_GAME,
+            'is_active' => true,
+        ]);
+        $gameSvc = VipService::create([
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $gameCat->id,
+            'category' => 'Mobile Legends',
+            'code' => 'ml86-copy',
+            'name' => 'Mobile Legends 86 Diamonds',
+            'kind' => VipService::KIND_GAME,
+            'price_basic' => 19500,
+            'sell_price' => 21000,
+            'status' => 'available',
+            'is_active' => true,
+        ]);
+        $gameTx = VipTransaction::create([
+            'reference' => 'ALG-GAME-COPY-1',
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'kind' => VipService::KIND_GAME,
+            'vip_service_id' => $gameSvc->id,
+            'service_code' => 'ml86-copy',
+            'service_name' => 'Mobile Legends 86 Diamonds',
+            'target' => '123456789',
+            'quantity' => 1,
+            'cost_price' => 19500,
+            'sell_price' => 21000,
+            'payment_amount' => 21000,
+            'status' => VipTransaction::STATUS_SUCCESS,
+            'payment_status' => VipTransaction::PAY_PAID,
+            'customer_name' => 'Achmad Gozali',
+            'customer_email' => 'guest@example.com',
+            'note' => 'REF-PROVIDER-998877',
+            'last_status_at' => now(),
+        ]);
+        $gameHtml = (new OrderStatusUpdatedMail($gameTx))->render();
+        $this->assertStringContainsString('Lihat Detail Pesanan', $gameHtml);
+        $this->assertStringNotContainsString('tekan dan tahan', $gameHtml);
+
+        // 3. Failed order: NO copy hint
+        $gameTx->status = VipTransaction::STATUS_ERROR;
+        $failedHtml = (new OrderStatusUpdatedMail($gameTx))->render();
+        $this->assertStringNotContainsString('tekan dan tahan', $failedHtml);
+
+        // 4. Manual transfer subjects end with | ALIGO
+        $this->assertStringEndsWith('| ALIGO', (new ManualTransferProofReceivedMail($gameTx))->envelope()->subject);
+        $this->assertStringEndsWith('| ALIGO', (new ManualTransferRejectedMail($gameTx, 'Nominal tidak sesuai'))->envelope()->subject);
     }
 }

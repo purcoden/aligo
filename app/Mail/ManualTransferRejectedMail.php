@@ -24,7 +24,7 @@ class ManualTransferRejectedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Bukti Transfer Ditolak — {$this->transaction->reference}",
+            subject: "Bukti Transfer Ditolak — {$this->transaction->reference} | ALIGO",
         );
     }
 
