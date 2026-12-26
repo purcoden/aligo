@@ -108,7 +108,7 @@ class CatalogArtworkRedesignSeeder extends Seeder
 
         foreach (self::v4Slugs() as $slug) {
             $path = $slug === 'garena'
-                ? '/assets/images/catalog/garena-v6.webp'
+                ? '/assets/images/catalog/garena-v7.webp'
                 : (isset($v5[$slug])
                     ? "/assets/images/catalog/{$slug}-v5.webp"
                     : "/assets/images/catalog/{$slug}-v4.webp");
