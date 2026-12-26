@@ -109,4 +109,29 @@ class GameRegionGroupingTest extends TestCase
         $this->assertSame('flat', $fresh->margin_type);
         $this->assertSame(ProgressivePricing::calculateSellPrice(15975, 'racing-master'), (int) $fresh->sell_price);
     }
+
+    public function test_excluded_sku_pre37441584_is_never_recreated_by_digiflazz_sync(): void
+    {
+        $sync = new DigiflazzCatalogSync(app(DigiflazzClient::class));
+        $plan = $sync->plan([[
+            'product_name'          => 'PUBG MOBILE 15 UC',
+            'category'              => 'Games',
+            'brand'                 => 'PUBG MOBILE',
+            'type'                  => 'Umum',
+            'seller_name'           => 'TM***',
+            'price'                 => 4865,
+            'buyer_sku_code'        => 'pre37441584',
+            'buyer_product_status'  => true,
+            'seller_product_status' => true,
+            'unlimited_stock'       => true,
+            'stock'                 => 0,
+            'multi'                 => true,
+            'start_cut_off'         => '00:00',
+            'end_cut_off'           => '00:00',
+            'desc'                  => 'PUBG Mobile 15 UC',
+        ]]);
+
+        $sync->apply($plan);
+        $this->assertFalse(VipService::where('code', 'pre37441584')->exists());
+    }
 }

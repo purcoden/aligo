@@ -369,6 +369,7 @@ return [
 
     'excluded_skus' => [
         'pertagas20',
+        'pre37441584',
     ],
 
     /*

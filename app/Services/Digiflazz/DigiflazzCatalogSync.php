@@ -192,6 +192,9 @@ class DigiflazzCatalogSync
                 $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
 
                 if (!$svc) {
+                    if ($excluded) {
+                        continue;
+                    }
                     $autoActivateNew = (bool) config('digiflazz.auto_activate_new_skus', false);
                     $isInquiry = self::isInquirySku($m['name'], $sku, $m['price_basic']);
                     $svc = new VipService([
