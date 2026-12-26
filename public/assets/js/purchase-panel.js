@@ -1490,16 +1490,40 @@
         : (brackets.filter(function (b) { return b.key === state.priceFilterKey; })[0] || null);
 
       var visibleCount = 0;
-      var renderedGroups = [];
+      var mergedGroups = [];
+      var mergedIndex = {};
       (detail.categories || []).forEach(function (group) {
         if (useRegionFilter && state.regionFilterKey && group.regionGroup !== state.regionFilterKey) {
           return;
         }
         var visibleItems = (group.items || []).filter(function (item) { return itemInBracket(item, activeBracket); });
-        visibleCount += visibleItems.length;
         if (visibleItems.length === 0) return;
+        visibleCount += visibleItems.length;
 
-        var itemsHtml = visibleItems.map(function (item) {
+        var labelKey = String(group.label || '');
+        if (useRegionFilter && mergedIndex[labelKey] !== undefined) {
+          mergedGroups[mergedIndex[labelKey]].items = mergedGroups[mergedIndex[labelKey]].items.concat(visibleItems);
+        } else {
+          mergedIndex[labelKey] = mergedGroups.length;
+          mergedGroups.push({
+            label: group.label,
+            items: visibleItems.slice()
+          });
+        }
+      });
+
+      // Pada filter "Semua" di halaman dual-region, urutkan nominal di setiap
+      // subkategori berdasarkan harga termurah agar rapi dalam satu grid.
+      if (useRegionFilter && !state.regionFilterKey) {
+        mergedGroups.forEach(function (g) {
+          g.items.sort(function (a, b) {
+            return (Number(a.price) || 0) - (Number(b.price) || 0);
+          });
+        });
+      }
+
+      var groupsHtml = mergedGroups.map(function (group) {
+        var itemsHtml = group.items.map(function (item) {
           var outOfStock = isOutOfStock(item);
           var orderLocked = isOrderLocked(item);
           var selected = isNominalSelected(item);
@@ -1552,40 +1576,13 @@
           );
         }).join('');
 
-        renderedGroups.push({
-          regionGroup: group.regionGroup || null,
-          regionLabel: group.regionLabel || null,
-          html:
-            '<div class="pp-nominal-category">' +
-            '<h3 class="pp-nominal-category__label">' + escapeHtml(group.label) + '</h3>' +
-            '<div class="pp-nominal-grid">' + itemsHtml + '</div>' +
-            '</div>'
-        });
-      });
-
-      var hasRegionGrouping = renderedGroups.some(function (g) { return !!g.regionGroup; });
-      var groupsHtml = '';
-      if (hasRegionGrouping) {
-        var regionBuckets = [];
-        renderedGroups.forEach(function (g) {
-          var last = regionBuckets[regionBuckets.length - 1];
-          if (!last || last.key !== g.regionGroup) {
-            regionBuckets.push({ key: g.regionGroup, label: g.regionLabel || g.regionGroup, html: [g.html] });
-          } else {
-            last.html.push(g.html);
-          }
-        });
-        groupsHtml = regionBuckets.map(function (bucket) {
-          return (
-            '<section class="pp-region-section" data-region-group="' + escapeHtml(bucket.key) + '">' +
-            '<h2 class="pp-region-heading">' + escapeHtml(bucket.label) + '</h2>' +
-            '<div class="pp-region-section__groups">' + bucket.html.join('') + '</div>' +
-            '</section>'
-          );
-        }).join('');
-      } else {
-        groupsHtml = renderedGroups.map(function (g) { return g.html; }).join('');
-      }
+        return (
+          '<div class="pp-nominal-category">' +
+          '<h3 class="pp-nominal-category__label">' + escapeHtml(group.label) + '</h3>' +
+          '<div class="pp-nominal-grid">' + itemsHtml + '</div>' +
+          '</div>'
+        );
+      }).join('');
 
       var emptyNote = (brackets.length > 0 && visibleCount === 0)
         ? '<p class="ag-empty-state">Tidak ada nominal di rentang harga ini.</p>'
