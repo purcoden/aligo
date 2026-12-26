@@ -27,23 +27,27 @@
                 s.src = ga4Src;
                 document.head.appendChild(s);
             }
-            if (document.readyState === 'complete') {
-                if (typeof window.requestIdleCallback === 'function') {
-                    window.requestIdleCallback(loadGa4, { timeout: 2500 });
-                } else {
-                    setTimeout(loadGa4, 1200);
-                }
-            } else {
-                window.addEventListener('load', function () {
+            function scheduleGa4() {
+                setTimeout(function () {
                     if (typeof window.requestIdleCallback === 'function') {
-                        window.requestIdleCallback(loadGa4, { timeout: 2500 });
+                        window.requestIdleCallback(loadGa4, { timeout: 2000 });
                     } else {
-                        setTimeout(loadGa4, 1200);
+                        loadGa4();
                     }
-                }, { once: true });
+                }, 3500);
             }
-            ['pointerdown', 'keydown', 'scroll'].forEach(function (evt) {
+            if (document.readyState === 'complete') {
+                scheduleGa4();
+            } else {
+                window.addEventListener('load', scheduleGa4, { once: true });
+            }
+            ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (evt) {
                 window.addEventListener(evt, loadGa4, { once: true, passive: true });
+            });
+            document.addEventListener('DOMContentLoaded', function () {
+                if (document.querySelector('[data-ga4-purchase]')) {
+                    loadGa4();
+                }
             });
 
             function track(name, params) {
