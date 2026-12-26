@@ -72,7 +72,6 @@ class CatalogArtworkRedesignSeeder extends Seeder
             'marvel-rivals',
             'league-of-legends-pc',
             'valorant',
-            'garena',
             'delta-force',
         ];
     }
@@ -82,7 +81,6 @@ class CatalogArtworkRedesignSeeder extends Seeder
     {
         return [
             'valorant',
-            'garena',
             'ragnarok-x-next-generation',
             'league-of-legends-wild-rift',
         ];
@@ -107,11 +105,9 @@ class CatalogArtworkRedesignSeeder extends Seeder
         }
 
         foreach (self::v4Slugs() as $slug) {
-            $path = $slug === 'garena'
-                ? '/assets/images/catalog/garena-v7.webp'
-                : (isset($v5[$slug])
-                    ? "/assets/images/catalog/{$slug}-v5.webp"
-                    : "/assets/images/catalog/{$slug}-v4.webp");
+            $path = isset($v5[$slug])
+                ? "/assets/images/catalog/{$slug}-v5.webp"
+                : "/assets/images/catalog/{$slug}-v4.webp";
             ServiceCategory::where('slug', $slug)->update([
                 'image_path' => $path,
                 'image_thumb' => $path,
