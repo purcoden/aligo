@@ -50,6 +50,7 @@ class H2hLandingPageTest extends TestCase
 
         // 7 elemen wajib sesuai referensi
         $response->assertSee('Mitra H2H ALIGO');
+        $response->assertSee('Daftar H2H');
         $response->assertSee('Bergabung Sekarang!');
         $response->assertSee('Hubungi Kami');
         $response->assertSee('Daftar Harga');
@@ -61,6 +62,24 @@ class H2hLandingPageTest extends TestCase
         $response->assertSee('Harga Kompetitif');
         $response->assertSee('Legal &amp; Terpercaya', false);
         $response->assertSee('ALIGO H2H. All rights reserved.');
+
+        // Tombol Masuk dihapus dari halaman publik H2H
+        $response->assertDontSee('>Masuk<', false);
+        $response->assertDontSee(route('storefront.login'), false);
+
+        // Modal pendaftaran H2H belum dibuka
+        $response->assertSee('id="h2h-reg-modal"', false);
+        $response->assertSee('Pendaftaran H2H Belum Dibuka');
+        $response->assertSee('tahap pengembangan');
+        $response->assertDontSee('Tidak Tersedia');
+
+        // Tombol Download CSV dihapus, Refresh manual + auto-refresh 600 detik aktif
+        $response->assertDontSee('h2h-download-btn', false);
+        $response->assertDontSee('text/csv', false);
+        $response->assertSee('id="h2h-refresh-btn"', false);
+        $response->assertSee('data-refresh-interval="600"', false);
+        $response->assertSee('AUTO_REFRESH_INTERVAL_MS = 600000', false);
+        $response->assertSee('visibilitychange', false);
 
         // Pastikan tidak ada section tambahan di luar referensi
         $response->assertDontSee('Preview Konseptual');
@@ -122,5 +141,46 @@ class H2hLandingPageTest extends TestCase
         $home->assertSee('"name":"ALIGO"', false);
         $home->assertDontSee('"alternateName"', false);
         $home->assertDontSee('ALIGO Digital', false);
+    }
+
+    public function test_h2h_seller_registration_and_docs_routes_are_not_exposed(): void
+    {
+        $blockedPaths = [
+            '/h2h/register',
+            '/h2h/daftar',
+            '/h2h/docs',
+            '/h2h/dokumentasi',
+            '/docs/h2h',
+            '/api/h2h/register',
+            '/api/docs',
+            '/swagger',
+        ];
+
+        foreach ($blockedPaths as $path) {
+            $this->get($path)->assertNotFound();
+        }
+
+        $this->post('/h2h/register')->assertNotFound();
+        $this->post('/api/h2h/register')->assertNotFound();
+    }
+
+    public function test_llms_txt_only_lists_available_public_pages_without_unreleased_h2h_claims(): void
+    {
+        $llmsPath = public_path('llms.txt');
+        $this->assertFileExists($llmsPath);
+
+        $content = file_get_contents($llmsPath);
+        $this->assertIsString($content);
+        $this->assertStringContainsString('https://aligo.id/', $content);
+        $this->assertStringContainsString('https://aligo.id/h2h', $content);
+        $this->assertStringContainsString('belum dibuka', $content);
+
+        // Tidak boleh mengklaim fitur yang belum tersedia
+        $this->assertStringNotContainsStringIgnoringCase('dokumentasi h2h', $content);
+        $this->assertStringNotContainsStringIgnoringCase('dashboard seller', $content);
+        $this->assertStringNotContainsStringIgnoringCase('deposit h2h', $content);
+        $this->assertStringNotContainsStringIgnoringCase('registrasi seller', $content);
+        $this->assertStringNotContainsStringIgnoringCase('/h2h/docs', $content);
+        $this->assertStringNotContainsStringIgnoringCase('/h2h/register', $content);
     }
 }

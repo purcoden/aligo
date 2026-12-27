@@ -41,6 +41,8 @@ Biaya layanan metode pembayaran ditampilkan secara terpisah dan transparan pada 
 
 ### Halaman Utama & Informasi
 - [Beranda & Katalog ALIGO](https://aligo.id/)
+- [Daftar Harga & Informasi Publik H2H](https://aligo.id/h2h) — menampilkan daftar harga dan status ketersediaan produk publik (pendaftaran mitra H2H belum dibuka dan masih dalam tahap pengembangan)
+- [Program Referral](https://aligo.id/referral)
 - [Informasi & Berita](https://aligo.id/informasi)
 - [FAQ — Pertanyaan yang Sering Diajukan](https://aligo.id/faq)
 - [Kontak & Bantuan Pelanggan 24 Jam](https://aligo.id/kontak)

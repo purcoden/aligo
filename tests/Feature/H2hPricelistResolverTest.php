@@ -40,27 +40,27 @@ class H2hPricelistResolverTest extends TestCase
             ], $midday)
         );
 
-        // 3. Seller product status false -> neutral "Tidak Tersedia" (NOT "Gangguan")
+        // 3. Seller product status false -> "Habis" (publik hanya Tersedia / Habis)
         $this->assertSame(
-            ['code' => 'unavailable', 'label' => 'Tidak Tersedia'],
+            ['code' => 'out_of_stock', 'label' => 'Habis'],
             H2hPricelistResolver::resolveStatusFromApiRow([
                 'buyer_product_status' => true, 'seller_product_status' => false,
                 'unlimited_stock' => true, 'stock' => 10, 'start_cut_off' => '00:00', 'end_cut_off' => '00:00',
             ], $midday)
         );
 
-        // 4. Buyer product status false -> neutral "Tidak Tersedia"
+        // 4. Buyer product status false -> "Habis"
         $this->assertSame(
-            ['code' => 'unavailable', 'label' => 'Tidak Tersedia'],
+            ['code' => 'out_of_stock', 'label' => 'Habis'],
             H2hPricelistResolver::resolveStatusFromApiRow([
                 'buyer_product_status' => false, 'seller_product_status' => true,
                 'unlimited_stock' => true, 'stock' => 10, 'start_cut_off' => '00:00', 'end_cut_off' => '00:00',
             ], $midday)
         );
 
-        // 5. Cut-off window across midnight (23:30 - 00:15) -> "Tidak Tersedia"
+        // 5. Cut-off window across midnight (23:30 - 00:15) -> "Habis"
         $this->assertSame(
-            ['code' => 'unavailable', 'label' => 'Tidak Tersedia'],
+            ['code' => 'out_of_stock', 'label' => 'Habis'],
             H2hPricelistResolver::resolveStatusFromApiRow([
                 'buyer_product_status' => true, 'seller_product_status' => true,
                 'unlimited_stock' => true, 'stock' => 0, 'start_cut_off' => '23:30', 'end_cut_off' => '00:15',
@@ -163,7 +163,48 @@ class H2hPricelistResolverTest extends TestCase
         $resp = $this->getJson('/h2h/pricelist?refresh=1')->assertOk();
         $resp->assertJsonPath('source', 'database_fallback');
         $this->assertNotEmpty($resp->json('api_error'));
-        $resp->assertJsonPath('brands.0.items.0.status_code', 'unavailable');
-        $resp->assertJsonPath('brands.0.items.0.status_label', 'Tidak Tersedia');
+        $resp->assertJsonPath('brands.0.items.0.status_code', 'out_of_stock');
+        $resp->assertJsonPath('brands.0.items.0.status_label', 'Habis');
+        $this->assertStringNotContainsString('Tidak Tersedia', $resp->getContent());
+    }
+
+    public function test_h2h_pricelist_auto_refresh_endpoint_uses_same_resolver_and_binary_status(): void
+    {
+        $cat = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME, 'name' => 'MOBILE LEGENDS', 'label' => 'MOBILE LEGENDS',
+            'slug' => 'mobile-legends', 'is_active' => true, 'sort_order' => 1,
+        ]);
+        VipService::create([
+            'kind' => VipService::KIND_GAME, 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $cat->id, 'code' => 'ml86', 'category' => 'MOBILE LEGENDS',
+            'provider_category' => 'Games', 'name' => 'Mobile Legends 86 Diamonds',
+            'price_basic' => 22000, 'margin_type' => 'flat', 'margin_value' => 800,
+            'sell_price' => 22800, 'status' => 'available', 'is_active' => true, 'unlimited_stock' => true,
+        ]);
+
+        $mock = Mockery::mock(DigiflazzClient::class);
+        $mock->shouldReceive('priceList')->once()->with([], false)->andReturn([
+            'items' => [
+                [
+                    'buyer_sku_code' => 'ml86',
+                    'price' => 22000,
+                    'buyer_product_status' => true,
+                    'seller_product_status' => true,
+                    'unlimited_stock' => true,
+                    'stock' => 0,
+                    'start_cut_off' => '00:00',
+                    'end_cut_off' => '00:00',
+                ],
+            ],
+            'cached' => true,
+            'fetched_at' => time(),
+        ]);
+        $this->app->instance(DigiflazzClient::class, $mock);
+
+        $resp = $this->getJson('/h2h/pricelist')->assertOk();
+        $resp->assertJsonPath('source', 'cache');
+        $resp->assertJsonPath('brands.0.items.0.price', 22800);
+        $resp->assertJsonPath('brands.0.items.0.status_code', 'available');
+        $resp->assertJsonPath('brands.0.items.0.status_label', 'Tersedia');
     }
 }

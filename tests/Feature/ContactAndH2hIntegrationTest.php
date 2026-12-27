@@ -47,7 +47,7 @@ class ContactAndH2hIntegrationTest extends TestCase
         $response->assertSee('<option value="kemitraan-h2h" selected>Kemitraan H2H (ALIGO)</option>', false);
     }
 
-    public function test_h2h_registration_ctas_point_to_contact_with_kemitraan_h2h_type(): void
+    public function test_h2h_registration_ctas_open_development_modal_instead_of_contact_page(): void
     {
         $cat = ServiceCategory::create([
             'kind' => VipService::KIND_GAME,
@@ -75,12 +75,15 @@ class ContactAndH2hIntegrationTest extends TestCase
             'unlimited_stock' => true,
         ]);
 
-        $expectedHref = route('storefront.contact', ['tipe' => 'kemitraan-h2h']);
+        $contactH2hHref = route('storefront.contact', ['tipe' => 'kemitraan-h2h']);
         $html = $this->get('/h2h')->assertOk()->getContent();
 
-        // 3 CTA pendaftaran (Daftar H2H, Bergabung Sekarang!, Daftar Sekarang) mengarah ke /kontak?tipe=kemitraan-h2h
-        $this->assertGreaterThanOrEqual(3, substr_count($html, $expectedHref));
-        // Tidak langsung membuka wa.me dari CTA pendaftaran H2H
+        // 3 CTA pendaftaran (Daftar H2H, Bergabung Sekarang!, Daftar Sekarang) membuka modal informatif
+        $this->assertSame(3, substr_count($html, 'data-h2h-reg-modal-open aria-haspopup="dialog"'));
+        // Tidak mengarah ke /kontak?tipe=kemitraan-h2h maupun wa.me
+        $this->assertStringNotContainsString($contactH2hHref, $html);
         $this->assertStringNotContainsString('wa.me', $html);
+        // Tombol Hubungi Kami tetap mengarah ke halaman kontak
+        $this->assertStringContainsString(route('storefront.contact'), $html);
     }
 }

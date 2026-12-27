@@ -12,18 +12,17 @@ use Throwable;
 /**
  * Resolver daftar produk, status, dan harga untuk halaman /h2h.
  *
- * Mapping status mengikuti dokumentasi resmi Digiflazz Price List:
- * - buyer_product_status === false || seller_product_status === false -> "Tidak Tersedia"
- *   (API Digiflazz tidak membedakan gangguan teknis vs penonaktifan seller).
+ * Mapping status publik H2H hanya memiliki dua kemungkinan (Tersedia / Habis)
+ * berdasarkan ketersediaan aktual dari Digiflazz Price List:
+ * - buyer_product_status === false || seller_product_status === false -> "Habis".
  * - unlimited_stock === false && stock <= 0 -> "Habis".
- * - Waktu WIB berada di rentang start_cut_off..end_cut_off (bila berbeda) -> "Tidak Tersedia".
+ * - Waktu WIB berada di rentang start_cut_off..end_cut_off (bila berbeda) -> "Habis".
  * - Selain itu -> "Tersedia".
  */
 class H2hPricelistResolver
 {
-    public const STATUS_AVAILABLE   = 'available';
+    public const STATUS_AVAILABLE    = 'available';
     public const STATUS_OUT_OF_STOCK = 'out_of_stock';
-    public const STATUS_UNAVAILABLE = 'unavailable';
 
     /**
      * Tentukan status & label berdasarkan field resmi Digiflazz Price List.
@@ -37,7 +36,7 @@ class H2hPricelistResolver
         $sellerOk = (bool) ($row['seller_product_status'] ?? false);
 
         if (!$buyerOk || !$sellerOk) {
-            return ['code' => self::STATUS_UNAVAILABLE, 'label' => 'Tidak Tersedia'];
+            return ['code' => self::STATUS_OUT_OF_STOCK, 'label' => 'Habis'];
         }
 
         $unlimited = (bool) ($row['unlimited_stock'] ?? false);
@@ -51,7 +50,7 @@ class H2hPricelistResolver
         $endCut   = trim((string) ($row['end_cut_off'] ?? ''));
 
         if ($startCut !== '' && $endCut !== '' && $startCut !== $endCut && self::isInCutOffWindow($startCut, $endCut, $nowWib)) {
-            return ['code' => self::STATUS_UNAVAILABLE, 'label' => 'Tidak Tersedia'];
+            return ['code' => self::STATUS_OUT_OF_STOCK, 'label' => 'Habis'];
         }
 
         return ['code' => self::STATUS_AVAILABLE, 'label' => 'Tersedia'];
@@ -64,15 +63,15 @@ class H2hPricelistResolver
      */
     public static function resolveStatusFromDb(VipService $service): array
     {
-        if ($service->status === 'available' && !$service->is_out_of_stock) {
+        if (
+            $service->status === 'available'
+            && !$service->is_out_of_stock
+            && !($service->unlimited_stock === false && $service->stock !== null && (int) $service->stock <= 0)
+        ) {
             return ['code' => self::STATUS_AVAILABLE, 'label' => 'Tersedia'];
         }
 
-        if ($service->unlimited_stock === false && $service->stock !== null && (int) $service->stock <= 0) {
-            return ['code' => self::STATUS_OUT_OF_STOCK, 'label' => 'Habis'];
-        }
-
-        return ['code' => self::STATUS_UNAVAILABLE, 'label' => 'Tidak Tersedia'];
+        return ['code' => self::STATUS_OUT_OF_STOCK, 'label' => 'Habis'];
     }
 
     public static function isInCutOffWindow(string $start, string $end, ?Carbon $nowWib = null): bool
