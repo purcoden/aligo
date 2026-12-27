@@ -9,7 +9,7 @@
         $faqSchemaItems = [
             ['Apa itu ALIGO?', 'ALIGO adalah platform top up game dan voucher digital — diamond, UC, pulsa, paket data, token listrik, hingga voucher e-wallet dan produk digital sejenis. Pesanan diproses otomatis setelah pembayaran dikonfirmasi.'],
             ['Apakah saya wajib membuat akun untuk bertransaksi?', 'Tidak. Kamu bisa langsung memesan tanpa akun. Membuat akun ALIGO bersifat opsional, gunanya supaya kamu bisa melacak riwayat pesanan dan mengelola data pribadi lewat dashboard.'],
-            ['Apakah ALIGO buka 24 jam?', 'Ya. Sistem pemesanan dan pembayaran berjalan otomatis 24 jam, termasuk hari libur. Tim admin juga siap membantu lewat WhatsApp kapan pun kamu butuh.'],
+            ['Apakah ALIGO buka 24 jam?', 'Ya. Sistem pemesanan, pembayaran, dan layanan informasi otomatis melalui Asisten Virtual ALIGO berjalan 24 jam, termasuk hari libur. Tim ALIGO siap membantu lewat WhatsApp setiap hari pukul 08:00–23:00 WIB; di luar jam tersebut, permintaan yang memerlukan penanganan langsung akan dicatat untuk ditindaklanjuti saat Tim ALIGO tersedia.'],
             ['Bagaimana cara memesan top up di ALIGO?', 'Pilih produk yang kamu inginkan di halaman katalog, masukkan ID akun/nomor tujuan (dan Server untuk game yang memerlukannya), pilih nominal, lalu selesaikan pembayaran. Pesanan diproses otomatis begitu pembayaran terkonfirmasi.'],
             ['Saya salah memasukkan ID akun atau Server, bagaimana?', 'Untuk layanan yang mendukungnya, gunakan fitur cek ID otomatis sebelum menyelesaikan pesanan untuk memastikan data tujuanmu benar. Pesanan yang sudah berhasil diproses ke akun tujuan tidak dapat dibatalkan, jadi selalu periksa ulang data sebelum membayar.'],
             ['Bisakah saya membatalkan pesanan yang sudah dibuat?', 'Pesanan yang belum dibayar akan otomatis dibatalkan begitu tagihan kedaluwarsa. Pesanan yang sudah dibayar dan diteruskan ke penyedia layanan tidak dapat dibatalkan karena produk langsung terkirim ke akun tujuan.'],
@@ -51,8 +51,9 @@
                 <p class="ag-legal__updated">Terakhir diperbarui: 22 September 2026</p>
 
                 <p>
-                    Kumpulan jawaban untuk pertanyaan yang paling sering ditanyakan pelanggan ALIGO. Kalau
-                    jawaban yang kamu cari tidak ada di sini, hubungi admin kami lewat WhatsApp — aktif 24 jam.
+                    Kumpulan jawaban untuk pertanyaan yang paling sering ditanyakan pelanggan ALIGO. Layanan
+                    sistem otomatis berjalan 24 jam, dan kalau butuh bantuan lebih lanjut kamu bisa menghubungi
+                    Tim ALIGO lewat WhatsApp setiap hari pukul 08:00–23:00 WIB.
                 </p>
 
                 <h2>Umum</h2>
@@ -76,8 +77,10 @@
                     <details class="ag-faq__item">
                         <summary>Apakah ALIGO buka 24 jam?</summary>
                         <p>
-                            Ya. Sistem pemesanan dan pembayaran berjalan otomatis 24 jam, termasuk hari libur.
-                            Tim admin juga siap membantu lewat WhatsApp kapan pun kamu butuh.
+                            Ya. Sistem pemesanan, pembayaran, dan layanan informasi otomatis melalui Asisten Virtual
+                            ALIGO berjalan 24 jam, termasuk hari libur. Tim ALIGO siap membantu lewat WhatsApp setiap
+                            hari pukul 08:00–23:00 WIB; di luar jam tersebut, permintaan yang memerlukan penanganan
+                            langsung akan dicatat untuk ditindaklanjuti saat Tim ALIGO tersedia.
                         </p>
                     </details>
                 </div>
