@@ -114,7 +114,7 @@ class PurchasePayloadFilterLabelTest extends TestCase
 
         $payload = $this->payload($category, $this->service(900021));
 
-        $this->assertSame('Lainnya', $payload['kindLabel']);
+        $this->assertSame('Voucher & Layanan', $payload['kindLabel']);
     }
 
     public function test_kind_label_ignores_an_inactive_assigned_filter(): void
@@ -127,6 +127,6 @@ class PurchasePayloadFilterLabelTest extends TestCase
 
         $payload = $this->payload($category, $this->service(900022));
 
-        $this->assertSame('Lainnya', $payload['kindLabel']);
+        $this->assertSame('Voucher & Layanan', $payload['kindLabel']);
     }
 }

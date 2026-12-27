@@ -294,6 +294,6 @@ class ProductionReadinessHardeningTest extends TestCase
             ->getJson(route('services.show', $digi))
             ->assertOk()
             ->assertJsonPath('data.provider', VipService::PROVIDER_DIGIFLAZZ)
-            ->assertJsonPath('data.rounding_step', (int) config('digiflazz.price_rounding', 100));
+            ->assertJsonPath('data.rounding_step', \App\Support\ProgressivePricing::roundingStepForCost((int) $digi->base_price));
     }
 }

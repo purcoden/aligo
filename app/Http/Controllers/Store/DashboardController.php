@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers\Store;
 
-use App\Models\Banner;
 use App\Services\Auth\EmailOtpService;
 use App\Support\Phone\RegistrationPhone;
 use App\Support\Registration\EmailPolicy;
-use App\Support\CustomerOrderSummary;
-use App\Support\DashboardInfoFeed;
 use App\Models\Customer;
 use App\Models\VipTransaction;
 use App\Support\CustomerOrderStatus;
@@ -81,6 +78,7 @@ class DashboardController extends StorefrontController
         $customer = $this->customer();
 
         $filters = $request->validate([
+            'category'       => ['nullable', Rule::in([\App\Models\VipService::KIND_GAME, \App\Models\VipService::KIND_PREPAID])],
             'status'         => ['nullable', Rule::in(array_keys(CustomerOrderStatus::filterGroups()))],
             'payment_status' => ['nullable', Rule::in([VipTransaction::PAY_PAID, VipTransaction::PAY_REFUND])],
             'from'           => ['nullable', 'date'],
@@ -90,21 +88,15 @@ class DashboardController extends StorefrontController
         ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         $perPage = (int) ($filters['per_page'] ?? 10);
-
-        // Grup filter pelanggan ('processing') bisa mewakili lebih dari satu
-        // status internal sekaligus — whereIn, bukan where, dan groups-nya
-        // ditolak lebih dulu (bukan hanya diabaikan) kalau kuncinya tidak
-        // valid, karena sudah dijamin oleh Rule::in di atas.
         $statusGroup = isset($filters['status']) ? CustomerOrderStatus::filterGroups()[$filters['status']] : null;
 
         $transactions = VipTransaction::where('customer_id', $customer->id)
+            ->when($filters['category'] ?? null, fn ($q, string $cat) => $q->where('kind', $cat))
             ->when($statusGroup, fn($q) => $q->whereIn('status', $statusGroup['statuses']))
             ->when($filters['payment_status'] ?? null, fn($q, $v) => $q->where('payment_status', $v))
             ->when($filters['from'] ?? null, fn($q, $v) => $q->whereDate('created_at', '>=', $v))
             ->when($filters['to'] ?? null, fn($q, $v) => $q->whereDate('created_at', '<=', $v))
             ->when($filters['q'] ?? null, function ($q, $v) {
-                // Escape wildcard supaya "%" yang diketik pelanggan tidak
-                // berubah jadi pencarian seluruh tabel.
                 $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $v) . '%';
 
                 $q->where(fn($sub) => $sub
@@ -124,6 +116,79 @@ class DashboardController extends StorefrontController
         ]);
     }
 
+    public function historyPulsaPpob(): RedirectResponse
+    {
+        return redirect()->route('storefront.dashboard.history', ['category' => \App\Models\VipService::KIND_PREPAID]);
+    }
+
+    public function historyGameFeature(): RedirectResponse
+    {
+        return redirect()->route('storefront.dashboard.history', ['category' => \App\Models\VipService::KIND_GAME]);
+    }
+
+    /**
+     * Mutasi Pembayaran (read-only) dari data aktual vip_transactions.
+     * Hanya payment_status = paid (Keluar) dan refund (Masuk).
+     * Bukan sistem saldo/deposit; tidak membuat ledger baru.
+     */
+    public function mutations(Request $request): View
+    {
+        $customer = $this->customer();
+
+        $filters = $request->validate([
+            'type'     => ['nullable', Rule::in(['out', 'in'])],
+            'from'     => ['nullable', 'date'],
+            'to'       => ['nullable', 'date', 'after_or_equal:from'],
+            'q'        => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'in:10,25,50,100'],
+        ], CustomerValidation::messages(), CustomerValidation::attributes());
+
+        $perPage = (int) ($filters['per_page'] ?? 10);
+
+        // Waktu aktual: paid menggunakan paid_at (fallback updated_at);
+        // refund menggunakan last_status_at (fallback updated_at) karena tidak ada kolom refunded_at khusus.
+        $effectiveTimeSql = "CASE WHEN payment_status = '" . VipTransaction::PAY_REFUND . "' "
+            . "THEN COALESCE(last_status_at, updated_at) "
+            . "ELSE COALESCE(paid_at, updated_at) END";
+
+        $baseQuery = VipTransaction::where('customer_id', $customer->id)
+            ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_REFUND])
+            ->when(($filters['type'] ?? null) === 'out', fn ($q) => $q->where('payment_status', VipTransaction::PAY_PAID))
+            ->when(($filters['type'] ?? null) === 'in', fn ($q) => $q->where('payment_status', VipTransaction::PAY_REFUND))
+            ->when($filters['from'] ?? null, fn ($q, $v) => $q->whereRaw("DATE({$effectiveTimeSql}) >= ?", [$v]))
+            ->when($filters['to'] ?? null, fn ($q, $v) => $q->whereRaw("DATE({$effectiveTimeSql}) <= ?", [$v]))
+            ->when($filters['q'] ?? null, function ($q, $v) {
+                $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $v) . '%';
+
+                $q->where(fn ($sub) => $sub
+                    ->where('reference', 'like', $term)
+                    ->orWhere('service_name', 'like', $term)
+                    ->orWhere('payment_method', 'like', $term));
+            });
+
+        $summary = [
+            'total_count' => (clone $baseQuery)->count(),
+            'total_out'   => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
+            'total_in'    => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_REFUND)->sum('sell_price'),
+        ];
+
+        $mutations = (clone $baseQuery)
+            ->select('*')
+            ->selectRaw("{$effectiveTimeSql} as mutation_at")
+            ->orderByRaw("{$effectiveTimeSql} DESC")
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return view('store.dashboard.mutations', [
+            'page'      => 'akun',
+            'customer'  => $customer,
+            'mutations' => $mutations,
+            'summary'   => $summary,
+            'filters'   => $filters,
+        ]);
+    }
+
     public function report(Request $request): View
     {
         $customer = $this->customer();
@@ -133,25 +198,36 @@ class DashboardController extends StorefrontController
             'to'   => ['nullable', 'date', 'after_or_equal:from'],
         ], CustomerValidation::messages(), CustomerValidation::attributes());
 
-        // Default 30 hari terakhir: tanpa batas, laporan pelanggan lama akan
-        // memindai seluruh riwayatnya setiap kali halaman dibuka.
+        // Default 30 hari terakhir agar query tetap ringan dan fokus pada periode aktif.
         $from = isset($filters['from']) ? Carbon::parse($filters['from']) : Carbon::today()->subDays(29);
         $to   = isset($filters['to']) ? Carbon::parse($filters['to']) : Carbon::today();
 
-        $rows = VipTransaction::where('customer_id', $customer->id)
-            ->where('payment_status', VipTransaction::PAY_PAID)   // order manual admin bukan pembayaran pelanggan
-            ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+        $baseQuery = VipTransaction::where('customer_id', $customer->id)
+            ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()]);
+
+        $summary = [
+            'total'       => (clone $baseQuery)->count(),
+            'success'     => (clone $baseQuery)->where('status', VipTransaction::STATUS_SUCCESS)->count(),
+            'failed'      => (clone $baseQuery)->whereIn('status', [VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED])->count(),
+            'processing'  => (clone $baseQuery)->whereIn('status', VipTransaction::OPEN_STATUSES)->count(),
+            'total_spend' => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
+        ];
+
+        $rows = (clone $baseQuery)
             ->groupBy('date')
             ->orderByDesc('date')
             ->get([
                 DB::raw('DATE(created_at) as date'),
                 DB::raw('COUNT(*) as total'),
-                DB::raw('SUM(sell_price) as amount'),
+                DB::raw("SUM(CASE WHEN status = '" . VipTransaction::STATUS_SUCCESS . "' THEN 1 ELSE 0 END) as success_count"),
+                DB::raw("SUM(CASE WHEN status IN ('" . VipTransaction::STATUS_ERROR . "', '" . VipTransaction::STATUS_CANCELED . "') THEN 1 ELSE 0 END) as failed_count"),
+                DB::raw("SUM(CASE WHEN payment_status = '" . VipTransaction::PAY_PAID . "' THEN sell_price ELSE 0 END) as amount"),
             ]);
 
         return view('store.dashboard.report', [
             'page'     => 'akun',
             'customer' => $customer,
+            'summary'  => $summary,
             'rows'     => $rows,
             'from'     => $from->toDateString(),
             'to'       => $to->toDateString(),

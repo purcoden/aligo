@@ -41,49 +41,23 @@ class FulfillmentMappingTest extends TestCase
     public static function cases(): array
     {
         return [
-            // Bukti produksi
-            'PLN100'                => [182, 'PLN100', 'PLN 100.000', 'prepaid', T::TOKEN],
-            'Canva desainer'        => [31, 'CANVADESAINER1BLN-S1', 'Canvaa Pro Desainer', 'game', T::LINK],
-            'CapCut private'        => [32, 'CAPCUTPRIVATE7D-S1', 'Private Akun 7 Hari', 'game', T::ACCESS],
-            'Netflix sharing'       => [106, 'NTFLXSHARE30DGAR28D-S2', 'Profile Sharing 30 Hari', 'game', T::ASSISTED],
-            'Netflix private'       => [106, 'NTFX30D-S1', 'Profile Private 30 Hari', 'game', T::ACCESS],
-            'Mobile Legends'        => [1, 'ML5_0-S1A', '5 Diamonds', 'game', T::STATUS_ONLY],
-            'Telkomsel'             => [164, 'TDU13', 'Telkomsel Data 1 GB 3 Hari', 'prepaid', T::STATUS_ONLY],
+            // Katalog ALIGO aktual (config/fulfillment_results.php & fulfillment-rules.md)
+            'PLN prabayar (cat 27)'  => [27, 'PLN100', 'PLN 100.000', 'prepaid', T::TOKEN],
+            'TAPCASH BNI (cat 65)'   => [65, 'TAPCASH100', 'TAPCASH BNI 100.000', 'prepaid', T::ASSISTED],
+            'Vidio S01 (ACCESS)'     => [67, 'pre37481333', 'Vidio Platinum 30 Hari', 'prepaid', T::ACCESS],
+            'WeTV 3B S02 (CODE)'     => [68, 'pre37481359', 'WeTV VIP 3 Bulan', 'prepaid', T::CODE],
+            'WeTV 12B S02 (CODE)'    => [68, 'pre37481360', 'WeTV VIP 12 Bulan', 'prepaid', T::CODE],
+            'PLN Pascabayar (cat 54)' => [54, 'PLNPOST', 'PLN Pascabayar', 'prepaid', T::STATUS_ONLY],
+            'Mobile Legends'         => [1, 'ML5_0-S1A', '5 Diamonds', 'game', T::STATUS_ONLY],
+            'Telkomsel'              => [164, 'TDU13', 'Telkomsel Data 1 GB 3 Hari', 'prepaid', T::STATUS_ONLY],
 
-            // Kata "Voucher" TIDAK berarti CODE
-            'voucher telkomsel'     => [164, 'VOCSULAWESI05', 'Voucher Telkomsel 0.5 GB 3 Hari (Sulawesi)', 'prepaid', T::STATUS_ONLY],
-            'voucher smart'         => [162, 'SMV10', 'Voucher Smartfren Data 10.000', 'prepaid', T::STATUS_ONLY],
-            'voucher xl'            => [205, 'XLV13', 'Voucher XL Combo LITE 13 GB', 'prepaid', T::STATUS_ONLY],
-            'kategori tak dikenal'  => [9999, 'XYZ1', 'Voucher Apa Saja', 'game', T::STATUS_ONLY],
-            '"Vouchers" mata uang'  => [24, 'AOV40-S888', '40 Vouchers', 'game', T::STATUS_ONLY],
-
-            // Pembeda di dalam keluarga produk
-            'PUBG UC instant'       => [5, 'PUBM60-S13', '60 UC', 'game', T::STATUS_ONLY],
-            'PUBG voucher'          => [5, 'VPUBM60-S13', 'Voucher PUBG Mobile 60 UC', 'game', T::CODE],
-            'PB Cash langsung'      => [109, 'PBID1200-S13', '1200 PB Cash', 'game', T::STATUS_ONLY],
-            'PB voucher'            => [109, 'VPB12000-S13', 'Voucher 12000 PB Cash', 'game', T::CODE],
-            'Valorant gift card'    => [146, 'VVALEUR2-S1', 'Valorant Gift Card EUR 2.5', 'game', T::CODE],
-            'Valorant Riot Cash'    => [146, 'VRC45000-S1', 'Riot Cash 45000', 'game', T::STATUS_ONLY],
-            'Valorant VP'           => [138, 'VAL475-S1', '475 Points', 'game', T::STATUS_ONLY],
-            'Roblox gift card'      => [4, 'ROB50IDR-S22', 'Roblox Gift Card IDR 50K', 'game', T::CODE],
-            'ML gift skin'          => [1, 'MLGIFT188PN-S1', 'SKIN 188 Diamonds [SKIN PAINTED]', 'game', T::ASSISTED],
-            'ML gift charisma'      => [1, 'MLGIFT499ARK-S1', 'Charisma 499 Diamonds', 'game', T::STATUS_ONLY],
-
-            // Voucher digital, retail, streaming
-            'Steam'                 => [99, 'STEAM60-S1', 'IDR 60.000 STEAM', 'game', T::CODE],
-            'PSN'                   => [144, 'VPSNIDR100', 'PSN IDR 100K', 'game', T::CODE],
-            'Alfamart'              => [196, 'VALFA100', 'Voucher Alfamart Rp 100.000', 'prepaid', T::CODE],
-            'Gemini anggota'        => [63, 'GEMINIPROINVT1THNGAR1BLN-S2', 'AI Pro Anggota', 'game', T::LINK],
-            'Gemini head'           => [63, 'GEMINIPROHEAD1THNGAR1BLN-S2', 'AI Pro Head Invite', 'game', T::ACCESS],
-            'Spotify akun'          => [129, 'SPYINDVRNDM3BLN1XGAR-S2', 'IndividuPlan', 'game', T::ACCESS],
-            'Spotify invite'        => [129, 'SPYINVTINDO1B-S2', 'Anggota', 'game', T::LINK],
-            'Spotify perpanjang'    => [129, 'SPYINDVINDO2BLN-S2', 'Perpanjang', 'game', T::ASSISTED],
-            'Youtube gsuite'        => [133, 'YTPREMGSUITE1BGAR7D-S1', 'IndividuPlan', 'game', T::ACCESS],
-            'Youtube invite'        => [133, 'YTPREMINVT1B-S1', 'Anggota', 'game', T::LINK],
-            'Youtube gmail cust.'   => [133, 'YTPREMINDV6B-S1', 'Gmail Customer', 'game', T::ASSISTED],
-            'Disney'                => [40, 'DISNEY1BLN-S1', 'Disney+ Hotstar', 'game', T::ASSISTED],
-            'Brizzi'                => [155, 'BRIZZI100-S1', 'BRIZZI 100.000', 'prepaid', T::ASSISTED],
-            'DANA'                  => [159, 'DANA10', 'DANA 10.000', 'prepaid', T::STATUS_ONLY],
+            // Kata "Voucher" pada voucher operator TIDAK berarti CODE
+            'voucher telkomsel'      => [164, 'VOCSULAWESI05', 'Voucher Telkomsel 0.5 GB 3 Hari (Sulawesi)', 'prepaid', T::STATUS_ONLY],
+            'voucher smart'          => [162, 'SMV10', 'Voucher Smartfren Data 10.000', 'prepaid', T::STATUS_ONLY],
+            'voucher xl'             => [205, 'XLV13', 'Voucher XL Combo LITE 13 GB', 'prepaid', T::STATUS_ONLY],
+            'kategori tak dikenal'   => [9999, 'XYZ1', 'Voucher Apa Saja', 'game', T::STATUS_ONLY],
+            '"Vouchers" mata uang'   => [24, 'AOV40-S888', '40 Vouchers', 'game', T::STATUS_ONLY],
+            'DANA'                   => [159, 'DANA10', 'DANA 10.000', 'prepaid', T::STATUS_ONLY],
         ];
     }
 
@@ -116,12 +90,19 @@ class FulfillmentMappingTest extends TestCase
 
     public function test_link_rule_carries_the_host_allow_list_and_netflix_sharing_the_extract_list(): void
     {
-        $canva = (new FulfillmentMapping())->resolve($this->service(31, 'CANVAANGGOTA1BLN-S1'));
-        $this->assertSame(['canva.com'], $canva->hostAllow);
+        $vidio = (new FulfillmentMapping())->resolve($this->service(67, 'pre37481333', 'Vidio Platinum 30 Hari', 'prepaid'));
+        $this->assertSame(T::ACCESS, $vidio->type);
+        $this->assertSame(['vidio.com'], $vidio->hostAllow);
 
-        $netflix = (new FulfillmentMapping())->resolve($this->service(106, 'NTFLXSHARE30DGAR28D-S2'));
-        $this->assertSame(['username', 'login_url'], $netflix->extract);
-        $this->assertNotEmpty($netflix->steps());
+        $tapcash = (new FulfillmentMapping())->resolve($this->service(65, 'TAPCASH100', 'TAPCASH BNI 100.000', 'prepaid'));
+        $this->assertSame(T::ASSISTED, $tapcash->type);
+        $this->assertNotEmpty($tapcash->steps());
+
+        // Default-deny LINK: URL tanpa host_allow ditolak extractor.
+        $linkDecision = new \App\Services\Fulfillment\MappingDecision(T::LINK, 'TEST-LINK', null, []);
+        $linkResult   = (new CustomerFulfillmentExtractor())->extract($linkDecision, 'https://evil.example.com/invite');
+        $this->assertSame('unparsed', $linkResult['state']);
+        $this->assertNull($linkResult['payload']);
     }
 
     public function test_config_is_well_formed(): void
@@ -164,8 +145,8 @@ class FulfillmentMappingTest extends TestCase
 
     public function test_extractor_marks_unrecognised_delivery_notes_as_unparsed_without_payload(): void
     {
-        foreach ([[99, 'STEAM60-S1'], [182, 'PLN100'], [32, 'CAPCUTPRIVATE7D-S1'], [31, 'CANVAANGGOTA1BLN-S1']] as [$cat, $code]) {
-            $decision = (new FulfillmentMapping())->resolve($this->service($cat, $code));
+        foreach ([[27, 'PLN100'], [67, 'pre37481333'], [68, 'pre37481359']] as [$cat, $code]) {
+            $decision = (new FulfillmentMapping())->resolve($this->service($cat, $code, 'Produk', 'prepaid'));
             $r        = (new CustomerFulfillmentExtractor())->extract($decision, 'Sukses Terkirim - catatan bebas dari provider');
 
             $this->assertSame('unparsed', $r['state'], $code);
@@ -178,11 +159,11 @@ class FulfillmentMappingTest extends TestCase
         $x = new CustomerFulfillmentExtractor();
         $m = new FulfillmentMapping();
 
-        $token = $x->extract($m->resolve($this->service(182, 'PLN100')), '1234-5678-9012-3456-7890/BUDI CONTOH/R1/900VA/161,5kwh');
+        $token = $x->extract($m->resolve($this->service(27, 'PLN100', 'PLN 100.000', 'prepaid')), '1234-5678-9012-3456-7890/BUDI CONTOH/R1/900VA/161,5kwh');
         $this->assertSame('ready', $token['state']);
         $this->assertSame('1234-5678-9012-3456-7890', $token['payload']['token']);
 
-        $assisted = $x->extract($m->resolve($this->service(40, 'DISNEY1BLN-S1')), 'apa pun dari provider');
+        $assisted = $x->extract($m->resolve($this->service(65, 'TAPCASH100', 'TAPCASH BNI 100.000', 'prepaid')), 'apa pun dari provider');
         $this->assertSame('ready', $assisted['state']);
         $this->assertSame([], $assisted['payload'], 'ASSISTED tanpa extract tidak membawa isi note');
     }

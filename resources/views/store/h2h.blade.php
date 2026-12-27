@@ -1,0 +1,652 @@
+@php
+    $brand = config('storefront.brand', 'ALIGO');
+    $waLink = config('storefront.whatsapp.link');
+    $igLink = config('storefront.instagram', 'https://www.instagram.com/aligo.topup');
+    $h2hCssVer = is_file(public_path('css/aligo-h2h.css')) ? '?v=' . filemtime(public_path('css/aligo-h2h.css')) : '';
+
+    $h2hContactUrl = route('storefront.contact', ['tipe' => 'kemitraan-h2h']);
+    $waConsultUrl = filled($waLink)
+        ? $waLink . (str_contains($waLink, '?') ? '&' : '?') . 'text=' . rawurlencode("Halo Tim {$brand}, saya ingin mendaftar dan konsultasi kemitraan H2H / integrasi API {$brand}.")
+        : route('storefront.contact');
+@endphp
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#090C11">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Mitra H2H {{ $brand }} — Integrasi API Top Up &amp; Produk Digital</title>
+    <meta name="description" content="Jadi bagian dari Mitra H2H {{ $brand }}. Integrasikan katalog top-up game, pulsa, data, e-wallet, dan PLN langsung ke website atau aplikasi Anda melalui API {{ $brand }}.">
+    <link rel="canonical" href="{{ route('storefront.h2h') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-600-normal.woff2') }}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-700-normal.woff2') }}" crossorigin>
+    <link rel="stylesheet" href="{{ asset('css/aligo-h2h.css') }}{{ $h2hCssVer }}">
+</head>
+<body class="aligo-h2h-standalone">
+
+    {{-- 1. HEADER & NAVIGASI --}}
+    <header class="h2h-header">
+        <div class="h2h-container h2h-header__inner">
+            <a href="{{ route('storefront.home') }}" class="h2h-header__logo" aria-label="{{ $brand }} Home">
+                <img src="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }}"
+                     srcset="{{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') }} 240w, {{ \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp') }} 480w"
+                     sizes="126px"
+                     alt="{{ $brand }}"
+                     width="126"
+                     height="36"
+                     loading="eager">
+            </a>
+
+            <div class="h2h-header__actions">
+                <a href="{{ route('storefront.login') }}" class="h2h-btn h2h-btn--secondary">Masuk</a>
+                <a href="{{ $h2hContactUrl }}" class="h2h-btn h2h-btn--primary h2h-btn--icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    <span class="h2h-label-desktop">Daftar H2H</span>
+                    <span class="h2h-label-mobile">Daftar</span>
+                </a>
+                <span class="h2h-region-pill" aria-label="Region Indonesia IDR">
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><clipPath id="idFlag"><circle cx="12" cy="12" r="10"/></clipPath><g clip-path="url(#idFlag)"><rect width="24" height="12" fill="#DC2626"/><rect y="12" width="24" height="12" fill="#FFFFFF"/></g></svg>
+                    <span>IDR</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        {{-- 2. HERO SECTION --}}
+        <section class="h2h-hero" aria-labelledby="h2h-hero-title">
+            <div class="h2h-container">
+                <div class="h2h-hero__inner">
+                    <h1 id="h2h-hero-title" class="h2h-hero__title">
+                        Jadi Bagian dari <span class="h2h-hero__highlight">Mitra H2H {{ $brand }}</span>, Nikmati Harga Terbaik, dan Raih Keberhasilan Bersama!
+                    </h1>
+                    <p class="h2h-hero__desc">
+                        Hubungkan website, aplikasi, atau server top-up Anda langsung ke katalog produk digital {{ $brand }} melalui integrasi API Host to Host (H2H). Dapatkan harga kompetitif dan proses otomatis untuk pengalaman berbisnis yang menguntungkan!
+                    </p>
+                    <div class="h2h-hero__ctas">
+                        <a href="{{ $h2hContactUrl }}" class="h2h-btn h2h-btn--primary h2h-btn--icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                            Bergabung Sekarang!
+                        </a>
+                        <a href="{{ route('storefront.contact') }}" class="h2h-btn h2h-btn--secondary h2h-btn--icon">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            Hubungi Kami
+                        </a>
+                        <a href="#price-list" class="h2h-btn h2h-btn--secondary h2h-btn--icon">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                            Daftar Harga
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- 3. PROSES PENDAFTARAN (3 LANGKAH) --}}
+        <section class="h2h-steps" aria-labelledby="h2h-steps-title">
+            <div class="h2h-container">
+                <div class="h2h-section-head">
+                    <h2 class="h2h-eyebrow">Proses Pendaftaran</h2>
+                    <p id="h2h-steps-title" class="h2h-section-title">Cukup Mendaftar dan Deposit Saldo Mitra!</p>
+                    <p class="h2h-section-desc">
+                        Proses pendaftaran dan onboarding menjadi mitra H2H {{ $brand }} sangat mudah. Cukup ajukan kemitraan dan siapkan Deposit Saldo Mitra untuk integrasi API.
+                    </p>
+                </div>
+
+                <div class="h2h-steps__grid">
+                    <div>
+                        <div class="h2h-step__top">
+                            <span class="h2h-step__dot" aria-hidden="true"></span>
+                            <span class="h2h-step__tag">Daftar</span>
+                            <span class="h2h-step__line" aria-hidden="true"></span>
+                        </div>
+                        <h3 class="h2h-step__title">Pendaftaran &amp; Onboarding Mitra H2H</h3>
+                        <p class="h2h-step__desc">Ajukan kemitraan H2H bersama tim {{ $brand }} dengan profil website atau aplikasi yang valid untuk proses verifikasi akun mitra.</p>
+                    </div>
+
+                    <div>
+                        <div class="h2h-step__top">
+                            <span class="h2h-step__dot" aria-hidden="true"></span>
+                            <span class="h2h-step__tag">Deposit</span>
+                            <span class="h2h-step__line" aria-hidden="true"></span>
+                        </div>
+                        <h3 class="h2h-step__title">Deposit Saldo Mitra</h3>
+                        <p class="h2h-step__desc">Siapkan Deposit Saldo Mitra sesuai kesepakatan onboarding untuk mendukung transaksi otomatis melalui jalur H2H {{ $brand }}.</p>
+                    </div>
+
+                    <div>
+                        <div class="h2h-step__top">
+                            <span class="h2h-step__dot" aria-hidden="true"></span>
+                            <span class="h2h-step__tag">Selesai</span>
+                            <span class="h2h-step__line" aria-hidden="true"></span>
+                        </div>
+                        <h3 class="h2h-step__title">Integrasi &amp; Transaksi API {{ $brand }}</h3>
+                        <p class="h2h-step__desc">Hubungkan sistem Anda ke API {{ $brand }} saat akses dibuka dan mulai layani transaksi produk digital secara otomatis.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- 4. DAFTAR PRODUK & HARGA (#price-list) --}}
+        <section id="price-list" class="h2h-pricelist" aria-labelledby="h2h-pricelist-title">
+            <div class="h2h-container">
+                <div class="h2h-section-head">
+                    <h2 class="h2h-eyebrow">Daftar Produk {{ $brand }}</h2>
+                    <p id="h2h-pricelist-title" class="h2h-section-title">Daftar Produk dan Harga Setiap Item</p>
+                    <p class="h2h-section-desc">
+                        Lihat daftar produk aktif {{ $brand }} di bawah ini. Seluruh produk menggunakan satu harga jual yang sama untuk website publik maupun transaksi API H2H.
+                    </p>
+                </div>
+
+                <div class="h2h-pricelist__sub">
+                    <h3 id="h2h-selected-brand" class="h2h-pricelist__sub-title">Produk</h3>
+                    <p id="h2h-selected-desc" class="h2h-pricelist__sub-desc">Silakan pilih produk untuk melihat daftar kode SKU, harga acuan ProgressivePricing ALIGO, dan status ketersediaan.</p>
+                    <p id="h2h-sync-meta" class="h2h-sync-meta">
+                        @if ($syncSource === 'live')
+                            Pembaruan langsung dari sistem katalog: <strong>{{ $fetchedAt }}</strong>
+                        @elseif ($syncSource === 'cache')
+                            Pembaruan dari cache katalog (maks 1x/5 menit): <strong>{{ $fetchedAt }}</strong>
+                        @else
+                            Data sinkronisasi terakhir: <strong>{{ $fetchedAt ?? 'Belum tersedia' }}</strong>
+                        @endif
+                    </p>
+                    <div id="h2h-api-alert" class="h2h-api-alert" @if (empty($apiError)) hidden @endif>{{ $apiError }}</div>
+                </div>
+
+                <div class="h2h-controls">
+                    <div class="h2h-controls__left">
+                        <select id="h2h-brand-select" class="h2h-select" aria-label="Pilih produk">
+                            <option value="">Pilih Produk ({{ count($catalogBrands) }} brand)</option>
+                            @foreach ($catalogBrands as $cb)
+                                <option value="{{ $cb['slug'] }}">{{ $cb['name'] }}</option>
+                            @endforeach
+                        </select>
+                        <input type="search" id="h2h-search-input" class="h2h-search" placeholder="Cari SKU atau item..." aria-label="Cari kode SKU atau nama item">
+                    </div>
+
+                    <div class="h2h-controls__right">
+                        <button type="button" id="h2h-refresh-btn" class="h2h-btn h2h-btn--secondary h2h-btn--icon" data-url="{{ route('storefront.h2h.pricelist') }}">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                            <span>Refresh</span>
+                        </button>
+                        <button type="button" id="h2h-download-btn" class="h2h-btn h2h-btn--secondary h2h-btn--icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                            Download
+                        </button>
+                    </div>
+                </div>
+
+                <div class="h2h-table-wrap">
+                    <table class="h2h-table" aria-label="Daftar produk dan harga {{ $brand }}">
+                        <thead>
+                            <tr>
+                                <th class="h2h-col-code">Kode</th>
+                                <th>Item Produk</th>
+                                <th class="h2h-col-region">Wilayah</th>
+                                <th class="h2h-th-right">Harga Reguler</th>
+                                <th class="h2h-th-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="h2h-tbody">
+                            <tr>
+                                <td colspan="5" style="text-align:center; padding:28px 16px; color:#9DA5AB;">
+                                    Tidak ada data, silahkan pilih produk terlebih dahulu.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="h2h-pagination" class="h2h-pagination" hidden>
+                    <span id="h2h-page-info"></span>
+                    <div class="h2h-pagination__btns">
+                        <button type="button" id="h2h-prev-btn" class="h2h-page-btn">Sebelumnya</button>
+                        <button type="button" id="h2h-next-btn" class="h2h-page-btn">Berikutnya</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- 4b. DEMO CEK USERNAME OTOMATIS --}}
+        @if (!empty($checkServices))
+        <section id="cek-username" class="h2h-checker" aria-labelledby="h2h-checker-title">
+            <div class="h2h-container">
+                <div class="h2h-section-head">
+                    <h2 class="h2h-eyebrow">Validasi Akun</h2>
+                    <p id="h2h-checker-title" class="h2h-section-title">Cek Username Otomatis</p>
+                    <p class="h2h-section-desc">Pastikan ID pelanggan sudah benar sebelum memproses transaksi.</p>
+                </div>
+
+                <div class="h2h-checker__card">
+                    <div class="h2h-checker__head">
+                        <strong style="font-size:15px;color:#FFFFFF;">Uji Validasi ID Pelanggan</strong>
+                        <span id="h2h-chk-mode" class="h2h-checker__mode">Mode Demo</span>
+                    </div>
+
+                    <form id="h2h-checker-form" novalidate>
+                        <div class="h2h-checker__grid">
+                            <div class="h2h-checker__field h2h-checker__field--full">
+                                <label for="h2h-chk-service">Layanan</label>
+                                <select id="h2h-chk-service" name="service">
+                                    @foreach ($checkServices as $cs)
+                                        <option value="{{ $cs['slug'] }}">{{ $cs['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="h2h-checker__field" id="h2h-chk-target-wrap">
+                                <label for="h2h-chk-target" id="h2h-chk-target-label">User ID</label>
+                                <input type="text" id="h2h-chk-target" name="target" placeholder="Masukkan User ID" maxlength="64" autocomplete="off">
+                            </div>
+
+                            <div class="h2h-checker__field" id="h2h-chk-zone-wrap" hidden>
+                                <label for="h2h-chk-zone" id="h2h-chk-zone-label">Zone / Server ID</label>
+                                <input type="text" id="h2h-chk-zone" name="zone" placeholder="Masukkan Zone / Server" maxlength="64" autocomplete="off">
+                                <select id="h2h-chk-zone-select" name="zone_select" hidden></select>
+                            </div>
+                        </div>
+
+                        <div class="h2h-checker__actions">
+                            <button type="submit" id="h2h-chk-btn" class="h2h-btn h2h-btn--primary">Cek Username</button>
+                            <span style="font-size:12.5px;color:#9DA5AB;">Tanpa login &middot; Tidak membuat transaksi</span>
+                        </div>
+                    </form>
+
+                    <div id="h2h-chk-result" class="h2h-checker__result" role="status" aria-live="polite" hidden></div>
+                </div>
+            </div>
+        </section>
+        @endif
+
+        {{-- 5 & 6. CTA PENUTUP + 2 HIGHLIGHT BENEFIT --}}
+        <section class="h2h-closing" aria-labelledby="h2h-closing-title">
+            <div class="h2h-container">
+                <div class="h2h-closing__grid">
+                    <div>
+                        <h2 id="h2h-closing-title" class="h2h-closing__title">Daftar Sekarang dan Nikmati Harga Terbaik!</h2>
+                        <p class="h2h-closing__desc">
+                            Supplier top-up game, pulsa, paket data, e-wallet, PLN &amp; hiburan terpercaya di Indonesia dengan sistem otomatis 24 jam dan integrasi H2H bersama tim {{ $brand }}.
+                        </p>
+                        <a href="{{ $h2hContactUrl }}" class="h2h-btn h2h-btn--primary h2h-btn--icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                            Daftar Sekarang
+                        </a>
+                    </div>
+
+                    <div class="h2h-benefits">
+                        <div>
+                            <span class="h2h-benefit__icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            </span>
+                            <h3 class="h2h-benefit__title">Harga Kompetitif</h3>
+                            <p class="h2h-benefit__desc">Satu harga jual transparan dan kompetitif untuk seluruh produk; Anda bebas menentukan markup dan harga jual sendiri di website Anda.</p>
+                        </div>
+
+                        <div>
+                            <span class="h2h-benefit__icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </span>
+                            <h3 class="h2h-benefit__title">Legal &amp; Terpercaya</h3>
+                            <p class="h2h-benefit__desc">100% legal dan terpercaya dengan katalog produk digital terverifikasi khusus pengguna Indonesia serta pemantauan stok berkala.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    {{-- 7. FOOTER MINIMALIS 1 BARIS --}}
+    <footer class="h2h-footer">
+        <div class="h2h-container h2h-footer__inner">
+            <p class="h2h-footer__copy">&copy; {{ date('Y') }} {{ $brand }} H2H. All rights reserved.</p>
+            <div class="h2h-footer__socials">
+                @if (filled($igLink))
+                    <a href="{{ $igLink }}" target="_blank" rel="noopener noreferrer" class="h2h-footer__social" aria-label="Instagram {{ $brand }}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                    </a>
+                @endif
+                <a href="https://www.tiktok.com/@alieee27_" target="_blank" rel="noopener noreferrer" class="h2h-footer__social" aria-label="TikTok {{ $brand }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07z"/></svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+<script>
+(function () {
+    var brands = @json($catalogBrands);
+    var select = document.getElementById('h2h-brand-select');
+    var searchInput = document.getElementById('h2h-search-input');
+    var tbody = document.getElementById('h2h-tbody');
+    var titleEl = document.getElementById('h2h-selected-brand');
+    var descEl = document.getElementById('h2h-selected-desc');
+    var pagEl = document.getElementById('h2h-pagination');
+    var pageInfo = document.getElementById('h2h-page-info');
+    var prevBtn = document.getElementById('h2h-prev-btn');
+    var nextBtn = document.getElementById('h2h-next-btn');
+    var dlBtn = document.getElementById('h2h-download-btn');
+    var refreshBtn = document.getElementById('h2h-refresh-btn');
+    var syncMetaEl = document.getElementById('h2h-sync-meta');
+    var apiAlertEl = document.getElementById('h2h-api-alert');
+    if (!select || !tbody) return;
+
+    function statusBadge(it) {
+        var code = it.status_code || 'unavailable';
+        var label = esc(it.status_label || 'Tidak Tersedia');
+        if (code === 'available') return '<span class="h2h-status-ok">' + label + '</span>';
+        if (code === 'out_of_stock') return '<span class="h2h-status-empty">' + label + '</span>';
+        return '<span class="h2h-status-unavail">' + label + '</span>';
+    }
+
+    var bySlug = {};
+    brands.forEach(function (b) { bySlug[b.slug] = b; });
+
+    var current = null;
+    var query = '';
+    var page = 1;
+    var perPage = 10;
+
+    function filteredItems() {
+        if (!current) return [];
+        var items = current.items || [];
+        if (!query) return items;
+        var q = query.toLowerCase();
+        return items.filter(function (it) {
+            return String(it.name || '').toLowerCase().indexOf(q) !== -1 ||
+                   String(it.code || '').toLowerCase().indexOf(q) !== -1;
+        });
+    }
+
+    var idFlagSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFFFFF"/><path d="M2 12a10 10 0 0 1 20 0H2z" fill="#DC2626"/></svg>';
+
+    function fmtRp(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+        if (!current) {
+            titleEl.textContent = 'Produk';
+            descEl.textContent = 'Silakan pilih produk untuk melihat daftar kode SKU, harga reguler, dan status ketersediaan.';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px 16px;color:#9DA5AB;">Tidak ada data, silahkan pilih produk terlebih dahulu.</td></tr>';
+            pagEl.hidden = true;
+            return;
+        }
+
+        var items = filteredItems();
+        var total = items.length;
+        var totalPages = Math.max(1, Math.ceil(total / perPage));
+        if (page > totalPages) page = totalPages;
+
+        var start = (page - 1) * perPage;
+        var slice = items.slice(start, start + perPage);
+
+        titleEl.textContent = current.name;
+        descEl.textContent = 'Berikut adalah daftar harga produk ' + current.name + ' yang tersedia. Terdapat beberapa pilihan item yang dapat Anda pilih sesuai kebutuhan.';
+
+        if (!slice.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px 16px;color:#9DA5AB;">Tidak ada item yang cocok dengan pencarian Anda.</td></tr>';
+            pagEl.hidden = true;
+            return;
+        }
+
+        tbody.innerHTML = slice.map(function (it) {
+            return '<tr>' +
+                '<td class="h2h-col-code h2h-table__code">' + esc(it.code) + '</td>' +
+                '<td><strong>' + esc(it.name) + '</strong><div class="h2h-mobile-meta">' + esc(it.code) + ' · Indonesia</div></td>' +
+                '<td class="h2h-col-region"><span class="h2h-table__region">' + idFlagSvg + '<span>Indonesia</span></span></td>' +
+                '<td class="h2h-table__price">' + fmtRp(it.price) + '</td>' +
+                '<td style="text-align:right;">' + statusBadge(it) + '</td>' +
+            '</tr>';
+        }).join('');
+
+        pagEl.hidden = total === 0;
+        pageInfo.textContent = 'Menampilkan ' + (start + 1) + ' sampai ' + Math.min(start + perPage, total) + ' dari ' + total + ' hasil';
+        prevBtn.disabled = page <= 1;
+        nextBtn.disabled = page >= totalPages;
+    }
+
+    select.addEventListener('change', function () {
+        current = bySlug[select.value] || null;
+        page = 1;
+        render();
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            query = searchInput.value.trim();
+            page = 1;
+            render();
+        });
+    }
+
+    prevBtn.addEventListener('click', function () {
+        if (page > 1) { page--; render(); }
+    });
+    nextBtn.addEventListener('click', function () {
+        page++; render();
+    });
+
+    if (dlBtn) {
+        dlBtn.addEventListener('click', function () {
+            var items = filteredItems();
+            if (!current || !items.length) return;
+            var lines = ['Kode,Item Produk,Wilayah,Harga Reguler,Status'];
+            items.forEach(function (it) {
+                lines.push('"' + it.code + '","' + String(it.name).replace(/"/g, '""') + '","Indonesia",' + it.price + ',"' + String(it.status_label || 'Tidak Tersedia').replace(/"/g, '""') + '"');
+            });
+            var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'aligo-h2h-' + current.slug + '.csv';
+            a.click();
+        });
+    }
+
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', function () {
+            var url = refreshBtn.getAttribute('data-url');
+            if (!url) return;
+            var labelSpan = refreshBtn.querySelector('span');
+            refreshBtn.disabled = true;
+            if (labelSpan) labelSpan.textContent = 'Memuat...';
+
+            fetch(url + '?refresh=1', { headers: { 'Accept': 'application/json' } })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (data) {
+                    if (Array.isArray(data.brands)) {
+                        brands = data.brands;
+                        bySlug = {};
+                        brands.forEach(function (b) { bySlug[b.slug] = b; });
+                        if (current && bySlug[current.slug]) current = bySlug[current.slug];
+                        render();
+                    }
+                    if (syncMetaEl) {
+                        var ts = data.fetched_at || 'Belum tersedia';
+                        if (data.source === 'live') {
+                            syncMetaEl.innerHTML = 'Pembaruan langsung dari sistem katalog: <strong>' + esc(ts) + '</strong>';
+                        } else if (data.source === 'cache') {
+                            syncMetaEl.innerHTML = 'Pembaruan dari cache katalog (maks 1x/5 menit): <strong>' + esc(ts) + '</strong>';
+                        } else {
+                            syncMetaEl.innerHTML = 'Data sinkronisasi terakhir: <strong>' + esc(ts) + '</strong>';
+                        }
+                    }
+                    if (apiAlertEl) {
+                        if (data.api_error) {
+                            apiAlertEl.textContent = data.api_error;
+                            apiAlertEl.hidden = false;
+                        } else {
+                            apiAlertEl.textContent = '';
+                            apiAlertEl.hidden = true;
+                        }
+                    }
+                })
+                .catch(function () {
+                    if (apiAlertEl) {
+                        apiAlertEl.textContent = 'Gagal menghubungi server untuk memperbarui daftar produk. Silakan coba beberapa saat lagi.';
+                        apiAlertEl.hidden = false;
+                    }
+                })
+                .finally(function () {
+                    refreshBtn.disabled = false;
+                    if (labelSpan) labelSpan.textContent = 'Refresh';
+                });
+        });
+    }
+
+    // Default tampilkan Mobile Legends bila tersedia, atau brand pertama
+    var defaultBrand = bySlug['mobile-legends'] || brands[0] || null;
+    if (defaultBrand) {
+        select.value = defaultBrand.slug;
+        current = defaultBrand;
+        render();
+    }
+})();
+
+// Demo Cek Username Otomatis (menggunakan endpoint existing atau Mode Demo jujur bila nonaktif)
+(function () {
+    var services = @json($checkServices ?? []);
+    var form = document.getElementById('h2h-checker-form');
+    if (!form || !services.length) return;
+
+    var bySlug = {};
+    services.forEach(function (s) { bySlug[s.slug] = s; });
+
+    var svcEl = document.getElementById('h2h-chk-service');
+    var modeEl = document.getElementById('h2h-chk-mode');
+    var targetWrap = document.getElementById('h2h-chk-target-wrap');
+    var targetLabel = document.getElementById('h2h-chk-target-label');
+    var targetEl = document.getElementById('h2h-chk-target');
+    var zoneWrap = document.getElementById('h2h-chk-zone-wrap');
+    var zoneLabel = document.getElementById('h2h-chk-zone-label');
+    var zoneEl = document.getElementById('h2h-chk-zone');
+    var zoneSel = document.getElementById('h2h-chk-zone-select');
+    var btn = document.getElementById('h2h-chk-btn');
+    var resEl = document.getElementById('h2h-chk-result');
+    var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+    function showResult(type, html) {
+        resEl.hidden = false;
+        resEl.className = 'h2h-checker__result ' + (type === 'ok' ? 'h2h-checker__result--ok' : (type === 'err' ? 'h2h-checker__result--err' : ''));
+        resEl.innerHTML = html;
+    }
+
+    function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function applyService() {
+        var s = bySlug[svcEl.value];
+        if (!s) return;
+        modeEl.textContent = s.live ? 'Validasi Langsung' : 'Mode Demo';
+        targetLabel.textContent = s.target_label || 'User ID';
+        targetEl.placeholder = s.target_placeholder || 'Masukkan ID';
+        targetEl.value = '';
+        zoneEl.value = '';
+        resEl.hidden = true;
+
+        if (s.has_zone) {
+            zoneWrap.hidden = false;
+            targetWrap.classList.remove('h2h-checker__field--full');
+            zoneLabel.textContent = s.zone_label || 'Zone / Server ID';
+            var opts = Array.isArray(s.zone_options) ? s.zone_options : [];
+            if (opts.length > 0) {
+                zoneEl.hidden = true;
+                zoneSel.hidden = false;
+                zoneSel.innerHTML = '<option value="">Pilih Server</option>' + opts.map(function (o) {
+                    var val = typeof o === 'object' ? (o.value || o.label) : o;
+                    var lbl = typeof o === 'object' ? (o.label || o.value) : o;
+                    return '<option value="' + esc(val) + '">' + esc(lbl) + '</option>';
+                }).join('');
+            } else {
+                zoneSel.hidden = true;
+                zoneEl.hidden = false;
+                zoneEl.placeholder = s.zone_placeholder || 'Masukkan Zone / Server';
+            }
+        } else {
+            zoneWrap.hidden = true;
+            targetWrap.classList.add('h2h-checker__field--full');
+        }
+    }
+
+    svcEl.addEventListener('change', applyService);
+    applyService();
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var s = bySlug[svcEl.value];
+        if (!s) return;
+
+        var target = targetEl.value.trim();
+        var zone = s.has_zone ? (zoneSel.hidden ? zoneEl.value.trim() : zoneSel.value.trim()) : '';
+
+        if (target.length < 4) {
+            showResult('err', 'Masukkan ' + esc(s.target_label || 'User ID') + ' yang valid (minimal 4 karakter).');
+            targetEl.focus();
+            return;
+        }
+        if (s.has_zone && !zone) {
+            showResult('err', esc(s.zone_label || 'Zone / Server') + ' wajib diisi untuk ' + esc(s.name) + '.');
+            (zoneSel.hidden ? zoneEl : zoneSel).focus();
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Memeriksa...';
+        showResult('info', 'Sedang memeriksa ID pelanggan...');
+
+        if (!s.live) {
+            setTimeout(function () {
+                btn.disabled = false;
+                btn.textContent = 'Cek Username';
+                if (/^0+$/.test(target)) {
+                    showResult('err', '<strong>Mode Demo:</strong> ID tidak ditemukan. Periksa kembali ID tujuan Anda.');
+                    return;
+                }
+                var demoNick = s.slug === 'pln' ? 'BUDI SANTOSO (DEMO)' : 'ALIGO_Player_' + target.slice(-4);
+                showResult('ok', '<strong>Mode Demo (Simulasi):</strong> Username ditemukan: <strong>' + esc(demoNick) + '</strong><br><small>Catatan: Ini adalah simulasi tampilan, bukan hasil validasi akun sungguhan.</small>');
+            }, 450);
+            return;
+        }
+
+        fetch(s.endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf
+            },
+            body: JSON.stringify({ target: target, zone: zone || null })
+        })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+            .then(function (res) {
+                if (res.status === 429) {
+                    showResult('err', 'Terlalu banyak permintaan. Silakan tunggu 1 menit sebelum mencoba lagi.');
+                    return;
+                }
+                if (res.ok && res.data && res.data.found && res.data.nickname) {
+                    showResult('ok', 'Username ditemukan: <strong>' + esc(res.data.nickname) + '</strong>');
+                } else {
+                    showResult('err', esc((res.data && res.data.message) || 'ID tujuan tidak ditemukan. Periksa kembali data Anda.'));
+                }
+            })
+            .catch(function () {
+                showResult('err', 'Layanan pengecekan sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi.');
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.textContent = 'Cek Username';
+            });
+    });
+})();
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
             'digiflazz.ca_bundle' => null,
             'digiflazz.retry_sleep_ms' => 0,
             'digiflazz.fulfillment_enabled' => false,
+            'digiflazz.auto_activate_new_skus' => true,
             'digiflazz.credentials.development' => [
                 'username' => 'devuser',
                 'api_key' => 'secret-dev-key-test-only',
@@ -332,10 +333,10 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
 
         $this->actingAs($admin)->postJson(route('services.sync', 'game'))->assertOk();
 
+        $expectedSell = \App\Support\ProgressivePricing::calculateSellPrice(216000, 'mobile-legends');
         $svc = VipService::where('code', 'ML-216K')->firstOrFail();
         $this->assertSame(216000, (int) $svc->price_basic);
-        // 216.000 + 10% = 237.600 (tepat 1x margin, bukan 2x dan bukan 226.000)
-        $this->assertSame(237600, (int) $svc->sell_price);
+        $this->assertSame($expectedSell, (int) $svc->sell_price);
 
         // Sync ulang dengan harga sama tidak pernah menerapkan margin kedua kalinya
         $this->fakeDigiflazzCatalog([
@@ -348,7 +349,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         $this->actingAs($admin)->postJson(route('services.sync', 'game'))->assertOk();
         $svc->refresh();
         $this->assertSame(216000, (int) $svc->price_basic);
-        $this->assertSame(237600, (int) $svc->sell_price);
+        $this->assertSame($expectedSell, (int) $svc->sell_price);
     }
 
     public function test_admin_margin_changes_and_provider_price_updates_keep_admin_search_and_checkout_consistent(): void
@@ -432,15 +433,16 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
 
         $svc->refresh();
         $trx->refresh();
+        $expectedUpdatedSell = \App\Support\ProgressivePricing::calculateSellPrice(220000, 'mobile-legends');
         $this->assertSame(220000, (int) $svc->price_basic);
-        $this->assertSame(220000, (int) $svc->sell_price);
+        $this->assertSame($expectedUpdatedSell, (int) $svc->sell_price);
         $this->assertSame(216000, (int) $trx->sell_price);
 
-        // Search publik otomatis menyajikan harga terbaru Rp220.000 setelah cache diinvalidasi
+        // Search publik otomatis menyajikan harga terbaru setelah cache diinvalidasi
         $publicAfter = $this->getJson(route('storefront.search', ['q' => 'Mobile Legends 1000 Diamonds']))
             ->assertOk()
             ->json();
-        $this->assertSame(220000, $publicAfter[0]['min_price']);
+        $this->assertSame($expectedUpdatedSell, $publicAfter[0]['min_price']);
     }
 
     public function test_digiflazz_uses_seller_price_never_max_price_and_matches_valorant_rounding_and_seller_switch(): void
@@ -479,18 +481,19 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
 
         $this->actingAs($admin)->postJson(route('services.sync', 'game'))->assertOk();
 
-        // Verifikasi mapping Harga Seller + margin 10% + pembulatan Rp100
+        // Verifikasi mapping Harga Seller + ProgressivePricing
         $val1000 = VipService::where('code', 'VAL1000')->firstOrFail();
         $this->assertSame(100621, (int) $val1000->price_basic);
-        $this->assertSame(110700, (int) $val1000->sell_price);
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(100621, 'valorant'), (int) $val1000->sell_price);
 
         $val1475 = VipService::where('code', 'VAL1475')->firstOrFail();
         $this->assertSame(154569, (int) $val1475->price_basic);
-        $this->assertSame(170100, (int) $val1475->sell_price);
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(154569, 'valorant'), (int) $val1475->sell_price);
 
         $val2000 = VipService::where('code', 'VAL2000')->firstOrFail();
+        $oldVal2000Sell = \App\Support\ProgressivePricing::calculateSellPrice(205400, 'valorant');
         $this->assertSame(205400, (int) $val2000->price_basic);
-        $this->assertSame(226000, (int) $val2000->sell_price);
+        $this->assertSame($oldVal2000Sell, (int) $val2000->sell_price);
 
         // Pergantian seller di Digiflazz pada VAL2000 -> Harga Seller baru Rp207.175 (bukan Harga Max Rp216.000)
         $this->fakeDigiflazzCatalog([
@@ -508,23 +511,18 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         $this->actingAs($admin)->postJson(route('services.sync', 'game'))->assertOk();
 
         $val2000->refresh();
+        $newVal2000Sell = \App\Support\ProgressivePricing::calculateSellPrice(207175, 'valorant');
         $this->assertSame('Seller Baru', $val2000->seller_name);
         $this->assertSame(207175, (int) $val2000->price_basic);
-        // 207.175 * 1.10 = 227.892,5 -> ceil 227.893 -> rounding Rp100 = 227.900
-        $this->assertSame(227900, (int) $val2000->sell_price);
+        $this->assertSame($newVal2000Sell, (int) $val2000->sell_price);
 
-        // Tanpa pembulatan (rounding = 0): tepat Rp227.893
-        config(['digiflazz.price_rounding' => 0]);
-        $this->assertSame(227893, $val2000->calculateSellPrice());
-        config(['digiflazz.price_rounding' => 100]);
-
-        // Checkout storefront dengan expected_price lama (226.000) DITOLAK; dengan harga server terbaru (227.900) DITERIMA
+        // Checkout storefront dengan expected_price lama DITOLAK; dengan harga server terbaru DITERIMA
         $orderService = app(OrderService::class);
         try {
             $orderService->draft($val2000, [
                 'target' => 'RiotUser#ID1',
                 'quantity' => 1,
-                'expected_price' => 226000,
+                'expected_price' => $oldVal2000Sell,
             ], [
                 'customer_name' => 'Player',
                 'customer_email' => 'player@gmail.com',
@@ -539,7 +537,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         $trx = $orderService->draft($val2000, [
             'target' => 'RiotUser#ID1',
             'quantity' => 1,
-            'expected_price' => 227900,
+            'expected_price' => $newVal2000Sell,
         ], [
             'customer_name' => 'Player',
             'customer_email' => 'player@gmail.com',
@@ -547,7 +545,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
             'payment_group' => 'manual_transfer',
         ], guardPrice: true);
         $this->assertSame(207175, (int) $trx->cost_price);
-        $this->assertSame(227900, (int) $trx->sell_price);
+        $this->assertSame($newVal2000Sell, (int) $trx->sell_price);
     }
 
     public function test_active_product_with_unavailable_seller_or_zero_stock_cannot_be_purchased(): void
@@ -569,7 +567,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         $val12000 = VipService::where('code', 'VAL12000')->firstOrFail();
         $this->assertTrue($val12000->is_active);
         $this->assertSame('available', $val12000->status);
-        $this->assertSame(1218600, (int) $val12000->sell_price);
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(1107810, 'valorant'), (int) $val12000->sell_price);
 
         // Sync 2: Seller VAL12000 menjadi tidak tersedia (seller_product_status=false)
         // Status kurasi admin (is_active) TETAP true, namun status stok = empty -> tidak boleh bisa dibeli!

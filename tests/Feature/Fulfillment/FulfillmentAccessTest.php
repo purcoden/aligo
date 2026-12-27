@@ -7,8 +7,10 @@ use App\Models\Customer;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\OrderAccess;
 use App\Services\Vipayment\TransactionUpdater;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Tests\Concerns\BuildsFulfillmentFixtures;
 use Tests\Concerns\BuildsPaymentFixtures;
@@ -28,7 +30,20 @@ class FulfillmentAccessTest extends TestCase
         parent::setUp();
         $this->buildPaymentSchema();
 
-        $this->makeService(10, 182, 'PLN100', 'prepaid', ['type' => 'token-pln'], 'PLN 100.000');
+        if (!Schema::hasTable('service_categories')) {
+            Schema::create('service_categories', function (Blueprint $table) {
+                $table->id();
+                $table->string('kind', 16)->default('game');
+                $table->string('name', 120);
+                $table->string('slug', 120)->unique();
+                $table->string('label', 120)->nullable();
+                $table->string('input_type', 40)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
+        }
+
+        $this->makeService(10, 27, 'PLN100', 'prepaid', ['type' => 'token-pln'], 'PLN 100.000');
         $this->makeService(20, 1, 'ML5_0-S1A', 'game', [], '5 Diamonds');
     }
 
@@ -287,7 +302,7 @@ class FulfillmentAccessTest extends TestCase
         $guest = $this->get(route('storefront.payment.show', $t->reference))->assertOk();
         $guest->assertHeader('Cache-Control', 'no-store, private');
         $guest->assertDontSee(self::PLN_TOKEN);
-        $guest->assertSee('Lihat Hasil Pesanan');
+        $guest->assertSee('Lihat Detail Pesanan');
 
         $owner = $this->withSession($this->grantedSession($t))->get(route('storefront.payment.show', $t->reference))->assertOk();
         $owner->assertHeader('Cache-Control', 'no-store, private');

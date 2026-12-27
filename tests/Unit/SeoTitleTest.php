@@ -23,7 +23,7 @@ class SeoTitleTest extends TestCase
     {
         $this->assertSame('Beli Pulsa & Paket Data Telkomsel', $this->seo('TELKOMSEL', 'TELKOMSEL'));
         $this->assertSame('Beli Token Listrik PLN Online', $this->seo('Token Listrik', 'Token Listrik'));
-        $this->assertSame('Top Up Saldo DANA', $this->seo('DANA', 'DANA'));
+        $this->assertSame('Top Up Saldo DANA Online', $this->seo('DANA', 'DANA'));
         $this->assertSame('Top Up Saldo GoPay', $this->seo('GO PAY', 'GO PAY'));
         $this->assertSame('Beli Pulsa & Paket Data by.U', $this->seo('BY.U', 'BY.U'));
     }
@@ -52,7 +52,7 @@ class SeoTitleTest extends TestCase
         $this->assertSame('Beli Voucher Alfamart', $this->seo('ALFAMART VOUCHER', 'ALFAMART VOUCHER'));
 
         $currency = $this->rules()['currency'];
-        $this->assertSame('Diamond & Weekly Diamond Pass', SeoTitle::currency('Mobile Legends B', 'Mobile Legends ID', $currency));
+        $this->assertSame('Diamond, Weekly Diamond Pass & First Top Up', SeoTitle::currency('Mobile Legends B', 'Mobile Legends ID', $currency));
         $this->assertSame('Valorant Points (VP)', SeoTitle::currency('Valorant', 'Valorant', $currency));
         $this->assertNull(SeoTitle::currency('Voucher Valorant', 'Voucher Valorant', $currency));
         $this->assertNull(SeoTitle::currency('Netflix Premium', 'Netflix Premium', $currency));
@@ -83,10 +83,13 @@ class SeoTitleTest extends TestCase
 
     public function test_override_titles_are_unique_and_free_of_price_claims(): void
     {
-        $values = array_values($this->rules()['exact']);
+        $exact = $this->rules()['exact'];
+        // 'token listrik' dan 'pln' adalah alias nama provider resmi untuk produk PLN yang sama.
+        unset($exact['token listrik']);
+        $values = array_values($exact);
         $this->assertSame($values, array_values(array_unique($values)), 'judul SEO override harus unik');
 
-        foreach ($values as $title) {
+        foreach (array_values($this->rules()['exact']) as $title) {
             $this->assertDoesNotMatchRegularExpression('/murah|termurah|terbaik|nomor 1/i', $title);
             $this->assertLessThanOrEqual(48, mb_strlen($title), $title);
         }

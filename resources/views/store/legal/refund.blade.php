@@ -56,7 +56,7 @@
                         <h2><span class="favor-legal-pasal">1</span> Ruang Lingkup Kebijakan Refund</h2>
                         <p>
                             Kebijakan ini berlaku untuk seluruh pesanan produk digital di ALIGO, baik melalui pembayaran
-                            otomatis (Duitku: Virtual Account, QRIS Otomatis, e-wallet, gerai retail) maupun pembayaran
+                            otomatis (Virtual Account, QRIS Otomatis, e-wallet, gerai retail) maupun pembayaran
                             manual (Transfer Bank Manual dan QRIS Manual).
                         </p>
                     </section>
@@ -74,7 +74,7 @@
                         <h2><span class="favor-legal-pasal">3</span> Kondisi Transaksi Gagal</h2>
                         <p>
                             Apabila pembayaran telah terkonfirmasi lunas (<code>PAID</code>), namun pesanan gagal
-                            diproses secara permanen oleh sistem atau penyedia layanan (Digiflazz) karena gangguan
+                            diproses secara permanen oleh sistem atau mitra penyedia layanan karena gangguan
                             provider atau stok tidak tersedia, pelanggan berhak mengajukan pemrosesan ulang atau
                             pengembalian dana setelah diverifikasi tim ALIGO.
                         </p>
@@ -133,7 +133,7 @@
                         <p>
                             Saat ini ALIGO <strong>tidak menyediakan fitur refund otomatis secara mandiri</strong> di
                             sisi pengguna. Setiap pengajuan refund diperiksa dan diverifikasi secara manual oleh tim
-                            admin ALIGO dengan mencocokkan nomor invoice, status pembayaran (Duitku atau mutasi rekening
+                            admin ALIGO dengan mencocokkan nomor invoice, status pembayaran (payment gateway atau mutasi rekening
                             manual), serta log status fulfillment dari penyedia layanan.
                         </p>
                     </section>
@@ -153,7 +153,7 @@
                         <h2><span class="favor-legal-pasal">11</span> Estimasi Proses Berdasarkan Prosedur Aktual</h2>
                         <p>
                             Durasi penanganan bergantung pada kelengkapan data dari pelanggan serta waktu konfirmasi
-                            status akhir dari penyedia pembayaran (Duitku/bank) dan penyedia fulfillment (Digiflazz).
+                            status akhir dari penyedia pembayaran (payment gateway/bank) dan mitra penyedia produk digital.
                             Tim ALIGO akan memberikan pembaruan status pengecekan melalui kanal komunikasi resmi yang
                             Anda gunakan saat melapor.
                         </p>

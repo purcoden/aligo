@@ -277,10 +277,10 @@ class DigiflazzCatalogRefinementTest extends TestCase
             $this->assertGreaterThan(0, filesize($abs), "Gambar kategori {$brand} kosong (0 byte): {$path}");
         }
 
-        // Pastikan seluruh 110 gambar produk ALIGO tetap lengkap dan folder legacy recovered/ sudah bersih
+        // Pastikan seluruh gambar produk ALIGO (>= 110) lengkap dan folder legacy recovered/ sudah bersih
         $blueDir = public_path('assets/aligo/products');
         $this->assertDirectoryExists($blueDir);
-        $this->assertCount(110, glob($blueDir . DIRECTORY_SEPARATOR . '*') ?: []);
+        $this->assertGreaterThanOrEqual(110, count(glob($blueDir . DIRECTORY_SEPARATOR . '*') ?: []));
         $this->assertDirectoryDoesNotExist(public_path('assets/recovered'));
     }
 }

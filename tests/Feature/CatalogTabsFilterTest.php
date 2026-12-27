@@ -128,8 +128,8 @@ class CatalogTabsFilterTest extends TestCase
 
         $tabs = $this->tabs();
 
-        $this->assertArrayHasKey('lainnya', $tabs);
-        $this->assertSame([1], $tabs['lainnya']['categories']->pluck('id')->all());
+        $this->assertArrayHasKey(CatalogFilter::FALLBACK_KEY, $tabs);
+        $this->assertSame([1], $tabs[CatalogFilter::FALLBACK_KEY]['categories']->pluck('id')->all());
     }
 
     public function test_category_assigned_to_an_inactive_filter_still_falls_back_to_lainnya(): void
@@ -142,26 +142,26 @@ class CatalogTabsFilterTest extends TestCase
         $tabs = $this->tabs();
 
         $this->assertArrayNotHasKey($custom->key, $tabs, 'filter nonaktif tidak boleh jadi tab sendiri');
-        $this->assertArrayHasKey('lainnya', $tabs);
-        $this->assertSame([1], $tabs['lainnya']['categories']->pluck('id')->all());
+        $this->assertArrayHasKey(CatalogFilter::FALLBACK_KEY, $tabs);
+        $this->assertSame([1], $tabs[CatalogFilter::FALLBACK_KEY]['categories']->pluck('id')->all());
     }
 
     public function test_lainnya_tab_always_appears_even_if_toggled_inactive_directly_in_db(): void
     {
         // Guard normal ada di CatalogFilterController::toggle(); test ini
         // memastikan catalogTabs() SENDIRI tidak bergantung pada guard itu —
-        // andai baris "Lainnya" nonaktif lewat jalur lain, kategori yang
+        // andai baris fallback nonaktif lewat jalur lain, kategori yang
         // jatuh ke sana tetap harus tampil, bukan hilang total.
         CatalogFilter::ensureDefaults();
-        CatalogFilter::where('key', 'lainnya')->update(['is_active' => false]);
+        CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->update(['is_active' => false]);
 
         $this->category(1); // tidak diassign apa pun
         $this->sellableService(1);
 
         $tabs = $this->tabs();
 
-        $this->assertArrayHasKey('lainnya', $tabs);
-        $this->assertSame([1], $tabs['lainnya']['categories']->pluck('id')->all());
+        $this->assertArrayHasKey(CatalogFilter::FALLBACK_KEY, $tabs);
+        $this->assertSame([1], $tabs[CatalogFilter::FALLBACK_KEY]['categories']->pluck('id')->all());
     }
 
     public function test_inactive_filter_produces_no_tab_when_no_category_falls_back_to_it(): void
@@ -226,7 +226,7 @@ class CatalogTabsFilterTest extends TestCase
 
         $this->assertCount(6, $subtitles);
         $this->assertContains('GAME', $subtitles);
-        $this->assertContains('Lainnya', $subtitles);
+        $this->assertContains(CatalogFilter::fallbackLabel(), $subtitles);
         $this->assertLessThanOrEqual(
             1,
             $catalogFilterQueries->count(),

@@ -198,7 +198,7 @@ class TransactionReadinessAuditTest extends TestCase
 
         // 1. Storefront catalog & product detail render cleanly
         $this->get('/')->assertOk()->assertSee('Mobile Legends');
-        $this->get('/produk/' . $this->category->slug)->assertOk()->assertSee('Mobile Legends 86 Diamonds');
+        $this->get('/produk/' . $this->category->slug)->assertOk()->assertSee('86 Diamonds');
 
         // 2. Server quote
         $quote = $this->postJson('/checkout/quote', [

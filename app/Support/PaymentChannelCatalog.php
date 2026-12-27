@@ -109,10 +109,14 @@ class PaymentChannelCatalog
      */
     public static function isMethodAvailable(string $group, string $methodCode): bool
     {
+        if ($group === VipTransaction::GROUP_MANUAL_TRANSFER) {
+            return true;
+        }
+
         $method = config("payment_channels.groups.{$group}.methods.{$methodCode}");
 
         if ($method === null) {
-            return true;
+            return false;
         }
 
         $settingsKey = config("payment_channels.groups.{$group}.settings_key");

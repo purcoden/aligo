@@ -86,7 +86,7 @@
                     <section class="favor-legal-section" id="pasal-4">
                         <h2><span class="favor-legal-pasal">4</span> Ketentuan Pembayaran</h2>
                         <ul>
-                            <li><strong>Pembayaran Otomatis (Duitku):</strong> tersedia melalui Virtual Account, QRIS Otomatis, e-wallet, dan gerai retail sesuai kanal aktif. Biaya administrasi payment gateway ditanggung pelanggan dan ditampilkan sebelum konfirmasi pembayaran.</li>
+                            <li><strong>Pembayaran Otomatis:</strong> tersedia melalui Virtual Account, QRIS Otomatis, e-wallet, dan gerai retail sesuai kanal aktif. Biaya administrasi payment gateway ditanggung pelanggan dan ditampilkan sebelum konfirmasi pembayaran.</li>
                             <li><strong>Transfer Bank Manual &amp; QRIS Manual:</strong> dana ditransfer langsung ke rekening/QRIS resmi ALIGO, lalu pelanggan mengunggah bukti pembayaran untuk diverifikasi secara manual oleh admin.</li>
                             <li>Pembayaran wajib dilakukan sesuai nominal tagihan sebelum batas waktu kadaluarsa invoice.</li>
                         </ul>
@@ -96,7 +96,7 @@
                         <h2><span class="favor-legal-pasal">5</span> Ketentuan Pemrosesan Transaksi</h2>
                         <p>
                             Setelah status pembayaran terkonfirmasi lunas (<code>PAID</code>), sistem meneruskan pesanan
-                            ke penyedia layanan digital (Digiflazz). Waktu pemrosesan umumnya berlangsung otomatis, namun
+                            ke mitra penyedia layanan digital. Waktu pemrosesan umumnya berlangsung otomatis, namun
                             dapat tertunda sementara apabila terjadi antrean atau gangguan pada penyedia layanan maupun
                             penerbit game/operator.
                         </p>

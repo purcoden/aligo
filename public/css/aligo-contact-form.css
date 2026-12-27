@@ -1,0 +1,155 @@
+.ag-contact-simple {
+    max-width: 720px;
+}
+
+.ag-contact-hero {
+    margin-bottom: 22px;
+}
+
+.ag-contact-hero h1 {
+    margin: 0 0 8px;
+}
+
+.ag-contact-hero__lead {
+    margin: 0 0 10px;
+    color: #CBD5E1;
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.ag-contact-hero__meta {
+    margin: 0;
+    color: #9DA5AB;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.ag-contact-hero__meta a {
+    color: #E8E85A;
+    text-decoration: none;
+}
+
+.ag-contact-hero__meta a:hover {
+    text-decoration: underline;
+}
+
+.ag-cf {
+    margin: 0;
+    padding: 24px;
+    background: #121721;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 16px;
+}
+
+.ag-cf h2 {
+    margin: 0 0 6px;
+}
+
+.ag-cf__lead {
+    margin: 0 0 18px;
+    color: #9DA5AB;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.ag-cf-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.ag-cf-row[hidden] {
+    display: none;
+}
+
+.ag-cf-row label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.ag-cf-row input,
+.ag-cf-row select,
+.ag-cf-row textarea {
+    width: 100%;
+    background: #181F27;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.ag-cf-row textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+.ag-cf-row input:focus,
+.ag-cf-row select:focus,
+.ag-cf-row textarea:focus {
+    border-color: #C6C62A;
+}
+
+.ag-cf-row.has-error input,
+.ag-cf-row.has-error select,
+.ag-cf-row.has-error textarea {
+    border-color: #F87171;
+}
+
+.ag-cf-error {
+    min-height: 0;
+    font-size: 12.5px;
+    color: #FCA5A5;
+}
+
+.ag-cf-error:empty {
+    display: none;
+}
+
+.ag-cf__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: 1px solid #C6C62A;
+    background: #C6C62A;
+    color: #090C11;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ag-cf__submit:hover {
+    background: #D6D63A;
+}
+
+.ag-cf__note {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    color: #9DA5AB;
+    line-height: 1.5;
+}
+
+.ag-cf__status {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #E8E85A;
+    min-height: 18px;
+}
+
+@media (max-width: 767px) {
+    .ag-cf {
+        padding: 18px 16px;
+    }
+
+    .ag-cf__submit {
+        width: 100%;
+    }
+}

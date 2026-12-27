@@ -50,7 +50,7 @@ class ProductGuidanceAndGroupingTest extends TestCase
         $this->assertNotEmpty($detail['accountGuide']['steps']);
 
         $labels = array_column($detail['categories'], 'label');
-        $this->assertSame(['Weekly Diamond Pass', 'Twilight Pass', 'Diamond'], $labels);
+        $this->assertSame(['Weekly Diamond Pass', 'Diamond'], $labels);
         $totalItems = array_sum(array_map(fn($g) => count($g['items']), $detail['categories']));
         $this->assertSame(3, $totalItems);
     }

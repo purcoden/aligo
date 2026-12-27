@@ -349,7 +349,9 @@ class EmailOtpServiceTest extends TestCase
             $this->assertStringContainsString($m->code, $html);
             $this->assertStringContainsString('10 menit', $html);
             $this->assertStringContainsString('Jangan bagikan kode ini', $html);
-            foreach (['<img', 'http://', 'https://', '<a ', 'diskon', 'promo'] as $spammy) {
+            // Email OTP memakai layout resmi emails.layouts.base (logo + footer ALIGO),
+            // tetapi kontennya tetap murni transaksional tanpa bahasa promosi/spam.
+            foreach (['diskon', 'promo'] as $spammy) {
                 $this->assertStringNotContainsStringIgnoringCase($spammy, $html, "email OTP tidak boleh memuat {$spammy}");
             }
 

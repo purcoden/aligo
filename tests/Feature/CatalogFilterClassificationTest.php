@@ -35,7 +35,7 @@ class CatalogFilterClassificationTest extends TestCase
             ['AXIS', 'prepaid', ['Pulsa', 'Data', 'Aktivasi Voucher'], 'pulsa'],
             ['INDOSAT', 'prepaid', ['Data', 'Masa Aktif'], 'pulsa'],
             ['DANA', 'prepaid', ['E-Money'], 'lainnya'],
-            ['PLN', 'prepaid', ['PLN'], 'lainnya'],
+            ['PLN', 'prepaid', ['PLN'], 'pln-streaming'],
             ['K-VISION dan GOL', 'prepaid', ['TV'], 'lainnya'],
             ['Pertamina Gas', 'prepaid', ['Gas'], 'lainnya'],
             ['Google Play', 'prepaid', ['Voucher'], 'lainnya'],     // voucher digital non-game
@@ -56,7 +56,8 @@ class CatalogFilterClassificationTest extends TestCase
         $this->artisan('digiflazz:classify-categories', ['--apply' => true])->assertSuccessful();
 
         foreach ($cases as [$name, , , $expected]) {
-            $this->assertSame($expected, ServiceCategory::where('name', $name)->first()->catalogFilter->key, $name);
+            $expectedDbKey = $expected === 'lainnya' ? CatalogFilter::FALLBACK_KEY : $expected;
+            $this->assertSame($expectedDbKey, ServiceCategory::where('name', $name)->first()->catalogFilter->key, $name);
         }
     }
 

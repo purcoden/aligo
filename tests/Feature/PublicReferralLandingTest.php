@@ -143,15 +143,18 @@ class PublicReferralLandingTest extends TestCase
         $customer = $this->makeCustomer();
 
         foreach ([
-            route('storefront.privacy') => ['Data Referral dan Affiliate', 'Duitku', 'Digiflazz', 'aligo_ref', '30 hari'],
+            route('storefront.privacy') => ['Data Referral dan Affiliate', 'Penggunaan Layanan Pihak Ketiga', 'aligo_ref', '30 hari'],
             route('storefront.terms') => ['Program Referral / Affiliate ALIGO', '18%', 'Rp250', 'Rp25.000', 'ACTIVE', 'SUSPENDED', 'DISABLED'],
-            route('storefront.refund') => ['Ruang Lingkup Kebijakan Refund', 'tidak menyediakan fitur refund otomatis secara mandiri', 'Pembayaran Ganda', 'Duitku'],
+            route('storefront.refund') => ['Ruang Lingkup Kebijakan Refund', 'tidak menyediakan fitur refund otomatis secara mandiri', 'Pembayaran Ganda'],
         ] as $url => $expectedTexts) {
             $guestRes = $this->get($url);
             $guestRes->assertOk();
             foreach ($expectedTexts as $text) {
                 $guestRes->assertSee($text);
             }
+            // Nama supplier/gateway internal tidak boleh bocor di halaman legal publik.
+            $guestRes->assertDontSee('Duitku');
+            $guestRes->assertDontSee('Digiflazz');
 
             $authRes = $this->actingAs($customer, 'customer')->get($url);
             $authRes->assertOk();

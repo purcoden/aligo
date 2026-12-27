@@ -19,6 +19,12 @@ class DigiflazzCatalogSyncTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['digiflazz.auto_activate_new_skus' => true]);
+    }
+
     private function row(string $sku, array $over = []): array
     {
         return $over + [
@@ -54,7 +60,7 @@ class DigiflazzCatalogSyncTest extends TestCase
         $this->assertTrue($s->is_active);
         $this->assertSame('game', $s->kind);
         $this->assertSame(10000, $s->price_basic);
-        $this->assertSame(11000, $s->sell_price);     // aturan margin FAVOR, bukan karangan
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(10000, 'game-a'), $s->sell_price);     // ProgressivePricing otoritatif
         $this->assertSame('available', $s->status);
         $this->assertNotNull($s->service_category_id);
         $this->assertSame('GAME A', $s->serviceCategory->name);
@@ -74,7 +80,7 @@ class DigiflazzCatalogSyncTest extends TestCase
         $this->assertSame('Nama Custom Admin', $s->name);     // nama custom dipertahankan
         $this->assertSame('uid_zone', $s->input_type);
         $this->assertSame(12000, $s->price_basic);            // harga modal ikut provider
-        $this->assertSame(12500, $s->sell_price);             // harga jual dari margin admin (flat 500)
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(12000, 'game-a'), $s->sell_price);             // harga jual mengikuti ProgressivePricing
         $this->assertSame(1, VipService::where('code', 'A1')->count());
     }
 
@@ -332,7 +338,7 @@ class DigiflazzCatalogSyncTest extends TestCase
 
         $this->sync()->apply($this->sync()->plan([$this->row('A1', ['price' => 10050])]));
 
-        $this->assertSame(11100, VipService::where('code', 'A1')->value('sell_price'));   // ceil(11055) ke kelipatan 100
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(10050, 'game-a'), VipService::where('code', 'A1')->value('sell_price'));
         $this->assertSame(11055, $vip->fresh()->sell_price);                              // VIPayment: tanpa pembulatan, tidak berubah
     }
 
@@ -343,8 +349,8 @@ class DigiflazzCatalogSyncTest extends TestCase
         // 12000 x 1,10 dan 6000 x 1,10 adalah kelipatan Rp100 tepat; galat float dulu menaikkannya Rp100.
         $this->sync()->apply($this->sync()->plan([$this->row('X1', ['price' => 12000]), $this->row('X2', ['price' => 6000]), $this->row('X3', ['price' => 11500])]));
 
-        $this->assertSame(13200, VipService::where('code', 'X1')->value('sell_price'));
-        $this->assertSame(6600, VipService::where('code', 'X2')->value('sell_price'));
-        $this->assertSame(12700, VipService::where('code', 'X3')->value('sell_price'));   // 12.650 -> naik ke kelipatan Rp100
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(12000, 'game-a'), VipService::where('code', 'X1')->value('sell_price'));
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(6000, 'game-a'), VipService::where('code', 'X2')->value('sell_price'));
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(11500, 'game-a'), VipService::where('code', 'X3')->value('sell_price'));
     }
 }

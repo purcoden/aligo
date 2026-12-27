@@ -47,14 +47,13 @@ class CustomerDashboardShellTest extends TestCase
     {
         $this->actingAs($this->customer(), 'customer');
 
-        foreach (['/dashboard', '/dashboard/history', '/dashboard/report', '/dashboard/profile'] as $path) {
+        foreach (['/dashboard', '/dashboard/history', '/dashboard/mutations', '/dashboard/report', '/dashboard/profile'] as $path) {
             $response = $this->get($path)->assertOk();
 
-            $response->assertSee('ag-dash__side', false);
-            $response->assertSee('ag-dash__top', false);
-            $response->assertSee('id="dash-main"', false);
+            $response->assertSee('aligo-customer-dash', false);
+            $response->assertSee('id="aligoAdminSidebar"', false);
             $response->assertSee('name="robots" content="noindex,nofollow"', false);
-            $response->assertSee('assets/css/dashboard.css', false);
+            $response->assertSee('assets/css/admin-theme.css', false);
 
             // Elemen layout publik tidak boleh ada di dashboard.
             $response->assertDontSee('ag-ticker', false);
@@ -70,20 +69,18 @@ class CustomerDashboardShellTest extends TestCase
 
         $html = $this->get('/dashboard/history')->assertOk()->getContent();
 
-        foreach (['Dashboard', 'Riwayat Transaksi', 'Program Affiliate'] as $label) {
+        foreach (['Dashboard', 'Riwayat Transaksi', 'Mutasi Pembayaran', 'Laporan', 'Program Affiliate'] as $label) {
             $this->assertStringContainsString($label, $html);
         }
 
         $this->assertStringNotContainsString('Order / Top Up', $html);
         $this->assertStringNotContainsString('Konfirmasi Pembayaran', $html);
         $this->assertStringNotContainsString('Chat Admin', $html);
-        $this->assertStringNotContainsString('fv-dash-brand__wordmark', $html);
-        $this->assertStringNotContainsString('Mutasi', $html);
+        $this->assertStringNotContainsString('Deposit', $html);
         $this->assertStringNotContainsString('Saldo', $html);
 
-        // Tepat satu tautan aktif di sidebar (+ satu di drawer, + satu di bottom bar).
-        $this->assertSame(3, substr_count($html, 'aria-current="page"'));
-        $this->assertMatchesRegularExpression('/href="[^"]*\/dashboard\/history"[^>]*aria-current="page"/s', $html);
+        // Item Riwayat Transaksi ditandai aktif pada sidebar.
+        $this->assertMatchesRegularExpression('/aligo-nav-item[^>]*active[^>]*>\s*<a[^>]*href="[^"]*\/dashboard\/history"/s', $html);
     }
 
     public function test_mobile_drawer_and_bottom_bar_are_rendered_with_accessible_hooks(): void
@@ -92,12 +89,10 @@ class CustomerDashboardShellTest extends TestCase
 
         $html = $this->get('/dashboard')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-role="mobile-menu-toggle"', $html);
-        $this->assertStringContainsString('aria-controls="dash-drawer"', $html);
-        $this->assertMatchesRegularExpression('/id="dash-drawer"[^>]*data-role="mobile-drawer"[^>]*inert/', $html);
-        $this->assertStringContainsString('data-role="mobile-drawer-link"', $html);
-        $this->assertStringContainsString('class="ag-bottombar ag-bottombar--3"', $html);
-        $this->assertStringContainsString('href="#dash-main"', $html);
+        $this->assertStringContainsString('id="aligoAdminSidebar"', $html);
+        $this->assertStringContainsString('id="aligoMobileCloseBtn"', $html);
+        $this->assertStringContainsString('aria-label="Navigasi Pelanggan"', $html);
+        $this->assertStringContainsString('aria-label="Tutup navigasi"', $html);
     }
 
     public function test_logout_remains_a_csrf_protected_post_form(): void
@@ -106,7 +101,8 @@ class CustomerDashboardShellTest extends TestCase
 
         $html = $this->get('/dashboard')->assertOk()->getContent();
 
-        $this->assertGreaterThanOrEqual(2, substr_count($html, 'action="' . route('storefront.logout') . '"'));
+        $this->assertStringContainsString('id="customer-logout-form"', $html);
+        $this->assertStringContainsString('action="' . route('storefront.logout') . '"', $html);
         $this->assertStringContainsString('name="_token"', $html);
     }
 

@@ -77,6 +77,10 @@ class CatalogClassifier
 
         $filter = CatalogFilter::where('key', $key)->first();
 
+        if ($filter === null && $key === self::LAINNYA) {
+            $filter = CatalogFilter::fallback();
+        }
+
         if ($filter === null && $key === self::PULSA) {
             $filter = CatalogFilter::create(['label' => 'Pulsa', 'sort_order' => 2, 'is_active' => true]);
         }

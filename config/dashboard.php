@@ -31,8 +31,22 @@ return [
             'items' => [
                 ['key' => 'dashboard', 'route' => 'storefront.dashboard.index', 'match' => 'storefront.dashboard.index',
                  'label' => 'Dashboard', 'short' => 'Dashboard', 'account' => 'Dashboard', 'icon' => 'grid', 'enabled' => true],
-                ['key' => 'history', 'route' => 'storefront.dashboard.history', 'match' => 'storefront.dashboard.history',
+            ],
+        ],
+        [
+            'label' => 'Transaksi',
+            'items' => [
+                ['key' => 'history', 'route' => 'storefront.dashboard.history', 'match' => 'storefront.dashboard.history*',
                  'label' => 'Riwayat Transaksi', 'short' => 'Transaksi', 'account' => 'Riwayat Transaksi', 'icon' => 'receipt', 'enabled' => true],
+                ['key' => 'mutations', 'route' => 'storefront.dashboard.mutations', 'match' => 'storefront.dashboard.mutations*',
+                 'label' => 'Mutasi Pembayaran', 'short' => 'Mutasi', 'account' => 'Mutasi Pembayaran', 'icon' => 'wallet', 'enabled' => true],
+                ['key' => 'report', 'route' => 'storefront.dashboard.report', 'match' => 'storefront.dashboard.report*',
+                 'label' => 'Laporan', 'short' => 'Laporan', 'account' => 'Laporan', 'icon' => 'chart', 'enabled' => true],
+            ],
+        ],
+        [
+            'label' => 'Lainnya',
+            'items' => [
                 ['key' => 'affiliate', 'route' => 'storefront.dashboard.affiliate', 'match' => 'storefront.dashboard.affiliate*',
                  'label' => 'Program Affiliate', 'short' => 'Affiliate', 'account' => 'Program Affiliate', 'icon' => 'users', 'enabled' => true],
             ],
@@ -43,7 +57,7 @@ return [
     'avatar' => ['variants' => 8],
 
     /* Bottom bar mobile: kunci item dari 'groups', urut kiri → kanan. */
-    'bottom' => ['dashboard', 'history', 'affiliate'],
+    'bottom' => ['dashboard', 'history', 'mutations', 'report', 'affiliate'],
 
     /*
     |--------------------------------------------------------------------------

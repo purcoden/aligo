@@ -40,22 +40,23 @@ class CatalogFilterTest extends TestCase
     {
         $filters = CatalogFilter::ensureDefaults();
 
-        $this->assertCount(4, $filters);
-        $this->assertSame(4, CatalogFilter::count());
+        $this->assertCount(5, $filters);
+        $this->assertSame(5, CatalogFilter::count());
 
         $byKey = collect($filters)->keyBy('key');
 
-        $this->assertSame('GAME', $byKey['game']->label);
-        $this->assertSame('STREAMING', $byKey['streaming']->label);
-        $this->assertSame('VOUCHER', $byKey['voucher']->label);
-        $this->assertSame('Lainnya', $byKey['lainnya']->label);
+        $this->assertSame('Semua', $byKey['semua']->label);
+        $this->assertSame('Game', $byKey['game']->label);
+        $this->assertSame('E-Wallet', $byKey['e-wallet']->label);
+        $this->assertSame('Internet & Pulsa', $byKey['internet-pulsa']->label);
+        $this->assertSame('Voucher & Layanan', $byKey[CatalogFilter::FALLBACK_KEY]->label);
 
         foreach ($byKey as $filter) {
             $this->assertTrue($filter->is_system, "{$filter->key} harus is_system");
             $this->assertTrue($filter->is_active, "{$filter->key} harus aktif secara default");
         }
 
-        $this->assertTrue($byKey['lainnya']->is_fallback);
+        $this->assertTrue($byKey[CatalogFilter::FALLBACK_KEY]->is_fallback);
         $this->assertFalse($byKey['game']->is_fallback);
     }
 
@@ -69,7 +70,7 @@ class CatalogFilterTest extends TestCase
         CatalogFilter::ensureDefaults();
         CatalogFilter::ensureDefaults();
 
-        $this->assertSame(4, CatalogFilter::count(), 'panggilan berulang tidak boleh membuat duplikat');
+        $this->assertSame(5, CatalogFilter::count(), 'panggilan berulang tidak boleh membuat duplikat');
 
         $game = CatalogFilter::where('key', 'game')->first();
         $this->assertSame('Game & Streaming', $game->label, 'perubahan Admin tidak boleh ditimpa ulang');

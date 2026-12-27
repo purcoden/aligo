@@ -88,7 +88,7 @@ class CustomerDashboardSecurityTest extends TestCase
 
         // Pencarian invoice milik B tidak mengembalikan apa pun untuk A.
         $search = $this->flat($this->get('/dashboard/history?q=ALGBBBB00001')->assertOk()->getContent());
-        $this->assertStringContainsString('Tidak ada transaksi yang cocok dengan filter ini.', $search);
+        $this->assertStringContainsString('Belum ada riwayat transaksi yang sesuai.', $search);
 
         // Data milik A sendiri tetap tampil.
         $own = $this->get('/dashboard/history?per_page=100')->assertOk()->getContent();
@@ -107,13 +107,9 @@ class CustomerDashboardSecurityTest extends TestCase
 
         $html = $this->get('/dashboard/history')->assertOk()->getContent();
 
-        preg_match_all("/data-detail='([^']*)'/", $html, $m);
-        $this->assertNotEmpty($m[1]);
-
-        foreach ($m[1] as $json) {
-            $this->assertStringNotContainsString('ALGOTHER0001', $json);
-            $this->assertStringNotContainsString('LAYANAN-MILIK-B', $json);
-        }
+        $this->assertStringContainsString('ALGOWN000001', $html);
+        $this->assertStringNotContainsString('ALGOTHER0001', $html);
+        $this->assertStringNotContainsString('LAYANAN-MILIK-B', $html);
     }
 
     // ------------------------------------------------- 2. Tidak ada field internal
@@ -139,10 +135,10 @@ class CustomerDashboardSecurityTest extends TestCase
             }
         }
 
-        // Tabel DAN kartu sama-sama ada, dan keduanya bersih (diperiksa di atas lewat HTML penuh).
+        // Tabel desktop DAN kartu mobile sama-sama ada, dan keduanya bersih (diperiksa di atas lewat HTML penuh).
         $html = $this->get('/dashboard/history')->getContent();
-        $this->assertStringContainsString('ag-trx-table', $html);
-        $this->assertStringContainsString('ag-trx-list', $html);
+        $this->assertStringContainsString('table-responsive', $html);
+        $this->assertStringContainsString('mobile-task-card', $html);
     }
 
     // -------------------------------------------------------------------- 3. XSS
@@ -308,7 +304,7 @@ class CustomerDashboardSecurityTest extends TestCase
 
         // Wildcard LIKE di-escape: "%_%" tidak berubah menjadi "cocokkan semua".
         $wild = $this->flat($this->get('/dashboard/history?q=' . rawurlencode('%_%'))->assertOk()->getContent());
-        $this->assertStringContainsString('Tidak ada transaksi yang cocok dengan filter ini.', $wild);
+        $this->assertStringContainsString('Belum ada riwayat transaksi yang sesuai.', $wild);
     }
 
     // ----------------------------------------------------------------- 5. Tamu

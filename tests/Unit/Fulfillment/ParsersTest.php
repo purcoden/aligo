@@ -245,6 +245,9 @@ class ParsersTest extends TestCase
     {
         $app = require __DIR__ . '/../../../config/fulfillment_results.php';
 
+        $this->assertIsArray($app['categories'] ?? null);
+        $this->assertIsArray($app['sku_rules'] ?? null);
+
         foreach ($app['categories'] as $id => $e) {
             if ($e['type'] === 'LINK') {
                 $this->assertNotEmpty($e['host_allow'] ?? [], "kategori {$id}");

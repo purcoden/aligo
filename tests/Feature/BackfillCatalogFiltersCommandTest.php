@@ -100,27 +100,26 @@ class BackfillCatalogFiltersCommandTest extends TestCase
     {
         $this->artisan('catalog-filters:backfill --dry-run')->assertExitCode(0);
 
-        $this->assertSame(4, CatalogFilter::count(), 'dry-run tetap butuh filter default untuk menyusun rencana');
+        $this->assertSame(5, CatalogFilter::count(), 'dry-run tetap butuh filter default untuk menyusun rencana');
     }
 
     public function test_apply_maps_known_legacy_groups_to_the_matching_default_filter(): void
     {
         $this->category(1, 'game', 'Mobile Legends');            // topup-game -> game
-        $this->category(106, 'game', 'Netflix Premium');         // streaming  -> streaming
-        $this->category(4, 'game', 'Voucher Roblox');             // voucher    -> voucher
-        $this->category(154, 'prepaid', 'BAKMI GM');              // retail     -> voucher
+        $this->category(106, 'game', 'Netflix Premium');         // streaming  -> fallback layanan
+        $this->category(4, 'game', 'Voucher Roblox');             // voucher    -> fallback layanan
+        $this->category(154, 'prepaid', 'BAKMI GM');              // retail     -> fallback layanan
         $this->category(45, 'game', 'eFootball 2023 Vilog');      // game-login -> game
 
         $this->artisan('catalog-filters:backfill')->assertExitCode(0);
 
         $game = CatalogFilter::where('key', 'game')->first();
-        $streaming = CatalogFilter::where('key', 'streaming')->first();
-        $voucher = CatalogFilter::where('key', 'voucher')->first();
+        $fallback = CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->first();
 
         $this->assertSame($game->id, ServiceCategory::find(1)->catalog_filter_id);
-        $this->assertSame($streaming->id, ServiceCategory::find(106)->catalog_filter_id);
-        $this->assertSame($voucher->id, ServiceCategory::find(4)->catalog_filter_id);
-        $this->assertSame($voucher->id, ServiceCategory::find(154)->catalog_filter_id);
+        $this->assertSame($fallback->id, ServiceCategory::find(106)->catalog_filter_id);
+        $this->assertSame($fallback->id, ServiceCategory::find(4)->catalog_filter_id);
+        $this->assertSame($fallback->id, ServiceCategory::find(154)->catalog_filter_id);
         $this->assertSame($game->id, ServiceCategory::find(45)->catalog_filter_id);
     }
 
@@ -130,7 +129,7 @@ class BackfillCatalogFiltersCommandTest extends TestCase
 
         $this->artisan('catalog-filters:backfill')->assertExitCode(0);
 
-        $fallback = CatalogFilter::where('key', 'lainnya')->first();
+        $fallback = CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->first();
         $this->assertSame($fallback->id, ServiceCategory::find(77)->catalog_filter_id);
     }
 
@@ -146,7 +145,7 @@ class BackfillCatalogFiltersCommandTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertSame($firstAssignment, ServiceCategory::find(1)->catalog_filter_id);
-        $this->assertSame(4, CatalogFilter::count(), 'tidak boleh membuat filter duplikat pada run kedua');
+        $this->assertSame(5, CatalogFilter::count(), 'tidak boleh membuat filter duplikat pada run kedua');
     }
 
     public function test_apply_never_overwrites_a_category_already_assigned_manually(): void

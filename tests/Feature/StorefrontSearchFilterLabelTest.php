@@ -129,7 +129,7 @@ class StorefrontSearchFilterLabelTest extends TestCase
         $item = collect($response->json())->firstWhere('slug', 'cat-1');
 
         $this->assertNotNull($item);
-        $this->assertSame('Lainnya', $item['kind']);
+        $this->assertSame('Voucher & Layanan', $item['kind']);
     }
 
     public function test_search_does_not_n_plus_one_the_catalog_filter_relation(): void

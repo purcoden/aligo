@@ -1254,7 +1254,7 @@
     //
     // Ambang batasnya (detail.zoneMinLength) SENGAJA datang dari server
     // (App\Support\DataTujuanField::spec(), diisi per preset di
-    // config/vipayment.php), BUKAN angka tetap di sini — supaya tidak diam-
+    // konfigurasi preset backend), BUKAN angka tetap di sini — supaya tidak diam-
     // diam jadi asumsi "semua zone numerik minimal N digit" yang cuma benar
     // untuk Mobile Legends. Default 1 (praktis tanpa gate) kalau server tidak
     // mengirim nilainya (payload lama/preset yang belum diatur), supaya game

@@ -57,6 +57,13 @@
             </span>
             <span class="tgz-menu-card__label">Bantuan &amp; Kontak</span>
         </a>
+
+        <a href="{{ route('storefront.h2h') }}" class="tgz-menu-card{{ request()->routeIs('storefront.h2h') ? ' is-active' : '' }}" @if (request()->routeIs('storefront.h2h')) aria-current="page" @endif>
+            <span class="tgz-menu-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="8" height="7" rx="1.5"/><rect x="14" y="14" width="8" height="7" rx="1.5"/><path d="M10 6.5h4a2 2 0 0 1 2 2V14"/><path d="M14 17.5h-4a2 2 0 0 1-2-2V10"/></svg>
+            </span>
+            <span class="tgz-menu-card__label">Mitra H2H &amp; API</span>
+        </a>
     </div>
 </div>
 

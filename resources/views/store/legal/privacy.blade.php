@@ -122,8 +122,8 @@
                         <h2><span class="favor-legal-pasal">8</span> Penggunaan Layanan Pihak Ketiga</h2>
                         <p>Untuk menyelesaikan transaksi dan menjaga keandalan sistem, data yang relevan secara terbatas diteruskan ke mitra infrastruktur berikut:</p>
                         <ul>
-                            <li><strong>Payment Gateway (Duitku):</strong> menerima informasi tagihan (referensi pesanan, nominal, metode pembayaran, serta nama/email/kontak dasar) untuk menerbitkan Virtual Account, QRIS otomatis, e-wallet, atau kode gerai retail.</li>
-                            <li><strong>Penyedia Fulfillment Produk Digital (Digiflazz &amp; layanan cek ID):</strong> menerima kode produk dan nomor/ID tujuan pengiriman produk digital.</li>
+                            <li><strong>Penyedia Payment Gateway Resmi:</strong> menerima informasi tagihan (referensi pesanan, nominal, metode pembayaran, serta nama/email/kontak dasar) untuk menerbitkan Virtual Account, QRIS otomatis, e-wallet, atau kode gerai retail.</li>
+                            <li><strong>Mitra Penyedia Produk Digital &amp; Layanan Validasi ID:</strong> menerima kode produk dan nomor/ID tujuan pengiriman produk digital.</li>
                             <li><strong>Layanan Pengiriman Email Transaksional (Resend &amp; Brevo sebagai failover):</strong> menerima alamat email penerima dan konten notifikasi OTP/invoice.</li>
                             <li><strong>Infrastruktur Jaringan &amp; Aset (Cloudflare / R2):</strong> melindungi trafik situs dan melayani aset gambar publik secara aman.</li>
                         </ul>

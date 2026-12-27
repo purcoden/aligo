@@ -101,13 +101,23 @@ class CatalogFilter extends Model
             ['key' => self::FALLBACK_KEY, 'label' => 'Voucher & Layanan', 'sort_order' => 5],
         ];
 
-        return array_map(
-            fn(array $row) => static::firstOrCreate(
-                ['key' => $row['key']],
-                ['label' => $row['label'], 'sort_order' => $row['sort_order'], 'is_active' => true, 'is_system' => true]
-            ),
-            $defaults
-        );
+        return array_map(function (array $row) {
+            $existing = static::query()->where('key', $row['key'])->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $filter = new static([
+                'label'      => $row['label'],
+                'sort_order' => $row['sort_order'],
+                'is_active'  => true,
+                'is_system'  => true,
+            ]);
+            $filter->key = $row['key'];
+            $filter->save();
+
+            return $filter;
+        }, $defaults);
     }
 
     public static function fallback(): self

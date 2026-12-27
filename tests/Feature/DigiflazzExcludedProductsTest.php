@@ -104,27 +104,35 @@ class DigiflazzExcludedProductsTest extends TestCase
             ],
         ];
 
+        config(['digiflazz.auto_activate_new_skus' => true]);
+
         $plan = $sync->plan($items);
         $sync->apply($plan);
 
-        foreach (['pertagas20', 'vidio30', 'spotify1m', 'unipin10'] as $sku) {
-            $svc = VipService::where('code', $sku)->firstOrFail();
-            $this->assertFalse((bool) $svc->is_active, "Excluded SKU {$sku} must stay inactive");
-            $cat = ServiceCategory::find($svc->service_category_id);
-            $this->assertNotNull($cat);
-            $this->assertFalse((bool) $cat->is_active, "Excluded category for {$sku} must stay inactive");
+        // Excluded brands/SKUs baru tidak pernah dibuat atau diaktifkan oleh sync.
+        foreach (['pertagas20', 'spotify1m', 'unipin10'] as $sku) {
+            $this->assertNull(VipService::where('code', $sku)->first(), "Excluded SKU {$sku} must not be created by sync");
         }
 
-        // Non-excluded healthy SKU is active
+        // Non-excluded healthy SKUs (PLN & Vidio) are active
         $pln = VipService::where('code', 'pln20')->firstOrFail();
         $this->assertTrue((bool) $pln->is_active);
         $this->assertTrue((bool) ServiceCategory::find($pln->service_category_id)->is_active);
 
-        // Even if an excluded SKU previously had auto_inactive, sync must NEVER reactivate it
-        $pertagas = VipService::where('code', 'pertagas20')->firstOrFail();
-        $pertagas->status = 'empty';
-        $pertagas->meta = ['auto_inactive' => 'provider_unavailable'];
-        $pertagas->save();
+        // Even if an excluded SKU already exists in DB with auto_inactive, sync must force it inactive and NEVER reactivate it
+        $pertagas = VipService::create([
+            'kind' => VipService::KIND_PREPAID,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'code' => 'pertagas20',
+            'category' => 'Pertamina Gas',
+            'provider_category' => 'Gas',
+            'name' => 'Pertagas 20.000',
+            'price_basic' => 21935,
+            'sell_price' => 23000,
+            'status' => 'empty',
+            'is_active' => false,
+            'meta' => ['auto_inactive' => 'provider_unavailable'],
+        ]);
 
         $plan2 = $sync->plan($items);
         $this->assertSame(0, $plan2['reactivate']);

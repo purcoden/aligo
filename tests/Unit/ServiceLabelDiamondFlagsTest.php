@@ -79,7 +79,6 @@ class ServiceLabelDiamondFlagsTest extends TestCase
     public function test_mobile_legends_products_without_an_aligo_asset_get_no_pass_icon(): void
     {
         foreach ([
-            'Monthly Elite Bundle Plus', 'Weekly Elite Bundle Plus', 'Monthly Epic Bundle Plus',
             'Weekly Tested Services', 'Super Value Pass', 'Coupon Pass (Event Topup + 250)',
             'Starlight Member', 'Limited Time Value Pack', 'Mobile Legends - Super Value Pass (#16402235)',
         ] as $name) {

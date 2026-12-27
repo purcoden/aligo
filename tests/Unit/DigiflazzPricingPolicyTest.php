@@ -99,7 +99,7 @@ class DigiflazzPricingPolicyTest extends TestCase
 
         $this->assertSame('flat', $ewallet->margin_type);
         $this->assertSame(1000.0, (float) $ewallet->margin_value);
-        $this->assertSame(101200, $ewallet->sell_price);
+        $this->assertSame(101500, $ewallet->sell_price);
 
         $this->assertSame('flat', $valorant->margin_type);
         $this->assertSame(1200.0, (float) $valorant->margin_value);

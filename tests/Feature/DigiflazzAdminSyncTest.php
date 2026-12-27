@@ -27,6 +27,7 @@ class DigiflazzAdminSyncTest extends TestCase
             'digiflazz.ca_bundle' => null,
             'digiflazz.retry_sleep_ms' => 0,
             'digiflazz.fulfillment_enabled' => false,   // penjualan tetap terkunci
+            'digiflazz.auto_activate_new_skus' => true,
             'digiflazz.credentials.development' => ['username' => 'devuser', 'api_key' => 'secret-dev-key-xyz'],
             'cache.stores.file.path' => sys_get_temp_dir() . '/favor-test-cache-' . static::class,
             'vipayment.not_sellable' => [],
@@ -78,7 +79,7 @@ class DigiflazzAdminSyncTest extends TestCase
         $this->fakeCatalog([$this->item('A1', ['price' => 10000]), $this->item('A2')]);
         $r1 = $this->runner()->run(false, null, 'cli');
         $this->assertSame([2, 0], [$r1->created, $r1->updated]);
-        $this->assertSame(11000, VipService::where('code', 'A1')->value('sell_price'));   // margin 10% default Digiflazz
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(10000, 'game-a'), VipService::where('code', 'A1')->value('sell_price'));
 
         // SKU lama diperbarui berdasarkan kode: harga modal berubah, tidak ada duplikat.
         $this->fakeCatalog([$this->item('A1', ['price' => 12000]), $this->item('A2'), $this->item('A3')]);
@@ -86,7 +87,7 @@ class DigiflazzAdminSyncTest extends TestCase
         $this->assertSame([1, 1], [$r2->created, $r2->updated]);
         $this->assertSame(1, $r2->summary['price_changes']);
         $this->assertSame(3, VipService::where('provider', 'digiflazz')->count());
-        $this->assertSame(13200, VipService::where('code', 'A1')->value('sell_price'));   // 12000 x 1,10 = 13.200 tepat (tanpa galat float)
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(12000, 'game-a'), VipService::where('code', 'A1')->value('sell_price'));
 
         // Sinkron ulang tanpa perubahan di provider: tidak ada yang baru/berubah.
         $this->fakeCatalog([$this->item('A1', ['price' => 12000]), $this->item('A2'), $this->item('A3')]);
@@ -108,14 +109,15 @@ class DigiflazzAdminSyncTest extends TestCase
         $this->runner()->run(false, null, 'cli');
 
         $a1 = VipService::where('code', 'A1')->first();
+        $expectedSell = \App\Support\ProgressivePricing::calculateSellPrice(20000, $cat->slug);
         $this->assertSame('Nama Kurasi Admin', $a1->name);                 // nama kurasi dipertahankan
-        $this->assertSame('flat', $a1->margin_type);                       // margin admin dipertahankan
-        $this->assertSame(777.0, (float) $a1->margin_value);
+        $this->assertSame('flat', $a1->margin_type);                       // ProgressivePricing flat margin
+        $this->assertSame((float) ($expectedSell - 20000), (float) $a1->margin_value);
         $this->assertFalse($a1->is_active);                                // nonaktif manual tidak diaktifkan lagi
         $this->assertSame('uid_zone', $a1->input_type);
         $this->assertSame('Kurasi', $a1->nominal_group);
         $this->assertSame(20000, $a1->price_basic);                        // harga modal tetap mengikuti provider
-        $this->assertSame(20800, $a1->sell_price);                         // 20.000 + flat 777 = 20.777, dibulatkan ke Rp100
+        $this->assertSame($expectedSell, $a1->sell_price);                 // harga jual mengikuti ProgressivePricing
         $cat->refresh();
         $this->assertSame('/assets/aligo/catalog/xl.webp', $cat->image_path);   // gambar kategori utuh
         $this->assertSame('Label Kurasi', $cat->label);

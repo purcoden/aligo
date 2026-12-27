@@ -79,7 +79,7 @@ class ServiceCategoryFilterLabelTest extends TestCase
         CatalogFilter::ensureDefaults();
         $category = $this->category(1); // catalog_filter_id null
 
-        $this->assertSame('Lainnya', $category->filter_label);
+        $this->assertSame('Voucher & Layanan', $category->filter_label);
     }
 
     public function test_filter_label_falls_back_to_lainnya_when_assigned_filter_is_inactive(): void
@@ -88,13 +88,13 @@ class ServiceCategoryFilterLabelTest extends TestCase
         $custom = CatalogFilter::create(['label' => 'Custom Mati', 'is_active' => false, 'sort_order' => 1]);
         $category = $this->category(1, ['catalog_filter_id' => $custom->id]);
 
-        $this->assertSame('Lainnya', $category->filter_label);
+        $this->assertSame('Voucher & Layanan', $category->filter_label);
     }
 
     public function test_fallback_label_reflects_admin_rename_of_lainnya(): void
     {
         CatalogFilter::ensureDefaults();
-        CatalogFilter::where('key', 'lainnya')->update(['label' => 'Lain-lain']);
+        CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->update(['label' => 'Lain-lain']);
         CatalogFilter::forgetFallbackLabelCache();
 
         $category = $this->category(1);
@@ -106,15 +106,15 @@ class ServiceCategoryFilterLabelTest extends TestCase
     {
         CatalogFilter::ensureDefaults();
 
-        $this->assertSame('Lainnya', CatalogFilter::fallbackLabel());
+        $this->assertSame('Voucher & Layanan', CatalogFilter::fallbackLabel());
 
         // Ubah label langsung di DB tanpa lewat forgetFallbackLabelCache() —
         // hasil yang sudah di-cache statis harus tetap dipakai sampai
         // cache-nya sengaja direset (perilaku yang diharapkan: satu query per
         // request, bukan per kategori).
-        CatalogFilter::where('key', 'lainnya')->update(['label' => 'Berubah']);
+        CatalogFilter::where('key', CatalogFilter::FALLBACK_KEY)->update(['label' => 'Berubah']);
 
-        $this->assertSame('Lainnya', CatalogFilter::fallbackLabel(), 'masih dari cache, belum di-reset');
+        $this->assertSame('Voucher & Layanan', CatalogFilter::fallbackLabel(), 'masih dari cache, belum di-reset');
 
         CatalogFilter::forgetFallbackLabelCache();
         $this->assertSame('Berubah', CatalogFilter::fallbackLabel(), 'setelah cache direset, baca ulang dari DB');
@@ -139,7 +139,7 @@ class ServiceCategoryFilterLabelTest extends TestCase
         CatalogFilter::ensureDefaults();
         $category = $this->category(1); // catalog_filter_id null
 
-        $this->assertSame('Lainnya', $category->subtitle);
+        $this->assertSame('Voucher & Layanan', $category->subtitle);
     }
 
     public function test_subtitle_falls_back_to_lainnya_when_assigned_filter_is_inactive(): void
@@ -148,7 +148,7 @@ class ServiceCategoryFilterLabelTest extends TestCase
         $custom = CatalogFilter::create(['label' => 'Custom Mati', 'is_active' => false, 'sort_order' => 1]);
         $category = $this->category(1, ['catalog_filter_id' => $custom->id]);
 
-        $this->assertSame('Lainnya', $category->subtitle);
+        $this->assertSame('Voucher & Layanan', $category->subtitle);
     }
 
     public function test_subtitle_prefers_publisher_over_filter_label_when_admin_has_filled_it(): void

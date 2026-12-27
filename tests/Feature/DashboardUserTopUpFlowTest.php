@@ -78,9 +78,10 @@ class DashboardUserTopUpFlowTest extends TestCase
             'price_basic' => 18000,
             'price_premium' => 18000,
             'price_special' => 18000,
-            'margin_type' => 'percent',
-            'margin_value' => 10,
+            'margin_type' => 'flat',
+            'margin_value' => 2000,
             'sell_price' => 20000,
+            'meta' => ['region_group' => 'INDONESIA'],
         ]);
 
         $this->bank = ManualTransferAccount::create([
@@ -123,7 +124,7 @@ class DashboardUserTopUpFlowTest extends TestCase
             ->get(route('storefront.product', ['category' => $this->category->slug]))
             ->assertOk()
             ->assertSee($this->category->label)
-            ->assertSee($this->service->name)
+            ->assertSee('86 Diamonds')
             ->assertSee(route('storefront.checkout'), false);
 
         // 5. Pratinjau harga & kode unik melalui /checkout/quote
@@ -190,7 +191,7 @@ class DashboardUserTopUpFlowTest extends TestCase
             ->get(route('storefront.dashboard.history'))
             ->assertOk()
             ->assertSee($reference)
-            ->assertSee('123456789 (1234)');
+            ->assertSee('123456789');
     }
 
     public function test_dashboard_routes_enforce_customer_auth_and_transaction_isolation(): void
@@ -249,6 +250,6 @@ class DashboardUserTopUpFlowTest extends TestCase
         $this->actingAs($otherCustomer, 'customer')
             ->get(route('storefront.dashboard.report'))
             ->assertOk()
-            ->assertSee('Belum ada transaksi berbayar');
+            ->assertSee('Belum ada transaksi pada periode');
     }
 }

@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ServiceCategory;
+use App\Models\VipService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class H2hLandingPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['vipayment.enabled' => false, 'vipayment.not_sellable' => []]);
+    }
+
+    public function test_h2h_route_matches_reference_structure_without_extra_sections(): void
+    {
+        $cat = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME,
+            'name' => 'MOBILE LEGENDS',
+            'label' => 'MOBILE LEGENDS',
+            'slug' => 'mobile-legends',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        VipService::create([
+            'kind' => VipService::KIND_GAME,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $cat->id,
+            'code' => 'ml_86',
+            'category' => 'MOBILE LEGENDS',
+            'provider_category' => 'Games',
+            'name' => 'Mobile Legends 86 Diamonds',
+            'price_basic' => 22000,
+            'margin_type' => 'flat',
+            'margin_value' => 800,
+            'sell_price' => 22800,
+            'status' => 'available',
+            'is_active' => true,
+            'unlimited_stock' => true,
+        ]);
+
+        $response = $this->get('/h2h');
+        $response->assertOk();
+
+        // 7 elemen wajib sesuai referensi
+        $response->assertSee('Mitra H2H ALIGO');
+        $response->assertSee('Bergabung Sekarang!');
+        $response->assertSee('Hubungi Kami');
+        $response->assertSee('Daftar Harga');
+        $response->assertSee('Proses Pendaftaran');
+        $response->assertSee('Deposit Saldo Mitra');
+        $response->assertSee('Daftar Produk ALIGO');
+        $response->assertSee('Daftar Produk dan Harga Setiap Item');
+        $response->assertSee('Daftar Sekarang dan Nikmati Harga Terbaik!');
+        $response->assertSee('Harga Kompetitif');
+        $response->assertSee('Legal &amp; Terpercaya', false);
+        $response->assertSee('ALIGO H2H. All rights reserved.');
+
+        // Pastikan tidak ada section tambahan di luar referensi
+        $response->assertDontSee('Preview Konseptual');
+        $response->assertDontSee('FAQ Kemitraan H2H');
+        $response->assertDontSee('Program Referral');
+    }
+
+    public function test_navigation_and_footer_link_to_h2h_without_breaking_home(): void
+    {
+        $cat = ServiceCategory::create([
+            'kind' => VipService::KIND_PREPAID,
+            'name' => 'PLN',
+            'label' => 'PLN',
+            'slug' => 'pln',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        VipService::create([
+            'kind' => VipService::KIND_PREPAID,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $cat->id,
+            'code' => 'pln_20',
+            'category' => 'PLN',
+            'provider_category' => 'PLN',
+            'name' => 'Token Listrik PLN 20.000',
+            'price_basic' => 20200,
+            'margin_type' => 'flat',
+            'margin_value' => 800,
+            'sell_price' => 21000,
+            'status' => 'available',
+            'is_active' => true,
+            'unlimited_stock' => true,
+        ]);
+
+        $home = $this->get('/')->assertOk();
+        $home->assertSee(route('storefront.h2h'), false);
+        // Menu H2H hanya di menu grid & footer, TIDAK di navbar utama (.tgz-navbar__sub)
+        $home->assertDontSee('<span>H2H / API</span>', false);
+        $home->assertSee('Mitra H2H &amp; API', false);
+    }
+}

@@ -1514,6 +1514,95 @@ class StorefrontController extends Controller
         ]);
     }
 
+    /**
+     * Landing page khusus Kemitraan H2H (Host to Host) & Integrasi API ALIGO (/h2h).
+     */
+    public function h2h(\App\Support\H2hPricelistResolver $resolver): View
+    {
+        $payload = $resolver->resolve(false);
+
+        $activeGameCodes = (array) config('vip_reseller.active_games', []);
+        $nickLiveEnabled = \App\Services\VipReseller\VipResellerNicknameService::isEnabled();
+        $plnLiveEnabled = trim((string) config('digiflazz.credentials.' . config('digiflazz.mode', 'development') . '.username', '')) !== ''
+            && trim((string) config('digiflazz.credentials.' . config('digiflazz.mode', 'development') . '.api_key', '')) !== '';
+
+        $checkServices = [];
+        $activeCats = ServiceCategory::query()
+            ->where('is_active', true)
+            ->with(['services' => fn ($q) => $q->where('is_active', true)->limit(1)])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($activeCats as $cat) {
+            if ($cat->slug === 'pln') {
+                $spec = \App\Support\DataTujuanField::spec('pln');
+                $checkServices[] = [
+                    'slug'             => $cat->slug,
+                    'name'             => 'Token Listrik PLN',
+                    'endpoint'         => route('storefront.check-id', $cat->slug),
+                    'live'             => $plnLiveEnabled,
+                    'target_label'     => $spec['label'] ?? 'Nomor Meter / ID Pelanggan',
+                    'target_placeholder' => $spec['placeholder'] ?? 'contoh: 123456789012',
+                    'has_zone'         => false,
+                    'zone_label'       => null,
+                    'zone_placeholder' => null,
+                    'zone_options'     => [],
+                ];
+                continue;
+            }
+
+            $firstSvc = $cat->services->first();
+            $lookup = $firstSvc?->nicknameLookup();
+            if ($lookup !== null && in_array(strtolower($lookup['code']), $activeGameCodes, true)) {
+                $inputType = $cat->input_type ?: ($lookup['zone'] ? 'game_id_zone' : 'game_id');
+                $spec = \App\Support\DataTujuanField::spec($inputType);
+                $serverOpts = is_array($cat->server_options) ? $cat->server_options : [];
+                $checkServices[] = [
+                    'slug'               => $cat->slug,
+                    'name'               => $cat->label ?: $cat->name,
+                    'endpoint'           => route('storefront.check-id', $cat->slug),
+                    'live'               => $nickLiveEnabled,
+                    'target_label'       => $spec['label'] ?? 'User ID',
+                    'target_placeholder' => $spec['placeholder'] ?? 'Masukkan User ID',
+                    'has_zone'           => (bool) ($lookup['zone'] || $spec['hasZone']),
+                    'zone_label'         => $spec['zoneLabel'] ?? 'Zone / Server ID',
+                    'zone_placeholder'   => $spec['zonePlaceholder'] ?? 'Masukkan Zone / Server',
+                    'zone_options'       => $serverOpts,
+                ];
+            }
+        }
+
+        return view('store.h2h', [
+            'page'          => 'h2h',
+            'totalBrands'   => $payload['totalBrands'],
+            'totalSkus'     => $payload['totalSkus'],
+            'catalogBrands' => $payload['catalogBrands'],
+            'syncSource'    => $payload['source'],
+            'fetchedAt'     => $payload['fetchedAt'],
+            'apiError'      => $payload['apiError'],
+            'checkServices' => $checkServices,
+        ]);
+    }
+
+    /**
+     * Endpoint JSON backend untuk tombol Refresh pada halaman /h2h.
+     * Tidak pernah mengekspos kredensial Digiflazz atau harga modal internal.
+     */
+    public function h2hPricelist(Request $request, \App\Support\H2hPricelistResolver $resolver): JsonResponse
+    {
+        $force = $request->boolean('refresh');
+        $payload = $resolver->resolve($force);
+
+        return response()->json([
+            'brands'     => $payload['catalogBrands'],
+            'source'     => $payload['source'],
+            'cached'     => $payload['cached'],
+            'fetched_at' => $payload['fetchedAt'],
+            'api_error'  => $payload['apiError'],
+        ]);
+    }
+
     public function winrateCalculator(): View
     {
         return view('store.calculator.winrate', [

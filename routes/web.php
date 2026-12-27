@@ -109,6 +109,10 @@ Route::view('/kebijakan-privasi', 'store.legal.privacy')->name('storefront.priva
 Route::view('/faq', 'store.legal.faq')->name('storefront.faq');
 Route::view('/refund-policy', 'store.legal.refund')->name('storefront.refund');
 Route::view('/kontak', 'store.legal.contact')->name('storefront.contact');
+Route::get('/h2h', [StorefrontController::class, 'h2h'])->name('storefront.h2h');
+Route::get('/h2h/pricelist', [StorefrontController::class, 'h2hPricelist'])
+    ->middleware('throttle:20,1,storefront-h2h-pricelist:')
+    ->name('storefront.h2h.pricelist');
 Route::get('/referral', [\App\Http\Controllers\Store\AffiliateController::class, 'landing'])->name('storefront.referral');
 
 // Auth session pelanggan — guard 'customer', terpisah dari guard 'web' panel
@@ -229,6 +233,9 @@ Route::prefix('dashboard')
     ->group(function () {
         Route::get('/', [StoreDashboardController::class, 'index'])->name('index');
         Route::get('/history', [StoreDashboardController::class, 'history'])->name('history');
+        Route::get('/history/pulsa-ppob', [StoreDashboardController::class, 'historyPulsaPpob'])->name('history.pulsa');
+        Route::get('/history/game-feature', [StoreDashboardController::class, 'historyGameFeature'])->name('history.game');
+        Route::get('/mutations', [StoreDashboardController::class, 'mutations'])->name('mutations');
         Route::get('/report', [StoreDashboardController::class, 'report'])->name('report');
 
         // Program Affiliate / Referral pelanggan (menyatu di dashboard pelanggan).

@@ -81,29 +81,20 @@ class CustomerDashboardTransactionsTest extends TestCase
 
         $html = preg_replace('/\s+/', ' ', $this->get('/dashboard/history')->assertOk()->getContent());
 
-        // Struktur seperti referensi: legenda, toolbar, tabel, info + pagination, dialog detail.
-        foreach (['data-role="status-legend"', 'Tampilkan', 'data-role="history-per-page"', 'Cari:', 'ag-trx-table', 'ag-trx-list',
-                  'Menampilkan 1 sampai 2 dari 2 data', 'data-role="trx-dialog"', 'dashboard-history.js'] as $needle) {
+        // Struktur terbaru: tabel desktop, kartu mobile, info pagination, dan tautan detail pembayaran.
+        foreach (['table-responsive', 'mobile-task-card', 'Menampilkan 1 sampai 2 dari 2 data', 'ALGUNPAID0001', 'ALGDONE00001'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
 
-        // Kolom: Tanggal · Layanan · Tujuan · Detail (th ber-scope).
-        foreach (['Tanggal', 'Layanan', 'Tujuan', 'Detail'] as $col) {
-            $this->assertMatchesRegularExpression('/<th scope="col"[^>]*>\s*' . $col . '\s*<\/th>/', $html);
+        // Kolom tabel desktop: Referensi · Tanggal · Produk · Tujuan · Harga · Status · Aksi.
+        foreach (['Referensi', 'Tanggal', 'Produk', 'Tujuan', 'Harga', 'Status', 'Aksi'] as $col) {
+            $this->assertMatchesRegularExpression('/<th[^>]*>' . $col . '<\/th>/', $html);
         }
 
-        // Tombol Detail untuk SETIAP baris (ikon), menaut ke halaman pesanan sebagai fallback tanpa JS.
-        $this->assertStringContainsString('aria-label="Detail pesanan ALGUNPAID0001"', $html);
-        $this->assertStringContainsString('aria-label="Detail pesanan ALGDONE00001"', $html);
+        // Tautan Detail untuk SETIAP baris mengarah ke halaman pembayaran/invoice.
         $this->assertStringContainsString('href="' . route('storefront.payment.show', 'ALGUNPAID0001') . '"', $html);
-
-        // "Bayar" hanya untuk pesanan yang memang perlu dibayar.
-        $this->assertStringContainsString('aria-label="Bayar pesanan ALGUNPAID0001"', $html);
-        $this->assertStringNotContainsString('Bayar pesanan ALGDONE00001', $html);
-
-        // Tombol salin tujuan + kotak baca-saja.
-        $this->assertStringContainsString('data-role="copy-target"', $html);
-        $this->assertStringContainsString('readonly value="123456789 (2001)"', $html);
+        $this->assertStringContainsString('href="' . route('storefront.payment.show', 'ALGDONE00001') . '"', $html);
+        $this->assertStringContainsString('123456789', $html);
         $this->assertStringContainsString('Menunggu Pembayaran', $html);
     }
 
@@ -143,7 +134,7 @@ class CustomerDashboardTransactionsTest extends TestCase
         $html = $this->get('/dashboard/history')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
-        $this->assertMatchesRegularExpression("/data-detail='[^']*'/", $html);
+        $this->assertStringContainsString('ALGXSS000001', $html);
     }
 
     public function test_history_pagination_shows_numbered_pages_and_per_page_option(): void
@@ -159,16 +150,15 @@ class CustomerDashboardTransactionsTest extends TestCase
         $html = $flat($this->get('/dashboard/history')->assertOk()->getContent());
 
         $this->assertStringContainsString('Menampilkan 1 sampai 10 dari 23 data', $html);
-        $this->assertStringContainsString('class="ag-pager"', $html);
-        $this->assertStringContainsString('aria-current="page">1</span>', $html);
-        $this->assertStringContainsString('aria-label="Halaman 3"', $html);
+        $this->assertStringContainsString('class="pagination pagination-sm mb-0"', $html);
+        $this->assertStringContainsString('Berikutnya', $html);
 
         $page3 = $flat($this->get('/dashboard/history?page=3')->assertOk()->getContent());
         $this->assertStringContainsString('Menampilkan 21 sampai 23 dari 23 data', $page3);
 
         $all = $flat($this->get('/dashboard/history?per_page=25')->assertOk()->getContent());
         $this->assertStringContainsString('Menampilkan 1 sampai 23 dari 23 data', $all);
-        $this->assertStringNotContainsString('class="ag-pager"', $all);
+        $this->assertStringNotContainsString('class="pagination pagination-sm mb-0"', $all);
     }
 
     public function test_history_only_lists_the_logged_in_customers_transactions(): void
@@ -192,15 +182,11 @@ class CustomerDashboardTransactionsTest extends TestCase
         $this->actingAs($me, 'customer');
 
         $html = $this->get('/dashboard/history')->assertOk()->getContent();
-        $this->assertStringContainsString('Kamu belum punya transaksi.', $html);
-        $this->assertStringContainsString('ag-empty', $html);
-        $this->assertStringNotContainsString('ag-filter-chips', $html);
+        $this->assertStringContainsString('Belum ada riwayat transaksi yang sesuai.', $html);
 
         $filtered = $this->get('/dashboard/history?q=zzz&status=unpaid')->assertOk()->getContent();
-        $this->assertStringContainsString('ag-filter-chips', $filtered);
-        $this->assertStringContainsString('Tidak ada transaksi yang cocok dengan filter ini.', $filtered);
-        $this->assertStringContainsString('Cari: zzz', $filtered);
-        $this->assertStringContainsString('Status: Menunggu Pembayaran', $filtered);
+        $this->assertStringContainsString('Belum ada riwayat transaksi yang sesuai.', $filtered);
+        $this->assertStringContainsString('Reset', $filtered);
     }
 
     public function test_dashboard_stats_use_neutral_cards_without_left_accent_variants(): void
@@ -211,12 +197,11 @@ class CustomerDashboardTransactionsTest extends TestCase
 
         $html = $this->get('/dashboard')->assertOk()->getContent();
 
-        $this->assertStringContainsString('ag-summary', $html);
-        $this->assertStringNotContainsString('ag-stat-card--', $html);
-        $this->assertStringNotContainsString('ag-profile-card', $html);
-
-        $css = file_get_contents(public_path('assets/css/dashboard.css'));
-        $this->assertDoesNotMatchRegularExpression('/border-left\s*:\s*[2-9]px/', $css);
+        $this->assertStringContainsString('eshop-cards-container', $html);
+        $this->assertStringContainsString('Total Transaksi', $html);
+        $this->assertStringContainsString('Transaksi Berhasil', $html);
+        $this->assertStringContainsString('Sedang Diproses', $html);
+        $this->assertStringContainsString('Total Pengeluaran', $html);
     }
 
     public function test_report_page_renders_neutral_stats(): void
@@ -225,8 +210,8 @@ class CustomerDashboardTransactionsTest extends TestCase
 
         $html = $this->get('/dashboard/report')->assertOk()->getContent();
 
-        $this->assertStringContainsString('ag-stat-row', $html);
-        $this->assertStringNotContainsString('ag-stat-card', $html);
-        $this->assertStringContainsString('Belum ada transaksi berbayar pada periode ini.', $html);
+        $this->assertStringContainsString('rep-summary-grid', $html);
+        $this->assertStringContainsString('Total Pengeluaran', $html);
+        $this->assertStringContainsString('Belum ada transaksi pada periode', $html);
     }
 }

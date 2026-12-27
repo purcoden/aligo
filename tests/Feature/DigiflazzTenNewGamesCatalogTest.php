@@ -26,8 +26,9 @@ class DigiflazzTenNewGamesCatalogTest extends TestCase
         // Pricing is applied directly by seeder (no global pricing policy needed, so old SKUs stay untouched)
         foreach (VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->get() as $svc) {
             $profit = $svc->sell_price - $svc->price_basic;
+            $step = \App\Support\ProgressivePricing::roundingStepForCost((int) $svc->price_basic);
             $this->assertGreaterThan(0, $profit, "SKU {$svc->code} has non-positive profit");
-            $this->assertSame(0, $svc->sell_price % 100, "SKU {$svc->code} not rounded to Rp100");
+            $this->assertSame(0, $svc->sell_price % $step, "SKU {$svc->code} not rounded to progressive step Rp{$step}");
             $this->assertTrue((bool) $svc->unlimited_stock);
             $this->assertTrue((bool) $svc->buyer_product_status);
             $this->assertTrue((bool) $svc->seller_product_status);
