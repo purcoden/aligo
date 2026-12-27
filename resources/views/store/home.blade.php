@@ -15,22 +15,50 @@
     <link rel="preload" as="image" href="{{ $lcpDesktop }}" media="(min-width: 701px)" fetchpriority="high">
     <link rel="preload" as="image" href="{{ $lcpMobile }}" media="(max-width: 700px)" fetchpriority="high">
     <script type="application/ld+json">
+        @php
+            $seoBrand = config('storefront.brand', 'ALIGO');
+            $seoHomeUrl = route('storefront.home');
+            $seoLogoUrl = \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp');
+            $seoSameAs = array_values(array_filter([
+                config('storefront.instagram'),
+                config('storefront.tiktok'),
+                config('storefront.facebook'),
+            ]));
+            $seoEmail = config('storefront.email');
+            $seoContactPoint = array_filter([
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer service',
+                'email' => $seoEmail,
+                'url' => route('storefront.contact'),
+                'areaServed' => 'ID',
+                'availableLanguage' => ['Indonesian'],
+            ]);
+            $seoOrganization = array_filter([
+                '@type' => 'Organization',
+                '@id' => $seoHomeUrl . '#organization',
+                'name' => $seoBrand,
+                'url' => $seoHomeUrl,
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => $seoLogoUrl,
+                    'width' => 480,
+                    'height' => 137,
+                ],
+                'sameAs' => $seoSameAs !== [] ? $seoSameAs : null,
+                'contactPoint' => [$seoContactPoint],
+            ], static fn ($v) => $v !== null);
+        @endphp
         {!! json_encode([
             '@@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => 'Organization',
-                    '@id' => route('storefront.home') . '#organization',
-                    'name' => config('storefront.brand', 'ALIGO'),
-                    'url' => route('storefront.home'),
-                    'logo' => \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-480.webp'),
-                ],
+                $seoOrganization,
                 [
                     '@type' => 'WebSite',
-                    '@id' => route('storefront.home') . '#website',
-                    'name' => config('storefront.brand', 'ALIGO'),
-                    'url' => route('storefront.home'),
-                    'publisher' => ['@id' => route('storefront.home') . '#organization'],
+                    '@id' => $seoHomeUrl . '#website',
+                    'name' => $seoBrand,
+                    'url' => $seoHomeUrl,
+                    'description' => 'Platform top up game, pulsa, paket data, e-wallet, token PLN, dan integrasi API H2H otomatis 24 jam di Indonesia.',
+                    'publisher' => ['@id' => $seoHomeUrl . '#organization'],
                     'inLanguage' => 'id-ID',
                 ],
             ],

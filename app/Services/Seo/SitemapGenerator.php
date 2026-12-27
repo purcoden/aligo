@@ -55,6 +55,7 @@ class SitemapGenerator
 
     private const STATIC_PAGES = [
         ['/', 'daily', '1.0'],
+        ['/h2h', 'weekly', '0.9'],
         ['/referral', 'weekly', '0.8'],
         ['/informasi', 'daily', '0.7'],
         ['/calculator/winrate', 'monthly', '0.5'],
@@ -86,7 +87,7 @@ class SitemapGenerator
     private const DISALLOW = [
         '/admin', '/dashboard', '/checkout', '/pembayaran', '/pesanan',
         '/reset-password', '/keluar', '/katalog/cari', '/invoices/cari',
-        '/webhooks', '/*/cek-id',
+        '/h2h/pricelist', '/webhooks', '/*/cek-id',
     ];
 
     private string $base;

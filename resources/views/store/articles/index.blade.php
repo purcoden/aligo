@@ -30,6 +30,16 @@
             ],
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
     </script>
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Informasi & Berita', 'item' => route('storefront.articles.index')],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 @endpush
 
 @section('content')
@@ -58,7 +68,7 @@
                         @foreach ($articles as $item)
                             <article class="ag-news__card">
                                 <a href="{{ route('storefront.articles.show', $item->slug) }}" class="ag-news__thumb ag-news__thumb--cover">
-                                    <img src="{{ $item->thumb_url }}" alt="{{ $item->title }}" loading="lazy">
+                                    <img src="{{ $item->thumb_url }}" alt="{{ $item->title }}" loading="lazy" decoding="async">
                                     <span class="ag-news__cat">{{ $item->category }}</span>
                                 </a>
 

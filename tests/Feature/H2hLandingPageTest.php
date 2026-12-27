@@ -66,6 +66,18 @@ class H2hLandingPageTest extends TestCase
         $response->assertDontSee('Preview Konseptual');
         $response->assertDontSee('FAQ Kemitraan H2H');
         $response->assertDontSee('Program Referral');
+
+        // SEO Sitelinks: canonical unik, Open Graph, valid JSON-LD WebPage + BreadcrumbList, tanpa unused font preload
+        $html = $response->getContent();
+        $this->assertSame(1, substr_count($html, 'rel="canonical"'));
+        $response->assertSee('property="og:title"', false);
+        $response->assertSee('property="og:url"', false);
+        $response->assertSee('application/ld+json', false);
+        $response->assertSee('"@type":"BreadcrumbList"', false);
+        $response->assertSee('"@type":"WebPage"', false);
+        $response->assertSee('scope="col"', false);
+        $response->assertDontSee('barlow-latin-400-normal.woff2', false);
+        $response->assertDontSee('ALIGO Digital', false);
     }
 
     public function test_navigation_and_footer_link_to_h2h_without_breaking_home(): void
@@ -101,5 +113,14 @@ class H2hLandingPageTest extends TestCase
         // Menu H2H hanya di menu grid & footer, TIDAK di navbar utama (.tgz-navbar__sub)
         $home->assertDontSee('<span>H2H / API</span>', false);
         $home->assertSee('Mitra H2H &amp; API', false);
+
+        // SEO Beranda: Organization + WebSite JSON-LD hanya memakai identitas resmi ALIGO (tanpa "ALIGO Digital")
+        $homeHtml = $home->getContent();
+        $this->assertSame(1, substr_count($homeHtml, 'rel="canonical"'));
+        $home->assertSee('"@type":"Organization"', false);
+        $home->assertSee('"@type":"WebSite"', false);
+        $home->assertSee('"name":"ALIGO"', false);
+        $home->assertDontSee('"alternateName"', false);
+        $home->assertDontSee('ALIGO Digital', false);
     }
 }

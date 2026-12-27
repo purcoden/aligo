@@ -16,13 +16,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#090C11">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Mitra H2H {{ $brand }} — Integrasi API Top Up &amp; Produk Digital</title>
-    <meta name="description" content="Jadi bagian dari Mitra H2H {{ $brand }}. Integrasikan katalog top-up game, pulsa, data, e-wallet, dan PLN langsung ke website atau aplikasi Anda melalui API {{ $brand }}.">
-    <link rel="canonical" href="{{ route('storefront.h2h') }}">
+    @php
+        $h2hTitle = "Mitra H2H {$brand} — Integrasi API Top Up & Produk Digital";
+        $h2hDescription = "Jadi bagian dari Mitra H2H {$brand}. Integrasikan katalog top-up game, pulsa, data, e-wallet, dan PLN langsung ke website atau aplikasi Anda melalui API {$brand}.";
+        $h2hCanonical = route('storefront.h2h');
+        $h2hOgImage = \App\Support\Media::publicUrl('assets/aligo/banners/banner-topup-game-desktop.webp');
+    @endphp
+    <title>{{ $h2hTitle }}</title>
+    <meta name="description" content="{{ $h2hDescription }}">
+    <link rel="canonical" href="{{ $h2hCanonical }}">
+    <meta property="og:site_name" content="{{ $brand }}">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ $h2hTitle }}">
+    <meta property="og:description" content="{{ $h2hDescription }}">
+    <meta property="og:url" content="{{ $h2hCanonical }}">
+    <meta property="og:image" content="{{ $h2hOgImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $h2hTitle }}">
+    <meta name="twitter:description" content="{{ $h2hDescription }}">
+    <meta name="twitter:image" content="{{ $h2hOgImage }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-400-normal.woff2') }}" crossorigin>
-    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/barlow-latin-600-normal.woff2') }}" crossorigin>
-    <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-700-normal.woff2') }}" crossorigin>
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-48x48.png') }}" type="image/png" sizes="48x48">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-32x32.png') }}" type="image/png" sizes="32x32">
+    <link rel="icon" href="{{ \App\Support\Media::publicUrl('assets/seo/favicon-16x16.png') }}" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="{{ \App\Support\Media::publicUrl('assets/seo/apple-touch-icon.png') }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'WebPage',
+                    '@id' => $h2hCanonical . '#webpage',
+                    'name' => $h2hTitle,
+                    'description' => $h2hDescription,
+                    'url' => $h2hCanonical,
+                    'isPartOf' => ['@id' => route('storefront.home') . '#website'],
+                    'inLanguage' => 'id-ID',
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Mitra H2H & API', 'item' => $h2hCanonical],
+                    ],
+                ],
+            ],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
     <link rel="stylesheet" href="{{ asset('css/aligo-h2h.css') }}{{ $h2hCssVer }}">
 </head>
 <body class="aligo-h2h-standalone">
@@ -182,11 +223,11 @@
                     <table class="h2h-table" aria-label="Daftar produk dan harga {{ $brand }}">
                         <thead>
                             <tr>
-                                <th class="h2h-col-code">Kode</th>
-                                <th>Item Produk</th>
-                                <th class="h2h-col-region">Wilayah</th>
-                                <th class="h2h-th-right">Harga Reguler</th>
-                                <th class="h2h-th-right">Status</th>
+                                <th scope="col" class="h2h-col-code">Kode</th>
+                                <th scope="col">Item Produk</th>
+                                <th scope="col" class="h2h-col-region">Wilayah</th>
+                                <th scope="col" class="h2h-th-right">Harga Reguler</th>
+                                <th scope="col" class="h2h-th-right">Status</th>
                             </tr>
                         </thead>
                         <tbody id="h2h-tbody">
@@ -244,7 +285,7 @@
                             <div class="h2h-checker__field" id="h2h-chk-zone-wrap" hidden>
                                 <label for="h2h-chk-zone" id="h2h-chk-zone-label">Zone / Server ID</label>
                                 <input type="text" id="h2h-chk-zone" name="zone" placeholder="Masukkan Zone / Server" maxlength="64" autocomplete="off">
-                                <select id="h2h-chk-zone-select" name="zone_select" hidden></select>
+                                <select id="h2h-chk-zone-select" name="zone_select" aria-labelledby="h2h-chk-zone-label" hidden></select>
                             </div>
                         </div>
 
