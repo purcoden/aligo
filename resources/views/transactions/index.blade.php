@@ -67,6 +67,24 @@
                         </div>
                         <div class="row g-3 mb-3">
                             <div class="col-md-3">
+                                <label class="form-label small fw-bold text-secondary">Jenis Akun</label>
+                                <select id="filterAccountType" class="form-select ios-input">
+                                    <option value="">- Semua -</option>
+                                    @foreach ($accountTypes as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold text-secondary">Metode Pembayaran</label>
+                                <select id="filterPaymentGroup" class="form-select ios-input">
+                                    <option value="">- Semua -</option>
+                                    @foreach ($paymentGroups as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
                                 <label class="form-label small fw-bold text-secondary">Dari Tanggal</label>
                                 <input type="date" id="filterFrom" class="form-control ios-input">
                             </div>
@@ -88,12 +106,19 @@
             </div>
         </div>
 
-        <div class="d-flex justify-content-end mb-3 px-1 px-md-3">
+        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3 px-1 px-md-3">
             <div class="stats-badge-ios shadow-sm">
                 <div class="stats-icon"><i class="fa-solid fa-receipt"></i></div>
                 <div class="d-flex flex-column">
                     <span class="stats-label">Transaksi Terfilter</span>
                     <span class="stats-value"><span id="totalVisible">0</span> <small>transaksi</small></span>
+                </div>
+            </div>
+            <div class="stats-badge-ios shadow-sm">
+                <div class="stats-icon"><i class="fa-solid fa-coins"></i></div>
+                <div class="d-flex flex-column">
+                    <span class="stats-label">Total Nominal</span>
+                    <span class="stats-value"><span id="totalFilteredAmount">Rp0</span></span>
                 </div>
             </div>
         </div>
@@ -167,6 +192,12 @@
                 return `<span class="stage-pill ${tone}">${esc(statusLabels[status] || status)}</span>`;
             }
 
+            function accountTypePill(type) {
+                return type === 'registered'
+                    ? '<span class="stage-pill available">Terdaftar</span>'
+                    : '<span class="stage-pill processing">Tamu</span>';
+            }
+
             function swalError(xhr) {
                 Swal.fire({
                     ...iosConfig,
@@ -181,6 +212,8 @@
                     q: $('#filterSearch').val(),
                     kind: $('#filterKind').val(),
                     status: $('#filterStatus').val(),
+                    account_type: $('#filterAccountType').val(),
+                    payment_group: $('#filterPaymentGroup').val(),
                     from: $('#filterFrom').val(),
                     to: $('#filterTo').val(),
                 };
@@ -207,6 +240,7 @@
                         data: d => Object.assign(d, currentFilters()),
                         dataSrc: function(json) {
                             $('#totalVisible').text(Number(json.recordsFiltered).toLocaleString('id-ID'));
+                            $('#totalFilteredAmount').text(rupiah(json.filteredTotal || 0));
                             return json.data;
                         },
                         error: () => Swal.fire({
@@ -217,13 +251,13 @@
                         { data: null, className: 'text-center', orderable: false,
                           render: (d, t, r, m) => (m.settings._iDisplayStart || 0) + m.row + 1 },
                         { data: 'created_at' },
-                        { data: 'reference', className: 'service-code text-pink-brand', render: (d) => esc(d) },
+                        { data: 'reference', className: 'service-code text-pink-brand', render: (d, t, row) => `${esc(d)}<div class="mt-1">${accountTypePill(row.account_type)}</div>` },
                         { data: 'kind', className: 'text-center', orderable: false,
                           render: (d) => esc(kindLabels[d] || d) },
                         { data: 'service_name', className: 'col-name', render: (d) => esc(d) },
                         { data: 'target', render: (d) => esc(d) },
                         { data: 'sell_price', className: 'text-end fw-bold', render: (d) => rupiah(d) },
-                        { data: 'status', className: 'text-center', render: (d, t, row) => statusPill(d) + (row.needs_attention ? ' <span class="badge bg-danger" title="Butuh penanganan admin: ' + (row.attention_reason || '') + '">Perlu Tindakan</span>' : '') },
+                        { data: 'status', className: 'text-center', render: (d) => statusPill(d) },
                         { data: null, className: 'text-center', orderable: false, render: (d, t, row) => actionsHtml(row) },
                     ],
                     language: {
@@ -327,6 +361,7 @@
                                         ${statusPill(r.status)}
                                     </div>
                                     <div class="mtc-row"><span class="mtc-key">Waktu</span><span class="mtc-val">${esc(r.created_at)}</span></div>
+                                    <div class="mtc-row"><span class="mtc-key">Jenis Akun</span><span class="mtc-val">${accountTypePill(r.account_type)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Layanan</span><span class="mtc-val">${esc(r.service_name)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Tujuan</span><span class="mtc-val">${esc(r.target)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Harga Jual</span><span class="mtc-val text-pink-brand">${rupiah(r.sell_price)}</span></div>
@@ -398,7 +433,7 @@
                 }
 
                 const account = t.customer_account;
-                $('#trxBuyerAccount').text(account ? (account.username ? `@${account.username}` : 'Terdaftar') : 'Tamu (tanpa akun)');
+                $('#trxBuyerAccount').text(account ? (account.username ? `Terdaftar (@${account.username})` : 'Terdaftar') : 'Tamu');
             }
 
             function fillModal(t) {
@@ -719,11 +754,11 @@
                     searchTimer = setTimeout(() => reloadTable(), 400);
                 });
 
-                $('#filterKind, #filterStatus, #filterFrom, #filterTo').on('change', () => reloadTable());
+                $('#filterKind, #filterStatus, #filterAccountType, #filterPaymentGroup, #filterFrom, #filterTo').on('change', () => reloadTable());
 
                 $('#btnResetFilter').on('click', function() {
                     $('#filterSearch, #filterFrom, #filterTo').val('');
-                    $('#filterKind, #filterStatus').val('');
+                    $('#filterKind, #filterStatus, #filterAccountType, #filterPaymentGroup').val('');
                     reloadTable();
                 });
 

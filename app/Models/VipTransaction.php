@@ -453,6 +453,14 @@ class VipTransaction extends Model
             ->when($filters['kind'] ?? null, fn(Builder $q, string $k) => $q->where('kind', $k))
             ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->where('status', $s))
             ->when($filters['payment_status'] ?? null, fn(Builder $q, string $s) => $q->where('payment_status', $s))
+            ->when($filters['payment_group'] ?? null, fn(Builder $q, string $g) => $q->where('payment_group', $g))
+            ->when($filters['account_type'] ?? null, function (Builder $q, string $type) {
+                if ($type === 'registered') {
+                    $q->whereNotNull('customer_id')->whereHas('customer');
+                } elseif ($type === 'guest') {
+                    $q->whereNull('customer_id');
+                }
+            })
             ->when($filters['channel'] ?? null, fn(Builder $q, string $c) => $q->where('channel', $c))
             ->when($filters['customer_id'] ?? null, fn(Builder $q, $id) => $q->where('customer_id', $id))
             ->when($filters['from'] ?? null, fn(Builder $q, string $d) => $q->whereDate('created_at', '>=', $d))

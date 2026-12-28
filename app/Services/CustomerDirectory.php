@@ -29,8 +29,6 @@ class CustomerDirectory
 {
     public const STATUS_REGISTERED = 'registered';
     public const STATUS_GUEST      = 'guest';
-    public const STATUS_DELETED    = 'deleted';
-    public const STATUS_REVIEW     = 'review'; // hanya filter: identitas yang needs_review
 
     private const SORTABLE = ['name', 'username', 'email', 'phone', 'created_at', 'last_login_at', 'transactions_count', 'paid_total'];
 
@@ -49,10 +47,7 @@ class CustomerDirectory
             ? (bool) $filters['active'] : null;
 
         $rows = $all->filter(function (array $r) use ($status, $term, $active) {
-            if ($status === self::STATUS_REVIEW && ! $r['needs_review']) {
-                return false;
-            }
-            if (in_array($status, [self::STATUS_REGISTERED, self::STATUS_GUEST, self::STATUS_DELETED], true) && $r['status'] !== $status) {
+            if (in_array($status, [self::STATUS_REGISTERED, self::STATUS_GUEST], true) && $r['status'] !== $status) {
                 return false;
             }
             if ($active !== null && $r['is_active'] !== $active) {
@@ -174,10 +169,10 @@ class CustomerDirectory
 
         $identities = [];
 
-        foreach (Customer::withTrashed()->get() as $c) {
+        foreach (Customer::query()->get() as $c) {
             $identities['c:' . $c->id] = $this->make(
                 key: 'c:' . $c->id,
-                status: $c->trashed() ? self::STATUS_DELETED : self::STATUS_REGISTERED,
+                status: self::STATUS_REGISTERED,
                 id: $c->id, name: $c->name, username: $c->username, email: $c->email, phone: $c->phone,
                 isActive: (bool) $c->is_active, lastLogin: $c->last_login_at?->toDateTimeString(),
                 createdAt: $c->created_at?->toDateTimeString(), stats: $stats->get($c->id),

@@ -32,7 +32,7 @@ class CustomerController extends Controller
             'length' => 'nullable|integer|min:1|max:500',
             'q'      => 'nullable|string|max:100',
             'active' => 'nullable|boolean',
-            'status' => 'nullable|in:registered,guest,deleted,review',
+            'status' => 'nullable|in:registered,guest',
         ]);
 
         $index  = $request->input('order.0.column');

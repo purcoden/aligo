@@ -53,12 +53,19 @@ class VipTransactionController extends Controller
             ],
             'statuses' => [
                 VipTransaction::STATUS_UNPAID     => 'Menunggu Pembayaran',
-            VipTransaction::STATUS_PENDING    => 'Menunggu Konfirmasi',
+                VipTransaction::STATUS_PENDING    => 'Menunggu Konfirmasi',
                 VipTransaction::STATUS_WAITING    => 'Antre',
                 VipTransaction::STATUS_PROCESSING => 'Diproses',
                 VipTransaction::STATUS_SUCCESS    => 'Berhasil',
                 VipTransaction::STATUS_ERROR      => 'Gagal',
-            VipTransaction::STATUS_CANCELED   => 'Batal',
+                VipTransaction::STATUS_CANCELED   => 'Batal',
+            ],
+            'paymentGroups' => collect(config('payment_channels.groups', []))
+                ->mapWithKeys(fn (array $cfg, string $key) => [$key => (string) ($cfg['label'] ?? $key)])
+                ->all(),
+            'accountTypes' => [
+                'registered' => 'Terdaftar',
+                'guest'      => 'Tamu',
             ],
         ]);
     }
@@ -79,6 +86,8 @@ class VipTransactionController extends Controller
             'from'           => 'nullable|date',
             'to'             => 'nullable|date',
             'payment_status' => 'nullable|string|max:32',
+            'payment_group'  => ['nullable', 'string', Rule::in(array_keys(config('payment_channels.groups', [])))],
+            'account_type'   => 'nullable|in:registered,guest',
             'channel'        => 'nullable|string|max:16',
             'customer_id'    => 'nullable|integer',
         ]);
@@ -86,6 +95,7 @@ class VipTransactionController extends Controller
         $total    = VipTransaction::count();
         $query    = VipTransaction::query()->filter($params);
         $filtered = (clone $query)->count();
+        $filteredTotal = (int) (clone $query)->sum('sell_price');
 
         $index  = (int) $request->input('order.0.column', -1);
         $dir    = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
@@ -112,7 +122,9 @@ class VipTransactionController extends Controller
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
                 'payment_status' => $t->payment_status,
+                'payment_group'  => $t->payment_group,
                 'payment_method' => $t->payment_method,
+                'account_type'   => ($t->customer_id !== null && $t->customer !== null) ? 'registered' : 'guest',
                 'channel'        => $t->channel,
                 'buyer'          => $t->buyer_name,
                 'created_at'   => $t->created_at->format('d/m/Y H:i'),
@@ -122,6 +134,7 @@ class VipTransactionController extends Controller
             'draw'            => (int) ($params['draw'] ?? 0),
             'recordsTotal'    => $total,
             'recordsFiltered' => $filtered,
+            'filteredTotal'   => $filteredTotal,
             'data'            => $rows,
         ]);
     }

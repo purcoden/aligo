@@ -54,13 +54,11 @@
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold text-secondary">Jenis</label>
+                                <label class="form-label small fw-bold text-secondary">Jenis Akun</label>
                                 <select id="filterStatus" class="form-select ios-input">
                                     <option value="">- Semua -</option>
                                     <option value="registered">Terdaftar</option>
                                     <option value="guest">Tamu</option>
-                                    <option value="deleted">Dihapus</option>
-                                    <option value="review">Perlu Ditinjau</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -107,7 +105,7 @@
                                 <th data-field="username">Username</th>
                                 <th data-field="email">Email</th>
                                 <th data-field="phone">WhatsApp</th>
-                                <th class="text-center">Jenis</th>
+                                <th class="text-center">Jenis Akun</th>
                                 <th class="text-center">Transaksi</th>
                                 <th class="text-end">Total Bayar</th>
                                 <th class="text-center">Status</th>
@@ -173,20 +171,15 @@
                     '<span class="stage-pill empty">Nonaktif</span>';
             }
 
-            // Jenis identitas dari database: Terdaftar / Tamu (transaksi tanpa akun) / Dihapus (soft delete).
-            // "Duplikat" muncul bila email atau nomor yang sama dipakai oleh lebih dari satu identitas.
+            // Klasifikasi jenis akun: tepat dua kategori (Terdaftar atau Tamu).
             const kindLabels = {
                 registered: ['available', 'Terdaftar'],
                 guest: ['processing', 'Tamu'],
-                deleted: ['failed', 'Dihapus'],
             };
 
             function kindPills(row) {
-                const [cls, label] = kindLabels[row.status] || ['empty', '-'];
-                const dup = row.needs_review ?
-                    ` <span class="stage-pill waiting" title="Dipakai identitas lain: ${esc(row.duplicate_on.join(' & '))}">Perlu Ditinjau</span>` :
-                    '';
-                return `<span class="stage-pill ${cls}">${label}</span>${dup}`;
+                const [cls, label] = kindLabels[row.status] || ['processing', 'Tamu'];
+                return `<span class="stage-pill ${cls}">${label}</span>`;
             }
 
             function currentFilters() {
@@ -386,9 +379,8 @@
                             <div class="cd-pills">${trxPill(t.status)}${trxPill(t.payment_status)}</div>
                         </div>`).join('') || '<div class="cd-empty">Belum ada transaksi.</div>';
 
-                    const [kcls, klabel] = kindLabels[p.status] || ['empty', esc(p.status)];
+                    const [kcls, klabel] = kindLabels[p.status] || ['processing', 'Tamu'];
                     const badges = `<span class="stage-pill ${kcls}">${klabel}</span>` +
-                        (p.needs_review ? ' <span class="stage-pill waiting">Perlu Ditinjau</span>' : '') +
                         (p.status === 'registered' && p.is_active !== undefined ? ' ' + statusPill(p.is_active) : '');
 
                     $('#cdTitle').text(display);
