@@ -194,6 +194,9 @@ Route::prefix('pembayaran')->name('storefront.payment.')->group(function () {
     Route::get('/{transaction:reference}/status', [PaymentController::class, 'status'])
         ->middleware('throttle:120,1,payment-status:')
         ->name('status');
+    Route::get('/{transaction:reference}/qris-image', [PaymentController::class, 'qrisImage'])
+        ->middleware('throttle:60,1,payment-qris-image:')
+        ->name('qris-image');
     Route::get('/{transaction:reference}/qris', [PaymentController::class, 'qrisDownload'])
         ->middleware('throttle:20,1,payment-qris:')
         ->name('qris-download');

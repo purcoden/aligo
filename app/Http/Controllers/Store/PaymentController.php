@@ -7,6 +7,7 @@ use App\Models\VipTransaction;
 use App\Services\Fulfillment\CustomerFulfillmentPresenter;
 use App\Services\Fulfillment\OrderAccess;
 use App\Services\Payment\PaymentService;
+use App\Services\Payment\QrisQrGenerator;
 use App\Support\CustomerOrderStatus;
 use App\Support\SafeMessage;
 use Illuminate\Contracts\View\View;
@@ -37,31 +38,47 @@ class PaymentController extends Controller
         VipTransaction $transaction,
         CustomerFulfillmentPresenter $presenter,
         OrderAccess $access,
+        QrisQrGenerator $qris,
     ): View|Response {
         $transaction->load('manualTransferAccount', 'fulfillmentResult', 'service');
+
+        $hasOrderAccess = $access->allows($request, $transaction);
+        $localExpired = $transaction->payment_status === VipTransaction::PAY_UNPAID
+            && $transaction->payment_expired_at !== null
+            && $transaction->payment_expired_at->isPast();
 
         // Hasil pesanan (token/kode/akun/link) hanya dirender untuk pemilik
         // (OrderAccess); selain itu layar gerbang. Nomor referensi saja tidak cukup.
         $fulfillment = $transaction->is_settled
-            ? $presenter->present($transaction, $access->allows($request, $transaction))
+            ? $presenter->present($transaction, $hasOrderAccess)
             : null;
 
+        $isDuitkuQris = $transaction->payment_group === VipTransaction::GROUP_QRIS
+            && $transaction->payment_gateway === VipTransaction::GATEWAY_DUITKU;
+        $qrString = is_string(data_get($transaction->meta, 'qr_string'))
+            ? (string) data_get($transaction->meta, 'qr_string')
+            : null;
+        $duitkuQrisValid = $isDuitkuQris && $qris->isValidPayload($qrString);
+        $duitkuQrisMerchant = $duitkuQrisValid ? $qris->extractMerchantName($qrString) : null;
+
         $view = view('store.payment.show', [
-            'transaction' => $transaction,
-            'promoDisplay' => \App\Support\PromotionalDiscountDisplay::forService($transaction->service),
-            'orderStatus' => CustomerOrderStatus::resolve($transaction),
-            'localExpired' => $transaction->payment_status === VipTransaction::PAY_UNPAID
-                && $transaction->payment_expired_at !== null
-                && $transaction->payment_expired_at->isPast(),
-            'fulfillment' => $fulfillment,
-            'verifyStatus' => session('fulfillment_verify'),
+            'transaction'        => $transaction,
+            'promoDisplay'       => \App\Support\PromotionalDiscountDisplay::forService($transaction->service),
+            'orderStatus'        => CustomerOrderStatus::resolve($transaction),
+            'localExpired'       => $localExpired,
+            'fulfillment'        => $fulfillment,
+            'verifyStatus'       => session('fulfillment_verify'),
+            'hasOrderAccess'     => $hasOrderAccess,
+            'isDuitkuQris'       => $isDuitkuQris,
+            'duitkuQrisValid'    => $duitkuQrisValid,
+            'duitkuQrisMerchant' => $duitkuQrisMerchant,
         ]);
 
-        if ($fulfillment === null) {
+        if ($fulfillment === null && ! ($isDuitkuQris && $hasOrderAccess)) {
             return $view;
         }
 
-        // Halaman yang bisa memuat hasil tidak boleh masuk cache/riwayat bersama.
+        // Halaman yang memuat hasil pesanan atau QRIS Duitku tidak boleh masuk cache bersama.
         return response($view)->withHeaders([
             'Cache-Control' => 'no-store, private',
             'Pragma'        => 'no-cache',
@@ -122,25 +139,134 @@ class PaymentController extends Controller
     }
 
     /**
-     * Unduh gambar QRIS (gateway maupun QRIS statis manual) sebagai berkas.
-     *
-     * Kenapa lewat server: gambar QR ada di origin lain (CDN R2 / Tripay), dan
-     * CSP `connect-src 'self'` melarang fetch() lintas-origin dari browser, jadi
-     * tombol unduh tidak bisa mengambil blob langsung. Di sini gambar diambil
-     * server-side, DIVALIDASI benar-benar gambar (bukan HTML/halaman error/kosong),
-     * lalu dikirim same-origin dengan Content-Disposition: attachment — browser
-     * menyimpan berkas, tidak berpindah halaman. Read-only: tidak menyentuh
-     * status/harga/pembayaran.
+     * Render gambar PNG QRIS Duitku secara lokal (in-memory) untuk <img> same-origin.
+     * Wajib melewati pemeriksaan kepemilikan OrderAccess agar QR transaksi milik
+     * pengguna lain tidak dapat diakses hanya bermodal nomor referensi.
      */
-    public function qrisDownload(VipTransaction $transaction): Response|JsonResponse
-    {
-        $fail = fn (int $status = 404) => response()->json(
-            ['message' => 'QRIS belum bisa diunduh saat ini. Silakan coba lagi atau tangkap layar kode QR.'],
+    public function qrisImage(
+        Request $request,
+        VipTransaction $transaction,
+        OrderAccess $access,
+        QrisQrGenerator $qris,
+    ): Response|JsonResponse {
+        if (! $access->allows($request, $transaction)) {
+            return response()->json(
+                ['message' => 'Verifikasi kepemilikan pesanan diperlukan untuk menampilkan kode QRIS.'],
+                403,
+                ['Cache-Control' => 'private, no-store']
+            );
+        }
+
+        $localExpired = $transaction->payment_expired_at !== null
+            && $transaction->payment_expired_at->isPast();
+
+        if ($transaction->payment_group !== VipTransaction::GROUP_QRIS
+            || $transaction->payment_gateway !== VipTransaction::GATEWAY_DUITKU
+            || $transaction->payment_status !== VipTransaction::PAY_UNPAID
+            || $localExpired) {
+            return response()->json(
+                ['message' => 'Kode QRIS tidak tersedia untuk transaksi ini.'],
+                404,
+                ['Cache-Control' => 'private, no-store']
+            );
+        }
+
+        $qrString = data_get($transaction->meta, 'qr_string');
+        if (! is_string($qrString) || ! $qris->isValidPayload($qrString)) {
+            return response()->json(
+                ['message' => 'Kode QRIS belum tersedia saat ini.'],
+                404,
+                ['Cache-Control' => 'private, no-store']
+            );
+        }
+
+        try {
+            $png = $qris->renderPng($qrString, scale: 8);
+        } catch (Throwable $e) {
+            Log::warning('QRIS image render failed', [
+                'reference' => $transaction->reference,
+                'error'     => class_basename($e),
+            ]);
+
+            return response()->json(
+                ['message' => 'Kode QRIS gagal disiapkan.'],
+                500,
+                ['Cache-Control' => 'private, no-store']
+            );
+        }
+
+        return response($png, 200, [
+            'Content-Type'           => 'image/png',
+            'Content-Length'         => (string) strlen($png),
+            'Content-Disposition'    => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control'          => 'private, no-store',
+            'Pragma'                 => 'no-cache',
+        ]);
+    }
+
+    /**
+     * Unduh gambar QRIS (Duitku native dari qr_string, legacy qr_code_url, maupun
+     * QRIS statis manual) sebagai berkas PNG/gambar attachment same-origin.
+     */
+    public function qrisDownload(
+        Request $request,
+        VipTransaction $transaction,
+        OrderAccess $access,
+        QrisQrGenerator $qris,
+    ): Response|JsonResponse {
+        $fail = fn (int $status = 404, ?string $message = null) => response()->json(
+            ['message' => $message ?? 'QRIS belum bisa diunduh saat ini. Silakan coba lagi atau tangkap layar kode QR.'],
             $status,
-            ['Cache-Control' => 'no-store']
+            ['Cache-Control' => 'private, no-store']
         );
 
         $meta = $transaction->meta ?? [];
+
+        // Native Duitku QRIS: selalu hasilkan PNG dari meta.qr_string dan wajib
+        // lolos pemeriksaan kepemilikan OrderAccess.
+        $isDuitkuQris = $transaction->payment_group === VipTransaction::GROUP_QRIS
+            && ($transaction->payment_gateway === VipTransaction::GATEWAY_DUITKU
+                || (isset($meta['qr_string']) && empty($meta['qr_code_url'])));
+
+        if ($isDuitkuQris) {
+            if (! $access->allows($request, $transaction)) {
+                return $fail(403, 'Verifikasi kepemilikan pesanan diperlukan untuk mengunduh QRIS.');
+            }
+
+            $localExpired = $transaction->payment_expired_at !== null
+                && $transaction->payment_expired_at->isPast();
+
+            if ($transaction->payment_status !== VipTransaction::PAY_UNPAID || $localExpired) {
+                return $fail(404);
+            }
+
+            $qrString = $meta['qr_string'] ?? null;
+            if (! is_string($qrString) || ! $qris->isValidPayload($qrString)) {
+                return $fail(404);
+            }
+
+            try {
+                $png = $qris->renderPng($qrString, scale: 10);
+            } catch (Throwable $e) {
+                Log::warning('QRIS download render failed', [
+                    'reference' => $transaction->reference,
+                    'error'     => class_basename($e),
+                ]);
+
+                return $fail(500);
+            }
+
+            return response($png, 200, [
+                'Content-Type'           => 'image/png',
+                'Content-Length'         => (string) strlen($png),
+                'Content-Disposition'    => 'attachment; filename="QRIS-' . preg_replace('/[^A-Za-z0-9_-]/', '', $transaction->reference) . '.png"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control'          => 'private, no-store',
+                'Pragma'                 => 'no-cache',
+            ]);
+        }
+
         $url = match ($transaction->payment_group) {
             VipTransaction::GROUP_QRIS        => $meta['qr_code_url'] ?? null,
             VipTransaction::GROUP_QRIS_MANUAL => $meta['qris_manual_image_url'] ?? null,
