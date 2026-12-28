@@ -147,7 +147,7 @@
 </head>
 
 <body class="ltr light font-sans antialiased aligo-customer-dash">
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             try {
                 if (window.innerWidth >= 1024 && localStorage.getItem('aligo_customer_sidebar') === 'collapsed') {
@@ -327,7 +327,7 @@
     <script src="{{ asset('assets/js/jquery-3.6.3.min.js') }}"></script>
     <script src="{{ asset('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('assets/vendor/simplebar/simplebar.js') }}"></script>
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             const DESKTOP_BP = 1024;
             const STORAGE_KEY = 'aligo_customer_sidebar';

@@ -18,8 +18,9 @@ class CaptureReferralCookie
     {
         if ($request->isMethod('GET') && $request->filled('ref') && ! $request->is('admin', 'admin/*')) {
             $code = strtoupper(trim((string) $request->query('ref')));
+            $existingCookie = strtoupper(trim((string) $request->cookie(AffiliateService::COOKIE_NAME, '')));
             $service = app(AffiliateService::class);
-            $affiliate = $service->trackClick($code);
+            $affiliate = $service->trackClick($code, (string) $request->ip(), $existingCookie !== '' ? $existingCookie : null);
 
             if ($affiliate !== null) {
                 $days = max(1, (int) $service->settings()->attribution_days);

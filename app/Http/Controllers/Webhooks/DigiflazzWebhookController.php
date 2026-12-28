@@ -102,14 +102,15 @@ class DigiflazzWebhookController extends Controller
             'ip' => $request->ip(),
         ]);
 
-        if (stripos($agent, 'Pasca') !== false || stripos($agent, 'Hotel') !== false) {
+        if (stripos($agent, 'Hotel') !== false) {
             $log->update(['note' => $this->formatNote($event, 'ignored:unsupported-type')]);
 
             return response()->json(['message' => 'Ignored.'], 200);
         }
 
         if ($transaction === null) {
-            $log->update(['note' => $this->formatNote($event, 'orphan')]);
+            $note = stripos($agent, 'Pasca') !== false ? 'ignored:pasca-no-matching-order' : 'orphan';
+            $log->update(['note' => $this->formatNote($event, $note)]);
 
             return response()->json(['message' => 'Accepted, no matching order.'], 200);
         }

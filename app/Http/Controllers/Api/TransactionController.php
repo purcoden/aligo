@@ -61,18 +61,13 @@ class TransactionController extends Controller
     {
         $customer = auth('sanctum')->user();
 
-        if ($customer !== null && $transaction->customer_id === $customer->id) {
+        if ($customer !== null && $transaction->customer_id !== null && (int) $transaction->customer_id === (int) $customer->id) {
             return true;
         }
 
         $contact = trim((string) $request->query('contact'));
 
-        if ($contact === '') {
-            return false;
-        }
-
-        return hash_equals((string) $transaction->customer_email, $contact)
-            || hash_equals((string) $transaction->customer_phone, (string) Customer::normalizePhone($contact));
+        return app(\App\Services\Fulfillment\OrderAccess::class)->verifyContact($transaction, $contact);
     }
 
     /** @return array<string, mixed> */

@@ -440,15 +440,15 @@ Route::prefix('admin')->group(function () {
         // --- MODUL AFFILIATE / REFERRAL ---
         Route::prefix('affiliates')->name('affiliates.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\AffiliateController::class, 'index'])
-                ->name('index')->middleware('checkAccess:customers,view');
+                ->name('index')->middleware('checkAccess:affiliates,view');
             Route::put('/settings', [\App\Http\Controllers\Admin\AffiliateController::class, 'updateSettings'])
-                ->name('settings.update')->middleware('checkAccess:customers,edit');
+                ->name('settings.update')->middleware('checkAccess:affiliates,edit');
             Route::patch('/{affiliate}/status', [\App\Http\Controllers\Admin\AffiliateController::class, 'updateStatus'])
-                ->whereNumber('affiliate')->name('status')->middleware('checkAccess:customers,edit');
+                ->whereNumber('affiliate')->name('status')->middleware('checkAccess:affiliates,edit');
             Route::post('/payouts/{payout}/approve', [\App\Http\Controllers\Admin\AffiliateController::class, 'approvePayout'])
-                ->whereNumber('payout')->name('payouts.approve')->middleware('checkAccess:customers,edit');
+                ->whereNumber('payout')->name('payouts.approve')->middleware('checkAccess:affiliates,edit');
             Route::post('/payouts/{payout}/reject', [\App\Http\Controllers\Admin\AffiliateController::class, 'rejectPayout'])
-                ->whereNumber('payout')->name('payouts.reject')->middleware('checkAccess:customers,edit');
+                ->whereNumber('payout')->name('payouts.reject')->middleware('checkAccess:affiliates,edit');
         });
 
         // --- MODUL VOUCHER ---
@@ -489,8 +489,8 @@ Route::prefix('admin')->group(function () {
 
         // --- MODUL WEBSITE & MAINTENANCE SETTINGS ---
         Route::prefix('maintenance')->name('maintenance-settings.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'edit'])->name('edit')->middleware('checkAccess:seo,view');
-            Route::put('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'update'])->name('update')->middleware('checkAccess:seo,edit');
+            Route::get('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'edit'])->name('edit')->middleware('checkAccess:maintenance,view');
+            Route::put('/', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'update'])->name('update')->middleware('checkAccess:maintenance,edit');
         });
 
         // --- MODUL DEKORASI WEBSITE (SEASONAL THEME MANAGER) ---

@@ -102,12 +102,13 @@ class CheckoutController extends Controller
         $voucherDiscount = 0;
         if (filled($data['voucher_code'] ?? null)) {
             try {
+                $unitCost = (int) $service->price_basic;
                 $v = app(\App\Services\Voucher\VoucherService::class)->preview(
                     (string) $data['voucher_code'],
-                    $service,
                     $productPrice,
+                    $unitCost * $quantity,
                     $customer?->email,
-                    $customer?->id
+                    $request->ip()
                 );
                 $voucherDiscount = (int) ($v['discount'] ?? 0);
             } catch (Throwable) {
@@ -466,8 +467,7 @@ class CheckoutController extends Controller
         }
 
         try {
-            // Kolom penanda baru ada setelah migration dijalankan; sebelum itu checkout tetap normal.
-            $match = $customer === null && \Illuminate\Support\Facades\Schema::hasColumn('vip_transactions', 'identity_flag')
+            $match = $customer === null
                 ? app(\App\Services\Customers\CheckoutIdentityResolver::class)->resolve($contact['customer_email'], $contact['customer_phone'])
                 : [];
 
@@ -739,14 +739,15 @@ class CheckoutController extends Controller
      */
     private function notify(VipTransaction $transaction): void
     {
+        if (blank($transaction->customer_email)) {
+            return;
+        }
+
         try {
-            if ($transaction->customer_email) {
-                TransactionalMailIdempotency::sendOnce(
-                    TransactionalMailIdempotency::EVENT_ORDER_CREATED,
-                    $transaction,
-                    fn () => Mail::to($transaction->customer_email)->send(new OrderInvoiceMail($transaction)),
-                );
-            }
+            \App\Jobs\SendTransactionalOrderMailJob::dispatch(
+                $transaction->id,
+                TransactionalMailIdempotency::EVENT_ORDER_CREATED,
+            );
         } catch (Throwable $e) {
             SafeMailLog::error('mail.checkout.invoice_failed', $e, ['reference' => $transaction->reference]);
         }

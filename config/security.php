@@ -14,8 +14,12 @@ return [
     | Kebijakan enforced yang lama (frame-ancestors/base-uri/object-src/
     | form-action) tetap aktif apa adanya di SecurityHeaders.
     */
-    'csp_report_only' => (bool) env('SECURITY_CSP_REPORT_ONLY', true),
-    'csp_enforce'     => (bool) env('SECURITY_CSP_ENFORCE', false),
+    'csp_report_only'        => (bool) env('SECURITY_CSP_REPORT_ONLY', true),
+    'csp_enforce'            => (bool) env('SECURITY_CSP_ENFORCE', false),
+    // Storefront sudah bersih dari inline script tanpa nonce dan inline event handler;
+    // aktifkan enforce CSP khusus storefront secara default sementara panel admin
+    // tetap Report-Only hingga inline handler legacy admin selesai dibersihkan.
+    'csp_enforce_storefront' => (bool) env('SECURITY_CSP_ENFORCE_STOREFRONT', true),
 
     // Origin tambahan (dipisah koma) untuk img-src, mis. CDN gambar R2.
     // Origin R2_PUBLIC_URL otomatis ikut.

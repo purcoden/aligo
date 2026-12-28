@@ -15,7 +15,7 @@ class DashboardController extends Controller
 
         $logsQuery = ActivityLog::with('user');
 
-        if ($user->role?->name !== 'Administrator') {
+        if (! $user->isAdministrator()) {
             $logsQuery->where('user_id', $user->id);
         }
 
@@ -23,22 +23,28 @@ class DashboardController extends Controller
             ->limit(100)
             ->get();
 
-        // Kartu ringkasan disesuaikan ke bisnis ALIGO (voucher game) —
-        // sebelumnya menampilkan statistik kain/produksi (SPK, Kain Keluar,
-        // Roll Kain) yang tidak relevan sama sekali. Pendapatan dihitung dari
-        // sell_price (harga produk), BUKAN payment_amount, karena
-        // payment_amount ikut memuat biaya layanan gateway yang cuma lewat
-        // (pass-through), bukan pendapatan ALIGO — lihat catatan yang sama
-        // di migration vip_transactions.
+        $canViewTransactions = $user->isAdministrator() || $user->hasAccess('transactions', 'view');
+        $canViewCustomers = $user->isAdministrator() || $user->hasAccess('customers', 'view');
+
+        // Kartu ringkasan hanya dihitung & ditampilkan jika user memiliki izin modul terkait
+        // (least privilege: staf non-keuangan/non-transaksi tidak melihat omzet global).
         $stats = [
-            'total_transaksi' => VipTransaction::count(),
-            // Omzet = pembayaran pelanggan yang diverifikasi. Order manual admin (PAY_MANUAL) tidak dibayar
-            // pelanggan lewat sistem, jadi dihitung terpisah di bawah.
-            'total_pendapatan' => VipTransaction::where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
-            'order_manual_admin' => VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->count(),
-            'nilai_manual_admin' => VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->sum('sell_price'),
-            'perlu_verifikasi' => VipTransaction::where('payment_status', VipTransaction::PAY_AWAITING_VERIFICATION)->count(),
-            'total_customer' => Customer::count(),
+            'can_view_transactions' => $canViewTransactions,
+            'can_view_customers' => $canViewCustomers,
+            'total_transaksi' => $canViewTransactions ? VipTransaction::count() : null,
+            'total_pendapatan' => $canViewTransactions
+                ? (int) VipTransaction::where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price')
+                : null,
+            'order_manual_admin' => $canViewTransactions
+                ? VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->count()
+                : null,
+            'nilai_manual_admin' => $canViewTransactions
+                ? (int) VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->sum('sell_price')
+                : null,
+            'perlu_verifikasi' => $canViewTransactions
+                ? VipTransaction::where('payment_status', VipTransaction::PAY_AWAITING_VERIFICATION)->count()
+                : null,
+            'total_customer' => $canViewCustomers ? Customer::count() : null,
         ];
 
         return view('dashboard', compact('logs', 'stats'));

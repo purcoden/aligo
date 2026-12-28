@@ -52,14 +52,18 @@ class SecurityHeaders
             $headers['Referrer-Policy']        = 'strict-origin-when-cross-origin';
         }
 
-        $tightened = config('security.csp_enforce') ? $this->policy($request, $nonce) : null;
+        $isAdmin = $request->is('admin', 'admin/*');
+        $enforceThisRoute = (bool) config('security.csp_enforce')
+            || (! $isAdmin && (bool) config('security.csp_enforce_storefront', true));
+
+        $tightened = $enforceThisRoute ? $this->policy($request, $nonce) : null;
         $headers['Content-Security-Policy'] = $tightened ?? $enforced;
 
         if ($request->isSecure()) {
             $headers['Strict-Transport-Security'] = 'max-age=31536000';
         }
 
-        if (config('security.csp_report_only') && !config('security.csp_enforce')) {
+        if (config('security.csp_report_only') && ! $enforceThisRoute) {
             $headers['Content-Security-Policy-Report-Only'] = $this->policy($request, $nonce);
         }
 
@@ -109,12 +113,16 @@ class SecurityHeaders
             $connectSrc = "connect-src 'self'" . ($ga4Active ? ' https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com' : '');
             $imgSrc = "img-src {$img}" . ($ga4Active ? ' https://www.google-analytics.com https://*.google-analytics.com' : '');
 
+            $isCustomerDashboard = $request->is('dashboard', 'dashboard/*');
+            $styleSrc = "style-src 'self' 'unsafe-inline'" . ($isCustomerDashboard ? ' https://fonts.googleapis.com' : '');
+            $fontSrc = "font-src 'self' data:" . ($isCustomerDashboard ? ' https://fonts.gstatic.com' : '');
+
             $directives = [
                 "default-src 'self'",
                 $scriptSrc,
-                "style-src 'self' 'unsafe-inline'",
+                $styleSrc,
                 $imgSrc,
-                "font-src 'self' data:",
+                $fontSrc,
                 $connectSrc,
             ];
         }

@@ -768,8 +768,9 @@ class PaymentService
         $shouldFulfill = false;
         $justPaid      = false;
         $refundReason  = null;
+        $voucherReleasedOnLatePay = false;
 
-        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$justPaid, &$refundReason) {
+        DB::transaction(function () use ($transaction, $status, $payload, &$shouldFulfill, &$justPaid, &$refundReason, &$voucherReleasedOnLatePay) {
             /** @var VipTransaction $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -789,8 +790,12 @@ class PaymentService
                 // Untuk PAID, jangan diam-diam membuang kesempatan fulfill:
                 // bila pengiriman ke provider sebelumnya tidak selesai (proses
                 // mati, error sesaat), callback ulang inilah pemicu pulih.
-                // fulfill() sendiri yang menjamin tidak ada order ganda.
-                if ($status === VipTransaction::PAY_PAID && $fresh->trx_id === null) {
+                // Namun bila pesanan ditahan karena late-payment voucher sudah dilepas,
+                // tetap jangan auto-fulfill sampai admin meninjau.
+                $heldForReleasedVoucher = data_get($fresh->meta, 'attention.reason') === OrderAttention::LATE_PAYMENT_VOUCHER_RELEASED
+                    || data_get($fresh->meta, 'late_payment_voucher_released') !== null;
+
+                if ($status === VipTransaction::PAY_PAID && $fresh->trx_id === null && ! $heldForReleasedVoucher) {
                     $shouldFulfill = true;
                     $transaction->setRawAttributes($fresh->getAttributes(), true);
                 }
@@ -810,6 +815,8 @@ class PaymentService
                 return;
             }
 
+            $previousPaymentStatus = (string) $fresh->payment_status;
+
             $fresh->fill([
                 'payment_status' => $status,
                 'payment_method' => data_get($payload, 'payment_method_code')
@@ -820,8 +827,27 @@ class PaymentService
             if ($status === VipTransaction::PAY_PAID) {
                 $paidAt         = (int) data_get($payload, 'paid_at');
                 $fresh->paid_at = $paidAt > 0 ? Carbon::createFromTimestamp($paidAt, config('app.timezone')) : Carbon::now();
-                $shouldFulfill  = $fresh->trx_id === null;
-                $justPaid       = true;
+
+                $hasReleasedVoucher = \App\Models\VoucherRedemption::where('vip_transaction_id', $fresh->id)
+                    ->whereNotNull('released_at')
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($hasReleasedVoucher) {
+                    $voucherReleasedOnLatePay = true;
+                    $shouldFulfill = false;
+                    $fresh->note = 'Pembayaran terlambat diterima setelah voucher dilepas; menunggu tinjauan admin.';
+                    $fresh->meta = array_merge($fresh->meta ?? [], [
+                        'late_payment_voucher_released' => [
+                            'detected_at' => Carbon::now()->toIso8601String(),
+                            'previous_payment_status' => $previousPaymentStatus,
+                        ],
+                    ]);
+                } else {
+                    $shouldFulfill = $fresh->trx_id === null;
+                }
+
+                $justPaid = true;
             }
 
             if (in_array($status, self::CLOSED_STATUSES, true)
@@ -881,7 +907,16 @@ class PaymentService
             );
         }
 
-        if ($justPaid && !$transaction->is_final) {
+        if ($voucherReleasedOnLatePay) {
+            app(OrderAttention::class)->flag(
+                $transaction,
+                OrderAttention::LATE_PAYMENT_VOUCHER_RELEASED,
+                'Callback lunas tiba setelah voucher pesanan dilepas (kedaluwarsa/gagal). Auto-fulfillment ditahan.',
+                override: true
+            );
+        }
+
+        if ($justPaid && !$voucherReleasedOnLatePay && !$transaction->is_final) {
             $this->notifyPaymentPaid($transaction);
         }
 
@@ -917,11 +952,9 @@ class PaymentService
         }
 
         try {
-            TransactionalMailIdempotency::sendOnce(
+            \App\Jobs\SendTransactionalOrderMailJob::dispatch(
+                $transaction->id,
                 TransactionalMailIdempotency::EVENT_PAYMENT_PAID,
-                $transaction,
-                fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)
-                    ->send(new OrderFulfilledMail($transaction)),
             );
         } catch (Throwable $e) {
             SafeMailLog::error('mail.payment.paid_customer_failed', $e, ['reference' => $transaction->reference]);

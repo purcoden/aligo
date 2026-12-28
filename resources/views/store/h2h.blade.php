@@ -364,7 +364,7 @@
         </div>
     </div>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {
     var modal = document.getElementById('h2h-reg-modal');
     if (!modal) return;

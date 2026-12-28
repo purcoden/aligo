@@ -25,12 +25,13 @@ class SiteMaintenanceControlTest extends TestCase
         ]);
 
         if ($withSeoEdit) {
-            $moduleId = DB::table('modules')->insertGetId([
-                'name' => 'SEO',
-                'slug' => 'seo',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $moduleId = DB::table('modules')->where('slug', 'maintenance')->value('id')
+                ?? DB::table('modules')->insertGetId([
+                    'name' => 'Maintenance Website',
+                    'slug' => 'maintenance',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
             DB::table('role_permissions')->insert([
                 'role_id' => $role->id,

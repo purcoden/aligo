@@ -52,7 +52,7 @@
             // Notifikasi Sukses
             @if (session('success'))
                 if (typeof toastSuccess === "function") {
-                    toastSuccess("{{ session('success') }}");
+                    toastSuccess(@json((string) session('success')));
                 }
             @endif
 
@@ -63,7 +63,7 @@
                     icon: 'error',
                     iconColor: '#ff3b30',
                     title: 'Kesalahan',
-                    text: "{{ session('error') ?? $errors->first() }}",
+                    text: @json((string) (session('error') ?? $errors->first())),
                     confirmButtonText: 'Tutup'
                 });
             @endif

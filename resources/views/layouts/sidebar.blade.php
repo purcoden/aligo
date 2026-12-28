@@ -24,6 +24,7 @@
 
     $canOperasional = $currentUser->hasAccess('transactions', 'view')
         || $currentUser->hasAccess('customers', 'view')
+        || $currentUser->hasAccess('affiliates', 'view')
         || $currentUser->hasAccess('vouchers', 'view')
         || $currentUser->hasAccess('banners', 'view')
         || $currentUser->hasAccess('articles', 'view');
@@ -32,7 +33,8 @@
         || $currentUser->hasAccess('payment-settings', 'view')
         || $currentUser->hasAccess('users', 'view')
         || $currentUser->hasAccess('roles', 'view')
-        || $currentUser->hasAccess('seo', 'view');
+        || $currentUser->hasAccess('seo', 'view')
+        || $currentUser->hasAccess('maintenance', 'view');
 @endphp
 <script>
     // Terapkan preferensi sidebar desktop di <html> sebelum first paint (kebal reset body.className dari customizer.js)
@@ -150,7 +152,9 @@
                             <span>Pelanggan</span>
                         </a>
                     </li>
+                @endif
 
+                @if ($currentUser->hasAccess('affiliates', 'view'))
                     <li class="aligo-nav-item no-sub {{ request()->routeIs('affiliates.*') ? 'active' : '' }}">
                         <a href="{{ route('affiliates.index') }}" data-tooltip="Affiliate" aria-label="Affiliate">
                             <x-admin-icon name="affiliate" class="aligo-nav-icon" />
@@ -234,13 +238,18 @@
                             <span>SEO</span>
                         </a>
                     </li>
+                @endif
 
+                @if ($currentUser->hasAccess('maintenance', 'view'))
                     <li class="aligo-nav-item no-sub {{ request()->routeIs('maintenance-settings.*') ? 'active' : '' }}">
                         <a href="{{ route('maintenance-settings.edit') }}" data-tooltip="Maintenance" aria-label="Maintenance">
                             <x-admin-icon name="maintenance" class="aligo-nav-icon" />
                             <span>Maintenance</span>
                         </a>
                     </li>
+                @endif
+
+                @if ($currentUser->hasAccess('seo', 'view'))
                     <li class="aligo-nav-item no-sub {{ request()->routeIs('seasonal-themes.*') ? 'active' : '' }}">
                         <a href="{{ route('seasonal-themes.edit') }}" data-tooltip="Dekorasi Website" aria-label="Dekorasi Website">
                             <x-admin-icon name="banner" class="aligo-nav-icon" />

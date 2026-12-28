@@ -293,19 +293,40 @@ $(document).on('click', '.close-btn', function () {
 });
 
 // >>-- 13 Searchbar js --<<
+function escapeRegexInput(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function escapeHtmlText(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 $(document).on('keyup', '.search-filter', function () {
-    const search = $(this).val().toLowerCase();
+    const search = String($(this).val() || '').trim().toLowerCase();
     $('.search-list-item').each(function () {
         const item = $(this);
         const contentElement = item.find('.search-list-content h6');
-        const contentText = contentElement.text().toLowerCase();
+        const originalText = contentElement.data('orig-text') ?? contentElement.text();
+        contentElement.data('orig-text', originalText);
 
-        if (contentText.includes(search)) {
+        if (search === '') {
             item.show();
-            const highlightedText = contentText.replace(new RegExp(search, 'gi'), function (match) {
+            contentElement.text(originalText);
+            return;
+        }
+
+        if (originalText.toLowerCase().includes(search)) {
+            item.show();
+            const safeRegex = new RegExp(escapeRegexInput(search), 'gi');
+            const safeHtml = escapeHtmlText(originalText).replace(safeRegex, function (match) {
                 return `<span class="highlight-searchtext">${match}</span>`;
             });
-            contentElement.html(highlightedText);
+            contentElement.html(safeHtml);
         } else {
             item.hide();
         }

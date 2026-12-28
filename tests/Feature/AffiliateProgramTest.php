@@ -41,7 +41,7 @@ class AffiliateProgramTest extends TestCase
     private function makeAdmin(): User
     {
         $role = Role::create(['name' => 'Super Admin Test']);
-        $module = Module::firstOrCreate(['slug' => 'customers'], ['name' => 'Customers']);
+        $module = Module::firstOrCreate(['slug' => 'affiliates'], ['name' => 'Program Affiliate']);
         RolePermission::create([
             'role_id' => $role->id,
             'module_id' => $module->id,

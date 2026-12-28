@@ -115,7 +115,7 @@ class AffiliateService
         });
     }
 
-    public function trackClick(string $rawCode): ?Affiliate
+    public function trackClick(string $rawCode, ?string $ip = null, ?string $existingCookieCode = null): ?Affiliate
     {
         if (! $this->settings()->is_enabled) {
             return null;
@@ -132,6 +132,21 @@ class AffiliateService
 
         if ($affiliate === null) {
             return null;
+        }
+
+        // Deduplikasi klik: hindari write amplification ke MariaDB dari cookie yang sama
+        // maupun spam berulang dari IP yang sama dalam 1 jam terakhir.
+        $sameCookie = $existingCookieCode !== null && strtoupper(trim($existingCookieCode)) === $affiliate->referral_code;
+        if ($sameCookie) {
+            return $affiliate;
+        }
+
+        $dedupIp = trim((string) ($ip ?? ''));
+        if ($dedupIp !== '') {
+            $cacheKey = 'affiliate:click:' . sha1($affiliate->getKey() . '|' . $dedupIp);
+            if (! \Illuminate\Support\Facades\Cache::add($cacheKey, 1, 3600)) {
+                return $affiliate;
+            }
         }
 
         Affiliate::whereKey($affiliate->getKey())->increment('clicks_count');
@@ -496,6 +511,92 @@ class AffiliateService
             'pending_payouts' => $pendingPayouts,
             'withdrawn_total' => $approvedPayouts,
         ];
+    }
+
+    /**
+     * Hitung saldo & statistik komisi banyak affiliate sekaligus dalam 3 query GROUP BY
+     * (menghilangkan 105+ N+1 query di halaman admin /admin/affiliates).
+     *
+     * @param  list<int>  $affiliateIds
+     * @return array<int, array<string, int>>
+     */
+    public function balancesForMany(array $affiliateIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $affiliateIds), fn (int $id) => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+
+        $creditType = AffiliateCommission::ENTRY_CREDIT;
+        $reversalType = AffiliateCommission::ENTRY_REVERSAL;
+        $pendingStatus = AffiliateCommission::STATUS_PENDING_CLEARANCE;
+        $availableStatus = AffiliateCommission::STATUS_AVAILABLE;
+        $reversedStatus = AffiliateCommission::STATUS_REVERSED;
+
+        $commissionAgg = AffiliateCommission::query()
+            ->whereIn('affiliate_id', $ids)
+            ->groupBy('affiliate_id')
+            ->selectRaw(
+                'affiliate_id,
+                COALESCE(SUM(CASE WHEN entry_type = ? AND status = ? THEN amount ELSE 0 END), 0) as pending_clearance,
+                COALESCE(SUM(CASE WHEN entry_type = ? AND status IN (?, ?) THEN amount ELSE 0 END), 0) as cleared_credits,
+                COALESCE(SUM(CASE WHEN entry_type = ? THEN amount ELSE 0 END), 0) as raw_reversed_total',
+                [$creditType, $pendingStatus, $creditType, $availableStatus, $reversedStatus, $reversalType]
+            )
+            ->get()
+            ->keyBy('affiliate_id');
+
+        $availableReversals = AffiliateCommission::query()
+            ->from('affiliate_commissions as rev')
+            ->join('affiliate_commissions as cr', function ($join) use ($creditType): void {
+                $join->on('cr.vip_transaction_id', '=', 'rev.vip_transaction_id')
+                    ->where('cr.entry_type', '=', $creditType);
+            })
+            ->whereIn('rev.affiliate_id', $ids)
+            ->where('rev.entry_type', $reversalType)
+            ->where('cr.status', $reversedStatus)
+            ->groupBy('rev.affiliate_id')
+            ->selectRaw('rev.affiliate_id, COALESCE(SUM(rev.amount), 0) as available_reversals')
+            ->pluck('available_reversals', 'affiliate_id');
+
+        $payoutPending = AffiliatePayout::STATUS_PENDING;
+        $payoutApproved = AffiliatePayout::STATUS_APPROVED;
+
+        $payoutAgg = AffiliatePayout::query()
+            ->whereIn('affiliate_id', $ids)
+            ->groupBy('affiliate_id')
+            ->selectRaw(
+                'affiliate_id,
+                COALESCE(SUM(CASE WHEN status = ? THEN amount ELSE 0 END), 0) as pending_payouts,
+                COALESCE(SUM(CASE WHEN status = ? THEN amount ELSE 0 END), 0) as approved_payouts',
+                [$payoutPending, $payoutApproved]
+            )
+            ->get()
+            ->keyBy('affiliate_id');
+
+        $result = [];
+        foreach ($ids as $id) {
+            $comm = $commissionAgg->get($id);
+            $pay = $payoutAgg->get($id);
+
+            $pendingClearance = (int) ($comm->pending_clearance ?? 0);
+            $clearedCredits = (int) ($comm->cleared_credits ?? 0);
+            $reversedTotal = abs((int) ($comm->raw_reversed_total ?? 0));
+            $availRev = (int) ($availableReversals[$id] ?? 0);
+            $pendingPayouts = (int) ($pay->pending_payouts ?? 0);
+            $approvedPayouts = (int) ($pay->approved_payouts ?? 0);
+
+            $result[$id] = [
+                'total_earned' => max(0, $pendingClearance + $clearedCredits + $availRev),
+                'pending_clearance' => $pendingClearance,
+                'available_balance' => max(0, $clearedCredits + $availRev - $pendingPayouts - $approvedPayouts),
+                'reversed_total' => $reversedTotal,
+                'pending_payouts' => $pendingPayouts,
+                'withdrawn_total' => $approvedPayouts,
+            ];
+        }
+
+        return $result;
     }
 
     public function requestPayout(Affiliate $affiliate, int $amount): AffiliatePayout

@@ -1,86 +1,84 @@
 <x-app-layout>
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-12 col-xxl-3 eshop-cards-container">
-                <div class="row">
-                    {{--
-                        KARTU RINGKASAN — disesuaikan ke bisnis ALIGO (voucher
-                        game). Sebelumnya menampilkan statistik kain/produksi
-                        (SPK, Kain Keluar, Roll Kain) yang bukan bisnis ALIGO
-                        sama sekali dan angkanya hardcode "10". Sekarang dari
-                        $stats (DashboardController::index()).
-                    --}}
-
-                    <div class="col-3 col-md-3 col-lg-3">
-                        <div class="card">
-                            <span class="bg-pink h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph ph-receipt f-s-24"></i>
-                            </span>
-                            <div class="card-body eshop-cards text-center">
-                                <span class="ripple-effect"></span>
-                                <div class="overflow-hidden">
-                                    <h3 class="text-pink mb-0 font-weight-bold" style="color: #d63384 !important;">
-                                        {{ number_format($stats['total_transaksi'], 0, ',', '.') }}
-                                    </h3>
-                                    <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Transaksi</p>
-                                    <a href="{{ route('transactions.index') }}" class="badge bg-light-pink text-pink">Lihat Semua</a>
+            @if (($stats['can_view_transactions'] ?? false) || ($stats['can_view_customers'] ?? false))
+                <div class="col-lg-12 col-xxl-3 eshop-cards-container">
+                    <div class="row">
+                        @if ($stats['can_view_transactions'] ?? false)
+                            <div class="col-3 col-md-3 col-lg-3">
+                                <div class="card">
+                                    <span class="bg-pink h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
+                                        <i class="ph ph-receipt f-s-24"></i>
+                                    </span>
+                                    <div class="card-body eshop-cards text-center">
+                                        <span class="ripple-effect"></span>
+                                        <div class="overflow-hidden">
+                                            <h3 class="text-pink mb-0 font-weight-bold" style="color: #d63384 !important;">
+                                                {{ number_format((int) $stats['total_transaksi'], 0, ',', '.') }}
+                                            </h3>
+                                            <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Transaksi</p>
+                                            <a href="{{ route('transactions.index') }}" class="badge bg-light-pink text-pink">Lihat Semua</a>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
 
-                    <div class="col-3 col-md-3 col-lg-3">
-                        <div class="card">
-                            <span class="bg-blue h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph-duotone ph-currency-circle-dollar f-s-24"></i>
-                            </span>
-                            <div class="card-body eshop-cards text-center">
-                                <span class="ripple-effect"></span>
-                                <h3 class="text-blue mb-0 font-weight-bold" style="color: #0d6efd !important;">
-                                    Rp{{ number_format($stats['total_pendapatan'], 0, ',', '.') }}
-                                </h3>
-                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Pendapatan</p>
-                                @if (($stats['order_manual_admin'] ?? 0) > 0)
-                                    <small class="d-block text-muted mb-2">Di luar {{ $stats['order_manual_admin'] }} order manual admin (Rp{{ number_format($stats['nilai_manual_admin'], 0, ',', '.') }})</small>
-                                @endif
-                                <a href="{{ route('transactions.index') }}" class="badge bg-light-blue text-blue">Lihat Semua</a>
+                            <div class="col-3 col-md-3 col-lg-3">
+                                <div class="card">
+                                    <span class="bg-blue h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
+                                        <i class="ph-duotone ph-currency-circle-dollar f-s-24"></i>
+                                    </span>
+                                    <div class="card-body eshop-cards text-center">
+                                        <span class="ripple-effect"></span>
+                                        <h3 class="text-blue mb-0 font-weight-bold" style="color: #0d6efd !important;">
+                                            Rp{{ number_format((int) $stats['total_pendapatan'], 0, ',', '.') }}
+                                        </h3>
+                                        <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Pendapatan</p>
+                                        @if (($stats['order_manual_admin'] ?? 0) > 0)
+                                            <small class="d-block text-muted mb-2">Di luar {{ $stats['order_manual_admin'] }} order manual admin (Rp{{ number_format((int) $stats['nilai_manual_admin'], 0, ',', '.') }})</small>
+                                        @endif
+                                        <a href="{{ route('transactions.index') }}" class="badge bg-light-blue text-blue">Lihat Semua</a>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
 
-                    <div class="col-3 col-md-3 col-lg-3">
-                        <div class="card">
-                            <span class="bg-orange h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph-duotone ph-clock-countdown f-s-24"></i>
-                            </span>
-                            <div class="card-body eshop-cards text-center">
-                                <span class="ripple-effect"></span>
-                                <h3 class="text-orange mb-0 font-weight-bold" style="color: #fd7e14 !important;">
-                                    {{ number_format($stats['perlu_verifikasi'], 0, ',', '.') }}
-                                </h3>
-                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Perlu Verifikasi</p>
-                                <a href="{{ route('transactions.index') }}" class="badge bg-light-orange text-orange">Lihat Semua</a>
+                            <div class="col-3 col-md-3 col-lg-3">
+                                <div class="card">
+                                    <span class="bg-orange h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
+                                        <i class="ph-duotone ph-clock-countdown f-s-24"></i>
+                                    </span>
+                                    <div class="card-body eshop-cards text-center">
+                                        <span class="ripple-effect"></span>
+                                        <h3 class="text-orange mb-0 font-weight-bold" style="color: #fd7e14 !important;">
+                                            {{ number_format((int) $stats['perlu_verifikasi'], 0, ',', '.') }}
+                                        </h3>
+                                        <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Perlu Verifikasi</p>
+                                        <a href="{{ route('transactions.index') }}" class="badge bg-light-orange text-orange">Lihat Semua</a>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
+                        @endif
 
-                    <div class="col-3 col-md-3 col-lg-3">
-                        <div class="card">
-                            <span class="bg-green h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
-                                <i class="ph ph-users-four f-s-24"></i>
-                            </span>
-                            <div class="card-body eshop-cards text-center">
-                                <span class="ripple-effect"></span>
-                                <h3 class="text-green mb-0 font-weight-bold" style="color: #198754 !important;">
-                                    {{ number_format($stats['total_customer'], 0, ',', '.') }}
-                                </h3>
-                                <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Customer</p>
-                                <a href="{{ route('customers.index') }}" class="badge bg-light-green text-green">Lihat Semua</a>
+                        @if ($stats['can_view_customers'] ?? false)
+                            <div class="col-3 col-md-3 col-lg-3">
+                                <div class="card">
+                                    <span class="bg-green h-50 w-50 d-flex-center rounded-circle m-auto eshop-icon-box">
+                                        <i class="ph ph-users-four f-s-24"></i>
+                                    </span>
+                                    <div class="card-body eshop-cards text-center">
+                                        <span class="ripple-effect"></span>
+                                        <h3 class="text-green mb-0 font-weight-bold" style="color: #198754 !important;">
+                                            {{ number_format((int) $stats['total_customer'], 0, ',', '.') }}
+                                        </h3>
+                                        <p class="mg-b-35 f-w-600 text-dark-800 txt-ellipsis-1">Total Customer</p>
+                                        <a href="{{ route('customers.index') }}" class="badge bg-light-green text-green">Lihat Semua</a>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
+                        @endif
                     </div>
                 </div>
-            </div>
+            @endif
 
             {{-- ACTIVITY LOG (Tampil untuk semua user sesuai permintaan) --}}
             <div class="col-12">
@@ -97,7 +95,7 @@
                                         <th class="text-center">Date</th>
 
                                         {{-- Header kolom hanya tampil untuk Administrator --}}
-                                        @if (auth()->user()->role->name === 'Administrator')
+                                        @if (auth()->user()?->isAdministrator())
                                             <th class="text-center">Name</th>
                                             <th class="text-center">Email</th>
                                         @endif
@@ -118,7 +116,7 @@
                                             <td data-order="{{ $log->created_at->timestamp }}">{{ $log->created_at->format('d/m/Y H:i') }}</td>
 
                                             {{-- Data kolom hanya tampil untuk Administrator --}}
-                                            @if (auth()->user()->role->name === 'Administrator')
+                                            @if (auth()->user()?->isAdministrator())
                                                 <td>{{ $log->user->name ?? 'System' }}</td>
                                                 <td>{{ $log->user->email ?? '-' }}</td>
                                             @endif
@@ -147,12 +145,19 @@
             document.addEventListener('DOMContentLoaded', function() {
                 @if (session('success') || session('sweet_alert'))
                     setTimeout(function() {
-                        let message = "{{ session('success') }}";
+                        let message = @json(session('success') ?? '');
                         @if (session('sweet_alert'))
-                            const sweetData = {!! session('sweet_alert') !!};
-                            message = sweetData.text || sweetData.title;
+                            const rawSweet = @json(session('sweet_alert'));
+                            try {
+                                const sweetData = typeof rawSweet === 'string' ? JSON.parse(rawSweet) : rawSweet;
+                                if (sweetData && typeof sweetData === 'object') {
+                                    message = sweetData.text || sweetData.title || message;
+                                }
+                            } catch (e) {}
                         @endif
-                        toastSuccess(message);
+                        if (message && typeof toastSuccess === 'function') {
+                            toastSuccess(String(message));
+                        }
                     }, 500);
                 @endif
             });

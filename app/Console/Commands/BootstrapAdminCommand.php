@@ -56,6 +56,8 @@ class BootstrapAdminCommand extends Command
         'seo'                => 'SEO',
         'vouchers'           => 'Voucher',
         'admin-manual-orders' => 'Order Manual Admin',
+        'affiliates'         => 'Program Affiliate',
+        'maintenance'        => 'Maintenance Website',
     ];
 
     private const REQUIRED_TABLES = ['users', 'roles', 'modules', 'role_permissions'];

@@ -284,7 +284,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {
     var btn = document.getElementById('ag-copy-ref');
     var input = document.getElementById('ag-ref-link');
