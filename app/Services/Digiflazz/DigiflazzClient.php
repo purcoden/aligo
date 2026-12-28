@@ -2,6 +2,7 @@
 
 namespace App\Services\Digiflazz;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -78,29 +79,86 @@ class DigiflazzClient
         $cache = Cache::store('file');
         $set = $this->pricelistCredentialSet();
         $key = 'digiflazz:pricelist:' . $set . ':' . md5($this->credentials($set)['username'] . json_encode($filters));
-        $ttl = max(0, (int) config('digiflazz.pricelist_cache_seconds', 300));
+        $configuredTtl = max(0, (int) config('digiflazz.pricelist_cache_seconds', 300));
+        $ttl = $configuredTtl > 0 ? max(300, $configuredTtl) : 0;
+        $failKey = 'digiflazz:pricelist:failed:' . $set;
+        $lockKey = 'digiflazz:pricelist:lock:' . $set;
 
-        if (!$fresh && $ttl > 0 && is_array($hit = $cache->get($key))) {
-            // Format baru: ['at' => timestamp, 'items' => [...]]; format lama: daftar langsung.
+        $readCached = static function () use ($cache, $key): ?array {
+            $hit = $cache->get($key);
+            if (! is_array($hit)) {
+                return null;
+            }
+
             $items = array_key_exists('items', $hit) ? $hit['items'] : $hit;
 
             return ['items' => $items, 'cached' => true, 'fetched_at' => (int) ($hit['at'] ?? 0) ?: null];
+        };
+
+        if (!$fresh && $ttl > 0) {
+            if (($cached = $readCached()) !== null) {
+                return $cached;
+            }
+
+            if ($cache->has($failKey)) {
+                throw new DigiflazzException('Daftar harga sedang dalam masa tunggu cooldown setelah kegagalan upstream sebelumnya.');
+            }
         }
 
-        $data = $this->post('price-list', ['cmd' => 'prepaid'] + $filters, 'pricelist', 'daftar harga', $this->pricelistCredentialSet());
+        $lock = $cache->lock($lockKey, 35);
+        $acquired = false;
 
-        // Sukses = list produk; error = object berisi rc/message (ditangani di post()).
-        if (!array_is_list($data)) {
-            throw new DigiflazzException('Response daftar harga bukan list produk.');
+        try {
+            $lock->block(3);
+            $acquired = true;
+        } catch (LockTimeoutException) {
+            if (!$fresh && $ttl > 0 && ($cached = $readCached()) !== null) {
+                return $cached;
+            }
+
+            throw new DigiflazzException('Permintaan sinkronisasi daftar harga lain sedang berlangsung.');
         }
 
-        $now = time();
+        try {
+            if (!$fresh && $ttl > 0) {
+                if (($cached = $readCached()) !== null) {
+                    return $cached;
+                }
 
-        if ($ttl > 0) {
-            $cache->put($key, ['at' => $now, 'items' => $data], $ttl);
+                if ($cache->has($failKey)) {
+                    throw new DigiflazzException('Daftar harga sedang dalam masa tunggu cooldown setelah kegagalan upstream sebelumnya.');
+                }
+            }
+
+            try {
+                $data = $this->post('price-list', ['cmd' => 'prepaid'] + $filters, 'pricelist', 'daftar harga', $set);
+            } catch (DigiflazzException $e) {
+                if ($ttl > 0) {
+                    $cooldown = $e->rc === '83' ? max(300, $ttl) : 60;
+                    $cache->put($failKey, ['rc' => $e->rc, 'at' => time()], $cooldown);
+                }
+
+                throw $e;
+            }
+
+            // Sukses = list produk; error = object berisi rc/message (ditangani di post()).
+            if (!array_is_list($data)) {
+                throw new DigiflazzException('Response daftar harga bukan list produk.');
+            }
+
+            $now = time();
+
+            if ($ttl > 0) {
+                $cache->put($key, ['at' => $now, 'items' => $data], $ttl);
+                $cache->forget($failKey);
+            }
+
+            return ['items' => $data, 'cached' => false, 'fetched_at' => $now];
+        } finally {
+            if ($acquired) {
+                $lock->release();
+            }
         }
-
-        return ['items' => $data, 'cached' => false, 'fetched_at' => $now];
     }
 
     /**

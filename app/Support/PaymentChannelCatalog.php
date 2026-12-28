@@ -19,6 +19,10 @@ class PaymentChannelCatalog
     public static function forStorefront(): array
     {
         $settings = PaymentSetting::current();
+        $activeGateway = self::activeGateway();
+        $activeCodes = $activeGateway === VipTransaction::GATEWAY_DUITKU
+            ? app(DuitkuClient::class)->activeChannelCodes()
+            : null;
         $groups   = [];
 
         foreach (config('payment_channels.groups') as $key => $group) {
@@ -65,7 +69,7 @@ class PaymentChannelCatalog
                 // Dua gerbang independen (AND): AKTIF di Duitku (provider)
                 // DAN diizinkan tampil dari admin (channelEnabled — toggle
                 // per channel, beda dari isActive() yang levelnya grup).
-                ->filter(fn(array $method, string $code) => self::gatewayChannelActive($method, $key)
+                ->filter(fn(array $method, string $code) => self::gatewayChannelActive($method, $key, $activeGateway, $activeCodes, true)
                     && (!$settingsKey || $settings->channelEnabled($settingsKey, $code)))
                 ->map(function (array $method, string $code) use ($settings, $settingsKey, $groupFee) {
                     $fee = $settingsKey ? $settings->feeRuleFor($settingsKey, $code) : $groupFee;
@@ -147,8 +151,9 @@ class PaymentChannelCatalog
      * gangguan), kandidat pertama dipakai.
      *
      * @param array<string, mixed> $method
+     * @param array<int, string>|null $activeCodes
      */
-    public static function resolveDuitkuCode(array $method): ?string
+    public static function resolveDuitkuCode(array $method, ?array $activeCodes = null, bool $activeCodesLoaded = false): ?string
     {
         $candidates = array_values(array_filter((array) ($method['duitku'] ?? []), 'is_string'));
 
@@ -156,7 +161,9 @@ class PaymentChannelCatalog
             return null;
         }
 
-        $active = app(DuitkuClient::class)->activeChannelCodes();
+        $active = $activeCodesLoaded
+            ? $activeCodes
+            : app(DuitkuClient::class)->activeChannelCodes();
 
         if ($active === null) {
             return $candidates[0];
@@ -176,9 +183,15 @@ class PaymentChannelCatalog
      * akun merchant. Grup manual (manual_transfer, qris_manual) selalu lolos.
      *
      * @param array<string, mixed> $method
+     * @param array<int, string>|null $activeCodes
      */
-    private static function gatewayChannelActive(array $method, string $groupKey = ''): bool
-    {
+    private static function gatewayChannelActive(
+        array $method,
+        string $groupKey = '',
+        ?string $activeGateway = null,
+        ?array $activeCodes = null,
+        bool $activeCodesLoaded = false
+    ): bool {
         if (in_array($groupKey, [VipTransaction::GROUP_MANUAL_TRANSFER, VipTransaction::GROUP_QRIS_MANUAL], true)) {
             return true;
         }
@@ -187,7 +200,9 @@ class PaymentChannelCatalog
             return false;
         }
 
-        return self::activeGateway() === VipTransaction::GATEWAY_DUITKU
-            && self::resolveDuitkuCode($method) !== null;
+        $gateway = $activeCodesLoaded ? $activeGateway : self::activeGateway();
+
+        return $gateway === VipTransaction::GATEWAY_DUITKU
+            && self::resolveDuitkuCode($method, $activeCodes, $activeCodesLoaded) !== null;
     }
 }

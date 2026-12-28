@@ -2,6 +2,7 @@
 
 namespace App\Services\Duitku;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,9 @@ use Throwable;
 class DuitkuClient
 {
     public const CACHE_CHANNELS_KEY = 'duitku.payment_methods.v1';
+
+    /** @var array<string, array<int, string>|null> */
+    private array $memoizedChannelCodes = [];
 
     public function isConfigured(): bool
     {
@@ -77,7 +81,7 @@ class DuitkuClient
      *
      * @return array<int, array{paymentMethod: string, paymentName: string, paymentImage: string, totalFee: int}>
      */
-    public function getPaymentMethods(int $amount = 10000): array
+    public function getPaymentMethods(int $amount = 10000, ?int $timeout = null): array
     {
         $this->assertConfigured();
 
@@ -91,7 +95,7 @@ class DuitkuClient
             'amount' => $amount,
             'datetime' => $datetime,
             'signature' => $signature,
-        ], ambiguousOnFailure: false);
+        ], ambiguousOnFailure: false, timeout: $timeout);
 
         $code = (string) ($response['responseCode'] ?? '');
 
@@ -136,28 +140,69 @@ class DuitkuClient
         }
 
         $cacheKey = self::CACHE_CHANNELS_KEY.':'.md5($this->merchantCode().'|'.$this->baseUrl());
+
+        if (array_key_exists($cacheKey, $this->memoizedChannelCodes)) {
+            return $this->memoizedChannelCodes[$cacheKey];
+        }
+
         $cached = Cache::get($cacheKey);
 
         if (is_array($cached)) {
-            return $cached;
+            return $this->memoizedChannelCodes[$cacheKey] = $cached;
+        }
+
+        $failKey = $cacheKey.':failed';
+
+        if (Cache::has($failKey)) {
+            return $this->memoizedChannelCodes[$cacheKey] = null;
+        }
+
+        $lock = Cache::lock($cacheKey.':lock', 15);
+        $acquired = false;
+
+        try {
+            $lock->block(2);
+            $acquired = true;
+        } catch (LockTimeoutException) {
+            $recheck = Cache::get($cacheKey);
+
+            return $this->memoizedChannelCodes[$cacheKey] = is_array($recheck) ? $recheck : null;
         }
 
         try {
-            $methods = $this->getPaymentMethods(10000);
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                return $this->memoizedChannelCodes[$cacheKey] = $cached;
+            }
+
+            if (Cache::has($failKey)) {
+                return $this->memoizedChannelCodes[$cacheKey] = null;
+            }
+
+            $channelTimeout = max(2, min(15, (int) config('duitku.channel_timeout', 5)));
+            $methods = $this->getPaymentMethods(10000, $channelTimeout);
             $codes = array_values(array_unique(array_map(
                 fn (array $m) => $m['paymentMethod'],
                 $methods
             )));
 
             Cache::put($cacheKey, $codes, now()->addMinutes((int) config('duitku.channel_cache_minutes', 60)));
+            Cache::forget($failKey);
 
-            return $codes;
+            return $this->memoizedChannelCodes[$cacheKey] = $codes;
         } catch (Throwable $e) {
+            $negativeTtl = max(60, min(120, (int) config('duitku.channel_negative_cache_seconds', 90)));
+            Cache::put($failKey, true, now()->addSeconds($negativeTtl));
+
             Log::warning('Duitku gagal mengambil daftar metode pembayaran (fallback katalog statis).', [
                 'error' => $this->redact($e->getMessage()),
             ]);
 
-            return null;
+            return $this->memoizedChannelCodes[$cacheKey] = null;
+        } finally {
+            if ($acquired) {
+                $lock->release();
+            }
         }
     }
 
@@ -340,12 +385,15 @@ class DuitkuClient
         }
     }
 
-    private function http(): PendingRequest
+    private function http(?int $timeout = null): PendingRequest
     {
+        $effectiveTimeout = $timeout !== null ? max(2, $timeout) : (int) config('duitku.timeout', 20);
+        $connectTimeout = min(10, $effectiveTimeout);
+
         $request = Http::acceptJson()
             ->asJson()
-            ->timeout((int) config('duitku.timeout', 20))
-            ->connectTimeout(10);
+            ->timeout($effectiveTimeout)
+            ->connectTimeout($connectTimeout);
 
         $caBundle = config('duitku.ca_bundle');
         if (is_string($caBundle) && $caBundle !== '' && is_file($caBundle)) {
@@ -359,12 +407,12 @@ class DuitkuClient
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function postJson(string $path, array $payload, bool $ambiguousOnFailure): array
+    private function postJson(string $path, array $payload, bool $ambiguousOnFailure, ?int $timeout = null): array
     {
         $url = $this->baseUrl().$path;
 
         try {
-            $response = $this->http()->post($url, $payload);
+            $response = $this->http($timeout)->post($url, $payload);
         } catch (ConnectionException $e) {
             throw new DuitkuAmbiguousException('Koneksi ke Duitku terputus atau timeout.', 0, $e);
         } catch (Throwable $e) {

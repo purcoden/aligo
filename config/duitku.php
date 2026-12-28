@@ -52,7 +52,11 @@ return [
 
     'timeout' => max(5, (int) env('DUITKU_TIMEOUT', 20)),
 
+    'channel_timeout' => max(2, min(15, (int) env('DUITKU_CHANNEL_TIMEOUT', 5))),
+
     'channel_cache_minutes' => max(1, (int) env('DUITKU_CHANNEL_CACHE_MINUTES', 60)),
+
+    'channel_negative_cache_seconds' => max(60, min(120, (int) env('DUITKU_CHANNEL_NEGATIVE_CACHE_SECONDS', 90))),
 
     'callback_max_bytes' => max(1024, (int) env('DUITKU_CALLBACK_MAX_BYTES', 65536)),
 

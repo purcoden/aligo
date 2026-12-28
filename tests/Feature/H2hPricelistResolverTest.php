@@ -94,7 +94,8 @@ class H2hPricelistResolverTest extends TestCase
         ]);
 
         $mock = Mockery::mock(DigiflazzClient::class);
-        $mock->shouldReceive('priceList')->once()->with([], true)->andReturn([
+        // Pengunjung publik tidak boleh mem-bypass cache meski mengirim ?refresh=1
+        $mock->shouldReceive('priceList')->once()->with([], false)->andReturn([
             'items' => [
                 [
                     'buyer_sku_code' => 'ff70',
@@ -157,7 +158,7 @@ class H2hPricelistResolverTest extends TestCase
         ]);
 
         $mock = Mockery::mock(DigiflazzClient::class);
-        $mock->shouldReceive('priceList')->once()->with([], true)->andThrow(new DigiflazzException('RC 83 rate limit'));
+        $mock->shouldReceive('priceList')->once()->with([], false)->andThrow(new DigiflazzException('RC 83 rate limit'));
         $this->app->instance(DigiflazzClient::class, $mock);
 
         $resp = $this->getJson('/h2h/pricelist?refresh=1')->assertOk();

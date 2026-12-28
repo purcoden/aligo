@@ -1587,12 +1587,13 @@ class StorefrontController extends Controller
 
     /**
      * Endpoint JSON backend untuk tombol Refresh pada halaman /h2h.
-     * Tidak pernah mengekspos kredensial Digiflazz atau harga modal internal.
+     * Pengunjung publik tidak diizinkan memaksa bypass cache Digiflazz (?refresh=1)
+     * untuk mencegah DoS kuota RC 83; seluruh pemanggilan publik tunduk pada cache
+     * & cooldown global 5 menit. Tidak pernah mengekspos kredensial atau harga modal.
      */
     public function h2hPricelist(Request $request, \App\Support\H2hPricelistResolver $resolver): JsonResponse
     {
-        $force = $request->boolean('refresh');
-        $payload = $resolver->resolve($force);
+        $payload = $resolver->resolve(false);
 
         return response()->json([
             'brands'     => $payload['catalogBrands'],

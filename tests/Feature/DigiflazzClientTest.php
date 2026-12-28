@@ -56,6 +56,34 @@ class DigiflazzClientTest extends TestCase
         Http::assertSent(fn ($r) => $r['cmd'] === 'prepaid' && $r['sign'] === md5(self::USER . self::KEY . 'pricelist'));
     }
 
+    public function test_price_list_enforces_cooldown_after_rc83_without_hammering_upstream(): void
+    {
+        Http::fake([
+            'api.digiflazz.com/v1/price-list' => Http::response([
+                'data' => ['rc' => '83', 'message' => 'Limitasi pengecekan pricelist'],
+            ], 400),
+        ]);
+
+        $client = app(DigiflazzClient::class);
+
+        try {
+            $client->priceList();
+            $this->fail('Panggilan pertama harus melempar DigiflazzException RC 83');
+        } catch (DigiflazzException $e) {
+            $this->assertSame('83', $e->rc);
+        }
+
+        // Panggilan kedua tidak boleh menembak upstream lagi selama masa cooldown aktif.
+        try {
+            $client->priceList();
+            $this->fail('Panggilan kedua harus tertahan oleh cooldown');
+        } catch (DigiflazzException $e) {
+            $this->assertStringContainsString('cooldown', strtolower($e->getMessage()));
+        }
+
+        Http::assertSentCount(1);
+    }
+
     public function test_rc_error_is_thrown_without_leaking_credentials(): void
     {
         Http::fake(['*' => Http::response(['data' => ['rc' => '41', 'deposit' => 0, 'message' => 'Signature Anda salah']], 400)]);

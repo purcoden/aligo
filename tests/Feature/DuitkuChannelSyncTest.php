@@ -151,4 +151,46 @@ class DuitkuChannelSyncTest extends TestCase
         $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'indomaret'));
         $this->assertFalse(PaymentChannelCatalog::isMethodAvailable('cstore', 'alfamidi'));
     }
+
+    public function test_for_storefront_calls_active_channel_codes_at_most_once_per_request(): void
+    {
+        $mock = $this->mock(DuitkuClient::class);
+        $mock->shouldReceive('isConfigured')->andReturn(true);
+        $mock->shouldReceive('activeChannelCodes')->once()->andReturn(self::ACTIVE_DUITKU_D25083_CODES);
+
+        $groups = PaymentChannelCatalog::forStorefront();
+
+        $this->assertArrayHasKey('qris', $groups);
+        $this->assertArrayHasKey('virtual_account', $groups);
+    }
+
+    public function test_duitku_failure_uses_negative_cache_and_keeps_static_fallback_without_amplification(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        config([
+            'duitku.merchant_code' => 'D25083',
+            'duitku.api_key' => 'test-secret-key-000',
+            'duitku.is_production' => false,
+            'duitku.base_url' => 'https://sandbox.duitku.com/webapi/api/merchant',
+            'duitku.channel_negative_cache_seconds' => 90,
+            'duitku.channel_timeout' => 3,
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'sandbox.duitku.com/*' => \Illuminate\Support\Facades\Http::response(['Message' => 'Upstream timeout'], 504),
+        ]);
+
+        // Request 1: gagal -> fallback ke katalog statis, hanya 1 panggilan HTTP (bukan 21x)
+        $groupsFirst = PaymentChannelCatalog::forStorefront();
+        $this->assertArrayHasKey('qris', $groupsFirst);
+        $this->assertArrayHasKey('virtual_account', $groupsFirst);
+        \Illuminate\Support\Facades\Http::assertSentCount(1);
+
+        // Request 2 (instance baru): tertahan negative cache -> 0 panggilan HTTP tambahan
+        $freshClient = new DuitkuClient();
+        $this->app->instance(DuitkuClient::class, $freshClient);
+        $groupsSecond = PaymentChannelCatalog::forStorefront();
+        $this->assertArrayHasKey('qris', $groupsSecond);
+        \Illuminate\Support\Facades\Http::assertSentCount(1);
+    }
 }
