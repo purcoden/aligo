@@ -73,15 +73,6 @@ return [
             'replace_placeholders' => true,
         ],
 
-        'cs_gateway' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/cs-gateway.log'),
-            'level' => env('CS_GATEWAY_LOG_LEVEL', 'info'),
-            'days' => (int) env('CS_GATEWAY_LOG_DAYS', 14),
-            'permission' => 0640,
-            'replace_placeholders' => true,
-        ],
-
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

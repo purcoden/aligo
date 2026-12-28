@@ -9,9 +9,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
         web: __DIR__ . '/../routes/web.php',
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
-        then: function () {
-            require __DIR__ . '/../routes/cs_gateway.php';
-        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         // Proxy yang dipercaya dibaca dari config/trustedproxies.php (resolved)
@@ -20,12 +17,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // bila config di-cache). Host URL email juga dikunci ke APP_URL.
 
         $middleware->alias([
-            'checkAccess'     => \App\Http\Middleware\CheckAccess::class,
+            'checkAccess'   => \App\Http\Middleware\CheckAccess::class,
             // Dipakai rute /dashboard/* di routes/web.php. Middleware kecil
             // yang mengarahkan tamu ke /masuk (storefront.login), bukan ke
             // route('login') bawaan yang sudah dipakai panel admin.
-            'auth.customer'   => \App\Http\Middleware\RedirectCustomersToLogin::class,
-            'cs.gateway.auth' => \App\Http\Middleware\AuthenticateCsGateway::class,
+            'auth.customer' => \App\Http\Middleware\RedirectCustomersToLogin::class,
         ]);
 
         // Endpoint yang dipanggil server lain, bukan browser. Semuanya
