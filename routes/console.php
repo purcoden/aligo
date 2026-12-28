@@ -142,6 +142,13 @@ Schedule::command('customers:purge-unverified')
     ->withoutOverlapping(10)
     ->runInBackground();
 
+// Promosi otomatis komisi affiliate yang telah melewati masa tunggu (holding period 24 jam)
+// dari Pending menjadi Saldo Tersedia tanpa bergantung pada pengguna membuka halaman.
+Schedule::command('affiliate:clear-commissions')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
 // Retensi log teknis non-finansial (>180 hari): provider_webhook_logs, catalog_sync_runs,
 // activity_logs. Histori transaksi, callback pembayaran, voucher, dan komisi tidak disentuh.
 Schedule::command('ops:prune-technical-logs --days=180')

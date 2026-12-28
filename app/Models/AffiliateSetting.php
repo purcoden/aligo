@@ -33,7 +33,7 @@ class AffiliateSetting extends Model
 
     public static function current(): self
     {
-        return static::query()->firstOrCreate([], [
+        return static::query()->orderBy('id')->first() ?? static::query()->firstOrCreate([], [
             'is_enabled' => true,
             'commission_percent' => 20.00,
             'min_margin_rupiah' => 200,

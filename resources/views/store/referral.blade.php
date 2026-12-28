@@ -54,7 +54,7 @@
         ],
         [
             'q' => 'Kapan komisi dihitung dan bisa dicairkan?',
-            'a' => "Komisi {$commissionPct}% dari margin bersih (minimal margin Rp{$minMargin}) dicatat otomatis saat transaksi referral lunas (PAID) dan berhasil diproses (SUCCESS). Komisi melewati masa pending clearance {$clearanceHours} jam sebelum masuk saldo tersedia.",
+            'a' => "Komisi {$commissionPct}% dari margin bersih (minimal margin Rp{$minMargin}) dicatat otomatis ke Saldo Pending saat transaksi referral lunas (PAID) dan berhasil diproses (SUCCESS). Komisi menunggu masa tunggu {$clearanceHours} jam; setelah berakhir dan transaksi memenuhi syarat, saldo berpindah otomatis ke Saldo Tersedia. Hanya Saldo Tersedia yang dapat dicairkan.",
         ],
         [
             'q' => 'Apa bedanya Target Harian dan Target Bulanan di kalkulator?',
@@ -458,6 +458,7 @@
                     <p class="aligo-ref-panel__sub">Aturan ringkas yang ditegakkan otomatis oleh sistem demi keadilan bersama.</p>
 
                     <ul class="aligo-ref-list">
+                        <li>Komisi baru masuk ke <strong>Saldo Pending</strong> selama <strong>{{ $clearanceHours }} jam</strong>, lalu berpindah otomatis ke <strong>Saldo Tersedia</strong> apabila transaksi memenuhi syarat. Hanya Saldo Tersedia yang dapat dicairkan.</li>
                         <li>Transaksi gagal, dibatalkan, atau di-refund tidak menghasilkan komisi (refund otomatis memicu reversal di ledger).</li>
                         <li>Transaksi sendiri (<em>self-referral</em>) tidak memenuhi syarat komisi.</li>
                         <li>Perubahan persentase komisi di masa depan tidak mengubah histori komisi yang sudah tercatat.</li>

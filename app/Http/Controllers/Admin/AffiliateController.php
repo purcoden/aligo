@@ -46,9 +46,20 @@ class AffiliateController extends Controller
         }
 
         $affiliates = $affiliatesQuery->paginate(15)->withQueryString();
-        $balanceMap = $this->affiliates->balancesForMany(
-            $affiliates->getCollection()->pluck('id')->all()
-        );
+
+        $heldAffiliates = Affiliate::with([
+            'customer:id,name,username,email',
+            'deficitAdjustments' => fn ($q) => $q->with('transaction:id,reference,service_name,payment_status,status')->latest('id'),
+        ])
+            ->where('payout_hold', true)
+            ->orderBy('payout_held_at')
+            ->get();
+
+        $neededIds = array_values(array_unique(array_merge(
+            $affiliates->getCollection()->pluck('id')->all(),
+            $heldAffiliates->pluck('id')->all()
+        )));
+        $balanceMap = $this->affiliates->balancesForMany($neededIds);
 
         $payouts = AffiliatePayout::with(['affiliate.customer:id,name,username,email', 'processor:id,name'])
             ->latest('id')
@@ -69,22 +80,14 @@ class AffiliateController extends Controller
             ->limit(30)
             ->get();
 
-        $summary = [
-            'total_affiliates' => Affiliate::count(),
-            'active_affiliates' => Affiliate::where('status', Affiliate::STATUS_ACTIVE)->count(),
-            'restricted_affiliates' => Affiliate::whereIn('status', [Affiliate::STATUS_SUSPENDED, Affiliate::STATUS_DISABLED])->count(),
-            'pending_payouts_count' => AffiliatePayout::where('status', AffiliatePayout::STATUS_PENDING)->count(),
-            'pending_payouts_amount' => (int) AffiliatePayout::where('status', AffiliatePayout::STATUS_PENDING)->sum('amount'),
-            'pending_commission_amount' => (int) AffiliateCommission::where('entry_type', AffiliateCommission::ENTRY_CREDIT)
-                ->where('status', AffiliateCommission::STATUS_PENDING_CLEARANCE)
-                ->sum('amount'),
-            'approved_payouts_amount' => (int) AffiliatePayout::where('status', AffiliatePayout::STATUS_APPROVED)->sum('amount'),
-        ];
+        // Satu sumber perhitungan ledger tunggal untuk seluruh ringkasan admin
+        $summary = $this->affiliates->globalSummary();
 
         return view('affiliates.index', [
             'settings' => $this->affiliates->settings(),
             'summary' => $summary,
             'affiliates' => $affiliates,
+            'heldAffiliates' => $heldAffiliates,
             'balanceMap' => $balanceMap,
             'payouts' => $payouts,
             'commissions' => $commissions,
@@ -134,6 +137,28 @@ class AffiliateController extends Controller
 
         return redirect()->route('affiliates.index')
             ->with('success', "Status affiliate {$affiliate->referral_code} berhasil diperbarui menjadi {$data['status']}.");
+    }
+
+    public function resolveHold(Request $request, Affiliate $affiliate): RedirectResponse
+    {
+        /** @var User $admin */
+        $admin = Auth::user();
+
+        $data = $request->validate([
+            'resolution_note' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'resolution_note.required' => 'Catatan hasil tinjauan admin wajib diisi.',
+            'resolution_note.min' => 'Catatan hasil tinjauan minimal 5 karakter.',
+        ]);
+
+        try {
+            $this->affiliates->resolvePayoutHold($affiliate, $admin, $data['resolution_note']);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('affiliates.index')
+            ->with('success', "Penahanan payout affiliate {$affiliate->referral_code} telah diselesaikan dan pencairan dibuka kembali.");
     }
 
     public function approvePayout(Request $request, AffiliatePayout $payout): RedirectResponse

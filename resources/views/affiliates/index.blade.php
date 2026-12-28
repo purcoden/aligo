@@ -52,6 +52,9 @@
                             @if ($summary['restricted_affiliates'] > 0)
                                 · <span class="text-danger">{{ $summary['restricted_affiliates'] }} nonaktif/suspend</span>
                             @endif
+                            @if (($summary['held_affiliates'] ?? 0) > 0)
+                                · <span class="text-warning fw-semibold">{{ $summary['held_affiliates'] }} ditahan</span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -59,33 +62,118 @@
             <div class="col-6 col-xl-3">
                 <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
                     <div class="card-body p-3">
-                        <div class="small text-muted fw-semibold mb-1">Penarikan Menunggu</div>
-                        <div class="h4 fw-bold mb-1 {{ $summary['pending_payouts_count'] > 0 ? 'text-warning' : '' }}">
-                            {{ number_format($summary['pending_payouts_count'], 0, ',', '.') }}
+                        <div class="small text-muted fw-semibold mb-1">Pending / Tersedia</div>
+                        <div class="h5 fw-bold mb-1 text-success">Rp{{ number_format($summary['available_commission_amount'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="small text-muted">Pending {{ $settings->clearance_hours }}j: Rp{{ number_format($summary['pending_commission_amount'], 0, ',', '.') }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+                    <div class="card-body p-3">
+                        <div class="small text-muted fw-semibold mb-1">Reversal &amp; Defisit</div>
+                        <div class="h5 fw-bold mb-1 {{ ($summary['deficit_remaining_total'] ?? 0) > 0 ? 'text-danger' : '' }}">
+                            Rp{{ number_format($summary['reversed_commission_amount'] ?? 0, 0, ',', '.') }}
                         </div>
-                        <div class="small text-muted">Rp{{ number_format($summary['pending_payouts_amount'], 0, ',', '.') }}</div>
+                        <div class="small text-muted">
+                            Sisa defisit: Rp{{ number_format($summary['deficit_remaining_total'] ?? 0, 0, ',', '.') }}
+                            · Offset: Rp{{ number_format($summary['deficit_offset_total'] ?? 0, 0, ',', '.') }}
+                        </div>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-xl-3">
                 <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
                     <div class="card-body p-3">
-                        <div class="small text-muted fw-semibold mb-1">Pending Clearance</div>
-                        <div class="h4 fw-bold mb-1">Rp{{ number_format($summary['pending_commission_amount'], 0, ',', '.') }}</div>
-                        <div class="small text-muted">Masa kliring {{ $settings->clearance_hours }} jam</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-xl-3">
-                <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
-                    <div class="card-body p-3">
-                        <div class="small text-muted fw-semibold mb-1">Total Dicairkan</div>
-                        <div class="h4 fw-bold mb-1 text-success">Rp{{ number_format($summary['approved_payouts_amount'], 0, ',', '.') }}</div>
-                        <div class="small text-muted">Pencairan disetujui</div>
+                        <div class="small text-muted fw-semibold mb-1">Pencairan (Pending / Disetujui)</div>
+                        <div class="h5 fw-bold mb-1 text-success">Rp{{ number_format($summary['approved_payouts_amount'], 0, ',', '.') }}</div>
+                        <div class="small text-muted">
+                            Menunggu ({{ number_format($summary['pending_payouts_count'], 0, ',', '.') }}): Rp{{ number_format($summary['pending_payouts_amount'], 0, ',', '.') }}
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        {{-- ================= KASUS HOLD & REVIEW DEFISIT AFFILIATE ================= --}}
+        @if (isset($heldAffiliates) && $heldAffiliates->isNotEmpty())
+            <div class="card border-warning shadow-sm mb-4" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h6 class="mb-0 fw-bold text-warning-emphasis">Affiliate Ditahan (Hold &amp; Review Defisit Pasca-Pencairan)</h6>
+                            <span class="text-muted small">Penarikan baru ditahan otomatis hingga admin meninjau bukti transaksi dan membuka kembali pencairan. Pembukaan hold tidak menghapus defisit.</span>
+                        </div>
+                        <span class="badge bg-warning text-dark px-3 py-2">{{ $heldAffiliates->count() }} akun ditahan</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr class="small text-muted">
+                                    <th>Affiliate</th>
+                                    <th>Waktu &amp; Alasan Hold</th>
+                                    <th>Transaksi Sumber Defisit</th>
+                                    <th class="text-end">Defisit / Offset / Sisa</th>
+                                    <th class="text-end">Saldo Tersedia</th>
+                                    <th style="min-width:270px;">Tindakan Admin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($heldAffiliates as $hAff)
+                                    @php
+                                        $hBal = $balanceMap[$hAff->id] ?? [
+                                            'deficit_recorded_total' => 0,
+                                            'deficit_offset_total' => 0,
+                                            'deficit_remaining' => 0,
+                                            'available_balance' => 0,
+                                        ];
+                                    @endphp
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold font-monospace">{{ $hAff->referral_code }}</div>
+                                            <div class="small text-muted">{{ $hAff->customer?->name ?? '-' }}</div>
+                                        </td>
+                                        <td class="small">
+                                            <div class="fw-semibold">{{ $hAff->payout_held_at?->format('d/m/Y H:i') ?? '-' }}</div>
+                                            <div class="text-muted">{{ $hAff->payout_hold_reason ?? '-' }}</div>
+                                        </td>
+                                        <td class="small">
+                                            @forelse ($hAff->deficitAdjustments as $adj)
+                                                <div class="mb-1">
+                                                    <span class="font-monospace fw-semibold">{{ $adj->transaction?->reference ?? '-' }}</span>
+                                                    — <span class="text-danger">Rp{{ number_format($adj->deficit_amount, 0, ',', '.') }}</span>
+                                                    <span class="text-muted">({{ $adj->created_at?->format('d/m H:i') }})</span>
+                                                </div>
+                                            @empty
+                                                <span class="text-muted">-</span>
+                                            @endforelse
+                                        </td>
+                                        <td class="text-end small text-nowrap">
+                                            <div>Tercatat: <strong>Rp{{ number_format($hBal['deficit_recorded_total'], 0, ',', '.') }}</strong></div>
+                                            <div class="text-primary">Offset: Rp{{ number_format($hBal['deficit_offset_total'], 0, ',', '.') }}</div>
+                                            <div class="{{ $hBal['deficit_remaining'] > 0 ? 'text-danger fw-bold' : 'text-success fw-bold' }}">
+                                                Sisa: Rp{{ number_format($hBal['deficit_remaining'], 0, ',', '.') }}
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold text-nowrap">Rp{{ number_format($hBal['available_balance'], 0, ',', '.') }}</td>
+                                        <td>
+                                            <form method="POST" action="{{ route('affiliates.resolve-hold', $hAff) }}" class="d-flex flex-column gap-1">
+                                                @csrf
+                                                <input type="text" name="resolution_note" class="form-control form-control-sm"
+                                                       placeholder="Catatan hasil tinjauan admin (wajib)" minlength="5" required>
+                                                <button type="submit" class="btn btn-success btn-sm text-nowrap">
+                                                    Selesaikan &amp; Buka Pencairan
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         {{-- ================= 1. PENGATURAN KOMISI & KEBIJAKAN ================= --}}
         <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
@@ -173,12 +261,13 @@
                                 <th class="text-end">Referral</th>
                                 <th class="text-end">Pending</th>
                                 <th class="text-end">Tersedia</th>
+                                <th class="text-end">Defisit / Offset</th>
                                 <th style="min-width:300px;">Kelola Status</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($affiliates as $aff)
-                                @php $bal = $balanceMap[$aff->id] ?? ['pending_clearance' => 0, 'available_balance' => 0]; @endphp
+                                @php $bal = $balanceMap[$aff->id] ?? ['pending_clearance' => 0, 'available_balance' => 0, 'deficit_remaining' => 0, 'deficit_offset_total' => 0]; @endphp
                                 <tr>
                                     <td class="fw-bold font-monospace text-nowrap">{{ $aff->referral_code }}</td>
                                     <td>
@@ -192,11 +281,24 @@
                                                 : ($aff->status === 'suspended' ? 'bg-warning text-dark' : 'bg-danger');
                                         @endphp
                                         <span class="badge {{ $badgeClass }} text-uppercase" style="font-size:.7rem;">{{ $aff->status }}</span>
+                                        @if ($aff->isPayoutHeld())
+                                            <span class="badge bg-warning text-dark d-block mt-1" style="font-size:.65rem;">HOLD PAYOUT</span>
+                                        @endif
                                     </td>
                                     <td class="text-end text-nowrap">{{ number_format($aff->clicks_count, 0, ',', '.') }}</td>
                                     <td class="text-end text-nowrap">{{ number_format($aff->referred_customers_count, 0, ',', '.') }}</td>
                                     <td class="text-end text-nowrap">Rp{{ number_format($bal['pending_clearance'], 0, ',', '.') }}</td>
                                     <td class="text-end fw-bold text-nowrap">Rp{{ number_format($bal['available_balance'], 0, ',', '.') }}</td>
+                                    <td class="text-end small text-nowrap">
+                                        @if (($bal['deficit_remaining'] ?? 0) > 0 || ($bal['deficit_offset_total'] ?? 0) > 0)
+                                            <div class="{{ ($bal['deficit_remaining'] ?? 0) > 0 ? 'text-danger fw-semibold' : 'text-success' }}">
+                                                Sisa: Rp{{ number_format($bal['deficit_remaining'] ?? 0, 0, ',', '.') }}
+                                            </div>
+                                            <div class="text-muted">Offset: Rp{{ number_format($bal['deficit_offset_total'] ?? 0, 0, ',', '.') }}</div>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         <form method="POST" action="{{ route('affiliates.status', $aff) }}" class="d-flex flex-wrap gap-1 align-items-center">
                                             @csrf
@@ -214,7 +316,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">Belum ada affiliate terdaftar.</td>
+                                    <td colspan="9" class="text-center text-muted py-4">Belum ada affiliate terdaftar.</td>
                                 </tr>
                             @endforelse
                         </tbody>

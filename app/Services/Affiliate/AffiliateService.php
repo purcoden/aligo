@@ -5,6 +5,7 @@ namespace App\Services\Affiliate;
 use App\Models\Affiliate;
 use App\Models\AffiliateAuditLog;
 use App\Models\AffiliateCommission;
+use App\Models\AffiliateDeficitAdjustment;
 use App\Models\AffiliatePayout;
 use App\Models\AffiliateSetting;
 use App\Models\Customer;
@@ -307,6 +308,11 @@ class AffiliateService
                 if ($tx->customer_email && $affiliate->customer && strtolower($tx->customer_email) === strtolower((string) $affiliate->customer->email)) {
                     return null;
                 }
+                $txPhone = Customer::normalizePhone($tx->customer_phone);
+                $ownerPhone = $affiliate->customer ? Customer::normalizePhone($affiliate->customer->phone) : null;
+                if ($txPhone !== null && $ownerPhone !== null && $txPhone === $ownerPhone) {
+                    return null;
+                }
 
                 $sellPrice = (int) $tx->sell_price;
                 $costPrice = (int) $tx->cost_price;
@@ -320,7 +326,7 @@ class AffiliateService
                     return null;
                 }
 
-                $commissionAmount = (int) floor($margin * ((float) $settings->commission_percent / 100));
+                $commissionAmount = self::calculateCommissionAmount($margin, (float) $settings->commission_percent);
                 if ($commissionAmount <= 0) {
                     return null;
                 }
@@ -366,11 +372,26 @@ class AffiliateService
 
     /**
      * Pembatalan / reversal komisi saat refund (immutable ledger).
+     *
+     * Mengunci baris `affiliates` terlebih dahulu (lock ordering seragam dengan
+     * requestPayout/approvePayout/rejectPayout) agar bebas race condition dan deadlock.
      */
     public function reverseCommissionForTransaction(VipTransaction $transaction, string $reason = 'Transaksi di-refund', ?User $actor = null): ?AffiliateCommission
     {
+        $affiliateId = AffiliateCommission::where('vip_transaction_id', $transaction->getKey())
+            ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
+            ->value('affiliate_id');
+
+        if ($affiliateId === null) {
+            return null;
+        }
+
         try {
-            return DB::transaction(function () use ($transaction, $reason, $actor): ?AffiliateCommission {
+            return DB::transaction(function () use ($transaction, $affiliateId, $reason, $actor): ?AffiliateCommission {
+                // Kunci agregat affiliate terlebih dahulu agar konsisten dengan jalur payout.
+                /** @var Affiliate|null $lockedAffiliate */
+                $lockedAffiliate = Affiliate::whereKey((int) $affiliateId)->lockForUpdate()->first();
+
                 /** @var AffiliateCommission|null $credit */
                 $credit = AffiliateCommission::where('vip_transaction_id', $transaction->getKey())
                     ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
@@ -383,12 +404,20 @@ class AffiliateService
 
                 $existingReversal = AffiliateCommission::where('vip_transaction_id', $transaction->getKey())
                     ->where('entry_type', AffiliateCommission::ENTRY_REVERSAL)
+                    ->lockForUpdate()
                     ->first();
                 if ($existingReversal !== null) {
                     return $existingReversal;
                 }
 
                 $wasPending = $credit->status === AffiliateCommission::STATUS_PENDING_CLEARANCE;
+                $approvedPayouts = (int) AffiliatePayout::where('affiliate_id', $credit->affiliate_id)
+                    ->where('status', AffiliatePayout::STATUS_APPROVED)
+                    ->sum('amount');
+                $rawBefore = $wasPending
+                    ? 0
+                    : ($this->netClearedCommissionPool((int) $credit->affiliate_id) - $approvedPayouts);
+
                 $credit->forceFill([
                     'status' => $wasPending ? AffiliateCommission::STATUS_CANCELED : AffiliateCommission::STATUS_REVERSED,
                     'reversed_at' => now(),
@@ -424,6 +453,80 @@ class AffiliateService
                     ],
                 );
 
+                // Deteksi dampak reversal terhadap payout pending maupun payout yang sudah disetujui
+                // tanpa menghapus histori payout secara destruktif.
+                if (! $wasPending) {
+                    $netPool = $this->netClearedCommissionPool((int) $credit->affiliate_id);
+                    $pendingPayouts = (int) AffiliatePayout::where('affiliate_id', $credit->affiliate_id)
+                        ->where('status', AffiliatePayout::STATUS_PENDING)
+                        ->sum('amount');
+
+                    $afterApproved = $netPool - $approvedPayouts;
+
+                    if ($pendingPayouts > 0 && $afterApproved < $pendingPayouts) {
+                        $this->audit(
+                            affiliateId: $credit->affiliate_id,
+                            actorType: 'system',
+                            actorId: null,
+                            action: 'commission.reversed_with_pending_payout',
+                            description: 'Reversal menyebabkan pengajuan penarikan pending melebihi saldo tersedia; persetujuan payout ditahan untuk tinjauan admin.',
+                            meta: [
+                                'vip_transaction_id' => $transaction->getKey(),
+                                'reference' => $transaction->reference,
+                                'pending_payouts' => $pendingPayouts,
+                                'backing_available' => max(0, $afterApproved),
+                            ],
+                        );
+                    }
+
+                    // Opsi C (Hold & Review + Auto-Offset Transparan):
+                    // Reversal setelah payout dibayarkan mencatat penyesuaian defisit immutable
+                    // dan otomatis menahan pengajuan/persetujuan payout baru sampai admin meninjau.
+                    $incrementalDeficit = max(0, -$afterApproved) - max(0, -$rawBefore);
+                    if ($incrementalDeficit > 0) {
+                        AffiliateDeficitAdjustment::firstOrCreate(
+                            ['vip_transaction_id' => $transaction->getKey()],
+                            [
+                                'affiliate_id' => $credit->affiliate_id,
+                                'affiliate_commission_id' => $reversal->getKey(),
+                                'deficit_amount' => $incrementalDeficit,
+                                'reason' => Str::limit($reason, 250),
+                                'created_by' => $actor?->getKey(),
+                                'created_at' => now(),
+                            ]
+                        );
+
+                        $holdReason = "Penarikan ditahan untuk tinjauan admin akibat refund transaksi {$transaction->reference} setelah pencairan komisi.";
+
+                        if ($lockedAffiliate !== null) {
+                            $lockedAffiliate->forceFill([
+                                'payout_hold' => true,
+                                'payout_hold_reason' => Str::limit($holdReason, 250),
+                                'payout_held_at' => $lockedAffiliate->payout_held_at ?? now(),
+                                'payout_hold_resolved_at' => null,
+                                'payout_hold_resolved_by' => null,
+                                'payout_hold_resolution_note' => null,
+                            ])->save();
+                        }
+
+                        $this->audit(
+                            affiliateId: $credit->affiliate_id,
+                            actorType: 'system',
+                            actorId: null,
+                            action: 'commission.reversed_after_payout_deficit',
+                            description: 'Reversal pasca-pencairan mencatat defisit Rp'.number_format($incrementalDeficit, 0, ',', '.').' dan menahan payout baru hingga tinjauan admin selesai.',
+                            meta: [
+                                'vip_transaction_id' => $transaction->getKey(),
+                                'reference' => $transaction->reference,
+                                'deficit_amount' => $incrementalDeficit,
+                                'total_deficit_remaining' => max(0, -$afterApproved),
+                                'approved_payouts' => $approvedPayouts,
+                                'payout_hold' => true,
+                            ],
+                        );
+                    }
+                }
+
                 return $reversal;
             });
         } catch (UniqueConstraintViolationException) {
@@ -434,88 +537,197 @@ class AffiliateService
     }
 
     /**
-     * Promosikan komisi pending_clearance yang sudah melewati 24 jam menjadi available.
+     * Hitung nominal komisi integer Rupiah (floor) menggunakan aritmatika integer eksak
+     * berbasis basis point (persen * 100) agar bebas galat floating-point IEEE-754.
      */
-    public function clearMaturedCommissions(?int $affiliateId = null): int
+    public static function calculateCommissionAmount(int $margin, float $percent): int
+    {
+        if ($margin <= 0 || $percent <= 0) {
+            return 0;
+        }
+
+        $basisPoints = (int) round($percent * 100);
+
+        return intdiv($margin * $basisPoints, 10000);
+    }
+
+    /**
+     * Promosikan komisi pending_clearance yang sudah melewati masa tunggu menjadi available.
+     *
+     * Idempoten, aman terhadap proses bersamaan (per-row lockForUpdate di dalam transaksi DB),
+     * memverifikasi ulang kelayakan transaksi (wajib PAID & SUCCESS tanpa reversal),
+     * dan mencatat setiap perpindahan saldo pada affiliate_audit_logs.
+     *
+     * @param  int|list<int>|null  $affiliateIds
+     */
+    public function clearMaturedCommissions(int|array|null $affiliateIds = null): int
     {
         $query = AffiliateCommission::query()
             ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
             ->where('status', AffiliateCommission::STATUS_PENDING_CLEARANCE)
             ->whereNotNull('available_at')
-            ->where('available_at', '<=', now());
+            ->where('available_at', '<=', now())
+            ->orderBy('id');
 
-        if ($affiliateId !== null) {
-            $query->where('affiliate_id', $affiliateId);
+        if (is_int($affiliateIds)) {
+            $query->where('affiliate_id', $affiliateIds);
+        } elseif (is_array($affiliateIds)) {
+            $ids = array_values(array_unique(array_filter(array_map('intval', $affiliateIds), fn (int $id) => $id > 0)));
+            if ($ids === []) {
+                return 0;
+            }
+            $query->whereIn('affiliate_id', $ids);
         }
 
-        return $query->update([
-            'status' => AffiliateCommission::STATUS_AVAILABLE,
-            'cleared_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $candidateIds = $query->pluck('id');
+        if ($candidateIds->isEmpty()) {
+            return 0;
+        }
+
+        $promoted = 0;
+
+        foreach ($candidateIds as $commissionId) {
+            $didPromote = DB::transaction(function () use ($commissionId): bool {
+                /** @var AffiliateCommission|null $credit */
+                $credit = AffiliateCommission::whereKey($commissionId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($credit === null
+                    || $credit->entry_type !== AffiliateCommission::ENTRY_CREDIT
+                    || $credit->status !== AffiliateCommission::STATUS_PENDING_CLEARANCE
+                    || $credit->available_at === null
+                    || $credit->available_at->gt(now())) {
+                    return false;
+                }
+
+                $hasReversal = AffiliateCommission::where('vip_transaction_id', $credit->vip_transaction_id)
+                    ->where('entry_type', AffiliateCommission::ENTRY_REVERSAL)
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($hasReversal) {
+                    $credit->forceFill([
+                        'status' => AffiliateCommission::STATUS_CANCELED,
+                        'reversed_at' => $credit->reversed_at ?? now(),
+                        'reason' => $credit->reason ?? 'Transaksi sudah memiliki reversal.',
+                    ])->save();
+
+                    return false;
+                }
+
+                /** @var VipTransaction|null $tx */
+                $tx = VipTransaction::whereKey($credit->vip_transaction_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($tx === null
+                    || $tx->payment_status !== VipTransaction::PAY_PAID
+                    || $tx->status !== VipTransaction::STATUS_SUCCESS) {
+                    $reason = $tx === null
+                        ? 'Transaksi asal tidak ditemukan saat clearance.'
+                        : "Transaksi tidak lagi memenuhi syarat saat clearance (payment={$tx->payment_status}, status={$tx->status}).";
+
+                    $credit->forceFill([
+                        'status' => AffiliateCommission::STATUS_CANCELED,
+                        'reversed_at' => now(),
+                        'reason' => $reason,
+                    ])->save();
+
+                    AffiliateCommission::create([
+                        'affiliate_id' => $credit->affiliate_id,
+                        'vip_transaction_id' => $credit->vip_transaction_id,
+                        'referred_customer_id' => $credit->referred_customer_id,
+                        'entry_type' => AffiliateCommission::ENTRY_REVERSAL,
+                        'status' => AffiliateCommission::STATUS_REVERSED,
+                        'sell_price_snapshot' => $credit->sell_price_snapshot,
+                        'cost_price_snapshot' => $credit->cost_price_snapshot,
+                        'margin_snapshot' => $credit->margin_snapshot,
+                        'commission_percent_snapshot' => $credit->commission_percent_snapshot,
+                        'amount' => -abs((int) $credit->amount),
+                        'reversed_at' => now(),
+                        'reason' => $reason,
+                    ]);
+
+                    $this->audit(
+                        affiliateId: $credit->affiliate_id,
+                        actorType: 'system',
+                        actorId: null,
+                        action: 'commission.clearance_blocked',
+                        description: 'Clearance komisi Rp'.number_format(abs((int) $credit->amount), 0, ',', '.')." dibatalkan: {$reason}",
+                        meta: [
+                            'commission_id' => $credit->getKey(),
+                            'vip_transaction_id' => $credit->vip_transaction_id,
+                            'amount' => (int) $credit->amount,
+                        ],
+                    );
+
+                    return false;
+                }
+
+                $clearedAt = now();
+                $credit->forceFill([
+                    'status' => AffiliateCommission::STATUS_AVAILABLE,
+                    'cleared_at' => $clearedAt,
+                ])->save();
+
+                $this->audit(
+                    affiliateId: $credit->affiliate_id,
+                    actorType: 'system',
+                    actorId: null,
+                    action: 'commission.cleared',
+                    description: 'Komisi Rp'.number_format((int) $credit->amount, 0, ',', '.')." dari {$tx->reference} berpindah ke Saldo Tersedia.",
+                    meta: [
+                        'commission_id' => $credit->getKey(),
+                        'vip_transaction_id' => $credit->vip_transaction_id,
+                        'reference' => $tx->reference,
+                        'amount' => (int) $credit->amount,
+                        'available_at' => $credit->available_at->toIso8601String(),
+                        'cleared_at' => $clearedAt->toIso8601String(),
+                    ],
+                );
+
+                return true;
+            });
+
+            if ($didPromote) {
+                $promoted++;
+            }
+        }
+
+        return $promoted;
     }
 
     /**
-     * Hitung ringkasan saldo & statistik komisi affiliate secara akurat dari ledger.
+     * Perkiraan waktu tercepat komisi pending milik affiliate berpindah ke Saldo Tersedia.
+     */
+    public function nextPendingAvailableAt(Affiliate $affiliate): ?\Illuminate\Support\Carbon
+    {
+        $min = AffiliateCommission::where('affiliate_id', $affiliate->getKey())
+            ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
+            ->where('status', AffiliateCommission::STATUS_PENDING_CLEARANCE)
+            ->whereNotNull('available_at')
+            ->min('available_at');
+
+        return $min ? \Illuminate\Support\Carbon::parse($min) : null;
+    }
+
+    /**
+     * Hitung ringkasan saldo & statistik komisi satu affiliate menggunakan satu sumber
+     * perhitungan ledger tunggal (`balancesForMany`) agar 100% sinkron antara member,
+     * admin, dan proses payout.
      *
      * @return array<string, int>
      */
     public function balances(Affiliate $affiliate): array
     {
-        $this->clearMaturedCommissions($affiliate->getKey());
-
-        $pendingClearance = (int) AffiliateCommission::where('affiliate_id', $affiliate->getKey())
-            ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
-            ->where('status', AffiliateCommission::STATUS_PENDING_CLEARANCE)
-            ->sum('amount');
-
-        $clearedCredits = (int) AffiliateCommission::where('affiliate_id', $affiliate->getKey())
-            ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
-            ->whereIn('status', [AffiliateCommission::STATUS_AVAILABLE, AffiliateCommission::STATUS_REVERSED])
-            ->sum('amount');
-
-        // Reversal dari komisi yang sebelumnya sudah available mengurangi saldo tersedia.
-        // Reversal dari komisi yang masih pending_clearance tidak mengurangi saldo tersedia
-        // (karena kreditnya berstatus canceled dan tidak masuk $clearedCredits).
-        $availableReversals = (int) AffiliateCommission::query()
-            ->from('affiliate_commissions as rev')
-            ->join('affiliate_commissions as cr', function ($join): void {
-                $join->on('cr.vip_transaction_id', '=', 'rev.vip_transaction_id')
-                    ->where('cr.entry_type', '=', AffiliateCommission::ENTRY_CREDIT);
-            })
-            ->where('rev.affiliate_id', $affiliate->getKey())
-            ->where('rev.entry_type', AffiliateCommission::ENTRY_REVERSAL)
-            ->where('cr.status', AffiliateCommission::STATUS_REVERSED)
-            ->sum('rev.amount'); // bernilai negatif
-
-        $reversedTotal = (int) abs((int) AffiliateCommission::where('affiliate_id', $affiliate->getKey())
-            ->where('entry_type', AffiliateCommission::ENTRY_REVERSAL)
-            ->sum('amount'));
-
-        $pendingPayouts = (int) AffiliatePayout::where('affiliate_id', $affiliate->getKey())
-            ->where('status', AffiliatePayout::STATUS_PENDING)
-            ->sum('amount');
-
-        $approvedPayouts = (int) AffiliatePayout::where('affiliate_id', $affiliate->getKey())
-            ->where('status', AffiliatePayout::STATUS_APPROVED)
-            ->sum('amount');
-
-        $availableBalance = max(0, $clearedCredits + $availableReversals - $pendingPayouts - $approvedPayouts);
-        $totalEarned = max(0, $pendingClearance + $clearedCredits + $availableReversals);
-
-        return [
-            'total_earned' => $totalEarned,
-            'pending_clearance' => $pendingClearance,
-            'available_balance' => $availableBalance,
-            'reversed_total' => $reversedTotal,
-            'pending_payouts' => $pendingPayouts,
-            'withdrawn_total' => $approvedPayouts,
-        ];
+        return $this->balancesForMany([$affiliate->getKey()])[$affiliate->getKey()];
     }
 
     /**
-     * Hitung saldo & statistik komisi banyak affiliate sekaligus dalam 3 query GROUP BY
-     * (menghilangkan 105+ N+1 query di halaman admin /admin/affiliates).
+     * Satu sumber kebenaran perhitungan saldo & defisit/auto-offset dari ledger immutable.
+     * Berjalan dalam maksimal 4 query (termasuk pengecekan clearance) untuk banyak affiliate
+     * sekaligus (menghilangkan N+1 di dashboard admin).
      *
      * @param  list<int>  $affiliateIds
      * @return array<int, array<string, int>>
@@ -527,6 +739,8 @@ class AffiliateService
             return [];
         }
 
+        $this->clearMaturedCommissions($ids);
+
         $creditType = AffiliateCommission::ENTRY_CREDIT;
         $reversalType = AffiliateCommission::ENTRY_REVERSAL;
         $pendingStatus = AffiliateCommission::STATUS_PENDING_CLEARANCE;
@@ -534,30 +748,24 @@ class AffiliateService
         $reversedStatus = AffiliateCommission::STATUS_REVERSED;
 
         $commissionAgg = AffiliateCommission::query()
-            ->whereIn('affiliate_id', $ids)
-            ->groupBy('affiliate_id')
+            ->from('affiliate_commissions as c')
+            ->leftJoin('affiliate_commissions as cr', function ($join) use ($creditType, $reversalType): void {
+                $join->on('cr.vip_transaction_id', '=', 'c.vip_transaction_id')
+                    ->where('cr.entry_type', '=', $creditType)
+                    ->where('c.entry_type', '=', $reversalType);
+            })
+            ->whereIn('c.affiliate_id', $ids)
+            ->groupBy('c.affiliate_id')
             ->selectRaw(
-                'affiliate_id,
-                COALESCE(SUM(CASE WHEN entry_type = ? AND status = ? THEN amount ELSE 0 END), 0) as pending_clearance,
-                COALESCE(SUM(CASE WHEN entry_type = ? AND status IN (?, ?) THEN amount ELSE 0 END), 0) as cleared_credits,
-                COALESCE(SUM(CASE WHEN entry_type = ? THEN amount ELSE 0 END), 0) as raw_reversed_total',
-                [$creditType, $pendingStatus, $creditType, $availableStatus, $reversedStatus, $reversalType]
+                'c.affiliate_id,
+                COALESCE(SUM(CASE WHEN c.entry_type = ? AND c.status = ? THEN c.amount ELSE 0 END), 0) as pending_clearance,
+                COALESCE(SUM(CASE WHEN c.entry_type = ? AND c.status IN (?, ?) THEN c.amount ELSE 0 END), 0) as cleared_credits,
+                COALESCE(SUM(CASE WHEN c.entry_type = ? THEN c.amount ELSE 0 END), 0) as raw_reversed_total,
+                COALESCE(SUM(CASE WHEN c.entry_type = ? AND cr.status = ? THEN c.amount ELSE 0 END), 0) as available_reversals',
+                [$creditType, $pendingStatus, $creditType, $availableStatus, $reversedStatus, $reversalType, $reversalType, $reversedStatus]
             )
             ->get()
             ->keyBy('affiliate_id');
-
-        $availableReversals = AffiliateCommission::query()
-            ->from('affiliate_commissions as rev')
-            ->join('affiliate_commissions as cr', function ($join) use ($creditType): void {
-                $join->on('cr.vip_transaction_id', '=', 'rev.vip_transaction_id')
-                    ->where('cr.entry_type', '=', $creditType);
-            })
-            ->whereIn('rev.affiliate_id', $ids)
-            ->where('rev.entry_type', $reversalType)
-            ->where('cr.status', $reversedStatus)
-            ->groupBy('rev.affiliate_id')
-            ->selectRaw('rev.affiliate_id, COALESCE(SUM(rev.amount), 0) as available_reversals')
-            ->pluck('available_reversals', 'affiliate_id');
 
         $payoutPending = AffiliatePayout::STATUS_PENDING;
         $payoutApproved = AffiliatePayout::STATUS_APPROVED;
@@ -574,6 +782,12 @@ class AffiliateService
             ->get()
             ->keyBy('affiliate_id');
 
+        $deficitAgg = AffiliateDeficitAdjustment::query()
+            ->whereIn('affiliate_id', $ids)
+            ->groupBy('affiliate_id')
+            ->selectRaw('affiliate_id, COALESCE(SUM(deficit_amount), 0) as deficit_recorded_total')
+            ->pluck('deficit_recorded_total', 'affiliate_id');
+
         $result = [];
         foreach ($ids as $id) {
             $comm = $commissionAgg->get($id);
@@ -582,21 +796,79 @@ class AffiliateService
             $pendingClearance = (int) ($comm->pending_clearance ?? 0);
             $clearedCredits = (int) ($comm->cleared_credits ?? 0);
             $reversedTotal = abs((int) ($comm->raw_reversed_total ?? 0));
-            $availRev = (int) ($availableReversals[$id] ?? 0);
+            $availRev = (int) ($comm->available_reversals ?? 0);
             $pendingPayouts = (int) ($pay->pending_payouts ?? 0);
             $approvedPayouts = (int) ($pay->approved_payouts ?? 0);
+            $deficitRecorded = (int) ($deficitAgg[$id] ?? 0);
+
+            $rawAfterApproved = $clearedCredits + $availRev - $approvedPayouts;
+            $deficitRemaining = max(0, -$rawAfterApproved);
+            $deficitOffsetTotal = max(0, $deficitRecorded - $deficitRemaining);
 
             $result[$id] = [
                 'total_earned' => max(0, $pendingClearance + $clearedCredits + $availRev),
                 'pending_clearance' => $pendingClearance,
-                'available_balance' => max(0, $clearedCredits + $availRev - $pendingPayouts - $approvedPayouts),
+                'available_balance' => max(0, $rawAfterApproved - $pendingPayouts),
                 'reversed_total' => $reversedTotal,
                 'pending_payouts' => $pendingPayouts,
                 'withdrawn_total' => $approvedPayouts,
+                'deficit_recorded_total' => $deficitRecorded,
+                'deficit_offset_total' => $deficitOffsetTotal,
+                'deficit_remaining' => $deficitRemaining,
             ];
         }
 
         return $result;
+    }
+
+    /**
+     * Ringkasan global untuk dashboard admin, dihitung dari sumber ledger tunggal
+     * (`balancesForMany`) sehingga total Pending, Available, Reversed, Defisit,
+     * dan Payout selalu 100% konsisten dengan saldo tiap affiliate.
+     *
+     * @return array<string, int>
+     */
+    public function globalSummary(): array
+    {
+        $allIds = Affiliate::query()->pluck('id')->all();
+        $map = $allIds !== [] ? $this->balancesForMany($allIds) : [];
+
+        $pendingCommission = 0;
+        $availableCommission = 0;
+        $reversedCommission = 0;
+        $deficitRecorded = 0;
+        $deficitOffset = 0;
+        $deficitRemaining = 0;
+        $pendingPayoutsAmount = 0;
+        $approvedPayoutsAmount = 0;
+
+        foreach ($map as $b) {
+            $pendingCommission += $b['pending_clearance'];
+            $availableCommission += $b['available_balance'];
+            $reversedCommission += $b['reversed_total'];
+            $deficitRecorded += $b['deficit_recorded_total'];
+            $deficitOffset += $b['deficit_offset_total'];
+            $deficitRemaining += $b['deficit_remaining'];
+            $pendingPayoutsAmount += $b['pending_payouts'];
+            $approvedPayoutsAmount += $b['withdrawn_total'];
+        }
+
+        return [
+            'total_affiliates' => count($allIds),
+            'active_affiliates' => Affiliate::where('status', Affiliate::STATUS_ACTIVE)->count(),
+            'restricted_affiliates' => Affiliate::whereIn('status', [Affiliate::STATUS_SUSPENDED, Affiliate::STATUS_DISABLED])->count(),
+            'held_affiliates' => Affiliate::where('payout_hold', true)->count(),
+            'pending_commission_amount' => $pendingCommission,
+            'available_commission_amount' => $availableCommission,
+            'reversed_commission_amount' => $reversedCommission,
+            'deficit_recorded_total' => $deficitRecorded,
+            'deficit_offset_total' => $deficitOffset,
+            'deficit_remaining_total' => $deficitRemaining,
+            'pending_payouts_count' => AffiliatePayout::where('status', AffiliatePayout::STATUS_PENDING)->count(),
+            'pending_payouts_amount' => $pendingPayoutsAmount,
+            'approved_payouts_amount' => $approvedPayoutsAmount,
+            'rejected_payouts_count' => AffiliatePayout::where('status', AffiliatePayout::STATUS_REJECTED)->count(),
+        ];
     }
 
     public function requestPayout(Affiliate $affiliate, int $amount): AffiliatePayout
@@ -609,6 +881,13 @@ class AffiliateService
 
             if (! $locked->isActive()) {
                 throw new RuntimeException('Akun affiliate Anda sedang tidak aktif sehingga tidak dapat mengajukan penarikan.');
+            }
+
+            if ($locked->isPayoutHeld()) {
+                throw new RuntimeException(
+                    'Penarikan komisi sedang ditahan sementara untuk tinjauan admin'
+                    .($locked->payout_hold_reason ? " ({$locked->payout_hold_reason})" : '.')
+                );
             }
 
             if (! $locked->hasPayoutAccount()) {
@@ -650,12 +929,58 @@ class AffiliateService
 
     public function approvePayout(AffiliatePayout $payout, User $admin, string $paymentReference, ?string $adminNote = null): AffiliatePayout
     {
-        return DB::transaction(function () use ($payout, $admin, $paymentReference, $adminNote): AffiliatePayout {
+        $blockedMeta = null;
+
+        $approved = DB::transaction(function () use ($payout, $admin, $paymentReference, $adminNote, &$blockedMeta): ?AffiliatePayout {
+            // Lock ordering seragam: affiliates -> affiliate_payouts
+            /** @var Affiliate $lockedAffiliate */
+            $lockedAffiliate = Affiliate::whereKey($payout->affiliate_id)->lockForUpdate()->firstOrFail();
+
             /** @var AffiliatePayout $locked */
             $locked = AffiliatePayout::whereKey($payout->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== AffiliatePayout::STATUS_PENDING) {
                 throw new RuntimeException('Pengajuan penarikan ini sudah diproses sebelumnya.');
+            }
+
+            if ($lockedAffiliate->isPayoutHeld()) {
+                $blockedMeta = [
+                    'affiliate_id' => (int) $locked->affiliate_id,
+                    'payout_id' => $locked->getKey(),
+                    'reference' => $locked->reference,
+                    'requested_amount' => (int) $locked->amount,
+                    'hold_reason' => $lockedAffiliate->payout_hold_reason,
+                    'block_type' => 'payout_hold',
+                ];
+
+                return null;
+            }
+
+            $this->clearMaturedCommissions((int) $locked->affiliate_id);
+
+            // Verifikasi ulang saldo tersedia aktual di bawah kunci: mencegah persetujuan
+            // payout pending apabila komisi asal telah di-reversal sebelum admin approve.
+            $netPool = $this->netClearedCommissionPool((int) $locked->affiliate_id);
+            $approvedPayouts = (int) AffiliatePayout::where('affiliate_id', $locked->affiliate_id)
+                ->where('status', AffiliatePayout::STATUS_APPROVED)
+                ->sum('amount');
+            $otherPendingPayouts = (int) AffiliatePayout::where('affiliate_id', $locked->affiliate_id)
+                ->where('status', AffiliatePayout::STATUS_PENDING)
+                ->where('id', '!=', $locked->getKey())
+                ->sum('amount');
+
+            $backingAvailable = $netPool - $approvedPayouts - $otherPendingPayouts;
+            if ((int) $locked->amount > $backingAvailable) {
+                $blockedMeta = [
+                    'affiliate_id' => (int) $locked->affiliate_id,
+                    'payout_id' => $locked->getKey(),
+                    'reference' => $locked->reference,
+                    'requested_amount' => (int) $locked->amount,
+                    'backing_available' => max(0, $backingAvailable),
+                    'block_type' => 'insufficient_balance',
+                ];
+
+                return null;
             }
 
             $locked->forceFill([
@@ -684,11 +1009,99 @@ class AffiliateService
 
             return $locked;
         });
+
+        if ($approved === null && $blockedMeta !== null) {
+            if (($blockedMeta['block_type'] ?? '') === 'payout_hold') {
+                $this->audit(
+                    affiliateId: $blockedMeta['affiliate_id'],
+                    actorType: 'admin',
+                    actorId: $admin->getKey(),
+                    action: 'payout.approve_blocked_hold',
+                    description: "Persetujuan penarikan {$blockedMeta['reference']} ditolak sistem karena akun affiliate sedang dalam penahanan payout (Hold & Review).",
+                    meta: $blockedMeta,
+                );
+
+                throw new RuntimeException(
+                    'Penarikan tidak dapat disetujui selama akun affiliate sedang dalam penahanan payout (Hold & Review). Selesaikan tinjauan kasus terlebih dahulu.'
+                );
+            }
+
+            $this->audit(
+                affiliateId: $blockedMeta['affiliate_id'],
+                actorType: 'admin',
+                actorId: $admin->getKey(),
+                action: 'payout.approve_blocked_insufficient_balance',
+                description: "Persetujuan penarikan {$blockedMeta['reference']} ditolak sistem karena saldo tersedia tidak lagi mencukupi (kemungkinan ada reversal komisi).",
+                meta: $blockedMeta,
+            );
+
+            throw new RuntimeException(
+                'Saldo komisi tersedia tidak lagi mencukupi untuk menyetujui penarikan ini (tersedia Rp'
+                .number_format($blockedMeta['backing_available'], 0, ',', '.')
+                .'). Periksa riwayat reversal dan tolak pengajuan jika diperlukan.'
+            );
+        }
+
+        return $approved;
+    }
+
+    /**
+     * Selesaikan peninjauan kasus Hold & Review dan buka kembali pencairan affiliate.
+     *
+     * TIDAK pernah menghapus catatan defisit maupun ledger reversal: bila masih ada
+     * sisa defisit, mekanisme auto-offset dari komisi berikutnya tetap berlaku utuh.
+     */
+    public function resolvePayoutHold(Affiliate $affiliate, User $admin, string $resolutionNote): Affiliate
+    {
+        $cleanNote = trim($resolutionNote);
+        if ($cleanNote === '') {
+            throw new RuntimeException('Catatan hasil tinjauan admin wajib diisi untuk membuka kembali pencairan.');
+        }
+
+        return DB::transaction(function () use ($affiliate, $admin, $cleanNote): Affiliate {
+            /** @var Affiliate $locked */
+            $locked = Affiliate::whereKey($affiliate->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isPayoutHeld()) {
+                throw new RuntimeException('Akun affiliate ini tidak sedang dalam status penahanan payout.');
+            }
+
+            $balances = $this->balances($locked);
+            $previousReason = $locked->payout_hold_reason;
+
+            $locked->forceFill([
+                'payout_hold' => false,
+                'payout_hold_reason' => null,
+                'payout_hold_resolved_at' => now(),
+                'payout_hold_resolved_by' => $admin->getKey(),
+                'payout_hold_resolution_note' => Str::limit($cleanNote, 500),
+            ])->save();
+
+            $this->audit(
+                affiliateId: $locked->getKey(),
+                actorType: 'admin',
+                actorId: $admin->getKey(),
+                action: 'affiliate.payout_hold_resolved',
+                description: "Penahanan payout {$locked->referral_code} diselesaikan admin dan pencairan dibuka kembali ({$cleanNote}).",
+                meta: [
+                    'previous_hold_reason' => $previousReason,
+                    'resolution_note' => $cleanNote,
+                    'deficit_recorded_total' => $balances['deficit_recorded_total'],
+                    'deficit_offset_total' => $balances['deficit_offset_total'],
+                    'deficit_remaining' => $balances['deficit_remaining'],
+                    'available_balance' => $balances['available_balance'],
+                ],
+            );
+
+            return $locked->fresh();
+        });
     }
 
     public function rejectPayout(AffiliatePayout $payout, User $admin, string $reason): AffiliatePayout
     {
         return DB::transaction(function () use ($payout, $admin, $reason): AffiliatePayout {
+            Affiliate::whereKey($payout->affiliate_id)->lockForUpdate()->firstOrFail();
+
             /** @var AffiliatePayout $locked */
             $locked = AffiliatePayout::whereKey($payout->getKey())->lockForUpdate()->firstOrFail();
 
@@ -809,8 +1222,9 @@ class AffiliateService
             return true;
         }
 
-        if (filled($owner->phone) && filled($customer->phone)
-            && $owner->phone === $customer->phone) {
+        $ownerPhone = Customer::normalizePhone($owner->phone);
+        $customerPhone = Customer::normalizePhone($customer->phone);
+        if ($ownerPhone !== null && $customerPhone !== null && $ownerPhone === $customerPhone) {
             return true;
         }
 
@@ -827,6 +1241,30 @@ class AffiliateService
         }
 
         return 'ALG'.Str::upper(Str::random(10));
+    }
+
+    /**
+     * Total bersih komisi yang sudah melewati clearance (kredit available/reversed + reversal terkait).
+     */
+    private function netClearedCommissionPool(int $affiliateId): int
+    {
+        $clearedCredits = (int) AffiliateCommission::where('affiliate_id', $affiliateId)
+            ->where('entry_type', AffiliateCommission::ENTRY_CREDIT)
+            ->whereIn('status', [AffiliateCommission::STATUS_AVAILABLE, AffiliateCommission::STATUS_REVERSED])
+            ->sum('amount');
+
+        $availableReversals = (int) AffiliateCommission::query()
+            ->from('affiliate_commissions as rev')
+            ->join('affiliate_commissions as cr', function ($join): void {
+                $join->on('cr.vip_transaction_id', '=', 'rev.vip_transaction_id')
+                    ->where('cr.entry_type', '=', AffiliateCommission::ENTRY_CREDIT);
+            })
+            ->where('rev.affiliate_id', $affiliateId)
+            ->where('rev.entry_type', AffiliateCommission::ENTRY_REVERSAL)
+            ->where('cr.status', AffiliateCommission::STATUS_REVERSED)
+            ->sum('rev.amount');
+
+        return $clearedCredits + $availableReversals;
     }
 
     /**

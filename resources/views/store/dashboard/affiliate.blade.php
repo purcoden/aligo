@@ -38,8 +38,8 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <div class="p-3 rounded border bg-light h-100">
-                            <strong class="d-block mb-1">Clearance {{ $settings->clearance_hours }} Jam</strong>
-                            <small class="text-muted">Komisi transaksi sukses masuk pending clearance {{ $settings->clearance_hours }} jam sebelum tersedia dicairkan.</small>
+                            <strong class="d-block mb-1">Masa Tunggu (Pending) {{ $settings->clearance_hours }} Jam</strong>
+                            <small class="text-muted">Komisi baru masuk ke Saldo Pending selama {{ $settings->clearance_hours }} jam. Setelah masa tunggu berakhir dan transaksi memenuhi syarat, saldo berpindah otomatis ke Saldo Tersedia. Hanya Saldo Tersedia yang dapat dicairkan.</small>
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
@@ -83,6 +83,9 @@
                     <span class="badge {{ $affiliate->isActive() ? 'bg-light-green text-green' : 'bg-light-pink text-pink' }}">
                         {{ strtoupper($affiliate->status) }}
                     </span>
+                    @if ($affiliate->isPayoutHeld())
+                        <span class="badge bg-warning text-dark">PENARIKAN DITAHAN</span>
+                    @endif
                     <span class="badge bg-light-blue text-blue">Kode: {{ $affiliate->referral_code }}</span>
                 </div>
             </div>
@@ -94,6 +97,17 @@
                         @if ($affiliate->disabled_reason)
                             <div class="mt-1"><strong>Alasan:</strong> {{ $affiliate->disabled_reason }}</div>
                         @endif
+                    </div>
+                @endif
+
+                @if ($affiliate->isPayoutHeld())
+                    <div class="alert alert-warning mb-3" role="alert">
+                        <strong>Penarikan Komisi Sedang Ditahan (Hold &amp; Review).</strong>
+                        <div class="mt-1">{{ $affiliate->payout_hold_reason ?: 'Akun Anda sedang dalam pemeriksaan admin akibat penyesuaian/reversal komisi.' }}</div>
+                        @if ($affiliate->payout_held_at)
+                            <small class="d-block text-muted mt-1">Ditahan sejak: {{ $affiliate->payout_held_at->format('d/m/Y H:i') }}</small>
+                        @endif
+                        <small class="d-block mt-1">Komisi baru tetap berjalan dan secara otomatis menutup sisa defisit terlebih dahulu. Penarikan akan dibuka kembali setelah admin menyelesaikan tinjauan.</small>
                     </div>
                 @endif
 
@@ -110,32 +124,108 @@
             </div>
         </div>
 
-        {{-- 4 KPI Statistik Affiliate (Komponen Asli Admin) --}}
-        <div class="row g-3 mb-4">
-            <div class="col-6 col-lg-3">
+        {{-- KPI Statistik & Pemisahan Saldo Pending / Tersedia --}}
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3">
                 <div class="card h-100"><div class="card-body">
-                    <small class="text-muted d-block">Total Klik</small>
-                    <h4 class="mb-0 fw-bold">{{ number_format($stats['clicks'], 0, ',', '.') }}</h4>
+                    <small class="text-muted d-block">Saldo Pending ({{ $settings->clearance_hours }} Jam)</small>
+                    <h4 class="mb-1 fw-bold text-warning">Rp{{ number_format($balances['pending_clearance'], 0, ',', '.') }}</h4>
+                    @if (($balances['pending_clearance'] ?? 0) > 0 && isset($nextAvailableAt) && $nextAvailableAt)
+                        <small class="text-muted d-block">Perkiraan tersedia: {{ $nextAvailableAt->format('d/m/Y H:i') }}</small>
+                    @else
+                        <small class="text-muted d-block">Menunggu masa tunggu {{ $settings->clearance_hours }} jam</small>
+                    @endif
                 </div></div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-xl-3">
                 <div class="card h-100"><div class="card-body">
-                    <small class="text-muted d-block">Referral Mendaftar</small>
-                    <h4 class="mb-0 fw-bold">{{ number_format($stats['registered_count'], 0, ',', '.') }}</h4>
+                    <small class="text-muted d-block">Saldo Tersedia</small>
+                    <h4 class="mb-1 fw-bold text-success">Rp{{ number_format($balances['available_balance'], 0, ',', '.') }}</h4>
+                    <small class="text-muted d-block">Siap dicairkan (min. Rp{{ number_format($settings->min_withdrawal_rupiah, 0, ',', '.') }})</small>
                 </div></div>
             </div>
-            <div class="col-6 col-lg-3">
-                <div class="card h-100"><div class="card-body">
-                    <small class="text-muted d-block">Komisi Tersedia</small>
-                    <h4 class="mb-0 fw-bold text-success">Rp{{ number_format($balances['available_balance'], 0, ',', '.') }}</h4>
-                </div></div>
-            </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-xl-3">
                 <div class="card h-100"><div class="card-body">
                     <small class="text-muted d-block">Total Komisi</small>
-                    <h4 class="mb-0 fw-bold text-primary">Rp{{ number_format($balances['total_earned'], 0, ',', '.') }}</h4>
+                    <h4 class="mb-1 fw-bold text-primary">Rp{{ number_format($balances['total_earned'], 0, ',', '.') }}</h4>
+                    <small class="text-muted d-block">Dicairkan: Rp{{ number_format($balances['withdrawn_total'], 0, ',', '.') }}</small>
                 </div></div>
             </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100"><div class="card-body">
+                    <small class="text-muted d-block">Klik / Referral Mendaftar</small>
+                    <h4 class="mb-1 fw-bold">{{ number_format($stats['clicks'], 0, ',', '.') }} <span class="fs-6 fw-normal text-muted">/ {{ number_format($stats['registered_count'], 0, ',', '.') }}</span></h4>
+                    <small class="text-muted d-block">Bertransaksi: {{ number_format($stats['transacting_count'], 0, ',', '.') }}</small>
+                </div></div>
+            </div>
+        </div>
+
+        {{-- Transparansi Defisit & Auto-Offset (jika pernah ada reversal pasca-payout) --}}
+        @if (($balances['deficit_recorded_total'] ?? 0) > 0 || $affiliate->isPayoutHeld())
+            <div class="card border-warning mb-4">
+                <div class="card-header bg-warning-subtle d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h6 class="mb-0 fw-bold">Penyesuaian Defisit &amp; Auto-Offset Komisi</h6>
+                    <span class="badge {{ ($balances['deficit_remaining'] ?? 0) > 0 ? 'bg-warning text-dark' : 'bg-success' }}">
+                        {{ ($balances['deficit_remaining'] ?? 0) > 0 ? 'Menunggu Pelunasan Auto-Offset' : 'Defisit Tertutup' }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-4">
+                            <small class="text-muted d-block">Total Defisit Tercatat</small>
+                            <strong class="fs-6">Rp{{ number_format($balances['deficit_recorded_total'] ?? 0, 0, ',', '.') }}</strong>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <small class="text-muted d-block">Saldo Digunakan untuk Menutup Defisit (Auto-Offset)</small>
+                            <strong class="fs-6 text-primary">Rp{{ number_format($balances['deficit_offset_total'] ?? 0, 0, ',', '.') }}</strong>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <small class="text-muted d-block">Sisa Defisit</small>
+                            <strong class="fs-6 {{ ($balances['deficit_remaining'] ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
+                                Rp{{ number_format($balances['deficit_remaining'] ?? 0, 0, ',', '.') }}
+                            </strong>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-2">
+                        Apabila transaksi referral di-refund setelah komisi dicairkan, komisi berikutnya yang sudah melewati masa tunggu {{ $settings->clearance_hours }} jam otomatis digunakan menutup defisit terlebih dahulu sebelum masuk ke Saldo Tersedia. Pembukaan kembali penarikan memerlukan penyelesaian tinjauan oleh admin.
+                    </p>
+                    @if (isset($deficitAdjustments) && $deficitAdjustments->isNotEmpty())
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr class="small text-muted">
+                                        <th>Waktu</th>
+                                        <th>Transaksi Sumber</th>
+                                        <th class="text-end">Nominal Defisit</th>
+                                        <th>Alasan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($deficitAdjustments as $adj)
+                                        <tr class="small">
+                                            <td>{{ $adj->created_at?->format('d/m/Y H:i') }}</td>
+                                            <td class="font-monospace">{{ $adj->transaction?->reference ?? '-' }}</td>
+                                            <td class="text-end fw-semibold text-danger">Rp{{ number_format($adj->deficit_amount, 0, ',', '.') }}</td>
+                                            <td>{{ $adj->reason }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
+        {{-- Penjelasan Alur Masa Tunggu 24 Jam --}}
+        <div class="alert alert-light border mb-4 small" role="note">
+            <strong class="d-block mb-1">Alur Komisi &amp; Masa Tunggu {{ $settings->clearance_hours }} Jam</strong>
+            <ul class="mb-0 ps-3 text-muted">
+                <li>Komisi baru dari transaksi sukses masuk ke <strong>Saldo Pending</strong>.</li>
+                <li>Komisi menunggu masa tunggu selama <strong>{{ $settings->clearance_hours }} jam</strong> untuk validasi transaksi.</li>
+                <li>Setelah masa tunggu berakhir dan transaksi memenuhi syarat (tidak dibatalkan atau di-refund), saldo berpindah otomatis ke <strong>Saldo Tersedia</strong>.</li>
+                <li>Hanya <strong>Saldo Tersedia</strong> yang dapat dicairkan (minimal Rp{{ number_format($settings->min_withdrawal_rupiah, 0, ',', '.') }}).</li>
+            </ul>
         </div>
 
         {{-- Rekening & Penarikan --}}
@@ -176,15 +266,27 @@
                 <div class="card h-100">
                     <div class="card-header"><h5 class="mb-0">Ajukan Penarikan Komisi</h5></div>
                     <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center p-3 rounded border bg-light mb-3">
-                            <div>
+                        <div class="row g-2 p-3 rounded border bg-light mb-3">
+                            <div class="col-6">
                                 <small class="text-muted d-block">Saldo Tersedia</small>
                                 <strong class="fs-5 text-success">Rp{{ number_format($balances['available_balance'], 0, ',', '.') }}</strong>
                             </div>
-                            <div class="text-end">
-                                <small class="text-muted d-block">Min. Penarikan</small>
-                                <strong>Rp{{ number_format($settings->min_withdrawal_rupiah, 0, ',', '.') }}</strong>
+                            <div class="col-6 text-end">
+                                <small class="text-muted d-block">Saldo Pending ({{ $settings->clearance_hours }} Jam)</small>
+                                <strong class="fs-6 text-warning">Rp{{ number_format($balances['pending_clearance'], 0, ',', '.') }}</strong>
+                                @if (($balances['pending_clearance'] ?? 0) > 0 && isset($nextAvailableAt) && $nextAvailableAt)
+                                    <small class="text-muted d-block">Tersedia ~{{ $nextAvailableAt->format('d/m H:i') }}</small>
+                                @endif
                             </div>
+                            <div class="col-12 border-top pt-2 mt-1 d-flex justify-content-between small text-muted">
+                                <span>Hanya Saldo Tersedia yang dapat dicairkan</span>
+                                <span>Min. <strong class="text-body">Rp{{ number_format($settings->min_withdrawal_rupiah, 0, ',', '.') }}</strong></span>
+                            </div>
+                            @if (($balances['pending_payouts'] ?? 0) > 0)
+                                <div class="col-12 small text-muted">
+                                    Penarikan sedang diproses: <strong class="text-body">Rp{{ number_format($balances['pending_payouts'], 0, ',', '.') }}</strong>
+                                </div>
+                            @endif
                         </div>
 
                         <form id="ag-withdraw-form" method="POST" action="{{ route('storefront.dashboard.affiliate.payout') }}">
@@ -197,8 +299,8 @@
                                        value="{{ old('amount', $balances['available_balance'] >= $settings->min_withdrawal_rupiah ? $balances['available_balance'] : $settings->min_withdrawal_rupiah) }}">
                             </div>
                             <button type="submit" class="btn aligo-btn-primary w-100"
-                                    @disabled(! $affiliate->isActive() || ! $affiliate->hasPayoutAccount() || $balances['available_balance'] < $settings->min_withdrawal_rupiah)>
-                                Ajukan Pencairan
+                                    @disabled(! $affiliate->isActive() || $affiliate->isPayoutHeld() || ! $affiliate->hasPayoutAccount() || $balances['available_balance'] < $settings->min_withdrawal_rupiah)>
+                                {{ $affiliate->isPayoutHeld() ? 'Pencairan Ditahan (Menunggu Tinjauan Admin)' : 'Ajukan Pencairan' }}
                             </button>
                         </form>
                     </div>
@@ -235,7 +337,22 @@
                                         <td class="text-end fw-bold {{ $c->amount >= 0 ? 'text-success' : 'text-danger' }}">
                                             {{ $c->amount >= 0 ? '+' : '' }}Rp{{ number_format($c->amount, 0, ',', '.') }}
                                         </td>
-                                        <td>{{ $c->entry_type === 'reversal' ? 'Reversal' : str_replace('_', ' ', ucfirst($c->status)) }}</td>
+                                        <td>
+                                            @if ($c->entry_type === 'reversal')
+                                                <span class="badge bg-light-pink text-pink">Reversal</span>
+                                            @elseif ($c->status === \App\Models\AffiliateCommission::STATUS_PENDING_CLEARANCE)
+                                                <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+                                                @if ($c->available_at)
+                                                    <small class="d-block text-muted">Tersedia {{ $c->available_at->format('d/m/Y H:i') }}</small>
+                                                @endif
+                                            @elseif ($c->status === \App\Models\AffiliateCommission::STATUS_AVAILABLE)
+                                                <span class="badge bg-light-green text-green">Tersedia</span>
+                                            @elseif ($c->status === \App\Models\AffiliateCommission::STATUS_CANCELED)
+                                                <span class="badge bg-light text-muted border">Dibatalkan</span>
+                                            @else
+                                                <span class="badge bg-light text-dark border">{{ str_replace('_', ' ', ucfirst($c->status)) }}</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>

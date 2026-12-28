@@ -445,6 +445,8 @@ Route::prefix('admin')->group(function () {
                 ->name('settings.update')->middleware('checkAccess:affiliates,edit');
             Route::patch('/{affiliate}/status', [\App\Http\Controllers\Admin\AffiliateController::class, 'updateStatus'])
                 ->whereNumber('affiliate')->name('status')->middleware('checkAccess:affiliates,edit');
+            Route::post('/{affiliate}/resolve-hold', [\App\Http\Controllers\Admin\AffiliateController::class, 'resolveHold'])
+                ->whereNumber('affiliate')->name('resolve-hold')->middleware('checkAccess:affiliates,edit');
             Route::post('/payouts/{payout}/approve', [\App\Http\Controllers\Admin\AffiliateController::class, 'approvePayout'])
                 ->whereNumber('payout')->name('payouts.approve')->middleware('checkAccess:affiliates,edit');
             Route::post('/payouts/{payout}/reject', [\App\Http\Controllers\Admin\AffiliateController::class, 'rejectPayout'])

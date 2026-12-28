@@ -42,6 +42,7 @@ class AffiliateController extends Controller
         $affiliate = $customer->affiliate()->first();
 
         $balances = null;
+        $nextAvailableAt = null;
         $stats = [
             'clicks' => 0,
             'registered_count' => 0,
@@ -49,9 +50,11 @@ class AffiliateController extends Controller
         ];
         $commissions = collect();
         $payouts = collect();
+        $deficitAdjustments = collect();
 
         if ($affiliate !== null) {
             $balances = $this->affiliates->balances($affiliate);
+            $nextAvailableAt = $this->affiliates->nextPendingAvailableAt($affiliate);
 
             $registeredIds = $affiliate->referredCustomers()->pluck('id');
             $transactingCount = $registeredIds->isEmpty()
@@ -78,6 +81,12 @@ class AffiliateController extends Controller
                 ->latest('id')
                 ->limit(30)
                 ->get();
+
+            $deficitAdjustments = $affiliate->deficitAdjustments()
+                ->with('transaction:id,reference,service_name,payment_status,status')
+                ->latest('id')
+                ->limit(20)
+                ->get();
         }
 
         return view('store.dashboard.affiliate', [
@@ -85,9 +94,11 @@ class AffiliateController extends Controller
             'settings' => $settings,
             'affiliate' => $affiliate,
             'balances' => $balances,
+            'nextAvailableAt' => $nextAvailableAt,
             'stats' => $stats,
             'commissions' => $commissions,
             'payouts' => $payouts,
+            'deficitAdjustments' => $deficitAdjustments,
         ]);
     }
 

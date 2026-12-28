@@ -33,6 +33,9 @@ class Affiliate extends Model
     protected function casts(): array
     {
         return [
+            'payout_hold' => 'boolean',
+            'payout_held_at' => 'datetime',
+            'payout_hold_resolved_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'disabled_at' => 'datetime',
             'clicks_count' => 'integer',
@@ -42,6 +45,11 @@ class Affiliate extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function isPayoutHeld(): bool
+    {
+        return (bool) $this->payout_hold;
     }
 
     public function hasPayoutAccount(): bool
@@ -79,5 +87,15 @@ class Affiliate extends Model
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AffiliateAuditLog::class, 'affiliate_id');
+    }
+
+    public function deficitAdjustments(): HasMany
+    {
+        return $this->hasMany(AffiliateDeficitAdjustment::class, 'affiliate_id');
+    }
+
+    public function payoutHoldResolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payout_hold_resolved_by');
     }
 }
