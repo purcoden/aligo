@@ -323,9 +323,22 @@ $(document).on('keyup', '.search-filter', function () {
         if (originalText.toLowerCase().includes(search)) {
             item.show();
             const safeRegex = new RegExp(escapeRegexInput(search), 'gi');
-            const safeHtml = escapeHtmlText(originalText).replace(safeRegex, function (match) {
-                return `<span class="highlight-searchtext">${match}</span>`;
-            });
+            let safeHtml = '';
+            let lastIndex = 0;
+            let match;
+            while ((match = safeRegex.exec(originalText)) !== null) {
+                if (match.index > lastIndex) {
+                    safeHtml += escapeHtmlText(originalText.slice(lastIndex, match.index));
+                }
+                safeHtml += `<span class="highlight-searchtext">${escapeHtmlText(match[0])}</span>`;
+                lastIndex = match.index + match[0].length;
+                if (match[0].length === 0) {
+                    safeRegex.lastIndex++;
+                }
+            }
+            if (lastIndex < originalText.length) {
+                safeHtml += escapeHtmlText(originalText.slice(lastIndex));
+            }
             contentElement.html(safeHtml);
         } else {
             item.hide();

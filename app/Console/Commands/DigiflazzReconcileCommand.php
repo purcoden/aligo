@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Digiflazz\DigiflazzFulfillmentService;
+use App\Services\Payment\OrderAttention;
 use App\Support\Heartbeat;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -47,6 +48,13 @@ class DigiflazzReconcileCommand extends Command
                 ->orderBy('id')->limit($limit)->get()
                 ->each(function (VipTransaction $t) use ($svc, &$sent, &$failed) {
                     $state = $t->dispatch_state;
+
+                    // Pembayaran terlambat setelah voucher dilepas: tahan auto-fulfillment
+                    // sampai admin meninjau (mencegah pemakaian ganda kuota voucher).
+                    if ($t->attention_reason === OrderAttention::LATE_PAYMENT_VOUCHER_RELEASED
+                        || data_get($t->meta, 'late_payment_voucher_released') !== null) {
+                        return;
+                    }
 
                     // rejected = ditolak permanen: hanya operator yang boleh mencoba ulang.
                     if ($state === VipTransaction::DISPATCH_REJECTED) {

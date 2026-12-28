@@ -353,6 +353,15 @@ class Reconciler
             ->each(function (VipTransaction $transaction) use (&$checked, &$fulfilled, &$stuck, &$failed, &$inFlight) {
                 $checked++;
 
+                // Pembayaran terlambat setelah voucher dilepas: tahan auto-fulfillment
+                // sampai admin meninjau (mencegah pemakaian ganda kuota voucher).
+                if ($transaction->attention_reason === OrderAttention::LATE_PAYMENT_VOUCHER_RELEASED
+                    || data_get($transaction->meta, 'late_payment_voucher_released') !== null) {
+                    $stuck++;
+
+                    return;
+                }
+
                 // Sedang dikirim proses lain dan masih dalam jendela: bukan macet,
                 // dan JANGAN dikirim ulang. Dicek ulang di run berikutnya.
                 if ($this->sendingInFlight($transaction)) {

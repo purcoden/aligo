@@ -610,8 +610,8 @@ class AuditRemediationTest extends TestCase
             ['activity' => 'NEW', 'description' => 'Baru', 'created_at' => $recent, 'updated_at' => $recent],
         ]);
         DB::table('catalog_sync_runs')->insert([
-            ['provider' => 'digiflazz', 'mode' => 'development', 'status' => 'ok', 'started_at' => $old, 'created_at' => $old, 'updated_at' => $old],
-            ['provider' => 'digiflazz', 'mode' => 'development', 'status' => 'ok', 'started_at' => $recent, 'created_at' => $recent, 'updated_at' => $recent],
+            ['provider' => 'digiflazz', 'mode' => 'apply', 'status' => 'ok', 'started_at' => $old, 'created_at' => $old, 'updated_at' => $old],
+            ['provider' => 'digiflazz', 'mode' => 'apply', 'status' => 'ok', 'started_at' => $recent, 'created_at' => $recent, 'updated_at' => $recent],
         ]);
 
         VipTransaction::create([

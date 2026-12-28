@@ -186,7 +186,11 @@ class DuitkuClient
                 $methods
             )));
 
-            Cache::put($cacheKey, $codes, now()->addMinutes((int) config('duitku.channel_cache_minutes', 60)));
+            $ttl = $codes === []
+                ? now()->addSeconds(max(60, min(120, (int) config('duitku.channel_negative_cache_seconds', 90))))
+                : now()->addMinutes(max(1, (int) config('duitku.channel_cache_minutes', 60)));
+
+            Cache::put($cacheKey, $codes, $ttl);
             Cache::forget($failKey);
 
             return $this->memoizedChannelCodes[$cacheKey] = $codes;

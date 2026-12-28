@@ -29,7 +29,7 @@ class CustomerController extends Controller
         $params = $request->validate([
             'draw'   => 'nullable|integer',
             'start'  => 'nullable|integer|min:0',
-            'length' => 'nullable|integer|min:1|max:500',
+            'length' => 'nullable|integer|min:1|max:100',
             'q'      => 'nullable|string|max:100',
             'active' => 'nullable|boolean',
             'status' => 'nullable|in:registered,guest',

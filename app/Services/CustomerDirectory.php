@@ -68,10 +68,10 @@ class CustomerDirectory
         if ($term !== null) {
             $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
             $query->where(function (Builder $q) use ($like): void {
-                $q->whereRaw('LOWER(COALESCE(name, \'\')) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(COALESCE(username, \'\')) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(COALESCE(email, \'\')) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(COALESCE(phone, \'\')) LIKE ?', [$like]);
+                $q->whereRaw("LOWER(COALESCE(name, '')) LIKE ? ESCAPE ?", [$like, '\\'])
+                    ->orWhereRaw("LOWER(COALESCE(username, '')) LIKE ? ESCAPE ?", [$like, '\\'])
+                    ->orWhereRaw("LOWER(COALESCE(email, '')) LIKE ? ESCAPE ?", [$like, '\\'])
+                    ->orWhereRaw("LOWER(COALESCE(phone, '')) LIKE ? ESCAPE ?", [$like, '\\']);
             });
         }
 
@@ -197,19 +197,15 @@ class CustomerDirectory
         if ($identity['id'] !== null) {
             $query->where('customer_id', $identity['id']);
         } else {
+            $phoneExpr = $this->normalizedPhoneSql('customer_phone');
             $query->whereNull('customer_id')
-                ->where(fn ($q) => $identity['email_key'] !== null
-                    ? $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$identity['email_key']])
-                    : $q->whereNull('customer_email')->orWhere('customer_email', ''));
+                ->whereRaw("LOWER(TRIM(COALESCE(customer_email, ''))) = ?", [$identity['email_key'] ?? ''])
+                ->whereRaw("{$phoneExpr} = ?", [$identity['phone_key'] ?? '']);
         }
 
-        $rows = $query->limit(250)->get();
+        $rows = $query->limit(200)->get();
 
-        if ($identity['id'] === null) {
-            $rows = $rows->filter(fn ($t) => Customer::normalizePhone($t->customer_phone) === $identity['phone_key']);
-        }
-
-        return $rows->take(200)->map(fn ($t) => [
+        return $rows->map(fn ($t) => [
             'id'             => (int) $t->id,
             'reference'      => $t->reference,
             'status'         => $t->status,
@@ -279,33 +275,47 @@ class CustomerDirectory
         $settled   = VipTransaction::PAY_PAID;
         $emailExpr = "LOWER(TRIM(COALESCE(customer_email, '')))";
         $phoneExpr = $this->normalizedPhoneSql('customer_phone');
-        $keyExpr   = $this->concatSql(["'g:'", $emailExpr, "'|'", $phoneExpr]);
+        $keyExpr   = $this->concatSql(["'g:'", 'g.email_key', "'|'", 'g.phone_key']);
 
-        return DB::table('vip_transactions')
+        // Pre-compute email_key & phone_key pada inner subquery agar GROUP BY g.email_key, g.phone_key
+        // 100% patuh terhadap MariaDB ONLY_FULL_GROUP_BY sekaligus kompatibel dengan SQLite.
+        $inner = DB::table('vip_transactions')
             ->whereNull('customer_id')
             ->where(function (Builder $q): void {
                 $q->where(fn (Builder $w) => $w->whereNotNull('customer_email')->where('customer_email', '!=', ''))
                     ->orWhere(fn (Builder $w) => $w->whereNotNull('customer_phone')->where('customer_phone', '!=', ''));
             })
-            ->groupByRaw("{$emailExpr}, {$phoneExpr}")
+            ->selectRaw(
+                "customer_name,
+                payment_status,
+                sell_price,
+                created_at,
+                {$emailExpr} as email_key,
+                {$phoneExpr} as phone_key"
+            );
+
+        return DB::query()
+            ->fromSub($inner, 'g')
+            ->where(fn (Builder $q) => $q->where('g.email_key', '!=', '')->orWhere('g.phone_key', '!=', ''))
+            ->groupBy('g.email_key', 'g.phone_key')
             ->selectRaw(
                 "{$keyExpr} as row_key,
                 NULL as id,
                 '" . self::STATUS_GUEST . "' as status,
-                MAX(customer_name) as name,
+                MAX(g.customer_name) as name,
                 NULL as username,
-                NULLIF({$emailExpr}, '') as email,
-                NULLIF({$phoneExpr}, '') as phone,
-                {$emailExpr} as email_key,
-                {$phoneExpr} as phone_key,
+                NULLIF(g.email_key, '') as email,
+                NULLIF(g.phone_key, '') as phone,
+                g.email_key as email_key,
+                g.phone_key as phone_key,
                 0 as email_verified,
                 NULL as is_active,
                 COUNT(*) as transactions_count,
-                COALESCE(SUM(CASE WHEN payment_status = '{$settled}' THEN sell_price ELSE 0 END), 0) as paid_total,
-                COALESCE(SUM(CASE WHEN payment_status = '{$settled}' THEN 1 ELSE 0 END), 0) as paid_count,
-                MAX(created_at) as last_transaction_at,
+                COALESCE(SUM(CASE WHEN g.payment_status = '{$settled}' THEN g.sell_price ELSE 0 END), 0) as paid_total,
+                COALESCE(SUM(CASE WHEN g.payment_status = '{$settled}' THEN 1 ELSE 0 END), 0) as paid_count,
+                MAX(g.created_at) as last_transaction_at,
                 NULL as last_login_at,
-                MIN(created_at) as created_at"
+                MIN(g.created_at) as created_at"
             );
     }
 
@@ -388,19 +398,23 @@ class CustomerDirectory
     }
 
     /**
-     * Ekspresi SQL normalisasi nomor HP (menghapus spasi, tanda hubung, titik, kurung, dan '+';
-     * mengganti awalan '0' menjadi '62') yang kompatibel di MariaDB dan SQLite.
+     * Ekspresi SQL normalisasi nomor HP yang selaras dengan Customer::normalizePhone():
+     * menghapus non-digit, mengganti awalan '0' -> '62', serta menambahkan '62' bila
+     * non-kosong dan belum diawali '62'. Kompatibel di MariaDB 10.4+/10.11 dan SQLite.
      */
     private function normalizedPhoneSql(string $column): string
     {
-        $clean = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(COALESCE({$column}, '')), ' ', ''), '-', ''), '+', ''), '.', ''), '(', ''), ')', '')";
         $driver = DB::connection()->getDriverName();
 
         if ($driver === 'sqlite') {
-            return "CASE WHEN {$clean} LIKE '0%' THEN '62' || SUBSTR({$clean}, 2) ELSE {$clean} END";
+            $clean = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(COALESCE({$column}, '')), ' ', ''), '-', ''), '+', ''), '.', ''), '(', ''), ')', ''), '/', '')";
+
+            return "CASE WHEN {$clean} = '' THEN '' WHEN {$clean} LIKE '0%' THEN '62' || SUBSTR({$clean}, 2) WHEN {$clean} NOT LIKE '62%' THEN '62' || {$clean} ELSE {$clean} END";
         }
 
-        return "CASE WHEN {$clean} LIKE '0%' THEN CONCAT('62', SUBSTRING({$clean}, 2)) ELSE {$clean} END";
+        $digits = "REGEXP_REPLACE(COALESCE({$column}, ''), '[^0-9]+', '')";
+
+        return "CASE WHEN {$digits} = '' THEN '' WHEN {$digits} LIKE '0%' THEN CONCAT('62', SUBSTRING({$digits}, 2)) WHEN {$digits} NOT LIKE '62%' THEN CONCAT('62', {$digits}) ELSE {$digits} END";
     }
 
     /** @param list<string> $parts */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
@@ -11,6 +12,8 @@ use Throwable;
 class SiteMaintenanceSetting extends Model
 {
     public const CACHE_KEY = 'site_maintenance_settings.current.v1';
+
+    public const INIT_LOCK_KEY = 'site_maintenance_settings.init.lock';
 
     public const DEFAULT_CHECKOUT_MESSAGE = 'Checkout sedang dinonaktifkan sementara karena maintenance. Silakan coba beberapa saat lagi.';
 
@@ -64,24 +67,62 @@ class SiteMaintenanceSetting extends Model
     public static function current(): self
     {
         try {
-            return Cache::remember(self::CACHE_KEY, 60, static function (): self {
-                if (! Schema::hasTable('site_maintenance_settings')) {
-                    return self::fallbackInstance();
+            $cached = Cache::get(self::CACHE_KEY);
+
+            if ($cached instanceof self) {
+                return $cached;
+            }
+
+            if (! Schema::hasTable('site_maintenance_settings')) {
+                return self::fallbackInstance();
+            }
+
+            $existing = self::query()->orderBy('id')->first();
+
+            if ($existing !== null) {
+                Cache::put(self::CACHE_KEY, $existing, 60);
+
+                return $existing;
+            }
+
+            // Tabel kosong (cold start): kunci terdistribusi mencegah dua request
+            // bersamaan membuat baris duplikat pada site_maintenance_settings.
+            $lock = Cache::lock(self::INIT_LOCK_KEY, 10);
+            $acquired = false;
+
+            try {
+                $lock->block(2);
+                $acquired = true;
+
+                $setting = self::query()->orderBy('id')->first() ?? self::query()->create([
+                    'checkout_enabled' => true,
+                    'checkout_disabled_message' => self::DEFAULT_CHECKOUT_MESSAGE,
+                    'popup_enabled' => false,
+                    'popup_version' => 'v1',
+                    'full_maintenance_enabled' => false,
+                    'full_maintenance_title' => self::DEFAULT_MAINTENANCE_TITLE,
+                    'full_maintenance_message' => self::DEFAULT_MAINTENANCE_MESSAGE,
+                ]);
+
+                Cache::put(self::CACHE_KEY, $setting, 60);
+
+                return $setting;
+            } catch (LockTimeoutException) {
+                $existing = self::query()->orderBy('id')->first();
+
+                if ($existing !== null) {
+                    Cache::put(self::CACHE_KEY, $existing, 60);
+
+                    return $existing;
                 }
 
-                return self::query()->firstOrCreate(
-                    ['id' => 1],
-                    [
-                        'checkout_enabled' => true,
-                        'checkout_disabled_message' => self::DEFAULT_CHECKOUT_MESSAGE,
-                        'popup_enabled' => false,
-                        'popup_version' => 'v1',
-                        'full_maintenance_enabled' => false,
-                        'full_maintenance_title' => self::DEFAULT_MAINTENANCE_TITLE,
-                        'full_maintenance_message' => self::DEFAULT_MAINTENANCE_MESSAGE,
-                    ]
-                );
-            });
+                // Jangan cache fallbackInstance agar request berikutnya membaca baris resmi.
+                return self::fallbackInstance();
+            } finally {
+                if ($acquired) {
+                    $lock->release();
+                }
+            }
         } catch (Throwable) {
             return self::fallbackInstance();
         }
