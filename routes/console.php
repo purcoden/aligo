@@ -141,3 +141,10 @@ Schedule::command('customers:purge-unverified')
     ->dailyAt('03:30')
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// Retensi log teknis non-finansial (>180 hari): provider_webhook_logs, catalog_sync_runs,
+// activity_logs. Histori transaksi, callback pembayaran, voucher, dan komisi tidak disentuh.
+Schedule::command('ops:prune-technical-logs --days=180')
+    ->weeklyOn(0, '04:00')
+    ->withoutOverlapping(15)
+    ->runInBackground();

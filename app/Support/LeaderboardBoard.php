@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\VipTransaction;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Papan peringkat "pembeli teraktif" untuk halaman /leaderboard.
@@ -25,6 +26,18 @@ class LeaderboardBoard
 
     public const TIMEZONE = 'Asia/Jakarta';
 
+    public const CACHE_TTL_SECONDS = 300;
+
+    public static function cacheKey(int $limit = self::TOP_N): string
+    {
+        return 'storefront.leaderboard.periods.v1.' . max(1, min(50, $limit));
+    }
+
+    public static function forgetCache(int $limit = self::TOP_N): void
+    {
+        Cache::forget(self::cacheKey($limit));
+    }
+
     /**
      * @return array<int, array{
      *     key: string,
@@ -34,23 +47,29 @@ class LeaderboardBoard
      */
     public function periods(int $limit = self::TOP_N): array
     {
-        return [
-            [
-                'key' => 'top_amount',
-                'label' => 'Top 10 Pembelian Terbanyak',
-                'rows' => $this->rowsForRange(null, null, $limit, 'amount'),
-            ],
-            [
-                'key' => 'top_transactions',
-                'label' => 'Top 10 Customer Teratas',
-                'rows' => $this->rowsForRange(null, null, $limit, 'transactions'),
-            ],
-            [
-                'key' => 'highest_single',
-                'label' => 'Top 10 Pembelian Tertinggi',
-                'rows' => $this->rowsForRange(null, null, $limit, 'highest'),
-            ],
-        ];
+        $limit = max(1, min(50, $limit));
+
+        return Cache::remember(self::cacheKey($limit), self::CACHE_TTL_SECONDS, function () use ($limit): array {
+            $merged = $this->aggregateBuyers(null, null);
+
+            return [
+                [
+                    'key' => 'top_amount',
+                    'label' => 'Top 10 Pembelian Terbanyak',
+                    'rows' => $this->rankMerged($merged, $limit, 'amount'),
+                ],
+                [
+                    'key' => 'top_transactions',
+                    'label' => 'Top 10 Customer Teratas',
+                    'rows' => $this->rankMerged($merged, $limit, 'transactions'),
+                ],
+                [
+                    'key' => 'highest_single',
+                    'label' => 'Top 10 Pembelian Tertinggi',
+                    'rows' => $this->rankMerged($merged, $limit, 'highest'),
+                ],
+            ];
+        });
     }
 
     /**
@@ -63,6 +82,16 @@ class LeaderboardBoard
     {
         $limit = max(1, min(50, $limit));
 
+        return $this->rankMerged($this->aggregateBuyers($start, $end), $limit, $sortBy);
+    }
+
+    /**
+     * Satu query agregasi tunggal untuk seluruh tab leaderboard (menggantikan 3x full scan).
+     *
+     * @return array<int, array{buyer_key: string, raw_name: string, transactions_count: int, amount: int, max_amount: int, first_trx_at: string}>
+     */
+    private function aggregateBuyers(?Carbon $start = null, ?Carbon $end = null): array
+    {
         $query = VipTransaction::query()
             ->leftJoin('customers', 'customers.id', '=', \Illuminate\Support\Facades\DB::raw('COALESCE(vip_transactions.customer_id, vip_transactions.matched_customer_id)'))
             ->whereIn('vip_transactions.payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL])
@@ -131,6 +160,16 @@ class LeaderboardBoard
             }
         }
 
+        return array_values($merged);
+    }
+
+    /**
+     * @param  array<int, array{buyer_key: string, raw_name: string, transactions_count: int, amount: int, max_amount: int, first_trx_at: string}>  $merged
+     * @param  'amount'|'transactions'|'highest'  $sortBy
+     * @return array<int, array{rank: int, name: string, transactions_count: int, amount: int}>
+     */
+    private function rankMerged(array $merged, int $limit, string $sortBy): array
+    {
         usort($merged, static function (array $a, array $b) use ($sortBy): int {
             if ($sortBy === 'transactions') {
                 return ($b['transactions_count'] <=> $a['transactions_count'])

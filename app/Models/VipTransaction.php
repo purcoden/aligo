@@ -463,7 +463,7 @@ class VipTransaction extends Model
             })
             ->when($filters['channel'] ?? null, fn(Builder $q, string $c) => $q->where('channel', $c))
             ->when($filters['customer_id'] ?? null, fn(Builder $q, $id) => $q->where('customer_id', $id))
-            ->when($filters['from'] ?? null, fn(Builder $q, string $d) => $q->whereDate('created_at', '>=', $d))
-            ->when($filters['to'] ?? null, fn(Builder $q, string $d) => $q->whereDate('created_at', '<=', $d));
+            ->when($filters['from'] ?? null, fn(Builder $q, string $d) => $q->where('created_at', '>=', \Illuminate\Support\Carbon::parse($d)->startOfDay()))
+            ->when($filters['to'] ?? null, fn(Builder $q, string $d) => $q->where('created_at', '<=', \Illuminate\Support\Carbon::parse($d)->endOfDay()));
     }
 }

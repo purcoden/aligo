@@ -48,6 +48,9 @@ class SocialProofFeed
         $rows = VipTransaction::query()
             ->with(['service:id,name,service_category_id', 'service.serviceCategory:id,label,name'])
             ->where('status', VipTransaction::STATUS_SUCCESS)
+            // Batasi rentang created_at terlebih dahulu agar index idx_vip_trx_created_at terpakai
+            // sebelum evaluasi COALESCE(paid_at, created_at) untuk pesanan yang dibayar belakangan.
+            ->where('created_at', '>=', $cutoff->copy()->subHours(24))
             ->whereRaw('COALESCE(paid_at, created_at) >= ?', [$cutoff])
             ->whereHas('service', fn($q) => $q->sellable())
             ->whereHas('service.serviceCategory', fn($q) => $q->storefront())

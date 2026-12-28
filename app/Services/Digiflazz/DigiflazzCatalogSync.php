@@ -183,7 +183,10 @@ class DigiflazzCatalogSync
         $this->newCategoryIds = [];
 
         DB::transaction(function () use ($plan, $now, $defaultMargin, &$stats) {
-            $existing = VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->get()->keyBy('code');
+            $existing = VipService::with('serviceCategory:id,slug')
+                ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+                ->get()
+                ->keyBy('code');
 
             foreach ($plan['valid'] as $sku => $m) {
                 $svc = $existing->get($sku);

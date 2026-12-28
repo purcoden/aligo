@@ -37,16 +37,16 @@ class SiteSeasonalTheme extends Model
         ]);
 
         try {
-            if (!Schema::hasTable('site_seasonal_themes')) {
-                return self::$resolvedCurrent = $default;
-            }
+            return self::$resolvedCurrent = Cache::remember(self::CACHE_KEY, 300, static function () use ($default) {
+                if (! Schema::hasTable('site_seasonal_themes')) {
+                    return $default;
+                }
+
+                return static::query()->first() ?? $default;
+            });
         } catch (\Throwable) {
             return self::$resolvedCurrent = $default;
         }
-
-        return self::$resolvedCurrent = Cache::remember(self::CACHE_KEY, 300, static function () use ($default) {
-            return static::query()->first() ?? $default;
-        });
     }
 
     public static function flushCache(): void

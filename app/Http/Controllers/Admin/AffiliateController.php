@@ -46,10 +46,9 @@ class AffiliateController extends Controller
         }
 
         $affiliates = $affiliatesQuery->paginate(15)->withQueryString();
-        $balanceMap = [];
-        foreach ($affiliates as $aff) {
-            $balanceMap[$aff->getKey()] = $this->affiliates->balances($aff);
-        }
+        $balanceMap = $this->affiliates->balancesForMany(
+            $affiliates->getCollection()->pluck('id')->all()
+        );
 
         $payouts = AffiliatePayout::with(['affiliate.customer:id,name,username,email', 'processor:id,name'])
             ->latest('id')

@@ -56,9 +56,11 @@ class DashboardController extends StorefrontController
 
         $recentTransactions = (clone $base)->latest('id')->limit(3)->get();
 
-        $affiliate = \Illuminate\Support\Facades\Schema::hasTable('affiliates')
-            ? $customer->affiliate()->first()
-            : null;
+        try {
+            $affiliate = $customer->affiliate()->first();
+        } catch (\Illuminate\Database\QueryException) {
+            $affiliate = null;
+        }
         $affiliateAvailable = $affiliate
             ? app(\App\Services\Affiliate\AffiliateService::class)->balances($affiliate)['available_balance']
             : 0;
@@ -94,8 +96,8 @@ class DashboardController extends StorefrontController
             ->when($filters['category'] ?? null, fn ($q, string $cat) => $q->where('kind', $cat))
             ->when($statusGroup, fn($q) => $q->whereIn('status', $statusGroup['statuses']))
             ->when($filters['payment_status'] ?? null, fn($q, $v) => $q->where('payment_status', $v))
-            ->when($filters['from'] ?? null, fn($q, $v) => $q->whereDate('created_at', '>=', $v))
-            ->when($filters['to'] ?? null, fn($q, $v) => $q->whereDate('created_at', '<=', $v))
+            ->when($filters['from'] ?? null, fn($q, $v) => $q->where('created_at', '>=', \Illuminate\Support\Carbon::parse($v)->startOfDay()))
+            ->when($filters['to'] ?? null, fn($q, $v) => $q->where('created_at', '<=', \Illuminate\Support\Carbon::parse($v)->endOfDay()))
             ->when($filters['q'] ?? null, function ($q, $v) {
                 $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $v) . '%';
 

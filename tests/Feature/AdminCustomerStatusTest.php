@@ -115,7 +115,7 @@ class AdminCustomerStatusTest extends TestCase
         ]);
     }
 
-    public function test_registered_guest_and_deleted_are_derived_from_database_state(): void
+    public function test_registered_and_guest_are_derived_from_database_state_and_deleted_accounts_preserve_transactions(): void
     {
         $reg = $this->make('1');
         $del = $this->make('2');
@@ -129,8 +129,7 @@ class AdminCustomerStatusTest extends TestCase
 
         $this->assertSame('registered', $by['cust1@mail.test']['status']);
         $this->assertSame(1, $by['cust1@mail.test']['transactions_count']);
-        $this->assertSame('deleted', $by['cust2@mail.test']['status']);
-        $this->assertSame(1, $by['cust2@mail.test']['transactions_count'], 'transaksi akun dihapus tetap terhitung');
+        $this->assertFalse($by->has('cust2@mail.test'), 'akun soft-deleted tidak lagi tampil di kategori direktori');
         $this->assertSame('guest', $by['tamu@mail.test']['status']);
         $this->assertSame(2, $by['tamu@mail.test']['transactions_count']);
         $this->assertNull($by['tamu@mail.test']['id']);
@@ -162,8 +161,10 @@ class AdminCustomerStatusTest extends TestCase
 
         $this->assertSame(['cust1@mail.test'], array_column($this->rows(['status' => 'registered']), 'email'));
         $this->assertSame(['tamu@mail.test'], array_column($this->rows(['status' => 'guest']), 'email'));
-        $this->assertSame(['cust2@mail.test'], array_column($this->rows(['status' => 'deleted']), 'email'));
-        $this->assertCount(3, $this->rows());
+        $this->assertCount(2, $this->rows());
+
+        $admin = User::where('email', 'a@aligo.test')->firstOrFail();
+        $this->actingAs($admin)->getJson(route('customers.index', ['status' => 'deleted']))->assertStatus(422);
     }
 
     public function test_duplicate_flag_when_email_or_phone_shared_across_identities(): void
