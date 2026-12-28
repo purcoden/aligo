@@ -32,8 +32,16 @@ return [
     | nyata dan label kembali menjadi "Paling Banyak Dicari!".
     */
     'featured_categories' => [
-        'MOBILE LEGENDS', 'FREE FIRE', 'Zepeto', 'TELKOMSEL', 'XL',
-        'INDOSAT', 'DANA', 'OVO', 'SMARTFREN', 'TRI',
+        'MOBILE LEGENDS',
+        'FREE FIRE',
+        'Magic Chess',
+        'PUBG MOBILE',
+        'Free Fire Max',
+        'Arena Breakout',
+        'Call of Duty MOBILE',
+        'PLN Pascabayar',
+        'TELKOMSEL',
+        'DANA',
     ],
 
     'whatsapp' => [
