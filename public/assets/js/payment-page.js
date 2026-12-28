@@ -65,18 +65,17 @@
     document.querySelectorAll('[data-copy]').forEach(function (btn) {
       // Label asli diambil SEKALI (bukan saat klik): klik kedua ketika tombol
       // masih berlabel "Tersalin!" tidak boleh menjadikannya label permanen.
-      var labelEl = btn.querySelector('[data-copy-label]') || btn;
-      var original = labelEl.textContent;
+      var original = btn.textContent;
       var resetTimer = null;
 
       btn.addEventListener('click', function () {
         var value = String(btn.getAttribute('data-copy') || '').trim();
 
         function done(ok) {
-          labelEl.textContent = ok ? 'Berhasil disalin' : 'Gagal menyalin';
+          btn.textContent = ok ? 'Berhasil disalin' : 'Gagal menyalin';
           if (resetTimer !== null) clearTimeout(resetTimer);
           resetTimer = setTimeout(function () {
-            labelEl.textContent = original;
+            btn.textContent = original;
             resetTimer = null;
           }, 1800);
         }

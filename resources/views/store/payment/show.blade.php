@@ -321,110 +321,7 @@
                             @endif
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_QRIS)
-                            @if (!empty($isDuitkuQris))
-                                <div class="ag-qris-card" data-role="native-qris-card">
-                                    <div class="ag-qris-card__top">
-                                        <div class="ag-qris-card__brand">
-                                            <span class="ag-qris-card__tag">QRIS</span>
-                                            @if (!empty($duitkuQrisMerchant))
-                                                <span class="ag-qris-card__merchant">{{ $duitkuQrisMerchant }}</span>
-                                            @endif
-                                        </div>
-                                        <span class="ag-qris-card__live">
-                                            <span class="ag-qris-card__dot" aria-hidden="true"></span>
-                                            Menunggu pembayaran
-                                        </span>
-                                    </div>
-
-                                    @if (empty($hasOrderAccess))
-                                        <div class="ag-qris-gate" data-role="qris-access-gate">
-                                            <p class="ag-qris-gate__title">Verifikasi kepemilikan pesanan</p>
-                                            <p class="ag-qris-gate__desc">
-                                                Demi keamanan transaksi, masukkan email atau nomor WhatsApp yang Anda gunakan saat memesan untuk menampilkan dan mengunduh kode QRIS.
-                                            </p>
-                                            @if (($verifyStatus ?? null) === 'failed')
-                                                <p class="ag-form-error" role="alert">Email atau nomor WhatsApp tidak cocok dengan pesanan ini.</p>
-                                            @elseif (($verifyStatus ?? null) === 'throttled')
-                                                <p class="ag-form-error" role="alert">Terlalu banyak percobaan verifikasi. Coba lagi beberapa menit lagi.</p>
-                                            @endif
-                                            <form method="POST" action="{{ route('storefront.payment.verify', $transaction->reference) }}" class="ag-qris-gate__form">
-                                                @csrf
-                                                <input
-                                                    type="text"
-                                                    name="contact"
-                                                    class="ag-input"
-                                                    value="{{ old('contact') }}"
-                                                    placeholder="Email atau nomor WhatsApp"
-                                                    autocomplete="email"
-                                                    required
-                                                >
-                                                <button type="submit" class="ag-btn ag-btn--primary">Tampilkan QRIS</button>
-                                            </form>
-                                        </div>
-                                    @elseif (!empty($duitkuQrisValid))
-                                        <div class="ag-pay-qr ag-qris-card__body">
-                                            <div class="ag-qris-card__frame">
-                                                <img
-                                                    src="{{ route('storefront.payment.qris-image', $transaction->reference) }}"
-                                                    alt="Kode QRIS Pembayaran {{ $transaction->reference }}"
-                                                    width="240"
-                                                    height="240"
-                                                    decoding="async"
-                                                >
-                                            </div>
-                                            <div class="ag-qris-card__actions">
-                                                <a
-                                                    class="ag-btn ag-btn--primary ag-pay-qr__download ag-qris-card__btn"
-                                                    href="{{ route('storefront.payment.qris-download', $transaction->reference) }}"
-                                                    download="QRIS-{{ $transaction->reference }}.png"
-                                                    data-role="qr-download"
-                                                    rel="noopener"
-                                                >
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-                                                    <span data-role="qr-download-label">Unduh QRIS</span>
-                                                </a>
-                                                <button
-                                                    type="button"
-                                                    class="ag-btn ag-pay-copy ag-qris-card__btn ag-qris-card__copy-btn"
-                                                    data-copy="{{ $transaction->reference }}"
-                                                >
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                                                    <span data-copy-label>Salin No. Referensi</span>
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <ol class="ag-pay-steps ag-qris-card__steps">
-                                            <li>Buka aplikasi pembayaran (e-wallet atau m-banking) yang mendukung QRIS.</li>
-                                            <li>Pindai kode QR di atas atau unggah gambar QRIS yang sudah diunduh.</li>
-                                            <li>
-                                                Periksa nominal <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
-                                                @if (!empty($duitkuQrisMerchant))
-                                                    dan nama merchant <strong>{{ $duitkuQrisMerchant }}</strong>.
-                                                @else
-                                                    dan nama merchant.
-                                                @endif
-                                            </li>
-                                            <li>Konfirmasi pembayaran. Status pesanan diperbarui otomatis setelah pembayaran diterima.</li>
-                                        </ol>
-                                    @else
-                                        <div class="ag-qris-card__fallback" role="alert" data-role="qris-invalid-fallback">
-                                            <p class="ag-qris-card__fallback-title">Kode QRIS belum dapat ditampilkan</p>
-                                            <p class="ag-qris-card__fallback-text">
-                                                Data kode QRIS untuk pesanan <span class="ag-mono">{{ $transaction->reference }}</span> belum tersedia atau tidak valid. Silakan muat ulang halaman beberapa saat lagi atau hubungi Tim ALIGO lewat WhatsApp dengan menyertakan nomor referensi di atas.
-                                            </p>
-                                            <button
-                                                type="button"
-                                                class="ag-btn ag-pay-copy ag-qris-card__btn ag-qris-card__copy-btn"
-                                                data-copy="{{ $transaction->reference }}"
-                                            >
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                                                <span data-copy-label>Salin No. Referensi</span>
-                                            </button>
-                                        </div>
-                                    @endif
-                                </div>
-                            @elseif (!empty($meta['qr_code_url']))
+                            @if (!empty($meta['qr_code_url']))
                                 <div class="ag-pay-qr">
                                     <img src="{{ $meta['qr_code_url'] }}" alt="QRIS">
                                     {{-- Diunduh lewat rute same-origin (attachment) — lihat PaymentController::qrisDownload. --}}
@@ -434,21 +331,18 @@
                                         <span data-role="qr-download-label">Unduh QRIS</span>
                                     </a>
                                 </div>
-
-                                <ol class="ag-pay-steps">
-                                    <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS.</li>
-                                    <li>Pilih menu Scan QR / Bayar.</li>
-                                    <li>Arahkan kamera ke kode QR di atas.</li>
-                                    <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
-                                </ol>
-                            @else
-                                <div class="ag-qris-card__fallback" role="alert" data-role="qris-invalid-fallback">
-                                    <p class="ag-qris-card__fallback-title">Kode QRIS belum tersedia</p>
-                                    <p class="ag-qris-card__fallback-text">
-                                        Silakan muat ulang halaman atau hubungi Tim ALIGO lewat WhatsApp dengan nomor referensi <span class="ag-mono">{{ $transaction->reference }}</span>.
-                                    </p>
-                                </div>
+                            @elseif (!empty($meta['checkout_url']))
+                                <a href="{{ $meta['checkout_url'] }}" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg" style="margin-bottom:16px" rel="noopener">
+                                    Tampilkan Kode QR
+                                </a>
                             @endif
+
+                            <ol class="ag-pay-steps">
+                                <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS.</li>
+                                <li>Pilih menu Scan QR / Bayar.</li>
+                                <li>Arahkan kamera ke kode QR di atas.</li>
+                                <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
+                            </ol>
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_EWALLET)
                             {{-- E-wallet Tripay bertipe REDIRECT: pembayaran diselesaikan di
