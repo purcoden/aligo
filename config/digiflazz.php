@@ -259,8 +259,9 @@ return [
         'Sausage Man'         => 'assets/aligo/products/sausage-man.webp',
         'League of Legends PC' => 'assets/aligo/products/league-of-legends-pc.webp',
         'Whiteout Survival Frost Star' => 'assets/aligo/products/whiteout-survival-frost-star-v2.webp',
-        // Batch 1-3 — 41 Brand Game Baru PASS Terverifikasi QC & Uploaded R2
-        // (Age of Empires Mobile & Lineage2M tetap HOLD; Rainbow Six Mobile dikeluarkan: EOS 15 Jan 2027)
+        // Batch 1-3 — 43 Brand Game Baru PASS Terverifikasi QC & Uploaded R2
+        // (Rainbow Six Mobile dikeluarkan permanen: EOS 15 Jan 2027)
+        'Age of Empires Mobile'        => 'assets/images/catalog/age-of-empires-mobile.webp',
         'Aniimo'                       => 'assets/images/catalog/aniimo.webp',
         'AU2 MOBILE'                   => 'assets/images/catalog/au2-mobile.webp',
         'Bleach Soul Resonance'        => 'assets/images/catalog/bleach-soul-resonance.webp',
@@ -280,6 +281,7 @@ return [
         'Kings Choice'                 => 'assets/images/catalog/kings-choice.webp',
         'Laplace M'                    => 'assets/images/catalog/laplace-m.webp',
         'LifeAfter Credits'            => 'assets/images/catalog/lifeafter-credits.webp',
+        'Lineage2M'                    => 'assets/images/catalog/lineage2m.webp',
         'Lords Mobile'                 => 'assets/images/catalog/lords-mobile.webp',
         'Monster Hunter Outlanders'    => 'assets/images/catalog/monster-hunter-outlanders.webp',
         'Moonlight Blade M'            => 'assets/images/catalog/moonlight-blade-m.webp',
@@ -345,14 +347,16 @@ return [
             'Zepeto'               => 'game_username',
             'Aniimo'               => 'game_id',
             'Heartopia'            => 'game_id',
-            // Batch 3 — Brand PASS Terverifikasi (Server Dropdown, Server Text, Zone; Age of Empires Mobile & Lineage2M tetap HOLD)
+            // Batch 3 — Brand PASS Terverifikasi (Server Dropdown, Server Text, Zone; Rainbow Six Mobile dikeluarkan: EOS 15 Jan 2027)
             'Identity V'                   => 'game_id_server',
             'Harry Potter Magic Awakened'  => 'game_id_server',
             'Snowbreak Containment Zone'   => 'game_id_server',
             'Duet Night Abyss'             => 'game_id_server',
+            'Age of Empires Mobile'        => 'game_id_server_text',
             'Dragon Nest M Classic'        => 'game_id_server_text',
             'Heroes Evolved'               => 'game_id_server_text',
             'LifeAfter Credits'            => 'game_id_server_text',
+            'Lineage2M'                    => 'game_id_server_text',
             'NBA Infinite'                 => 'game_id_server_text',
             'Octopath Traveler'            => 'game_id_server_text',
             'One Punch Man'                => 'game_id_server_text',

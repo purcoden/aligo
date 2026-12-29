@@ -250,7 +250,7 @@ return [
         'growtopia'               => 'topup-game',
         'zenless zone zero (zzz)' => 'topup-game',
         'zenless zone zero'       => 'topup-game',
-        // Batch 1-3 — 41 Brand Game Baru PASS Terverifikasi (Zepeto tetap di 'sosmed' sesuai CatalogGroupsTest; Age of Empires Mobile & Lineage2M HOLD)
+        // Batch 1-3 — 43 Brand Game Baru PASS Terverifikasi (Zepeto tetap di 'sosmed' sesuai CatalogGroupsTest)
         'where winds meet'             => 'topup-game',
         'speed drifters'               => 'topup-game',
         'ragnarok m classic'           => 'topup-game',
@@ -277,12 +277,14 @@ return [
         'soul land new world'          => 'topup-game',
         'state of survival'            => 'topup-game',
         'tomb busters'                 => 'topup-game',
+        'age of empires mobile'        => 'topup-game',
         'dragon nest m classic'        => 'topup-game',
         'duet night abyss'             => 'topup-game',
         'harry potter magic awakened'  => 'topup-game',
         'heroes evolved'               => 'topup-game',
         'identity v'                   => 'topup-game',
         'lifeafter credits'            => 'topup-game',
+        'lineage2m'                    => 'topup-game',
         'nba infinite'                 => 'topup-game',
         'octopath traveler'            => 'topup-game',
         'one punch man'                => 'topup-game',

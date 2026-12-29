@@ -63,9 +63,11 @@ class NewGameCatalogBatchTest extends TestCase
     ];
 
     private const BATCH_3_SERVER_TEXT = [
+        'Age of Empires Mobile',
         'Dragon Nest M Classic',
         'Heroes Evolved',
         'LifeAfter Credits',
+        'Lineage2M',
         'NBA Infinite',
         'Octopath Traveler',
         'One Punch Man',
@@ -75,8 +77,6 @@ class NewGameCatalogBatchTest extends TestCase
     ];
 
     private const HOLD_AND_EXCLUDED_BRANDS = [
-        'Age of Empires Mobile',
-        'Lineage2M',
         'Rainbow Six Mobile',
     ];
 
@@ -157,7 +157,7 @@ class NewGameCatalogBatchTest extends TestCase
             ['Watcher of Realms', 'Zepeto']
         );
 
-        $this->assertCount(41, $all41Pass);
+        $this->assertCount(43, $all41Pass);
 
         foreach ($all41Pass as $brand) {
             $this->assertArrayHasKey($brand, $images, "Brand PASS {$brand} belum terdaftar di config digiflazz.category_images");
