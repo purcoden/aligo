@@ -22,7 +22,7 @@ class SiteMaintenanceSetting extends Model
 
     public const DEFAULT_MAINTENANCE_MESSAGE = 'Kami sedang melakukan pemeliharaan sistem untuk meningkatkan kualitas layanan. Transaksi yang sudah dibayar tetap diproses secara normal. Silakan kembali beberapa saat lagi.';
 
-    public const DEFAULT_MAINTENANCE_IMAGE = 'assets/images/maintenance/aligo-maintenance-3d.webp';
+    public const DEFAULT_MAINTENANCE_IMAGE = 'assets/images/maintenance/maintenance-illustration.webp';
 
     protected $table = 'site_maintenance_settings';
 

@@ -3,7 +3,7 @@
     $maintenanceMessage = trim((string) ($setting->full_maintenance_message ?? ''));
     $pageTitle = $maintenanceTitle !== '' ? $maintenanceTitle . ' — ALIGO' : 'Maintenance — ALIGO';
     $heroAsset = $setting->fullMaintenanceImageUrl();
-    $logoAsset = \App\Support\Media::publicUrl('assets/images/logo/logo-aligo-240.webp') ?: asset('assets/images/logo/logo-aligo-240.webp');
+    $iconAsset = asset('assets/images/logo/aligo-icon.png');
 @endphp
 <!doctype html>
 <html lang="id">
@@ -11,7 +11,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#090C11">
+    <meta name="theme-color" content="#FDFDFD">
     <title>{{ $pageTitle }}</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/chakra-petch-latin-700-normal.woff2') }}" crossorigin>
@@ -43,13 +43,11 @@
             font-display: swap;
         }
 
-        /* Warna & tipografi selaras dengan halaman H2H ALIGO (public/css/aligo-h2h.css) */
         :root {
-            --h2h-bg: #090C11;
-            --h2h-accent: #C6C62A;
-            --h2h-text: #FFFFFF;
-            --h2h-muted: #9DA5AB;
-            --h2h-subtle: #64748B;
+            --maint-bg: #FDFDFD;
+            --maint-heading: #1A345F;
+            --maint-text: #334155;
+            --maint-accent: #0050C1;
         }
 
         *, *::before, *::after {
@@ -59,199 +57,161 @@
         html, body {
             margin: 0;
             padding: 0;
-            background-color: var(--h2h-bg);
-            color: var(--h2h-text);
-        }
-
-        body {
-            min-height: 100svh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: clamp(28px, 5vw, 48px) clamp(20px, 5vw, 32px) clamp(24px, 4vw, 36px);
-            background-color: var(--h2h-bg);
+            background-color: var(--maint-bg);
+            color: var(--maint-heading);
             font-family: 'Barlow', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
         }
 
-        .maint-header {
+        .maintenance {
+            min-height: 100vh;
             width: 100%;
-            max-width: 720px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .maint-header img {
-            height: 32px;
-            width: auto;
-            display: block;
-        }
-
-        .maint-stage {
-            width: 100%;
-            max-width: 640px;
-            margin: auto 0;
-            padding: clamp(32px, 6vh, 56px) 0;
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
+            gap: 40px;
+            padding: 80px 24px;
             text-align: center;
+            background-color: var(--maint-bg);
+        }
+
+        .maintenance__brand {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .maintenance__logo {
+            width: 46px;
+            height: 46px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .maintenance__brand-name {
+            font-family: 'Chakra Petch', system-ui, sans-serif;
+            font-weight: 700;
+            font-size: 30px;
+            line-height: 1;
+            letter-spacing: 0.04em;
+            color: var(--maint-heading);
         }
 
         .maint-visual {
-            width: min(320px, 72vw);
-            max-height: 300px;
-            margin: 0 auto clamp(28px, 4.5vw, 40px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .maint-visual img {
+            width: 712px;
             max-width: 100%;
-            max-height: 300px;
-            width: auto;
             height: auto;
-            object-fit: contain;
             display: block;
-            filter: drop-shadow(0 24px 32px rgba(0, 0, 0, 0.55));
-            animation: maintFloat 6s ease-in-out infinite;
+            object-fit: contain;
             user-select: none;
             -webkit-user-drag: none;
         }
 
-        @keyframes maintFloat {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-6px); }
-        }
-
-        .maint-status {
-            display: inline-flex;
+        .maintenance__content {
+            display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
-            margin-bottom: 16px;
-            color: var(--h2h-accent);
-            font-family: 'Chakra Petch', system-ui, sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
+            gap: 16px;
+            width: 100%;
+            max-width: 685px;
         }
 
-        .maint-status__dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 999px;
-            background-color: var(--h2h-accent);
-            box-shadow: 0 0 0 0 rgba(198, 198, 42, 0.55);
-            animation: maintPulse 2.4s ease-out infinite;
-        }
-
-        @keyframes maintPulse {
-            0% { box-shadow: 0 0 0 0 rgba(198, 198, 42, 0.55); }
-            70% { box-shadow: 0 0 0 8px rgba(198, 198, 42, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(198, 198, 42, 0); }
-        }
-
-        .maint-title {
+        .maintenance__title {
             margin: 0;
-            max-width: 18ch;
+            width: 100%;
             font-family: 'Chakra Petch', system-ui, sans-serif;
-            font-size: clamp(1.75rem, 4.2vw, 2.5rem);
             font-weight: 700;
-            line-height: 1.18;
-            letter-spacing: -0.015em;
-            color: var(--h2h-text);
+            font-size: 48px;
+            line-height: 1.5;
+            letter-spacing: -0.007em;
+            color: var(--maint-heading);
             text-wrap: balance;
         }
 
         .maint-message {
-            margin: 18px auto 0;
-            max-width: 48ch;
-            font-size: clamp(0.975rem, 2.2vw, 1.0625rem);
+            margin: 0;
+            width: 100%;
+            font-family: 'Barlow', ui-sans-serif, system-ui, sans-serif;
             font-weight: 400;
-            line-height: 1.72;
-            color: var(--h2h-muted);
+            font-size: 18px;
+            line-height: 1.55;
+            letter-spacing: 0.0025em;
+            color: var(--maint-text);
             white-space: pre-line;
             word-break: break-word;
         }
 
-        .maint-footer {
-            width: 100%;
-            max-width: 720px;
-            text-align: center;
-            font-size: 12.5px;
-            color: var(--h2h-subtle);
-            letter-spacing: 0.02em;
-        }
-
-        @media (max-width: 480px) {
-            .maint-header img {
-                height: 28px;
+        @media (max-width: 768px) {
+            .maintenance {
+                gap: 32px;
+                padding: 56px 20px;
             }
-            .maint-stage {
-                padding: 28px 0;
-            }
-            .maint-visual {
-                width: min(230px, 64vw);
-                max-height: 220px;
-                margin-bottom: 24px;
-            }
-            .maint-visual img {
-                max-height: 220px;
-            }
-            .maint-status {
-                margin-bottom: 14px;
+            .maintenance__title {
+                font-size: 32px;
+                line-height: 40px;
             }
             .maint-message {
-                margin-top: 14px;
+                font-size: 16px;
+                line-height: 22px;
+                letter-spacing: 0.25px;
             }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .maint-visual img,
-            .maint-status__dot {
-                animation: none;
+        @media (max-width: 420px) {
+            .maintenance__logo {
+                width: 38px;
+                height: 38px;
+            }
+            .maintenance__brand-name {
+                font-size: 25px;
+            }
+            .maintenance__title {
+                font-size: 26px;
+                line-height: 34px;
             }
         }
     </style>
 </head>
 <body>
-    <header class="maint-header">
-        <img src="{{ $logoAsset }}" alt="ALIGO" width="120" height="34" decoding="async">
-    </header>
-
-    <main class="maint-stage" role="main">
-        @if ($heroAsset)
-            <div class="maint-visual">
-                <img
-                    src="{{ $heroAsset }}"
-                    alt="Ilustrasi Pemeliharaan Sistem ALIGO"
-                    decoding="async"
-                    fetchpriority="high"
-                >
-            </div>
-        @endif
-
-        <div class="maint-status">
-            <span class="maint-status__dot" aria-hidden="true"></span>
-            <span>Maintenance</span>
+    <main class="maintenance" role="main">
+        <div class="maintenance__brand" aria-label="ALIGO">
+            <img
+                class="maintenance__logo"
+                src="{{ $iconAsset }}"
+                alt="Logo ALIGO"
+                width="46"
+                height="46"
+                decoding="async"
+            >
+            <span class="maintenance__brand-name">ALIGO</span>
         </div>
 
-        @if ($maintenanceTitle !== '')
-            <h1 class="maint-title">{{ $maintenanceTitle }}</h1>
+        @if ($heroAsset)
+            <img
+                class="maint-visual"
+                src="{{ $heroAsset }}"
+                alt="Ilustrasi Pemeliharaan Sistem ALIGO"
+                width="712"
+                height="458"
+                decoding="async"
+                fetchpriority="high"
+            >
         @endif
 
-        @if ($maintenanceMessage !== '')
-            <p class="maint-message">{{ $maintenanceMessage }}</p>
+        @if ($maintenanceTitle !== '' || $maintenanceMessage !== '')
+            <div class="maintenance__content">
+                @if ($maintenanceTitle !== '')
+                    <h1 class="maintenance__title">{{ $maintenanceTitle }}</h1>
+                @endif
+
+                @if ($maintenanceMessage !== '')
+                    <p class="maint-message">{{ $maintenanceMessage }}</p>
+                @endif
+            </div>
         @endif
     </main>
-
-    <footer class="maint-footer">
-        &copy; {{ date('Y') }} ALIGO
-    </footer>
 </body>
 </html>

@@ -194,7 +194,7 @@
                             <label for="full_maintenance_image" class="form-label small fw-semibold">Ilustrasi Halaman Full Maintenance (Opsional)</label>
                             <div class="d-flex flex-column flex-md-row align-items-start gap-3">
                                 <div class="d-flex align-items-center justify-content-center flex-shrink-0 text-center"
-                                     style="width:140px; height:124px; background:#090C11; border-radius:12px; border:1px solid rgba(255,255,255,0.08); padding:10px;">
+                                     style="width:140px; height:104px; background:#FDFDFD; border-radius:12px; border:1px solid rgba(26,52,95,0.14); padding:10px;">
                                     <img id="fullMaintImagePreview"
                                          src="{{ $currentMaintImageUrl ?? '' }}"
                                          data-default-src="{{ $defaultMaintImageUrl }}"
