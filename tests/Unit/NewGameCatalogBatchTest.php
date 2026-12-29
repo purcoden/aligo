@@ -217,6 +217,52 @@ class NewGameCatalogBatchTest extends TestCase
         }
     }
 
+    public function test_crystal_of_atlan_subbatch_a1_config_pricing_input_and_fulfillment(): void
+    {
+        $brand = 'Crystal of Atlan';
+
+        // 1. Catalog classifier & storefront group
+        $classifier = new CatalogClassifier();
+        $this->assertSame(CatalogClassifier::GAME, $classifier->filterKeyFor(VipService::KIND_GAME, $brand, ['Games']));
+        $cat = new ServiceCategory(['kind' => VipService::KIND_GAME, 'name' => $brand]);
+        $cat->id = 999910;
+        $this->assertSame('topup-game', ServiceCategory::resolveGroupKey($cat));
+
+        // 2. Brand-level image mapping & local asset existence
+        $images = config('digiflazz.category_images', []);
+        $this->assertSame('assets/images/catalog/crystal-of-atlan.webp', $images[$brand] ?? null);
+        $this->assertFileExists(public_path('assets/images/catalog/crystal-of-atlan.webp'));
+        $this->assertFileExists(public_path('assets/images/catalog/thumbs/crystal-of-atlan.webp'));
+
+        // 3. HOLD / CONDITIONAL Sub-Batch A1 brands remain excluded from category_images
+        $this->assertArrayNotHasKey('Destiny M', $images);
+        $this->assertArrayNotHasKey('Pixel Gun 3D', $images);
+
+        // 4. Input type game_id & STATUS_ONLY fulfillment
+        $this->assertSame('game_id', CustomerNoFormatter::inputTypeFor(VipService::KIND_GAME, $brand, ['Games']));
+        $tx = $this->makeTx('crystal-of-atlan', $brand, 'game_id', '12345678', null, 'Crystal of Atlan 60 Opals + 9 Bonus');
+        $this->assertSame('12345678', CustomerNoFormatter::format($tx));
+        $this->assertSame(FulfillmentResultType::STATUS_ONLY, (new FulfillmentMapping())->resolve($tx->service)->type);
+
+        // 5. ProgressivePricing parity for all 11 VERIFIED Yokcash SKUs
+        $coaPricing = [
+            [39508, 40700],
+            [68461, 70200],
+            [14488, 14900],
+            [71094, 72900],
+            [223758, 228000],
+            [429066, 436000],
+            [715090, 724000],
+            [1429278, 1444000],
+            [4287788, 4307000],
+            [7146294, 7166000],
+            [14292562, 14312000],
+        ];
+        foreach ($coaPricing as [$modal, $expectedSell]) {
+            $this->assertSame($expectedSell, ProgressivePricing::calculateSellPrice($modal, 'crystal-of-atlan'));
+        }
+    }
+
     private function makeTx(
         string $slug,
         string $name,

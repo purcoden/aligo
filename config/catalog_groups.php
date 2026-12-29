@@ -256,6 +256,7 @@ return [
         'ragnarok m classic'           => 'topup-game',
         'farlight 84'                  => 'topup-game',
         'bleach soul resonance'        => 'topup-game',
+        'crystal of atlan'             => 'topup-game',
         'football master 2'            => 'topup-game',
         'au2 mobile'                   => 'topup-game',
         'aniimo'                       => 'topup-game',
