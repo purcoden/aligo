@@ -10,8 +10,10 @@ use App\Models\User;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SiteMaintenanceControlTest extends TestCase
@@ -366,5 +368,155 @@ class SiteMaintenanceControlTest extends TestCase
             ->assertOk()
             ->assertSee('data-bs-backdrop="static"', false)
             ->assertSee('data-bs-keyboard="false"', false);
+    }
+
+    public function test_full_maintenance_uses_default_illustration_and_omits_message_when_empty(): void
+    {
+        $admin = $this->createAdminUser(true);
+
+        $this->actingAs($admin, 'web')
+            ->from(route('maintenance-settings.edit'))
+            ->put('/admin/maintenance', [
+                'checkout_enabled' => '1',
+                'checkout_disabled_message' => 'Checkout ditutup sementara.',
+                'popup_enabled' => '0',
+                'full_maintenance_enabled' => '1',
+                'full_maintenance_title' => 'Pemeliharaan Terjadwal',
+                'full_maintenance_message' => '',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('maintenance-settings.edit'));
+
+        $setting = SiteMaintenanceSetting::current();
+        $this->assertNull($setting->full_maintenance_message);
+        $this->assertNull($setting->full_maintenance_image_path);
+
+        // Guest sees 503 with open layout (no card), safe illustration fallback, and no default developer message
+        auth()->guard('web')->logout();
+        $response = $this->get('/')
+            ->assertStatus(503)
+            ->assertSee('Pemeliharaan Terjadwal')
+            ->assertDontSee('class="maint-card"', false)
+            ->assertDontSee('class="maint-message"', false)
+            ->assertDontSee(SiteMaintenanceSetting::DEFAULT_MAINTENANCE_MESSAGE);
+
+        if (is_file(public_path(SiteMaintenanceSetting::DEFAULT_MAINTENANCE_IMAGE))) {
+            $response->assertSee(SiteMaintenanceSetting::DEFAULT_MAINTENANCE_IMAGE, false);
+        } else {
+            $response->assertDontSee('class="maint-visual"', false);
+        }
+    }
+
+    public function test_admin_can_upload_replace_and_reset_full_maintenance_illustration(): void
+    {
+        Storage::fake('public');
+        config()->set('media.disk', 'public');
+        config()->set('media.optimize.enabled', false);
+
+        $admin = $this->createAdminUser(true);
+        $firstImage = UploadedFile::fake()->image('maint-1.png', 400, 320);
+
+        $this->actingAs($admin, 'web')
+            ->from(route('maintenance-settings.edit'))
+            ->put('/admin/maintenance', [
+                'checkout_enabled' => '1',
+                'checkout_disabled_message' => 'Checkout ditutup sementara.',
+                'popup_enabled' => '0',
+                'full_maintenance_enabled' => '1',
+                'full_maintenance_title' => 'Maintenance Custom Visual',
+                'full_maintenance_message' => 'Estimasi selesai pukul 22.00 WIB.',
+                'full_maintenance_image' => $firstImage,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('maintenance-settings.edit'));
+
+        $setting = SiteMaintenanceSetting::current();
+        $firstPath = (string) $setting->full_maintenance_image_path;
+        $this->assertStringStartsWith('maintenance/illustrations/', $firstPath);
+        Storage::disk('public')->assertExists($firstPath);
+
+        // Public 503 renders uploaded custom illustration
+        auth()->guard('web')->logout();
+        $this->get('/')
+            ->assertStatus(503)
+            ->assertSee($firstPath, false)
+            ->assertSee('Estimasi selesai pukul 22.00 WIB.');
+
+        // Replace with a second image -> old image deleted, new image stored
+        $secondImage = UploadedFile::fake()->image('maint-2.jpg', 500, 400);
+        $this->actingAs($admin, 'web')
+            ->from(route('maintenance-settings.edit'))
+            ->put('/admin/maintenance', [
+                'checkout_enabled' => '1',
+                'checkout_disabled_message' => 'Checkout ditutup sementara.',
+                'popup_enabled' => '0',
+                'full_maintenance_enabled' => '1',
+                'full_maintenance_title' => 'Maintenance Custom Visual',
+                'full_maintenance_message' => '',
+                'full_maintenance_image' => $secondImage,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $setting = SiteMaintenanceSetting::current();
+        $secondPath = (string) $setting->full_maintenance_image_path;
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($secondPath);
+
+        // Reset back to default system illustration
+        $this->actingAs($admin, 'web')
+            ->from(route('maintenance-settings.edit'))
+            ->put('/admin/maintenance', [
+                'checkout_enabled' => '1',
+                'checkout_disabled_message' => 'Checkout ditutup sementara.',
+                'popup_enabled' => '0',
+                'full_maintenance_enabled' => '1',
+                'full_maintenance_title' => 'Maintenance Default Lagi',
+                'full_maintenance_message' => '',
+                'remove_full_maintenance_image' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $setting = SiteMaintenanceSetting::current();
+        $this->assertNull($setting->full_maintenance_image_path);
+        Storage::disk('public')->assertMissing($secondPath);
+    }
+
+    public function test_full_maintenance_image_rejects_svg_and_oversized_files(): void
+    {
+        Storage::fake('public');
+        config()->set('media.disk', 'public');
+
+        $admin = $this->createAdminUser(true);
+
+        // Reject SVG (XSS vector)
+        $svg = UploadedFile::fake()->createWithContent('evil.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $this->actingAs($admin, 'web')
+            ->from(route('maintenance-settings.edit'))
+            ->put('/admin/maintenance', [
+                'checkout_enabled' => '1',
+                'checkout_disabled_message' => 'Checkout ditutup sementara.',
+                'popup_enabled' => '0',
+                'full_maintenance_enabled' => '0',
+                'full_maintenance_title' => 'Maintenance',
+                'full_maintenance_image' => $svg,
+            ])
+            ->assertSessionHasErrors(['full_maintenance_image']);
+
+        // Reject oversized (>2MB)
+        $huge = UploadedFile::fake()->create('huge.png', 2500, 'image/png');
+        $this->actingAs($admin, 'web')
+            ->from(route('maintenance-settings.edit'))
+            ->put('/admin/maintenance', [
+                'checkout_enabled' => '1',
+                'checkout_disabled_message' => 'Checkout ditutup sementara.',
+                'popup_enabled' => '0',
+                'full_maintenance_enabled' => '0',
+                'full_maintenance_title' => 'Maintenance',
+                'full_maintenance_image' => $huge,
+            ])
+            ->assertSessionHasErrors(['full_maintenance_image']);
+
+        $this->assertNull(SiteMaintenanceSetting::current()->full_maintenance_image_path);
     }
 }

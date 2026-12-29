@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Helpers\LogHelper;
 use App\Http\Controllers\Controller;
 use App\Models\SiteMaintenanceSetting;
+use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -35,13 +37,41 @@ class MaintenanceSettingController extends Controller
             'full_maintenance_enabled' => ['nullable', 'boolean'],
             'full_maintenance_title' => ['required', 'string', 'max:120'],
             'full_maintenance_message' => ['nullable', 'string', 'max:2000'],
+            'full_maintenance_image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'],
+            'remove_full_maintenance_image' => ['nullable', 'boolean'],
         ], [
             'checkout_disabled_message.required' => 'Pesan saat checkout dinonaktifkan wajib diisi.',
             'popup_ends_at.after_or_equal' => 'Waktu berakhir popup harus sama dengan atau setelah waktu mulai.',
             'full_maintenance_title.required' => 'Judul halaman Full Maintenance wajib diisi.',
+            'full_maintenance_image.image' => 'Ilustrasi Full Maintenance harus berupa file gambar yang valid.',
+            'full_maintenance_image.mimes' => 'Format ilustrasi harus JPG, PNG, atau WebP.',
+            'full_maintenance_image.mimetypes' => 'Tipe file ilustrasi tidak didukung. Gunakan JPG, PNG, atau WebP.',
+            'full_maintenance_image.max' => 'Ukuran ilustrasi maksimal 2 MB.',
         ]);
 
         $setting = SiteMaintenanceSetting::current();
+
+        $mediaDisk = (string) config('media.disk', 'public');
+        $imagePath = $setting->full_maintenance_image_path;
+        $oldImagePath = $setting->full_maintenance_image_path;
+        $imageChanged = false;
+
+        if ($request->hasFile('full_maintenance_image')) {
+            $uploaded = $request->file('full_maintenance_image');
+            $imageInfo = @getimagesize((string) $uploaded->getRealPath());
+            if ($imageInfo === false || ! in_array($imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['full_maintenance_image' => 'File gambar tidak valid atau rusak. Gunakan gambar JPG, PNG, atau WebP.']);
+            }
+
+            $stored = app(ImageUploadService::class)->store($uploaded, 'maintenance/illustrations', null, null, $mediaDisk);
+            $imagePath = $stored['path'];
+            $imageChanged = true;
+        } elseif ($request->boolean('remove_full_maintenance_image') && filled($imagePath)) {
+            $imagePath = null;
+            $imageChanged = true;
+        }
 
         $checkoutEnabled = $request->boolean('checkout_enabled');
         $popupEnabled = $request->boolean('popup_enabled');
@@ -73,6 +103,10 @@ class MaintenanceSettingController extends Controller
             $changes[] = 'Full Maintenance: ' . ($fullMaintenanceEnabled ? 'ON' : 'OFF');
         }
 
+        if ($imageChanged) {
+            $changes[] = $imagePath !== null ? 'Ilustrasi Full Maintenance: Diperbarui' : 'Ilustrasi Full Maintenance: Kembali ke bawaan';
+        }
+
         $setting->forceFill([
             'checkout_enabled' => $checkoutEnabled,
             'checkout_disabled_message' => trim((string) $data['checkout_disabled_message']),
@@ -86,9 +120,18 @@ class MaintenanceSettingController extends Controller
             'full_maintenance_title' => trim((string) $data['full_maintenance_title']),
             'full_maintenance_message' => isset($data['full_maintenance_message']) && trim((string) $data['full_maintenance_message']) !== ''
                 ? trim((string) $data['full_maintenance_message'])
-                : SiteMaintenanceSetting::DEFAULT_MAINTENANCE_MESSAGE,
+                : null,
+            'full_maintenance_image_path' => $imagePath,
             'updated_by' => auth()->id(),
         ])->save();
+
+        if ($imageChanged && filled($oldImagePath) && $oldImagePath !== $imagePath) {
+            try {
+                Storage::disk($mediaDisk)->delete($oldImagePath);
+            } catch (\Throwable) {
+                // Jangan menggagalkan penyimpanan jika file lama sudah tidak ada.
+            }
+        }
 
         $summary = $changes !== [] ? implode(', ', $changes) : 'Memperbarui konfigurasi maintenance website';
         LogHelper::storeLog('Update Maintenance Settings', $summary . '.');

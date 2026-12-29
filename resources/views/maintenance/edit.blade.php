@@ -37,7 +37,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('maintenance-settings.update') }}" id="aligoMaintenanceForm">
+        <form method="POST" action="{{ route('maintenance-settings.update') }}" id="aligoMaintenanceForm" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -179,8 +179,55 @@
                             <label for="full_maintenance_message" class="form-label small fw-semibold">Pesan Halaman Maintenance</label>
                             <textarea id="full_maintenance_message" name="full_maintenance_message" rows="3"
                                       class="form-control @error('full_maintenance_message') is-invalid @enderror"
-                                      maxlength="2000">{{ old('full_maintenance_message', $setting->full_maintenance_message) }}</textarea>
+                                      maxlength="2000"
+                                      placeholder="Opsional — kosongkan jika tidak ingin menampilkan pesan tambahan.">{{ old('full_maintenance_message', $setting->full_maintenance_message) }}</textarea>
                             @error('full_maintenance_message') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-12">
+                            @php
+                                $currentMaintImageUrl = $setting->fullMaintenanceImageUrl();
+                                $defaultMaintImageUrl = is_file(public_path(\App\Models\SiteMaintenanceSetting::DEFAULT_MAINTENANCE_IMAGE))
+                                    ? asset(\App\Models\SiteMaintenanceSetting::DEFAULT_MAINTENANCE_IMAGE)
+                                    : '';
+                            @endphp
+                            <label for="full_maintenance_image" class="form-label small fw-semibold">Ilustrasi Halaman Full Maintenance (Opsional)</label>
+                            <div class="d-flex flex-column flex-md-row align-items-start gap-3">
+                                <div class="d-flex align-items-center justify-content-center flex-shrink-0 text-center"
+                                     style="width:140px; height:124px; background:#090C11; border-radius:12px; border:1px solid rgba(255,255,255,0.08); padding:10px;">
+                                    <img id="fullMaintImagePreview"
+                                         src="{{ $currentMaintImageUrl ?? '' }}"
+                                         data-default-src="{{ $defaultMaintImageUrl }}"
+                                         alt="Preview Ilustrasi Full Maintenance"
+                                         class="{{ $currentMaintImageUrl ? '' : 'd-none' }}"
+                                         style="max-width:100%; max-height:100%; object-fit:contain;">
+                                    <span id="fullMaintImageEmpty" class="small text-secondary {{ $currentMaintImageUrl ? 'd-none' : '' }}" style="font-size:11px; line-height:1.4;">
+                                        Belum ada ilustrasi
+                                    </span>
+                                </div>
+                                <div class="flex-grow-1 w-100">
+                                    <div class="mb-2">
+                                        <span class="badge {{ $setting->hasCustomMaintenanceImage() ? 'bg-primary' : ($currentMaintImageUrl ? 'bg-secondary' : 'bg-dark') }}" id="fullMaintImageBadge">
+                                            {{ $setting->hasCustomMaintenanceImage() ? 'Ilustrasi Custom Admin' : ($currentMaintImageUrl ? 'Ilustrasi Bawaan Sistem' : 'Belum Ada Ilustrasi') }}
+                                        </span>
+                                    </div>
+                                    <input type="file" id="full_maintenance_image" name="full_maintenance_image"
+                                           class="form-control @error('full_maintenance_image') is-invalid @enderror"
+                                           accept="image/png,image/jpeg,image/webp">
+                                    @error('full_maintenance_image') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    <div class="form-text">
+                                        Format: PNG, WebP, atau JPG (maks. 2 MB). Disarankan gambar berlatar transparan agar menyatu dengan background gelap ALIGO.
+                                    </div>
+                                    @if ($setting->hasCustomMaintenanceImage())
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" id="remove_full_maintenance_image" name="remove_full_maintenance_image" value="1">
+                                            <label class="form-check-label small text-danger" for="remove_full_maintenance_image">
+                                                Hapus ilustrasi custom
+                                            </label>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -240,6 +287,51 @@
                 }
 
                 const form = document.getElementById('aligoMaintenanceForm');
+                const imgInput = document.getElementById('full_maintenance_image');
+                const imgPreview = document.getElementById('fullMaintImagePreview');
+                const imgEmpty = document.getElementById('fullMaintImageEmpty');
+                const removeImgCheck = document.getElementById('remove_full_maintenance_image');
+                if (imgInput && imgPreview) {
+                    const initialSrc = imgPreview.getAttribute('src') || '';
+                    const syncPreview = function (src) {
+                        if (src) {
+                            imgPreview.src = src;
+                            imgPreview.classList.remove('d-none');
+                            if (imgEmpty) imgEmpty.classList.add('d-none');
+                        } else {
+                            imgPreview.removeAttribute('src');
+                            imgPreview.classList.add('d-none');
+                            if (imgEmpty) imgEmpty.classList.remove('d-none');
+                        }
+                    };
+                    imgInput.addEventListener('change', function () {
+                        const file = imgInput.files && imgInput.files[0];
+                        if (!file) {
+                            syncPreview(initialSrc);
+                            return;
+                        }
+                        if (removeImgCheck) {
+                            removeImgCheck.checked = false;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = function (ev) {
+                            if (ev.target && typeof ev.target.result === 'string') {
+                                syncPreview(ev.target.result);
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                    if (removeImgCheck) {
+                        removeImgCheck.addEventListener('change', function () {
+                            if (removeImgCheck.checked) {
+                                imgInput.value = '';
+                                syncPreview(imgPreview.getAttribute('data-default-src') || '');
+                            } else {
+                                syncPreview(initialSrc);
+                            }
+                        });
+                    }
+                }
                 const fullToggle = document.getElementById('full_maintenance_enabled');
                 if (form && fullToggle) {
                     form.addEventListener('submit', function (e) {

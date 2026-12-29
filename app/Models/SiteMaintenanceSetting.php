@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,8 @@ class SiteMaintenanceSetting extends Model
 
     public const DEFAULT_MAINTENANCE_MESSAGE = 'Kami sedang melakukan pemeliharaan sistem untuk meningkatkan kualitas layanan. Transaksi yang sudah dibayar tetap diproses secara normal. Silakan kembali beberapa saat lagi.';
 
+    public const DEFAULT_MAINTENANCE_IMAGE = 'assets/images/maintenance/aligo-maintenance-3d.webp';
+
     protected $table = 'site_maintenance_settings';
 
     protected $fillable = [
@@ -35,6 +38,7 @@ class SiteMaintenanceSetting extends Model
         'full_maintenance_enabled',
         'full_maintenance_title',
         'full_maintenance_message',
+        'full_maintenance_image_path',
         'updated_by',
     ];
 
@@ -156,6 +160,30 @@ class SiteMaintenanceSetting extends Model
     public function isFullMaintenanceActive(): bool
     {
         return (bool) $this->full_maintenance_enabled;
+    }
+
+    public function hasCustomMaintenanceImage(): bool
+    {
+        $path = trim((string) ($this->full_maintenance_image_path ?? ''));
+
+        return $path !== '' && Media::publicUrl($path) !== null;
+    }
+
+    public function fullMaintenanceImageUrl(): ?string
+    {
+        $path = trim((string) ($this->full_maintenance_image_path ?? ''));
+        if ($path !== '') {
+            $customUrl = Media::publicUrl($path);
+            if ($customUrl !== null) {
+                return $customUrl;
+            }
+        }
+
+        if (is_file(public_path(self::DEFAULT_MAINTENANCE_IMAGE))) {
+            return asset(self::DEFAULT_MAINTENANCE_IMAGE);
+        }
+
+        return null;
     }
 
     public function isPopupActiveNow(): bool
