@@ -878,7 +878,7 @@ class StorefrontController extends Controller
             'name'       => $category->label,
             'kind'       => $category->kind,
             'kindLabel'  => $category->filter_label,
-            'image'      => $category->display_image,
+            'image'      => $category->image_url ?: $category->display_image,
             'instantIconHtml' => ServiceLabel::iconHtml('bolt', 'pp-nominal-btn__instant-icon'),
 
             // Ringkasan keterangan provider yang benar-benar perlu diketahui

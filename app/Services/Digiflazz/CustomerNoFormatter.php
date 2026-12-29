@@ -67,6 +67,7 @@ class CustomerNoFormatter
                 ? (trim(str_replace('|', '', $target)) . '|' . trim(str_replace('|', '', $zone)))
                 : trim(str_replace('|', '', $target)),
             'game_id'                    => $zone !== '' ? ($target . $zone) : $target,
+            'game_username'              => preg_replace('/\s+/', '', $target) ?? $target,
             default                      => $target . $zone,
         };
     }

@@ -316,6 +316,12 @@ return [
                 'zone_placeholder' => 'tulis nama server persis seperti di dalam game',
                 'zone_numeric'     => false,
             ],
+            'game_username' => [
+                'heading'     => 'Data Akun Game',
+                'label'       => 'Username / ID Akun',
+                'placeholder' => 'Masukkan username atau ID akun',
+                'hint'        => 'Masukkan username atau ID akun yang tertera di halaman profil (tanpa spasi). Periksa kembali sebelum melanjutkan.',
+            ],
             /*
             | Akun berbagi-perangkat (mis. Netflix Premium): provider butuh Nama
             | Device (bebas, penanda perangkat customer) + Tipe Device (dropdown
