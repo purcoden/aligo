@@ -259,4 +259,150 @@ class TransactionRefundReconciliationTest extends TestCase
 
         $this->assertSame('BUKTI-DANA-999', $tx->fresh()->refund_reference);
     }
+
+    public function test_archive_expired_cli_soft_deletes_without_hard_delete_and_excludes_from_operations(): void
+    {
+        $expired = VipTransaction::create([
+            'reference'         => 'ALG261218232548J5MYBCWT8M',
+            'kind'              => 'prepaid',
+            'provider'          => 'digiflazz',
+            'service_code'      => 'flash2',
+            'service_name'      => 'Telkomsel Data Flash 2 GB 30 Hari',
+            'target'            => '081234567890',
+            'quantity'          => 1,
+            'cost_price'        => 27000,
+            'sell_price'        => 28600,
+            'status'            => VipTransaction::STATUS_CANCELED,
+            'note'              => 'Pembayaran expired.',
+            'channel'           => VipTransaction::CHANNEL_WEB,
+            'payment_status'    => VipTransaction::PAY_EXPIRED,
+            'payment_gateway'   => VipTransaction::GATEWAY_DUITKU,
+            'payment_reference' => 'ALG261218232548J5MYBCWT8M-1',
+            'payment_method'    => 'SP',
+            'payment_amount'    => 29551,
+            'payment_fee'       => 951,
+            'paid_at'           => null,
+            'meta'              => ['duitku_reference' => 'D2508326JJORP6A05T36N2N'],
+        ]);
+
+        // Dry-run does not archive
+        $this->artisan('transactions:archive-expired', [
+            'transactions' => [$expired->reference],
+            '--actor'      => 'Owner ALIGO',
+            '--reason'     => 'Keluarkan transaksi expired dari operasional',
+        ])->assertExitCode(0);
+
+        $this->assertNotNull(VipTransaction::find($expired->id));
+
+        // Apply soft-deletes without hard-delete
+        $this->artisan('transactions:archive-expired', [
+            'transactions' => [$expired->reference],
+            '--actor'      => 'Owner ALIGO',
+            '--reason'     => 'Keluarkan transaksi expired dari operasional',
+            '--apply'      => true,
+        ])->assertExitCode(0);
+
+        // Excluded from operational queries
+        $this->assertNull(VipTransaction::find($expired->id));
+        $this->assertSame(0, VipTransaction::where('reference', $expired->reference)->count());
+
+        // Preserved in database with full audit trail
+        $archived = VipTransaction::withTrashed()->find($expired->id);
+        $this->assertNotNull($archived);
+        $this->assertTrue($archived->trashed());
+        $this->assertSame('Owner ALIGO', data_get($archived->meta, 'archived.by'));
+        $this->assertSame('Keluarkan transaksi expired dari operasional', data_get($archived->meta, 'archived.reason'));
+
+        // Idempotent when run a second time
+        $this->artisan('transactions:archive-expired', [
+            'transactions' => [$expired->reference],
+            '--actor'      => 'Owner ALIGO',
+            '--reason'     => 'Repeat run',
+            '--apply'      => true,
+        ])->assertExitCode(0);
+
+        $this->assertSame(1, VipTransaction::withTrashed()->where('reference', $expired->reference)->count());
+    }
+
+    public function test_archive_expired_cli_refuses_paid_transactions(): void
+    {
+        $paid = $this->createPaidFailedTransaction();
+
+        $this->artisan('transactions:archive-expired', [
+            'transactions' => [$paid->reference],
+            '--actor'      => 'Owner ALIGO',
+            '--reason'     => 'Attempt archive paid',
+            '--apply'      => true,
+        ])->assertExitCode(1);
+
+        $this->assertNotNull(VipTransaction::find($paid->id));
+    }
+
+    public function test_archived_transaction_cannot_be_reprocessed_by_duitku_callback(): void
+    {
+        Queue::fake();
+
+        $expired = VipTransaction::create([
+            'reference'         => 'ALG2612310137389FGOKMLXVO',
+            'kind'              => 'game',
+            'provider'          => 'digiflazz',
+            'service_code'      => 'pre37637031',
+            'service_name'      => 'Mobile Legends 730 Diamonds (Malaysia)',
+            'target'            => '123456789',
+            'quantity'          => 1,
+            'cost_price'        => 200000,
+            'sell_price'        => 215000,
+            'status'            => VipTransaction::STATUS_CANCELED,
+            'note'              => 'Pembayaran expired.',
+            'channel'           => VipTransaction::CHANNEL_WEB,
+            'payment_status'    => VipTransaction::PAY_EXPIRED,
+            'payment_gateway'   => VipTransaction::GATEWAY_DUITKU,
+            'payment_reference' => 'ALG2612310137389FGOKMLXVO-1',
+            'payment_method'    => 'SP',
+            'payment_amount'    => 216516,
+            'payment_fee'       => 1516,
+            'paid_at'           => null,
+            'meta'              => ['duitku_reference' => 'D2508326GPJC78ZZRA5WV0D'],
+        ]);
+
+        $this->artisan('transactions:archive-expired', [
+            'transactions' => [$expired->reference],
+            '--actor'      => 'Owner ALIGO',
+            '--reason'     => 'Archive expired order',
+            '--apply'      => true,
+        ])->assertExitCode(0);
+
+        config([
+            'duitku.merchant_code'          => 'D25083',
+            'duitku.api_key'                => 'test-api-key',
+            'duitku.is_production'          => false,
+            'duitku.mode'                   => 'sandbox',
+            'duitku.signature_version'      => '2',
+            'duitku.callback_ips'           => [],
+            'digiflazz.fulfillment_enabled' => true,
+        ]);
+
+        $merchantOrderId = 'ALG2612310137389FGOKMLXVO-1';
+        $amount = '216516';
+        $resultCode = '00';
+        $pubId = 'PUB-ARCHIVED-1';
+        $sig = hash_hmac('sha256', "D25083{$amount}{$merchantOrderId}D2508326GPJC78ZZRA5WV0DSP{$resultCode}{$pubId}", 'test-api-key');
+
+        $this->post(route('webhooks.duitku'), [
+            'merchantCode'     => 'D25083',
+            'amount'           => $amount,
+            'merchantOrderId'  => $merchantOrderId,
+            'productDetail'    => 'Mobile Legends 730 Diamonds (Malaysia)',
+            'paymentCode'      => 'SP',
+            'resultCode'       => $resultCode,
+            'reference'        => 'D2508326GPJC78ZZRA5WV0D',
+            'publisherOrderId' => $pubId,
+            'signature'        => $sig,
+        ])->assertStatus(200);
+
+        $archived = VipTransaction::withTrashed()->find($expired->id);
+        $this->assertSame(VipTransaction::PAY_EXPIRED, $archived->payment_status);
+        $this->assertSame(VipTransaction::STATUS_CANCELED, $archived->status);
+        Queue::assertNothingPushed();
+    }
 }

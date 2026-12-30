@@ -1324,6 +1324,10 @@ class PaymentService
             return null;
         }
 
+        if ($transaction->isRefunded() || $transaction->trashed()) {
+            return null;
+        }
+
         $detail = $this->duitku->transactionStatus($merchantOrderId);
         $status = $this->resolveDuitkuStatus($detail, fromStatusApi: true);
 
