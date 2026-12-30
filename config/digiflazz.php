@@ -304,6 +304,11 @@ return [
         'Tomb Busters'                 => 'assets/images/catalog/tomb-busters.webp',
         'Watcher of Realms'            => 'assets/images/catalog/watcher-of-realms.webp',
         'Where Winds Meet'             => 'assets/images/catalog/where-winds-meet.webp',
+        // Wave 2 Batch 1 — 4 Brand Game Baru APPROVED (33 SKU; Local QA, belum R2/Production)
+        'Crossfire'                    => 'assets/images/catalog/crossfire.webp',
+        'Gangstar Mirage City'         => 'assets/images/catalog/gangstar-mirage-city.webp',
+        'Heartopia'                    => 'assets/images/catalog/heartopia.webp',
+        'Legends of Runeterra'         => 'assets/images/catalog/legends-of-runeterra.webp',
     ],
 
     /*
@@ -348,7 +353,11 @@ return [
             'Zepeto'               => 'game_username',
             'Aniimo'               => 'game_id',
             'Crystal of Atlan'     => 'game_id',
-            'Heartopia'            => 'game_id',
+            // Wave 2 Batch 1 — 4 Brand Game Baru APPROVED (33 SKU)
+            'Crossfire'            => 'game_id',
+            'Heartopia'            => 'game_id_server',
+            'Gangstar Mirage City' => 'game_id_server',
+            'Legends of Runeterra' => 'game_id',
             // Batch 3 — Brand PASS Terverifikasi (Server Dropdown, Server Text, Zone; Rainbow Six Mobile dikeluarkan: EOS 15 Jan 2027)
             'Identity V'                   => 'game_id_server',
             'Harry Potter Magic Awakened'  => 'game_id_server',
@@ -396,7 +405,6 @@ return [
     | memakai tampilan cadangan. Tidak ada gambar yang diunduh otomatis dari situs mana pun.
     */
     'category_images_pending' => [
-        'Heartopia'        => 'assets/topup/games/heartopia.webp',
         'PLN'              => 'assets/topup/vouchers/pln.webp',
         'K-VISION dan GOL' => 'assets/topup/vouchers/k-vision.webp',
         'Pertamina Gas'    => 'assets/topup/vouchers/pertamina-gas.webp',

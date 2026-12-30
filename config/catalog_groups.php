@@ -294,6 +294,11 @@ return [
         'sword of justice'             => 'topup-game',
         'the ants underground kingdom' => 'topup-game',
         'watcher of realms'            => 'topup-game',
+        // Wave 2 Batch 1 — 4 Brand Game Baru APPROVED (33 SKU)
+        'crossfire'                    => 'topup-game',
+        'heartopia'                    => 'topup-game',
+        'gangstar mirage city'         => 'topup-game',
+        'legends of runeterra'         => 'topup-game',
         'gemini'                  => 'apps',
         'canva pro'               => 'apps',
         'capcut pro'              => 'apps',
