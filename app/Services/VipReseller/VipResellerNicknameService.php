@@ -105,7 +105,8 @@ class VipResellerNicknameService
         }
 
         // Cache hasil lookup valid (TTL 5 menit) agar cek ulang ID yang sama tidak
-        // memicu rate-limit 5 detik per-IP milik VIP Reseller.
+        // memicu rate-limit 5 detik per-IP milik VIP Reseller. Hasil error / not-found
+        // TIDAK pernah di-cache.
         $lookupCacheKey = 'vip_reseller_nick_res:' . sha1(strtolower($gameCode) . '|' . $target . '|' . (string) ($zone ?? ''));
         $cached = \Illuminate\Support\Facades\Cache::get($lookupCacheKey);
         if (is_array($cached) && ! empty($cached['nickname'])) {
@@ -115,6 +116,24 @@ class VipResellerNicknameService
                     ? trim($cached['country'])
                     : null,
             ];
+        }
+
+        // Khusus Mobile Legends: VIP Reseller saat ini kerap mengembalikan
+        // `{"result":true,"data":null}` bahkan untuk akun valid (termasuk Zone 5 digit).
+        // Gunakan partner resmi Moonton (Smile.one checkrole) sebagai primary; bila
+        // Smile.one mengalami gangguan jaringan/HTTP, fallback otomatis ke VIP Reseller.
+        if (strtolower($gameCode) === 'mobile-legends' && $zone !== null && $zone !== '') {
+            try {
+                $smileResult = $this->lookupMobileLegendsViaSmileOne($target, $zone);
+                $cacheTtl = max(60, min(300, (int) config('vip_reseller.verify_ttl', 300)));
+                \Illuminate\Support\Facades\Cache::put($lookupCacheKey, $smileResult, $cacheTtl);
+
+                return $smileResult;
+            } catch (VipaymentRejectedException $e) {
+                throw $e;
+            } catch (RuntimeException) {
+                // Fallback ke VIP Reseller bila Smile.one timeout / HTTP non-2xx
+            }
         }
 
         $apiId = trim((string) config('vip_reseller.api_id'));
@@ -235,6 +254,82 @@ class VipResellerNicknameService
         }
 
         return false;
+    }
+
+    /**
+     * Lookup nickname Mobile Legends via partner resmi Moonton (Smile.one checkrole).
+     * 100% read-only (hanya cek role, tidak pernah membuat order/pembayaran).
+     *
+     * @return array{nickname: string, country: ?string}
+     *
+     * @throws VipaymentRejectedException bila Smile.one mengonfirmasi User ID / Zone ID tidak ada (code=201)
+     * @throws RuntimeException           bila jaringan timeout, HTTP non-2xx, atau JSON tidak valid
+     */
+    private function lookupMobileLegendsViaSmileOne(string $target, string $zone): array
+    {
+        $timeout = max(2, min(15, (int) config('vip_reseller.timeout', 8)));
+        $options = ['force_ip_resolve' => 'v4'];
+        if (empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile'))) {
+            foreach (['C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt', 'C:\\php\\extras\\ssl\\cacert.pem'] as $caPath) {
+                if (is_file($caPath)) {
+                    $options['verify'] = $caPath;
+                    break;
+                }
+            }
+        }
+
+        try {
+            $response = Http::asForm()
+                ->withHeaders([
+                    'User-Agent'       => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+                    'Origin'           => 'https://www.smile.one',
+                    'Referer'          => 'https://www.smile.one/merchant/mobilelegends',
+                    'X-Requested-With' => 'XMLHttpRequest',
+                    'Accept'           => 'application/json',
+                ])
+                ->withOptions($options)
+                ->timeout($timeout)
+                ->connectTimeout(min(5, $timeout))
+                ->post('https://www.smile.one/merchant/mobilelegends/checkrole', [
+                    'user_id'        => $target,
+                    'zone_id'        => $zone,
+                    'pid'            => '25',
+                    'checkrole'      => '1',
+                    'pay_methond'    => '',
+                    'channel_method' => '',
+                ]);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Koneksi ke layanan cek nickname Mobile Legends timed out.');
+        }
+
+        if (! $response->successful()) {
+            throw new RuntimeException(sprintf('Layanan cek nickname Mobile Legends membalas HTTP %d.', $response->status()));
+        }
+
+        $json = $response->json();
+        if (! is_array($json) || ! array_key_exists('code', $json)) {
+            throw new RuntimeException('Respons layanan cek nickname Mobile Legends tidak valid.');
+        }
+
+        $code = (int) $json['code'];
+        if ($code === 200) {
+            $rawName = (string) ($json['username'] ?? '');
+            $nickname = trim(rawurldecode($rawName));
+            if ($nickname === '') {
+                throw new VipaymentRejectedException('Nickname tidak ditemukan.');
+            }
+
+            return [
+                'nickname' => $nickname,
+                'country'  => null,
+            ];
+        }
+
+        if ($code === 201) {
+            throw new VipaymentRejectedException('ID tujuan tidak ditemukan.');
+        }
+
+        throw new RuntimeException(sprintf('Layanan cek nickname Mobile Legends mengembalikan kode %d.', $code));
     }
 
     private function redact(string $message, string $apiId, string $apiKey): string

@@ -104,47 +104,42 @@ class UsernameLookupAuditTest extends TestCase
         $this->seedCategoryWithService('PUBG Mobile (Singapore)', 'pubg-mobile-singapore', 'PUBG MOBILE', 'SG', 'game_id', true);
 
         Http::fake([
-            'vip-reseller.co.id/*' => function ($request) {
-                $data = $request->data();
-                if ($data['code'] === 'mobile-legends') {
-                    return Http::response([
-                        'result'  => true,
-                        'data'    => 'AligoProMY',
-                        'country' => ['name' => 'Malaysia'],
-                        'message' => 'Success.',
-                    ], 200);
-                }
-
-                return Http::response([
-                    'result'  => true,
-                    'data'    => 'EliahSG',
-                    'message' => 'Success.',
-                ], 200);
-            },
+            'www.smile.one/*' => Http::response([
+                'code'         => 200,
+                'username'     => 'K1NZETTT.',
+                'zone'         => 1,
+                'change_price' => 1.16,
+                'use'          => 'b',
+                'type'         => 1,
+            ], 200),
+            'vip-reseller.co.id/*' => Http::response([
+                'result'  => true,
+                'data'    => 'EliahSG',
+                'message' => 'Success.',
+            ], 200),
         ]);
 
-        // 1. Indonesia MLBB
+        // 1. Indonesia MLBB (exact user account fixture 1963757683 / 19257 -> K1NZETTT.)
         $this->postJson(route('storefront.check-id', 'mobile-legends'), [
-            'target' => '12345678',
-            'zone'   => '2001',
+            'target' => '1963757683',
+            'zone'   => '19257',
         ])
             ->assertOk()
             ->assertJson([
                 'found'    => true,
                 'verified' => true,
-                'nickname' => 'AligoProMY',
-                'country'  => 'Malaysia',
+                'nickname' => 'K1NZETTT.',
             ]);
 
         // 2. International MLBB (Malaysia) with same ID -> served from 5-min lookup cache (no duplicate upstream hit!)
         $this->postJson(route('storefront.check-id', 'mobile-legends-malaysia'), [
-            'target' => '12345678',
-            'zone'   => '2001',
+            'target' => '1963757683',
+            'zone'   => '19257',
         ])
             ->assertOk()
             ->assertJson([
                 'found'    => true,
-                'nickname' => 'AligoProMY',
+                'nickname' => 'K1NZETTT.',
             ]);
 
         // 3. Shared Global SKU (PUBG Mobile Singapore via mappedServices)
@@ -157,7 +152,7 @@ class UsernameLookupAuditTest extends TestCase
                 'nickname' => 'EliahSG',
             ]);
 
-        // Exactly 2 upstream HTTP calls (1 MLBB cached across 2 requests + 1 PUBGM)
+        // Exactly 2 upstream HTTP calls (1 Smile.one MLBB cached across 2 requests + 1 VIP Reseller PUBGM)
         Http::assertSentCount(2);
 
         // Product page payload for international category exposes nicknameUrl with requireCheck=false
@@ -212,12 +207,11 @@ class UsernameLookupAuditTest extends TestCase
     {
         $this->seedCategoryWithService('MOBILE LEGENDS', 'mobile-legends', 'MOBILE LEGENDS', null, 'game_id_zone');
 
-        // 1. MLBB invalid ID -> VIP Reseller returns result=true, data=null
+        // 1. MLBB invalid ID -> Smile.one returns code=201 -> found=false (not cached)
         Http::fake([
-            'vip-reseller.co.id/*' => Http::response([
-                'result'  => true,
-                'data'    => null,
-                'message' => 'Success.',
+            'www.smile.one/*' => Http::response([
+                'code' => 201,
+                'info' => 'USER ID ou Zone ID não existe',
             ], 200),
         ]);
 
@@ -228,8 +222,9 @@ class UsernameLookupAuditTest extends TestCase
             ->assertOk()
             ->assertJson(['found' => false]);
 
-        // 2. Connection timeout -> HTTP 422 retryable=true, never leaks credentials
+        // 2. Smile.one timeout falls back to VIP Reseller; if both timeout -> HTTP 422 retryable=true, never leaks credentials
         Http::fake([
+            'www.smile.one/*'      => fn () => throw new ConnectionException('Smile.one timed out'),
             'vip-reseller.co.id/*' => fn () => throw new ConnectionException('Connection timed out for test_secret_api_key'),
         ]);
 
@@ -239,6 +234,32 @@ class UsernameLookupAuditTest extends TestCase
         ]);
         $resp->assertStatus(422)->assertJson(['retryable' => true]);
         $this->assertStringNotContainsString('test_secret_api_key', $resp->getContent());
+    }
+
+    public function test_smile_one_outage_falls_back_cleanly_to_vip_reseller(): void
+    {
+        $this->seedCategoryWithService('MOBILE LEGENDS', 'mobile-legends', 'MOBILE LEGENDS', null, 'game_id_zone');
+
+        Http::fake([
+            'www.smile.one/*'      => Http::response([], 500),
+            'vip-reseller.co.id/*' => Http::response([
+                'result'  => true,
+                'data'    => 'FallbackPlayer',
+                'country' => ['name' => 'Indonesia'],
+                'message' => 'Success.',
+            ], 200),
+        ]);
+
+        $this->postJson(route('storefront.check-id', 'mobile-legends'), [
+            'target' => '22222222',
+            'zone'   => '2002',
+        ])
+            ->assertOk()
+            ->assertJson([
+                'found'    => true,
+                'nickname' => 'FallbackPlayer',
+                'country'  => 'Indonesia',
+            ]);
     }
 
     public function test_pln_digiflazz_lookup_remains_intact(): void
