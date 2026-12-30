@@ -6,17 +6,19 @@
  * ATURAN WAJIB:
  * 1. Indonesia (ID) tidak pernah memakai konfigurasi ini — tetap IDR penuh.
  * 2. Harga jual IDR dihitung otoritatif oleh App\Support\ProgressivePricing.
- * 3. Nilai tukar di bawah bersumber dari publikasi Kurs Transaksi Bank Indonesia
- *    (kurs tengah = rata-rata kurs jual & kurs beli BI) hanya untuk tampilan
- *    estimasi mata uang negara tujuan. ALIGO TIDAK menambahkan markup FX sendiri;
- *    konversi FX aktual dilakukan oleh bank/aplikasi pembayar.
+ * 3. Nilai tukar tampilan mata uang negara tujuan diperbarui harian secara
+ *    otomatis oleh `php artisan fx:refresh-rates` dari Frankfurter (ECB
+ *    Reference Rates) dengan fallback ExchangeRate-API (open.er-api.com).
+ *    Nilai di bawah adalah fallback statis terakhir bila kedua sumber tidak
+ *    dapat dijangkau. ALIGO TIDAK menambahkan markup FX sendiri; konversi FX
+ *    aktual dilakukan oleh bank/aplikasi pembayar.
  * 4. Tagihan ke Duitku (paymentAmount), callback, dan settlement merchant tetap
  *    100% dalam Rupiah (IDR), dikunci saat order dibuat (meta.currency_snapshot).
  * 5. Feature flag Cross-Border QRIS DEFAULT OFF dan seluruh 5 negara DEFAULT
  *    verified = false sampai ada konfirmasi tertulis dari Duitku untuk merchant ALIGO.
  */
 return [
-    'rate_source' => 'Kurs Tengah Transaksi Bank Indonesia (BI)',
+    'rate_source' => 'Kurs Acuan Referensi Pasar (Fallback Statis — ECB/Frankfurter)',
     'rate_effective_at' => env('ALIGO_FX_RATE_EFFECTIVE_AT', '2026-12-30T10:00:00+07:00'),
     'rate_ttl_hours' => (int) env('ALIGO_FX_RATE_TTL_HOURS', 24),
     'conversion_markup_percent' => 0.0,
