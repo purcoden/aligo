@@ -147,6 +147,21 @@ class ServiceCategory extends Model
     }
 
     /**
+     * Nama tampilan bersih untuk storefront:
+     * - Katalog internasional: hilangkan embel-embel negara & "Global" (negara ditandai circular flag).
+     * - Katalog Indonesia: 100% identik dengan label/name existing.
+     */
+    public function getDisplayLabelAttribute(): string
+    {
+        $base = (string) ($this->label ?: $this->name);
+        if ($this->country_badge === null) {
+            return $base;
+        }
+
+        return \App\Support\ServiceLabel::cleanInternationalDisplayName($base, true);
+    }
+
+    /**
      * Filter katalog (tab beranda) yang di-assign Admin — lihat
      * App\Models\CatalogFilter. NULL berarti belum di-assign, jatuh ke
      * fallback "Lainnya" di StorefrontController::catalogTabs().

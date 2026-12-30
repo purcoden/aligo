@@ -335,13 +335,15 @@ class StorefrontController extends Controller
                     $minPrice = $indexedServices->min('sell_price');
 
                     return [
-                        'name'      => $category->label,
-                        'slug'      => $category->slug,
-                        'kind'      => $category->filter_label,
-                        'image'     => $category->display_image,
-                        'url'       => route('storefront.product', $category->slug),
-                        'min_price' => $minPrice !== null ? (int) $minPrice : null,
-                        'keywords'  => array_keys($keywords),
+                        'name'          => $category->display_label,
+                        'slug'          => $category->slug,
+                        'kind'          => $category->filter_label,
+                        'country_code'  => $category->country_badge['code'] ?? null,
+                        'country_badge' => $category->country_badge,
+                        'image'         => $category->display_image,
+                        'url'           => route('storefront.product', $category->slug),
+                        'min_price'     => $minPrice !== null ? (int) $minPrice : null,
+                        'keywords'      => array_keys($keywords),
                     ];
                 })
                 ->all();
@@ -1028,7 +1030,7 @@ class StorefrontController extends Controller
 
         return array_merge($fields, [
             'slug'              => $category->slug,
-            'name'              => $category->label,
+            'name'              => $category->display_label,
             'kind'              => $category->kind,
             'kindLabel'         => $category->filter_label,
             'countryCode'       => $countryBadge['code'] ?? null,
@@ -1272,7 +1274,8 @@ class StorefrontController extends Controller
                                 ServiceLabel::mlbbPassIcon($category->name, $service->name),
                                 ServiceLabel::showsInstantLabel($category),
                                 $category->name,
-                                $category->kind
+                                $category->kind,
+                                $category->country_code
                             ))
                             ->values()
                             ->all(),
@@ -1313,7 +1316,8 @@ class StorefrontController extends Controller
                             : null,
                         ServiceLabel::showsInstantLabel($category),
                         $category->name,
-                        $category->kind
+                        $category->kind,
+                        $category->country_code
                     ))
                     ->values()
                     ->all(),
@@ -1599,7 +1603,7 @@ class StorefrontController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false, ?string $categoryName = null, ?string $categoryKind = null): array
+    private function nominalItem(VipService $service, bool $ambiguous = false, bool $diamond = false, ?string $passIcon = null, bool $instantAllowed = false, ?string $categoryName = null, ?string $categoryKind = null, ?string $countryCode = null): array
     {
         $notice = $service->accountNotice();
         $min = data_get($service->meta, 'min');
@@ -1618,7 +1622,7 @@ class StorefrontController extends Controller
 
         return [
             'id'          => $service->id,
-            'name'        => ServiceLabel::formatNominalName($service->name, $categoryName, $categoryKind),
+            'name'        => ServiceLabel::formatNominalName($service->name, $categoryName, $categoryKind, $countryCode),
             'badgesHtml'  => ServiceLabel::badgesHtml($service->name),
             'variant'     => $ambiguous ? $service->code : null,
             'isDiamond'   => $diamond,

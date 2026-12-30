@@ -146,46 +146,45 @@ class InternationalCatalogBatch1Test extends TestCase
         ServiceCountryMapping::create(['service_category_id' => $pubgMy->id, 'vip_service_id' => $pubgGlobalSku->id, 'country_code' => 'MY', 'region_badge' => 'Malaysia', 'is_active' => true]);
         ServiceCountryMapping::create(['service_category_id' => $pubgSg->id, 'vip_service_id' => $pubgGlobalSku->id, 'country_code' => 'SG', 'region_badge' => 'Singapore', 'is_active' => true]);
 
-        // Halaman Indonesia: tampil SKU ID, tidak ada SKU Global, TIDAK ada aligo-flag-ribbon
+        // Halaman Indonesia: tampil SKU ID, tidak ada SKU Global, TIDAK ada aligo-flag-circle
         $this->get('/produk/mobile-legends')
             ->assertOk()
             ->assertSee('MLBB 86 Diamonds ID')
             ->assertDontSee('MLBB 86 Diamonds Global')
-            ->assertDontSee('aligo-flag-ribbon');
+            ->assertDontSee('aligo-flag-circle');
 
-        // Halaman Thailand & Japan: keduanya menampilkan SKU MLBB Global yang sama + ribbon bendera full-bleed (tanpa teks & tanpa border emas)
+        // Halaman Thailand & Japan: keduanya menampilkan SKU MLBB bersih + circular flag (pojok kanan bawah)
         $this->get('/produk/mobile-legends-thailand')
             ->assertOk()
-            ->assertSee('Mobile Legends (Thailand)')
-            ->assertSee('MLBB 86 Diamonds Global')
-            ->assertSee('aligo-flag-ribbon', false)
+            ->assertSee('Mobile Legends')
+            ->assertSee('MLBB 86 Diamonds')
+            ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="TH"', false)
-            ->assertDontSee('-gold"', false)
-            ->assertDontSee('aligo-flag-badge__code')
+            ->assertDontSee('aligo-flag-ribbon', false)
             ->assertDontSee('MLBB 86 Diamonds ID');
 
         $this->get('/produk/mobile-legends-japan')
             ->assertOk()
-            ->assertSee('Mobile Legends (Japan)')
-            ->assertSee('MLBB 86 Diamonds Global')
-            ->assertSee('aligo-flag-ribbon', false)
+            ->assertSee('Mobile Legends')
+            ->assertSee('MLBB 86 Diamonds')
+            ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="JP"', false)
-            ->assertDontSee('aligo-flag-badge__code')
+            ->assertDontSee('aligo-flag-ribbon', false)
             ->assertDontSee('MLBB 86 Diamonds ID');
 
-        // Halaman PUBG Malaysia & Singapore: keduanya menampilkan SKU PUBG Global yang sama + ribbon bendera (tanpa teks)
+        // Halaman PUBG Malaysia & Singapore: keduanya menampilkan SKU PUBG bersih + circular flag
         $this->get('/produk/pubg-mobile-malaysia')
             ->assertOk()
-            ->assertSee('PUBG Mobile (Malaysia)')
-            ->assertSee('PUBG Mobile 60 UC')
-            ->assertSee('aligo-flag-ribbon', false)
+            ->assertSee('PUBG Mobile')
+            ->assertSee('60 UC')
+            ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="MY"', false);
 
         $this->get('/produk/pubg-mobile-singapore')
             ->assertOk()
-            ->assertSee('PUBG Mobile (Singapore)')
-            ->assertSee('PUBG Mobile 60 UC')
-            ->assertSee('aligo-flag-ribbon', false)
+            ->assertSee('PUBG Mobile')
+            ->assertSee('60 UC')
+            ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="SG"', false);
 
         // Audit jumlah SKU unik vs pemetaan negara

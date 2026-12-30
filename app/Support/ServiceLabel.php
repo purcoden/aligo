@@ -302,10 +302,57 @@ class ServiceLabel
      */
     private const GAME_PREFIX_ALIASES = [
         'arena of valor'               => ['AOV'],
+        'delta force garena'           => ['Delta Force'],
         'magic chess'                  => ['Magic Chess Go Go', 'MCGG'],
         'league of legends pc'         => ['League of Legends'],
         'whiteout survival frost star' => ['Whiteout Survival'],
     ];
+
+    /**
+     * Bersihkan embel-embel negara & label "Global" untuk lapisan tampilan
+     * katalog internasional saja (display-only; DB tidak diubah).
+     *
+     * Contoh:
+     *   - "Mobile Legends (Malaysia)" -> "Mobile Legends"
+     *   - "Free Fire (Singapore)"     -> "Free Fire"
+     *   - "PUBG Mobile Global"        -> "PUBG Mobile"
+     *   - "Delta Force Garena (Malaysia)" -> "Delta Force Garena"
+     *   - "19 (18+1) Delta Coins - Garena (MY)" -> "19 (18+1) Delta Coins - Garena"
+     */
+    public static function cleanInternationalDisplayName(?string $raw, bool $isInternational = true): string
+    {
+        $clean = self::clean($raw);
+        if ($clean === '' || ! $isInternational) {
+            return $clean;
+        }
+
+        $out = $clean;
+
+        // 1. Hapus penanda negara/region dalam tanda kurung: (Malaysia), (MY), (Singapore), (SG),
+        //    (Thailand), (TH), (Japan), (JP), (South Korea), (Korea), (KR), (Global), dll.
+        $parenPattern = '/\s*\(\s*(?:global|malaysia|my|singapore|singapura|sg|thailand|th|japan|jepang|jp|south\s+korea|korea\s+selatan|korea|kr|china|tiongkok|cn|indonesia|id)\s*\)/iu';
+        $out = preg_replace($parenPattern, '', $out) ?? $out;
+
+        // 2. Hapus kata "Global" atau nama negara yang menempel sebagai embel-embel
+        //    di awal/tengah/akhir (bukan bagian dari nominal/edisi/brand).
+        $tokenPattern = '/(?:\s*[\-\x{2013}\x{2014}|\/]\s*|\s+)\b(?:global|malaysia|singapore|singapura|thailand|japan|jepang|south\s+korea|korea\s+selatan|korea)\b/iu';
+        $candidate = preg_replace($tokenPattern, '', $out);
+        if (is_string($candidate) && trim($candidate) !== '') {
+            $out = $candidate;
+        }
+
+        $leadingToken = '/^(?:global|malaysia|singapore|singapura|thailand|japan|jepang|south\s+korea|korea\s+selatan|korea)(?:\s*[\-\x{2013}\x{2014}:|\/]\s*|\s+)/iu';
+        $candidate2 = preg_replace($leadingToken, '', $out);
+        if (is_string($candidate2) && mb_strlen(trim($candidate2)) >= 2) {
+            $out = $candidate2;
+        }
+
+        $out = preg_replace('/\s+/u', ' ', $out) ?? $out;
+        $out = preg_replace('/^[\s\-\x{2013}\x{2014}\x{2022}\x{00B7}|\/]+|[\s\-\x{2013}\x{2014}\x{2022}\x{00B7}|\/]+$/u', '', $out) ?? $out;
+        $out = trim($out);
+
+        return $out === '' ? $clean : $out;
+    }
 
     /**
      * Rapikan nama nominal untuk kartu produk storefront saja (display-only):
@@ -324,7 +371,7 @@ class ServiceLabel
      * clean(). Nama asli di database, admin, email, invoice, dan riwayat
      * transaksi tetap utuh.
      */
-    public static function formatNominalName(?string $raw, ?string $categoryName = null, ?string $categoryKind = null): string
+    public static function formatNominalName(?string $raw, ?string $categoryName = null, ?string $categoryKind = null, ?string $countryCode = null): string
     {
         $clean = self::clean($raw);
 
@@ -333,15 +380,23 @@ class ServiceLabel
         }
 
         $out = $clean;
+        $isIntl = $countryCode !== null && trim($countryCode) !== '' && strtoupper(trim($countryCode)) !== \App\Models\VipService::SCOPE_ID;
 
         if ($categoryKind === \App\Models\VipService::KIND_GAME && $categoryName !== null && trim($categoryName) !== '') {
-            $out = self::stripRedundantGamePrefix($out, $categoryName);
+            $effectiveCategoryName = $isIntl
+                ? self::cleanInternationalDisplayName($categoryName, true)
+                : $categoryName;
 
-            // Hapus penanda "(Indonesia)" yang redundan di akhir judul kartu game.
-            // Region non-Indonesia seperti (Brazil), (Malaysia), (Global) tetap dipertahankan.
-            $withoutIndonesia = preg_replace('/\s*\(\s*indonesia\s*\)\s*$/iu', '', $out);
-            if (is_string($withoutIndonesia) && trim($withoutIndonesia) !== '') {
-                $out = trim($withoutIndonesia);
+            $out = self::stripRedundantGamePrefix($out, $effectiveCategoryName);
+
+            if ($isIntl) {
+                $out = self::cleanInternationalDisplayName($out, true);
+            } else {
+                // Hapus penanda "(Indonesia)" yang redundan di akhir judul kartu game Indonesia.
+                $withoutIndonesia = preg_replace('/\s*\(\s*indonesia\s*\)\s*$/iu', '', $out);
+                if (is_string($withoutIndonesia) && trim($withoutIndonesia) !== '') {
+                    $out = trim($withoutIndonesia);
+                }
             }
 
             // Provider Digiflazz menamai SKU First Top Up (Double Diamonds) sebagai

@@ -1,7 +1,7 @@
 {{-- Kartu produk katalog beranda. Variabel: $category, $hoverLogo. --}}
 <a class="tgz-pcard"
    href="{{ route('storefront.product', $category->slug) }}"
-   data-tgz-name="{{ strtolower($category->label . ' ' . ($category->subtitle ?? '')) }}"
+   data-tgz-name="{{ strtolower($category->label . ' ' . $category->display_label . ' ' . ($category->subtitle ?? '')) }}"
    draggable="false">
     <div class="tgz-pcard__media">
         @include('store.partials.country-flag-badge', ['category' => $category])
@@ -14,7 +14,7 @@
         </div>
     </div>
     <div class="tgz-pcard__footer">
-        <p class="tgz-pcard__title">{{ $category->label }}</p>
+        <p class="tgz-pcard__title">{{ $category->display_label }}</p>
     </div>
     @php
         $seasonalThemeKey = \App\Models\SiteSeasonalTheme::resolvedThemeKey();

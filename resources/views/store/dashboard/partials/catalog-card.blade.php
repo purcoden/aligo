@@ -12,11 +12,12 @@
 @endphp
 <a class="ag-pcard" href="{{ route('storefront.dashboard.order.product', ['filterKey' => $filterKey, 'category' => $category->slug]) }}">
     <span class="ag-pcard__media">
+        @include('store.partials.country-flag-badge', ['category' => $category])
         <img src="{{ $category->display_image }}"
              @if ($srcset) srcset="{{ $srcset }}" sizes="{{ $sizes }}" @endif
              alt="" width="300" height="400" loading="lazy" decoding="async">
     </span>
-    <span class="ag-pcard__name">{{ $category->label }}</span>
+    <span class="ag-pcard__name">{{ $category->display_label }}</span>
     @if (! empty($category->min_price))
         <span class="ag-pcard__price">Mulai Rp {{ number_format((int) $category->min_price, 0, ',', '.') }}</span>
     @endif

@@ -1241,41 +1241,61 @@ body.ag-body.tgz-page {
   flex: 1 1 auto;
 }
 
-/* Ribbon bendera diagonal pojok kiri atas (full-bleed tanpa border emas, khusus produk internasional) */
-.aligo-flag-ribbon {
+/* Circular country flag pojok kanan bawah area gambar produk internasional */
+.aligo-flag-circle {
   position: absolute;
-  top: 0;
-  left: 0;
+  bottom: 8px;
+  right: 8px;
   z-index: 4;
-  width: 44%;
-  max-width: 88px;
-  min-width: 50px;
-  aspect-ratio: 1 / 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.42);
+  background: #ffffff;
   pointer-events: none;
   display: block;
-  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.52));
+  box-sizing: border-box;
 }
 
-.aligo-flag-ribbon__svg {
+.aligo-flag-circle__svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.product-hero__avatar .aligo-flag-ribbon {
-  width: 40%;
-  max-width: 92px;
-  min-width: 54px;
+.product-hero__avatar .aligo-flag-circle {
+  width: 24px;
+  height: 24px;
+  bottom: 8px;
+  right: 8px;
 }
 
-@media (max-width: 479px) {
-  .aligo-flag-ribbon {
-    width: 45%;
-    min-width: 46px;
+.ag-pcard__media {
+  position: relative;
+}
+
+.ag-pcard__media .aligo-flag-circle {
+  width: 20px;
+  height: 20px;
+  bottom: 5px;
+  right: 5px;
+  border-width: 1.5px;
+}
+
+@media (max-width: 639px) {
+  .aligo-flag-circle {
+    width: 20px;
+    height: 20px;
+    bottom: 6px;
+    right: 6px;
   }
-  .product-hero__avatar .aligo-flag-ribbon {
-    width: 42%;
-    min-width: 50px;
+  .product-hero__avatar .aligo-flag-circle {
+    width: 20px;
+    height: 20px;
+    bottom: 6px;
+    right: 6px;
   }
 }
 
