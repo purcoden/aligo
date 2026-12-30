@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\VipTransaction;
 use App\Services\Payment\OrderAttention;
 use App\Support\Heartbeat;
+use App\Support\InternationalCurrency;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -96,6 +97,22 @@ class OpsWatchdogCommand extends Command
                 $findings['failed-jobs'] = "{$failed} job antrean gagal dalam "
                     . config('ops.failed_jobs_window_hours', 24) . ' jam terakhir. Periksa `php artisan queue:failed`, lalu `queue:retry` atau `queue:flush` setelah penyebabnya jelas.';
             }
+        }
+
+        // Pemantauan kesegaran kurs internasional (fx:refresh-rates). Hanya membaca
+        // status stale + mencatat log terstruktur; tidak memicu fetch atau mengubah kurs.
+        if (InternationalCurrency::isRateStale()) {
+            $source = InternationalCurrency::activeRateSource();
+            $effectiveAt = InternationalCurrency::activeRateEffectiveAt() ?: 'unknown';
+            $ttlHours = max(1, (int) config('international_payment.rate_ttl_hours', 24));
+            $findings['fx-stale'] = "Kurs mata uang internasional melewati TTL {$ttlHours} jam (sumber: {$source}, efektif: {$effectiveAt}). Periksa jadwal `fx:refresh-rates`.";
+
+            Log::warning('ops.watchdog.fx_stale', [
+                'rate_source'       => $source,
+                'rate_effective_at' => $effectiveAt,
+                'rate_ttl_hours'    => $ttlHours,
+                'dry_run'           => $dry,
+            ]);
         }
 
         if ($findings === []) {

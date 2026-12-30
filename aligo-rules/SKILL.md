@@ -1,0 +1,59 @@
+---
+name: aligo-rules
+description: Mandatory operating rules for developing, maintaining, pricing, sourcing, fulfilling, and deploying the ALIGO digital-products platform. Read before any ALIGO task.
+---
+
+# ALIGO — Master Rules
+
+These rules are the persistent source of truth for ALIGO work. Apply them to every task, including tasks performed by Claude Code, Codex, Antigravity, subagents, browser agents, and automation.
+
+## Mandatory startup procedure
+
+1. Identify the exact task scope, affected products/SKUs, environment, and expected outcome.
+2. Read the relevant rule files in `references/` before acting:
+   - Seller selection or supplier changes: `seller-selection.md`
+   - Modal, margin, or selling-price changes: `pricing-rules.md`
+   - Database, production, deployment, or destructive operations: `production-safety.md`
+   - Order processing, delivery, callbacks, or product mechanics: `fulfillment-rules.md`
+   - Product import, categories, groups, storefront, or Digiflazz sync: `catalog-rules.md`
+   - Catalog artwork creation, revision, or QC: `catalog-image-rules.md` and `catalog-image-anomaly-prevention.md`
+3. If a task spans multiple areas, read every relevant file. Do not assume one rule file overrides another.
+4. Inspect the existing implementation and production state before changing anything. Do not infer unseen code, data, or provider behavior.
+5. If a user instruction conflicts with a safety-critical rule or would cause irreversible effects, stop and explain the conflict. Obtain explicit approval before proceeding.
+
+## Priority and invariants
+
+- The user's latest explicit instruction defines task scope, but does not silently waive unrelated ALIGO safeguards.
+- Preserve existing business rules unless the user explicitly approves a change to those rules.
+- Never broaden a task to unrelated SKUs, categories, customers, orders, or services.
+- Never claim a task is complete based only on code changes, unit tests, HTTP 200, or an agent's unverified report. Verify the actual requested outcome in the relevant environment.
+- Never approve catalog artwork based only on automated scores, thumbnail inspection, or contact-sheet previews. Every new or revised artwork must pass the full `PASS`/`REPAIR`/`REJECT` QC protocol in `references/catalog-image-anomaly-prevention.md` (including 100%/200%/300% visual inspection, pre/post-WebP check, SHA-256 & file-integrity checks, and Desktop/Mobile visual QA after clearing local caches). International game artworks must use distinct official cinematic hero art per country on the standard ALIGO template (`1005×1350` master / `320×430` thumb WebP) and the locked full-bleed diagonal top-left flag ribbon (no gold/yellow border, no inset/padding, no text, `44%` / max `88px` desktop, zero leakage to Indonesia). Do not alter already-live Indonesia artwork merely because new QC rules were introduced.
+- Clearly distinguish mock/test results from real provider transactions.
+- Do not expose secrets, credentials, API keys, customer personal data, or private supplier details in reports or commits.
+- Use Indonesian for user-facing operational reports unless asked otherwise. Be concise and report status, result, evidence, and blockers.
+
+## ALIGO architecture and business principles
+
+- **Dual-catalog market isolation (Indonesia vs International):**
+  - **Indonesia catalog (`country_scope = ID`, `service_categories.country_code` null or `'ID'`):** Indonesia is ALIGO's primary market. Every Indonesia product must be verified usable by Indonesian customers (region, server, account, denomination, fulfillment). Never assume a global/international seller supports Indonesia merely because it is cheaper or labeled `Unlimited`.
+  - **International catalog (`country_scope = INTL`, `service_categories.country_code` in `MY`/`TH`/`SG`/`JP`/`KR`):** Country-based categories mapped explicitly through `service_country_mappings` (shared Global SKUs allowed across explicitly verified target countries without duplicating `vip_services` rows). Every international SKU must be verified compatible with its exact target country/server; prices are calculated authoritatively in IDR via `ProgressivePricing` (`margin_type = flat`) and settled in IDR via Duitku, while customer-facing UI displays local currency (`InternationalCurrency`) with zero IDR leakage and immutable `VipTransaction.meta.currency_snapshot`.
+- Digiflazz Buyer is a supplier/product source, not permission to perform real purchases during testing.
+- `App\\Support\\ProgressivePricing` is the authoritative selling-price calculator.
+- Product fulfillment must follow the configured and verified `FulfillmentMapping`; do not classify a product from its name alone.
+- Product catalog grouping must be visible in the customer-facing UI, not merely present in controller data.
+- Preserve customer order history, payment records, fulfillment records, and audit trails.
+- Changes must remain consistent across application code, database, Digiflazz Buyer where relevant, and Cloudflare R2 where relevant.
+
+## Required completion report
+
+For implementation tasks, report:
+- Exact scope and files/data changed.
+- Backup location and timestamp for production-risk changes.
+- Seller, modal, margin, selling price, and SKU changes when relevant.
+- Tests run and exact results.
+- Commit hash and deployment target when deployed.
+- Production verification evidence and any limitations.
+- Artwork QC status (`PASS`/`REPAIR`/`REJECT`), master/thumb SHA-256, and inspection evidence when catalog images are in scope.
+- Remaining risks or blockers.
+
+Do not claim independent verification if relying only on another agent's report or inaccessible screenshots.
