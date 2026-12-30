@@ -117,9 +117,7 @@
                                         <div>
                                             <p class="ag-invoice-result__label">Total Pembayaran</p>
                                             @php
-                                                $invFx = is_array(data_get($transaction->meta, 'currency_snapshot')) ? data_get($transaction->meta, 'currency_snapshot') : null;
-                                                $invDisplayTotal = $invFx['display_total_label']
-                                                    ?? ('Rp ' . number_format((int) ($displayAmount ?? $transaction->payment_amount ?: $transaction->sell_price), 0, ',', '.'));
+                                                $invDisplayTotal = 'Rp ' . number_format((int) ($displayAmount ?? $transaction->payment_amount ?: $transaction->sell_price), 0, ',', '.');
                                             @endphp
                                             <p data-role="invoice-total-display">{{ $invDisplayTotal }}</p>
                                         </div>
@@ -177,9 +175,7 @@
                                                     </td>
                                                     <td>{{ $trx->service_name }}</td>
                                                     @php
-                                                        $rowFx = is_array(data_get($trx->meta, 'currency_snapshot')) ? data_get($trx->meta, 'currency_snapshot') : null;
-                                                        $rowTotal = $rowFx['display_total_label']
-                                                            ?? ('Rp ' . number_format((int) ($trx->payment_amount ?: $trx->sell_price), 0, ',', '.'));
+                                                        $rowTotal = 'Rp ' . number_format((int) ($trx->payment_amount ?: $trx->sell_price), 0, ',', '.');
                                                     @endphp
                                                     <td>{{ $rowTotal }}</td>
                                                     <td>{{ $trx->created_at?->format('Y-m-d H:i:s') }}</td>

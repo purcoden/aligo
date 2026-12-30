@@ -611,14 +611,12 @@ class CheckoutController extends Controller
                 $ownerId
             );
 
-            // Kunci snapshot kurs & nominal estimasi mata uang negara bersama nominal
-            // IDR final yang dikirim ke gateway. Tidak pernah dihitung ulang saat callback.
-            $userNavCountry = \App\Support\UserCountryResolver::resolve($request)['code'];
-            $snapshotCountryCode = $userNavCountry !== 'ID' ? $userNavCountry : $checkoutCountryCode;
-            if ($snapshotCountryCode !== null) {
+            // Khusus produk internasional, kunci estimasi kurs informasional berdasarkan negara produk
+            // (hanya bila kurs segar & valid). Tagihan resmi & pembayaran Duitku SELALU dalam IDR.
+            if ($checkoutCountryCode !== null) {
                 $transaction->refresh();
                 $currencySnapshot = \App\Support\InternationalCurrency::buildOrderSnapshot(
-                    $snapshotCountryCode,
+                    $checkoutCountryCode,
                     (int) $transaction->sell_price,
                     (int) $transaction->payment_fee,
                     (int) $transaction->payment_amount

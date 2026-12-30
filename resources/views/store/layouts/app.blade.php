@@ -66,8 +66,6 @@
         <link rel="stylesheet" href="{{ asset('assets/css/avatar.css') }}?v={{ @filemtime(public_path('assets/css/avatar.css')) }}">
     @endauth
 
-    <link rel="stylesheet" href="{{ asset('assets/css/country-selector.css') }}?v={{ @filemtime(public_path('assets/css/country-selector.css')) }}">
-
     @stack('head')
 </head>
 

@@ -1019,13 +1019,11 @@ class StorefrontController extends Controller
             ? config('international_catalog.countries.' . $countryBadge['code'])
             : null;
 
-        // Strict Country Currency Isolation:
-        // Mata uang tampilan halaman produk SELALU mengikuti negara aktif pada
-        // Country Selector Navbar (ID -> IDR/null, MY -> MYR, TH -> THB, SG -> SGD,
-        // JP -> JPY, KR -> KRW) agar tidak ada kebocoran mata uang antarnegara.
-        $activeUserCountry = \App\Support\UserCountryResolver::resolve(request());
-        $displayCountryCode = $activeUserCountry['code'] !== 'ID'
-            ? $activeUserCountry['code']
+        // Satu Mata Uang Sistem: IDR.
+        // Harga katalog, nominal, promo, harga coret, dan tagihan SELALU IDR (`currency = null`).
+        // Khusus produk internasional, kirim `checkoutEstimate` informasional bila kurs segar & valid.
+        $checkoutEstimate = $countryBadge !== null
+            ? \App\Support\InternationalCurrency::forCheckoutEstimate($countryBadge['code'])
             : null;
 
         return array_merge($fields, [
@@ -1035,9 +1033,8 @@ class StorefrontController extends Controller
             'kindLabel'         => $category->filter_label,
             'countryCode'       => $countryBadge['code'] ?? null,
             'countryBadge'      => $countryBadge,
-            'currency'          => $displayCountryCode !== null
-                ? \App\Support\InternationalCurrency::forStorefront($displayCountryCode)
-                : null,
+            'currency'          => null,
+            'checkoutEstimate'  => $checkoutEstimate,
             'regionAlert'       => is_array($countryMeta) ? ($countryMeta['region_alert'] ?? null) : null,
             'paymentDisclaimer' => null,
             'image'             => $category->image_url ?: $category->display_image,

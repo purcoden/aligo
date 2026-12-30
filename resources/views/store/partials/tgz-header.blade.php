@@ -162,8 +162,6 @@
                     </a>
                 </div>
             </div>
-
-            @include('store.partials.country-selector')
         </div>
     </nav>
 </header>

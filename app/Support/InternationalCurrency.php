@@ -186,8 +186,58 @@ class InternationalCurrency
     }
 
     /**
-     * Konversi nominal IDR ke estimasi mata uang negara (pembulatan standar ke atas
-     * sesuai jumlah desimal mata uang agar pelanggan tidak menerima estimasi di bawah aktual).
+     * Payload estimasi kurs informasional KHUSUS checkout produk internasional.
+     * Mengembalikan null untuk produk Indonesia, negara tidak valid, atau saat
+     * kurs stale/tidak tersedia (checkout IDR tetap berjalan normal tanpa estimasi).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function forCheckoutEstimate(?string $countryCode, ?Carbon $now = null): ?array
+    {
+        $meta = self::forCountry($countryCode);
+        if ($meta === null) {
+            return null;
+        }
+
+        if (self::isRateStale($now)) {
+            if (! Cache::has('aligo.fx.stale_warned')) {
+                Cache::put('aligo.fx.stale_warned', true, now()->addHour());
+                Log::warning('Estimasi kurs checkout disembunyikan karena kurs acuan melewati TTL.', [
+                    'country_code'      => $meta['country_code'],
+                    'rate_source'       => self::activeRateSource(),
+                    'rate_effective_at' => self::activeRateEffectiveAt(),
+                ]);
+            }
+
+            return null;
+        }
+
+        $effectiveAt = self::activeRateEffectiveAt();
+        $ttlHours = max(1, (int) config('international_payment.rate_ttl_hours', 24));
+        $expiresAt = $effectiveAt !== ''
+            ? Carbon::parse($effectiveAt)->addHours($ttlHours)->toIso8601String()
+            : null;
+
+        return [
+            'countryCode'     => $meta['country_code'],
+            'countryName'     => (string) $meta['country_name'],
+            'code'            => (string) $meta['code'],
+            'symbol'          => (string) $meta['symbol'],
+            'decimals'        => (int) $meta['decimals'],
+            'locale'          => (string) $meta['locale'],
+            'rateIdrPerUnit'  => (float) $meta['rate_idr_per_unit'],
+            'rateSource'      => self::activeRateSource(),
+            'rateEffectiveAt' => $effectiveAt,
+            'rateExpiresAt'   => $expiresAt,
+            'rateIsStale'     => false,
+            'disclaimer'      => 'Estimasi bersifat informasional. Tagihan resmi diproses dalam IDR dan nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.',
+        ];
+    }
+
+    /**
+     * Konversi nominal IDR ke estimasi mata uang lokal menggunakan decimal-safe
+     * arithmetic (`total IDR ÷ kurs IDR per 1 unit mata uang lokal`) dengan
+     * pembulatan konsisten sesuai pecahan mata uang (`decimals`).
      */
     public static function convertFromIdr(int $idrAmount, string $countryCode): float
     {
@@ -197,10 +247,23 @@ class InternationalCurrency
         }
 
         $rate = (float) $meta['rate_idr_per_unit'];
+        if ($rate <= 0.0) {
+            return 0.0;
+        }
+
         $decimals = (int) $meta['decimals'];
+
+        if (function_exists('bcdiv')) {
+            $rateStr = number_format($rate, 6, '.', '');
+            // Hitung dengan 6 digit presisi tambahan lalu bulatkan HALF_UP ke $decimals
+            $quotient = bcdiv((string) $idrAmount, $rateStr, $decimals + 6);
+
+            return round((float) $quotient, $decimals, PHP_ROUND_HALF_UP);
+        }
+
         $factor = 10 ** $decimals;
 
-        return ceil(($idrAmount / $rate) * $factor - 1e-9) / $factor;
+        return round(($idrAmount / $rate) * $factor, 0, PHP_ROUND_HALF_UP) / $factor;
     }
 
     /** Format tampilan mata uang asing (contoh: "RM 1.14", "฿ 37.73", "S$ 1.06", "¥ 192", "₩ 1,453"). */
@@ -230,7 +293,7 @@ class InternationalCurrency
         int $idrTotalAmount
     ): ?array {
         $meta = self::forCountry($countryCode);
-        if ($meta === null) {
+        if ($meta === null || self::isRateStale()) {
             return null;
         }
 

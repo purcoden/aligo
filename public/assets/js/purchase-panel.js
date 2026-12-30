@@ -2210,6 +2210,31 @@
         };
       }
 
+      function renderCheckoutEstimateHtml(totalIdr) {
+        var est = detail.checkoutEstimate;
+        if (!est || est.rateIsStale || !(Number(est.rateIdrPerUnit) > 0) || !(totalIdr > 0)) {
+          return '';
+        }
+        var dec = Number.isInteger(est.decimals) ? est.decimals : 2;
+        var factor = Math.pow(10, dec);
+        var rate = Number(est.rateIdrPerUnit);
+        var converted = Math.round((totalIdr / rate) * factor + Number.EPSILON) / factor;
+        var formatted = (est.symbol || est.code) + ' ' + converted.toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+        var updatedNote = est.rateEffectiveAt
+          ? ' · Kurs diperbarui ' + escapeHtml(est.rateEffectiveAt)
+          : '';
+        return (
+          '<div class="pp-order-summary__fx-estimate" data-role="pp-checkout-estimate" data-estimate-currency="' + escapeHtml(est.code) + '" ' +
+          'style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(148,163,184,0.12);font-size:11.5px;line-height:1.45;">' +
+          '<div><strong>Estimasi ' + escapeHtml(est.code) + ':</strong> &asymp; ' + escapeHtml(formatted) + '</div>' +
+          '<div style="opacity:0.8;margin-top:2px;">Tagihan resmi tetap dalam IDR' + updatedNote + '. ' + escapeHtml(est.disclaimer || 'Nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.') + '</div>' +
+          '</div>'
+        );
+      }
+
       var qty = Math.max(1, parseInt(state.quantity, 10) || 1);
       var unitSell = Math.round(Number(nominal.price) || 0);
       var hasPromo = Boolean(
@@ -2247,7 +2272,8 @@
         (voucherDiscount() > 0 ? '<div class="pp-cta__row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-' + escapeHtml(brk.voucher) + '</dd></div>' : '') +
         (uniqueCode > 0 ? '<div class="pp-cta__row" data-role="pp-cta-unique-row"><dt>Kode Unik</dt><dd>' + escapeHtml(brk.unique) + '</dd></div>' : '') +
         '<div class="pp-cta__row pp-cta__row--total"><dt>Total Keseluruhan</dt><dd>' + escapeHtml(brk.total) + '</dd></div>' +
-        '</dl>'
+        '</dl>' +
+        renderCheckoutEstimateHtml(grandTotal())
       );
     }
 
@@ -2332,6 +2358,31 @@
         : '';
 
       var manualSummary = isManualPaymentGroup(state.paymentGroup);
+      function renderCheckoutEstimateHtml(totalIdr) {
+        var est = detail.checkoutEstimate;
+        if (!est || est.rateIsStale || !(Number(est.rateIdrPerUnit) > 0) || !(totalIdr > 0)) {
+          return '';
+        }
+        var dec = Number.isInteger(est.decimals) ? est.decimals : 2;
+        var factor = Math.pow(10, dec);
+        var rate = Number(est.rateIdrPerUnit);
+        var converted = Math.round((totalIdr / rate) * factor + Number.EPSILON) / factor;
+        var formatted = (est.symbol || est.code) + ' ' + converted.toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+        var updatedNote = est.rateEffectiveAt
+          ? ' · Kurs diperbarui ' + escapeHtml(est.rateEffectiveAt)
+          : '';
+        return (
+          '<div class="pp-order-summary__fx-estimate" data-role="pp-checkout-estimate" data-estimate-currency="' + escapeHtml(est.code) + '" ' +
+          'style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(148,163,184,0.12);font-size:11.5px;line-height:1.45;">' +
+          '<div><strong>Estimasi ' + escapeHtml(est.code) + ':</strong> &asymp; ' + escapeHtml(formatted) + '</div>' +
+          '<div style="opacity:0.8;margin-top:2px;">Tagihan resmi tetap dalam IDR' + updatedNote + '. ' + escapeHtml(est.disclaimer || 'Nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.') + '</div>' +
+          '</div>'
+        );
+      }
+
       var qty = Math.max(1, parseInt(state.quantity, 10) || 1);
       var unitSell = Math.round(Number(item.price) || 0);
       var hasPromo = Boolean(
@@ -2402,6 +2453,27 @@
         '</dl>' +
         '<div class="pp-order-summary__total"><span>Total Keseluruhan</span>' +
         '<span class="pp-order-summary__total-value" data-role="pp-total-value">' + escapeHtml(brkSum.total) + '</span></div>' +
+        (function () {
+          var est = detail.checkoutEstimate;
+          if (!est || est.rateIsStale || !(Number(est.rateIdrPerUnit) > 0) || !(grandTotal() > 0)) {
+            return '';
+          }
+          var dec = Number.isInteger(est.decimals) ? est.decimals : 2;
+          var factor = Math.pow(10, dec);
+          var converted = Math.round((grandTotal() / Number(est.rateIdrPerUnit)) * factor + Number.EPSILON) / factor;
+          var formatted = (est.symbol || est.code) + ' ' + converted.toLocaleString('en-US', {
+            minimumFractionDigits: dec,
+            maximumFractionDigits: dec
+          });
+          var updatedNote = est.rateEffectiveAt ? ' · Kurs diperbarui ' + escapeHtml(est.rateEffectiveAt) : '';
+          return (
+            '<div class="pp-order-summary__fx-estimate" data-role="pp-checkout-estimate" data-estimate-currency="' + escapeHtml(est.code) + '" ' +
+            'style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(148,163,184,0.12);font-size:11.5px;line-height:1.45;">' +
+            '<div><strong>Estimasi ' + escapeHtml(est.code) + ':</strong> &asymp; ' + escapeHtml(formatted) + '</div>' +
+            '<div style="opacity:0.8;margin-top:2px;">Tagihan resmi tetap dalam IDR' + updatedNote + '. ' + escapeHtml(est.disclaimer || 'Nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.') + '</div>' +
+            '</div>'
+          );
+        })() +
         '</div>';
     }
 

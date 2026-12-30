@@ -118,22 +118,21 @@
                             $refTotalPay = $hasPromoPay ? ((int) $promoDisplay['referencePrice'] * $qtyPay) : $sellTotalPay;
                             $discountTotalPay = max(0, $refTotalPay - $sellTotalPay);
                             $adminFeePay = (int) ($transaction->payment_fee ?? 0);
-                            $fxSnap = (!empty($meta['currency_snapshot']) && is_array($meta['currency_snapshot']))
+                            $fxSnap = (!empty($meta['currency_snapshot']) && is_array($meta['currency_snapshot']) && empty($meta['currency_snapshot']['rate_is_stale']))
                                 ? $meta['currency_snapshot']
                                 : null;
+                            // Satu Mata Uang Sistem: IDR. Seluruh rincian & tagihan resmi SELALU IDR.
                             $breakdown = \App\Support\InternationalCurrency::buildBreakdown(
                                 $refTotalPay,
                                 $sellTotalPay,
                                 $adminFeePay,
                                 (int) $transaction->payment_amount,
-                                $fxSnap,
-                                $fxSnap['country_code'] ?? null,
+                                null,
+                                null,
                                 0,
                                 (int) ($uniqueCode ?? 0)
                             );
-                            $payTotalDisplay = $fxSnap
-                                ? ($fxSnap['display_total_label'] ?? $breakdown['total_label'])
-                                : $breakdown['total_label'];
+                            $payTotalDisplay = $breakdown['total_label'];
                         @endphp
 
                         <dl class="ag-pay-breakdown">
@@ -159,7 +158,7 @@
                             <div class="ag-pay-unique" role="group" aria-label="Rincian nominal pembayaran">
                                 <div class="ag-pay-unique__row ag-pay-unique__row--code">
                                     <span>Kode unik</span>
-                                    <strong>+ {{ $fmtPay($uniqueCode) }}</strong>
+                                    <strong>+ {{ $breakdown['unique_label'] }}</strong>
                                 </div>
                                 <div class="ag-pay-unique__total">
                                     <span>Total yang harus {{ $isQrisManual ? 'dibayar' : 'ditransfer' }}</span>
@@ -171,8 +170,23 @@
                                 </p>
                             </div>
                         @else
-                            <p class="ag-pay-total__label">Total Pembayaran</p>
-                            <p class="ag-pay-total__value" data-role="pay-total-display" @if ($fxSnap) data-currency-code="{{ $fxSnap['currency_code'] ?? '' }}" @endif>{{ $payTotalDisplay }}</p>
+                            <p class="ag-pay-total__label">Total Pembayaran (IDR)</p>
+                            <p class="ag-pay-total__value" data-role="pay-total-display" data-currency-code="IDR">{{ $payTotalDisplay }}</p>
+                        @endif
+
+                        @if ($fxSnap && !empty($fxSnap['display_total_label']) && !empty($fxSnap['currency_code']))
+                            <div class="ag-pay-fx-estimate" data-role="pay-fx-estimate" data-estimate-currency="{{ $fxSnap['currency_code'] }}" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.04);border:1px solid rgba(15,23,42,0.08);font-size:12.5px;line-height:1.5;">
+                                <div>
+                                    <strong>Estimasi {{ $fxSnap['currency_code'] }}:</strong>
+                                    <span>&asymp; {{ $fxSnap['display_total_label'] }}</span>
+                                    @if (!empty($fxSnap['rate_effective_at']))
+                                        <span style="opacity:0.75;">(kurs diperbarui {{ $fxSnap['rate_effective_at'] }})</span>
+                                    @endif
+                                </div>
+                                <div style="opacity:0.8;margin-top:2px;">
+                                    Estimasi bersifat informasional. Tagihan resmi tetap diproses dalam IDR dan nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.
+                                </div>
+                            </div>
                         @endif
 
                         @if ($isGatewayUnpaid || $isManualUnpaid)
