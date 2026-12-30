@@ -355,6 +355,33 @@ class ServiceLabel
     }
 
     /**
+     * Format nama tampilan kategori/produk internasional:
+     *   - Bersihkan embel-embel negara panjang & "Global".
+     *   - Tambahkan kode ISO 2 huruf uppercase dari country mapping resmi (MY/SG/TH/JP/KR).
+     *   - Pastikan tidak pernah menduplikasi suffix bila sudah berakhiran kode yang sama.
+     *   - Untuk Indonesia (null/kosong/'ID'): kembalikan nama asli tanpa kode negara.
+     */
+    public static function formatInternationalCategoryName(?string $raw, ?string $countryCode): string
+    {
+        $code = strtoupper(trim((string) ($countryCode ?? '')));
+        if ($code === '' || $code === \App\Models\VipService::SCOPE_ID) {
+            return self::clean($raw);
+        }
+
+        $clean = self::cleanInternationalDisplayName($raw, true);
+        if ($clean === '') {
+            return $code;
+        }
+
+        // Hindari duplikasi jika nama sudah memiliki suffix kode negara yang sama (mis. "Mobile Legends MY")
+        if (preg_match('/\s+' . preg_quote($code, '/') . '$/iu', $clean) === 1) {
+            return preg_replace('/\s+' . preg_quote($code, '/') . '$/iu', ' ' . $code, $clean) ?? $clean;
+        }
+
+        return "{$clean} {$code}";
+    }
+
+    /**
      * Rapikan nama nominal untuk kartu produk storefront saja (display-only):
      * - KHUSUS kategori `game`: menghilangkan pengulangan nama game di awal
      *   judul jika sudah jelas dari konteks kategori, serta menghapus label

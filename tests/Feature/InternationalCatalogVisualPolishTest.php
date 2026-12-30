@@ -38,6 +38,30 @@ class InternationalCatalogVisualPolishTest extends TestCase
         $this->assertSame('Mobile Legends', ServiceLabel::cleanInternationalDisplayName('Mobile Legends', false));
     }
 
+    public function test_international_category_name_appends_official_two_letter_iso_code_without_duplication(): void
+    {
+        $cases = [
+            ['Mobile Legends (Malaysia)', 'MY', 'Mobile Legends MY'],
+            ['Free Fire (Singapore)', 'SG', 'Free Fire SG'],
+            ['PUBG Mobile (Thailand)', 'TH', 'PUBG Mobile TH'],
+            ['Mobile Legends (Japan)', 'JP', 'Mobile Legends JP'],
+            ['Delta Force Garena (Malaysia)', 'MY', 'Delta Force Garena MY'],
+            ['PUBG Mobile Global', 'SG', 'PUBG Mobile SG'],
+            ['Valorant (South Korea)', 'KR', 'Valorant KR'],
+            // Anti-duplikasi bila sudah memiliki suffix kode yang sama
+            ['Mobile Legends MY', 'MY', 'Mobile Legends MY'],
+            ['Free Fire sg', 'SG', 'Free Fire SG'],
+        ];
+
+        foreach ($cases as [$raw, $code, $expected]) {
+            $this->assertSame($expected, ServiceLabel::formatInternationalCategoryName($raw, $code));
+        }
+
+        // Indonesia tetap tanpa kode negara
+        $this->assertSame('Mobile Legends', ServiceLabel::formatInternationalCategoryName('Mobile Legends', 'ID'));
+        $this->assertSame('Free Fire Max', ServiceLabel::formatInternationalCategoryName('Free Fire Max', null));
+    }
+
     public function test_international_nominal_formatter_cleans_country_and_global_but_preserves_denominations_bonuses_and_editions(): void
     {
         $cases = [
@@ -91,7 +115,7 @@ class InternationalCatalogVisualPolishTest extends TestCase
             $this->assertStringContainsString('aligo-flag-circle', $html, "Circular flag missing for {$code}");
             $this->assertStringContainsString('data-country-code="' . $code . '"', $html);
             $this->assertStringNotContainsString('aligo-flag-ribbon', $html);
-            $this->assertSame('Mobile Legends', $cat->display_label);
+            $this->assertSame("Mobile Legends {$code}", $cat->display_label);
         }
 
         // Indonesia category renders NO flag overlay and keeps original label

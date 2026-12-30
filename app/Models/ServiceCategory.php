@@ -148,17 +148,18 @@ class ServiceCategory extends Model
 
     /**
      * Nama tampilan bersih untuk storefront:
-     * - Katalog internasional: hilangkan embel-embel negara & "Global" (negara ditandai circular flag).
-     * - Katalog Indonesia: 100% identik dengan label/name existing.
+     * - Katalog internasional: nama brand bersih + kode ISO 2 huruf uppercase (MY/SG/TH/JP/KR) dari country_badge resmi.
+     * - Katalog Indonesia: 100% identik dengan label/name existing tanpa kode negara.
      */
     public function getDisplayLabelAttribute(): string
     {
         $base = (string) ($this->label ?: $this->name);
-        if ($this->country_badge === null) {
+        $badge = $this->country_badge;
+        if ($badge === null) {
             return $base;
         }
 
-        return \App\Support\ServiceLabel::cleanInternationalDisplayName($base, true);
+        return \App\Support\ServiceLabel::formatInternationalCategoryName($base, $badge['code']);
     }
 
     /**

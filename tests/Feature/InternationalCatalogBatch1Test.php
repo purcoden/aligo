@@ -153,10 +153,10 @@ class InternationalCatalogBatch1Test extends TestCase
             ->assertDontSee('MLBB 86 Diamonds Global')
             ->assertDontSee('aligo-flag-circle');
 
-        // Halaman Thailand & Japan: keduanya menampilkan SKU MLBB bersih + circular flag (pojok kanan bawah)
+        // Halaman Thailand & Japan: kategori menampilkan kode 2 huruf (TH/JP), nominal tetap bersih tanpa kode negara
         $this->get('/produk/mobile-legends-thailand')
             ->assertOk()
-            ->assertSee('Mobile Legends')
+            ->assertSee('Mobile Legends TH')
             ->assertSee('MLBB 86 Diamonds')
             ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="TH"', false)
@@ -165,25 +165,27 @@ class InternationalCatalogBatch1Test extends TestCase
 
         $this->get('/produk/mobile-legends-japan')
             ->assertOk()
-            ->assertSee('Mobile Legends')
+            ->assertSee('Mobile Legends JP')
             ->assertSee('MLBB 86 Diamonds')
             ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="JP"', false)
             ->assertDontSee('aligo-flag-ribbon', false)
             ->assertDontSee('MLBB 86 Diamonds ID');
 
-        // Halaman PUBG Malaysia & Singapore: keduanya menampilkan SKU PUBG bersih + circular flag
+        // Halaman PUBG Malaysia & Singapore: kategori menampilkan kode 2 huruf (MY/SG), nominal tetap 60 UC tanpa kode negara
         $this->get('/produk/pubg-mobile-malaysia')
             ->assertOk()
-            ->assertSee('PUBG Mobile')
+            ->assertSee('PUBG Mobile MY')
             ->assertSee('60 UC')
+            ->assertDontSee('60 UC MY')
             ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="MY"', false);
 
         $this->get('/produk/pubg-mobile-singapore')
             ->assertOk()
-            ->assertSee('PUBG Mobile')
+            ->assertSee('PUBG Mobile SG')
             ->assertSee('60 UC')
+            ->assertDontSee('60 UC SG')
             ->assertSee('aligo-flag-circle', false)
             ->assertSee('data-country-code="SG"', false);
 
