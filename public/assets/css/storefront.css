@@ -1591,6 +1591,46 @@ html {
         transition: padding .22s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
     }
 
+    /* Keyboard-aware mobile checkout: saat input fokus (keyboard mobile terbuka),
+       turunkan .pp-cta dari sticky agar tidak menutupi kolom input yang sedang diketik. */
+    .ag-scope .product-panel.pp-keyboard-open .pp-cta {
+        position: static;
+        margin-top: 12px;
+    }
+
+    /* Scroll clearance agar step, input error, dan toast tidak pernah tertutup
+       sticky navbar (120px) maupun sticky CTA bar di mobile (360/390/430px). */
+    .ag-scope .pp-step {
+        scroll-margin-top: 136px;
+    }
+    .ag-scope .pp-main {
+        padding-bottom: 24px;
+    }
+    .ag-scope .pp-toast {
+        top: 128px;
+        left: 12px;
+        right: 12px;
+        transform: none;
+        max-width: none;
+        width: auto;
+    }
+    .ag-scope .pp-guide-trigger {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 8px;
+        margin: -8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ag-scope .pp-price-filter__chip {
+        min-height: 40px;
+        padding: 8px 14px;
+    }
+    .ag-scope .pp-order-btn {
+        min-height: 48px;
+    }
+
     /* State "empty": praktis sama dengan implementasi sticky sebelum update ini
        — bar setipis tombolnya, hanya diangkat + shadow di tombol. */
     .ag-scope .pp-cta[data-state="empty"] .pp-order-btn {
@@ -1757,6 +1797,20 @@ html {
 
     .ag-scope .pp-cta {
         bottom: calc(var(--ag-bottombar) + env(safe-area-inset-bottom) + var(--pp-cta-clear));
+    }
+
+    /* Anti iOS Safari auto-zoom (font-size >= 16px) & touch target nyaman pada 360px/390px/430px. */
+    .ag-scope .pp-input,
+    .ag-scope select.pp-input,
+    .ag-scope textarea.pp-input {
+        font-size: 16px;
+        min-height: 46px;
+        padding: 11px 14px;
+        scroll-margin-top: 140px;
+        scroll-margin-bottom: 220px;
+    }
+    .ag-scope .pp-step__body {
+        gap: 14px;
     }
 
     /* Offset FAB WhatsApp ikut naik sebesar selisih yang sama (+20px) agar

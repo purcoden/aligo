@@ -2573,10 +2573,11 @@
       }
 
       var smooth = !reduceMotionQuery.matches;
+      var scrollTarget = t.focus || t.step;
       try {
-        t.step.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+        scrollTarget.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
       } catch (e) {
-        t.step.scrollIntoView();
+        scrollTarget.scrollIntoView();
       }
 
       // Lepas sorotan dari step mana pun sebelumnya (klik beruntun ke syarat
@@ -3074,6 +3075,22 @@
 
     var desktopQuery = window.matchMedia('(min-width: 1024px)');
     var reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Keyboard-aware mobile checkout: saat input fokus di mobile, tandai .pp-keyboard-open
+    // agar .pp-cta tidak menutupi kolom yang sedang diketik; pulih otomatis saat blur.
+    root.addEventListener('focusin', function (e) {
+      if (!desktopQuery.matches && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
+        root.classList.add('pp-keyboard-open');
+      }
+    });
+    root.addEventListener('focusout', function () {
+      setTimeout(function () {
+        var active = document.activeElement;
+        if (!active || !root.contains(active) || !/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+          root.classList.remove('pp-keyboard-open');
+        }
+      }, 120);
+    });
 
     function applyTabUI() {
       var isDesktop = desktopQuery.matches;
