@@ -61,11 +61,19 @@ class CustomerOrderSummary
 
         $spentFrom = $now->copy()->startOfDay()->subDays(self::SPENT_DAYS - 1);
 
-        $spent = (int) VipTransaction::query()
+        $spentQuery = VipTransaction::query()
             ->where('customer_id', $customer->id)
             ->where('payment_status', VipTransaction::PAY_PAID)   // order manual admin bukan belanja pelanggan
-            ->where('created_at', '>=', $spentFrom)
-            ->sum('sell_price');
+            ->where('created_at', '>=', $spentFrom);
+
+        if (VipTransaction::hasRefundAuditColumns()) {
+            $spentQuery->where(function ($q): void {
+                $q->whereNull('refund_status')
+                    ->orWhere('refund_status', '!=', VipTransaction::REFUND_REFUNDED);
+            });
+        }
+
+        $spent = (int) $spentQuery->sum('sell_price');
 
         $awaitingPayment      = (int) $row->awaiting_payment;
         $awaitingVerification = (int) $row->awaiting_verification;

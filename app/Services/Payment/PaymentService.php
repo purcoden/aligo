@@ -795,6 +795,12 @@ class PaymentService
                 $heldForReleasedVoucher = data_get($fresh->meta, 'attention.reason') === OrderAttention::LATE_PAYMENT_VOUCHER_RELEASED
                     || data_get($fresh->meta, 'late_payment_voucher_released') !== null;
 
+                // Transaksi yang sudah direfund tidak boleh pernah dipicu ulang fulfillment-nya
+                // oleh callback duplikat dari gateway pembayaran.
+                if ($fresh->isRefunded()) {
+                    return;
+                }
+
                 if ($status === VipTransaction::PAY_PAID && $fresh->trx_id === null && ! $heldForReleasedVoucher) {
                     $shouldFulfill = true;
                     $transaction->setRawAttributes($fresh->getAttributes(), true);
@@ -805,7 +811,7 @@ class PaymentService
 
             // REFUND bersifat akhir: notifikasi lunas yang tiba belakangan tidak
             // boleh menghidupkan lagi pesanan yang uangnya sudah dikembalikan.
-            if ($fresh->payment_status === VipTransaction::PAY_REFUND) {
+            if ($fresh->isRefunded()) {
                 return;
             }
 

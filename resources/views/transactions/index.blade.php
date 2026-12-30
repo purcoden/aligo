@@ -518,6 +518,19 @@
                 $('#trxPaymentRejectRow').toggleClass('d-none', !t.payment_reject_reason);
                 $('#trxPaymentReject').text(t.payment_reject_reason || '-');
 
+                const rf = t.refund || null;
+                $('#trxRefundSection').toggleClass('d-none', !rf);
+                if (rf) {
+                    const modeLabel = rf.mode === 'automatic' ? 'Otomatis' : (rf.mode === 'manual' ? 'Manual' : rf.mode || '-');
+                    $('#trxRefundStatusBadge').text('Dana Dikembalikan');
+                    $('#trxRefundAmount').text(rupiah(rf.amount || 0));
+                    $('#trxRefundMethod').text(`${modeLabel} · ${rf.method || '-'}`);
+                    $('#trxRefundedAt').text(rf.refunded_at || '-');
+                    $('#trxRefundReference').text(rf.reference || '-');
+                    $('#trxRefundActor').text(rf.actor || '-');
+                    $('#trxRefundReason').text(rf.reason || '-');
+                }
+
                 const awaitingVerification = t.payment_status === 'awaiting_verification';
                 $('#trxVerifyWrap').toggleClass('d-none', !awaitingVerification || !canRefresh);
 

@@ -49,6 +49,15 @@ class VipTransaction extends Model
     public const PAY_REFUND  = 'refund';
     public const PAY_MANUAL  = 'manual';
 
+    /** Status refund terpisah agar tidak menimpa `payment_status` maupun `status` fulfillment. */
+    public const REFUND_NONE     = 'none';
+    public const REFUND_REFUNDED = 'refunded';
+
+    public const REFUND_MODE_MANUAL    = 'manual';
+    public const REFUND_MODE_AUTOMATIC = 'automatic';
+
+    private static ?bool $cachedHasRefundColumns = null;
+
     /** Pelanggan sudah unggah bukti transfer manual, menunggu admin
      *  approve/reject — beda dari PAY_MANUAL (order input admin, tidak
      *  lewat gateway sama sekali, tidak pernah butuh verifikasi). */
@@ -158,6 +167,15 @@ class VipTransaction extends Model
         'payment_reject_reason',
         'paid_at',
         'payment_expired_at',
+        'refund_status',
+        'refund_mode',
+        'refund_amount',
+        'refunded_at',
+        'refund_method',
+        'refund_reference',
+        'refunded_by',
+        'refund_actor_name',
+        'refund_reason',
     ];
 
     protected $casts = [
@@ -179,7 +197,47 @@ class VipTransaction extends Model
         'transfer_amount'           => 'integer',
         'transferred_at'            => 'date',
         'buyer_last_saldo'          => 'integer',
+        'refund_amount'             => 'integer',
+        'refunded_at'               => 'datetime',
     ];
+
+    public static function hasRefundAuditColumns(): bool
+    {
+        if (app()->runningUnitTests()) {
+            return \Illuminate\Support\Facades\Schema::hasColumn('vip_transactions', 'refund_status');
+        }
+
+        return self::$cachedHasRefundColumns ??= \Illuminate\Support\Facades\Schema::hasColumn('vip_transactions', 'refund_status');
+    }
+
+    public function isRefunded(): bool
+    {
+        return strtolower(trim((string) ($this->refund_status ?? ''))) === self::REFUND_REFUNDED
+            || strtolower(trim((string) $this->payment_status)) === self::PAY_REFUND;
+    }
+
+    /**
+     * Ringkasan audit trail refund untuk admin & pelaporan (null bila belum refund).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function refundAuditSummary(): ?array
+    {
+        if (! $this->isRefunded()) {
+            return null;
+        }
+
+        return [
+            'status'      => self::REFUND_REFUNDED,
+            'mode'        => $this->refund_mode ?: (string) data_get($this->meta, 'refund.mode', 'legacy'),
+            'amount'      => $this->refund_amount ?? (int) data_get($this->meta, 'refund.amount', $this->payment_amount ?: $this->sell_price),
+            'refunded_at' => optional($this->refunded_at)->format('d/m/Y H:i:s') ?: (string) data_get($this->meta, 'refund.refunded_at', ''),
+            'method'      => $this->refund_method ?: (string) data_get($this->meta, 'refund.method', '-'),
+            'reference'   => $this->refund_reference ?: (string) data_get($this->meta, 'refund.reference', '-'),
+            'actor'       => $this->refund_actor_name ?: (string) data_get($this->meta, 'refund.actor_name', '-'),
+            'reason'      => $this->refund_reason ?: (string) data_get($this->meta, 'refund.reason', '-'),
+        ];
+    }
 
     public static function newReference(): string
     {

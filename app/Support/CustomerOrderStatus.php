@@ -96,7 +96,7 @@ class CustomerOrderStatus
             return self::translate('awaiting_verification');
         }
 
-        if ($payStatus === VipTransaction::PAY_REFUND || $trxStatus === 'refund' || $trxStatus === 'refunded') {
+        if ($transaction->isRefunded() || $trxStatus === 'refund' || $trxStatus === 'refunded') {
             return self::translate('refunded');
         }
 

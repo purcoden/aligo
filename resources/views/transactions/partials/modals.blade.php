@@ -173,6 +173,38 @@
                     </div>
                 </div>
 
+                {{-- Status & Audit Trail Refund (terpisah dari payment_status & fulfillment status) --}}
+                <div class="ios-group mt-3 d-none" id="trxRefundSection">
+                    <div class="ios-row">
+                        <span class="label">Status Refund</span>
+                        <span class="value"><span class="badge bg-info text-dark" id="trxRefundStatusBadge">Dana Dikembalikan</span></span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Nominal Refund</span>
+                        <span class="value fw-semibold" id="trxRefundAmount">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Mode / Metode</span>
+                        <span class="value" id="trxRefundMethod">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Waktu Refund</span>
+                        <span class="value" id="trxRefundedAt">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Referensi Bukti</span>
+                        <span class="value" id="trxRefundReference">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Pelaksana</span>
+                        <span class="value" id="trxRefundActor">-</span>
+                    </div>
+                    <div class="ios-row">
+                        <span class="label">Alasan Refund</span>
+                        <span class="value" id="trxRefundReason">-</span>
+                    </div>
+                </div>
+
                 {{-- Muncul HANYA saat payment_status = awaiting_verification (lihat
                      fillModal() di transactions/index.blade.php). Verifikasi bukti
                      transfer manual — lihat VipTransactionController::verifyPayment()/

@@ -122,6 +122,7 @@ class VipTransactionController extends Controller
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
                 'payment_status' => $t->payment_status,
+                'refund_status'  => $t->isRefunded() ? VipTransaction::REFUND_REFUNDED : VipTransaction::REFUND_NONE,
                 'payment_group'  => $t->payment_group,
                 'payment_method' => $t->payment_method,
                 'account_type'   => ($t->customer_id !== null && $t->customer !== null) ? 'registered' : 'guest',
@@ -293,6 +294,8 @@ class VipTransactionController extends Controller
                     ? ['id' => $vipTransaction->customer->id, 'username' => $vipTransaction->customer->username]
                     : null,
                 'payment_status'  => $vipTransaction->payment_status,
+                'refund_status'   => $vipTransaction->isRefunded() ? VipTransaction::REFUND_REFUNDED : VipTransaction::REFUND_NONE,
+                'refund'          => $vipTransaction->refundAuditSummary(),
                 'payment_method'  => $vipTransaction->payment_method,
                 'payment_amount'  => $vipTransaction->payment_amount,
                 'payment_unique_code' => $vipTransaction->payment_unique_code,
@@ -730,6 +733,10 @@ class VipTransactionController extends Controller
      */
     private function retryDigiflazz(VipTransaction $vipTransaction): JsonResponse
     {
+        if ($vipTransaction->isRefunded()) {
+            return response()->json(['message' => 'Transaksi yang sudah di-refund tidak boleh dikirim ulang ke provider.'], 422);
+        }
+
         if (!in_array($vipTransaction->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
             return response()->json(['message' => 'Hanya transaksi yang sudah lunas atau input manual yang bisa dikirim ke provider.'], 422);
         }
