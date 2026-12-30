@@ -1,0 +1,3475 @@
+{
+    "generated_at": "2026-12-31T01:16:24+07:00",
+    "total_categories": 16,
+    "total_unique_skus": 293,
+    "categories": [
+        {
+            "kind": "game",
+            "country_code": "JP",
+            "name": "Mobile Legends (Japan)",
+            "provider_brand": "MOBILE LEGENDS",
+            "label": "Mobile Legends (Japan)",
+            "publisher": "Moonton \u00b7 Japan (JP)",
+            "input_type": "game_id_zone",
+            "slug": "mobile-legends-japan",
+            "image_path": "assets/images/catalog/mobile-legends-japan.webp",
+            "image_thumb": "assets/images/catalog/thumbs/mobile-legends-japan.webp",
+            "skus": [
+                {
+                    "code": "pre37636939",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636940",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636942",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636943",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636944",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636945",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636946",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636947",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636948",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636949",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636950",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636951",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636952",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636953",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636954",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636955",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636956",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636957",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636958",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636959",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636960",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636961",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636962",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636963",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636964",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636965",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636966",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636967",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636968",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636969",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636970",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636971",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636972",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636973",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636974",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636975",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636976",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636977",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636978",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636979",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636980",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636981",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636982",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636983",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636984",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636985",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636986",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636987",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636988",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636989",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636990",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636991",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                },
+                {
+                    "code": "pre37636992",
+                    "region_badge": "Japan",
+                    "region_note": "Region Japan (JP)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "Delta Force Garena (Malaysia)",
+            "provider_brand": "Delta Force",
+            "label": "Delta Force Garena (Malaysia)",
+            "publisher": "Garena \u00b7 Malaysia (MY)",
+            "input_type": "game_id",
+            "slug": "delta-force-garena-malaysia",
+            "image_path": "assets/images/catalog/delta-force-garena-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/delta-force-garena-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636779",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636782",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636785",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636787",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636790",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636792",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636794",
+                    "region_badge": "Malaysia",
+                    "region_note": "Khusus Delta Force Garena Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "Free Fire (Malaysia)",
+            "provider_brand": "FREE FIRE",
+            "label": "Free Fire (Malaysia)",
+            "publisher": "Garena \u00b7 Malaysia (MY)",
+            "input_type": "game_id",
+            "slug": "free-fire-malaysia",
+            "image_path": "assets/images/catalog/free-fire-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/free-fire-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636879",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636880",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636881",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636882",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636883",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636884",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636885",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636886",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636887",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636888",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636889",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636890",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636891",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636893",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636895",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636897",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636898",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636900",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636901",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636902",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636903",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636904",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636905",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636906",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "League of Legends Wild Rift (Malaysia)",
+            "provider_brand": "League of Legends Wild Rift",
+            "label": "League of Legends Wild Rift (Malaysia)",
+            "publisher": "Riot Games \u00b7 Malaysia (MY)",
+            "input_type": "game_id",
+            "slug": "league-of-legends-wild-rift-malaysia",
+            "image_path": "assets/images/catalog/league-of-legends-wild-rift-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/league-of-legends-wild-rift-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636852",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636853",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636854",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636855",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636856",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "Magic Chess (Malaysia)",
+            "provider_brand": "Magic Chess",
+            "label": "Magic Chess (Malaysia)",
+            "publisher": "Moonton \u00b7 Malaysia (MY)",
+            "input_type": "game_id_zone",
+            "slug": "magic-chess-malaysia",
+            "image_path": "assets/images/catalog/magic-chess-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/magic-chess-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636751",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636753",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636755",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636756",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636759",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636760",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636762",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636764",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636766",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636767",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636768",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636770",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636771",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636774",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636775",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636776",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636777",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "Mobile Legends (Malaysia)",
+            "provider_brand": "MOBILE LEGENDS",
+            "label": "Mobile Legends (Malaysia)",
+            "publisher": "Moonton \u00b7 Malaysia (MY)",
+            "input_type": "game_id_zone",
+            "slug": "mobile-legends-malaysia",
+            "image_path": "assets/images/catalog/mobile-legends-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/mobile-legends-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636993",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636994",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636995",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636996",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636997",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636998",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636999",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637000",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637002",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637004",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637005",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637006",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637007",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637008",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637009",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637010",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637012",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637013",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637014",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637015",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637016",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637017",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637018",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637019",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637020",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637021",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637022",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637023",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637024",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637025",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637026",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637028",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637029",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637030",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637031",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637032",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637033",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637034",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637035",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637036",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637037",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637039",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637040",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637042",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637043",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637044",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637046",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637047",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637049",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637050",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637053",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637056",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637057",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637059",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637061",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637062",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37637063",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "PUBG Mobile (Malaysia)",
+            "provider_brand": "PUBG MOBILE",
+            "label": "PUBG Mobile (Malaysia)",
+            "publisher": "Level Infinite \u00b7 Malaysia (MY)",
+            "input_type": "game_id",
+            "slug": "pubg-mobile-malaysia",
+            "image_path": "assets/images/catalog/pubg-mobile-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/pubg-mobile-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636708",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636711",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636716",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636717",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636719",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636720",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636723",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636725",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636726",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636727",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636728",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636729",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636730",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636731",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636732",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636733",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636735",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636736",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636737",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636738",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636739",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636740",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636741",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636742",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636743",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636744",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636746",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636747",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636748",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636749",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "MY",
+            "name": "Valorant (Malaysia)",
+            "provider_brand": "Valorant",
+            "label": "Valorant (Malaysia)",
+            "publisher": "Riot Games \u00b7 Malaysia (MY)",
+            "input_type": "game_id",
+            "slug": "valorant-malaysia",
+            "image_path": "assets/images/catalog/valorant-malaysia.webp",
+            "image_thumb": "assets/images/catalog/thumbs/valorant-malaysia.webp",
+            "skus": [
+                {
+                    "code": "pre37636797",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636800",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636803",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636806",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636808",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636810",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                },
+                {
+                    "code": "pre37636811",
+                    "region_badge": "Malaysia",
+                    "region_note": "Region Malaysia (MY)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "SG",
+            "name": "Free Fire (Singapore)",
+            "provider_brand": "FREE FIRE",
+            "label": "Free Fire (Singapore)",
+            "publisher": "Garena \u00b7 Singapore (SG)",
+            "input_type": "game_id",
+            "slug": "free-fire-singapore",
+            "image_path": "assets/images/catalog/free-fire-singapore.webp",
+            "image_thumb": "assets/images/catalog/thumbs/free-fire-singapore.webp",
+            "skus": [
+                {
+                    "code": "pre37636879",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636880",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636881",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636882",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636883",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636884",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636885",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636886",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636907",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636908",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636909",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636910",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636911",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636912",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636913",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636914",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636915",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636916",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636917",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636918",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636919",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636920",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636922",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636923",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636924",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636925",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636926",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636927",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "SG",
+            "name": "Mobile Legends (Singapore)",
+            "provider_brand": "MOBILE LEGENDS",
+            "label": "Mobile Legends (Singapore)",
+            "publisher": "Moonton \u00b7 Singapore (SG)",
+            "input_type": "game_id_zone",
+            "slug": "mobile-legends-singapore",
+            "image_path": "assets/images/catalog/mobile-legends-singapore.webp",
+            "image_thumb": "assets/images/catalog/thumbs/mobile-legends-singapore.webp",
+            "skus": [
+                {
+                    "code": "pre37637064",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637065",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637066",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637067",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637068",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637070",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637071",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637073",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637074",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637075",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637076",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637077",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637078",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637079",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637080",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637081",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637082",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637083",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637084",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637085",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637086",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637087",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637088",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637089",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637090",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637091",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637092",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637093",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637094",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637095",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637096",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637097",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637098",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637099",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637100",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637101",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637102",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637103",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37637104",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "SG",
+            "name": "PUBG Mobile (Singapore)",
+            "provider_brand": "PUBG MOBILE",
+            "label": "PUBG Mobile (Singapore)",
+            "publisher": "Level Infinite \u00b7 Singapore (SG)",
+            "input_type": "game_id",
+            "slug": "pubg-mobile-singapore",
+            "image_path": "assets/images/catalog/pubg-mobile-singapore.webp",
+            "image_thumb": "assets/images/catalog/thumbs/pubg-mobile-singapore.webp",
+            "skus": [
+                {
+                    "code": "pre37636708",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636711",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636716",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636717",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636719",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636720",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636723",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636725",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636726",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636727",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636728",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636729",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636730",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636731",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636732",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636733",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636735",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636736",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636737",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636738",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636739",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636740",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636741",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636742",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636743",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636744",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636746",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636747",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636748",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636749",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "SG",
+            "name": "Valorant (Singapore)",
+            "provider_brand": "Valorant",
+            "label": "Valorant (Singapore)",
+            "publisher": "Riot Games \u00b7 Singapore (SG)",
+            "input_type": "game_id",
+            "slug": "valorant-singapore",
+            "image_path": "assets/images/catalog/valorant-singapore.webp",
+            "image_thumb": "assets/images/catalog/thumbs/valorant-singapore.webp",
+            "skus": [
+                {
+                    "code": "pre37636799",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636802",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636805",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                },
+                {
+                    "code": "pre37636809",
+                    "region_badge": "Singapore",
+                    "region_note": "Region Singapore (SG)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "TH",
+            "name": "Free Fire (Thailand)",
+            "provider_brand": "FREE FIRE",
+            "label": "Free Fire (Thailand)",
+            "publisher": "Garena \u00b7 Thailand (TH)",
+            "input_type": "game_id",
+            "slug": "free-fire-thailand",
+            "image_path": "assets/images/catalog/free-fire-thailand.webp",
+            "image_thumb": "assets/images/catalog/thumbs/free-fire-thailand.webp",
+            "skus": [
+                {
+                    "code": "pre37636928",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636929",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636930",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636931",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636932",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636933",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636934",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636935",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636936",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636937",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636938",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "TH",
+            "name": "Mobile Legends (Thailand)",
+            "provider_brand": "MOBILE LEGENDS",
+            "label": "Mobile Legends (Thailand)",
+            "publisher": "Moonton \u00b7 Thailand (TH)",
+            "input_type": "game_id_zone",
+            "slug": "mobile-legends-thailand",
+            "image_path": "assets/images/catalog/mobile-legends-thailand.webp",
+            "image_thumb": "assets/images/catalog/thumbs/mobile-legends-thailand.webp",
+            "skus": [
+                {
+                    "code": "pre37636939",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636940",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636942",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636943",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636944",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636945",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636946",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636947",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636948",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636949",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636950",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636951",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636952",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636953",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636954",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636955",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636956",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636957",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636958",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636959",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636960",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636961",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636962",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636963",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636964",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636965",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636966",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636967",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636968",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636969",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636970",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636971",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636972",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636973",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636974",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636975",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636976",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636977",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636978",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636979",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636980",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636981",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636982",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636983",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636984",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636985",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636986",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636987",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636988",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636989",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636990",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636991",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636992",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637107",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637109",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637110",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637112",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637113",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637115",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637116",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637117",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637118",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637119",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637120",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637121",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637122",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637123",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37637124",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "TH",
+            "name": "PUBG Mobile (Thailand)",
+            "provider_brand": "PUBG MOBILE",
+            "label": "PUBG Mobile (Thailand)",
+            "publisher": "Level Infinite \u00b7 Thailand (TH)",
+            "input_type": "game_id",
+            "slug": "pubg-mobile-thailand",
+            "image_path": "assets/images/catalog/pubg-mobile-thailand.webp",
+            "image_thumb": "assets/images/catalog/thumbs/pubg-mobile-thailand.webp",
+            "skus": [
+                {
+                    "code": "pre37636708",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636711",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636716",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636717",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636719",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636720",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636723",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636725",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636726",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636727",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636728",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636729",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636730",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636731",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636732",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636733",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636735",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636736",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636737",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636738",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636739",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636740",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636741",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636742",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636743",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636744",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636746",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636747",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636748",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636749",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                }
+            ]
+        },
+        {
+            "kind": "game",
+            "country_code": "TH",
+            "name": "Valorant (Thailand)",
+            "provider_brand": "Valorant",
+            "label": "Valorant (Thailand)",
+            "publisher": "Riot Games \u00b7 Thailand (TH)",
+            "input_type": "game_id",
+            "slug": "valorant-thailand",
+            "image_path": "assets/images/catalog/valorant-thailand.webp",
+            "image_thumb": "assets/images/catalog/thumbs/valorant-thailand.webp",
+            "skus": [
+                {
+                    "code": "pre37636798",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636801",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636804",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                },
+                {
+                    "code": "pre37636807",
+                    "region_badge": "Thailand",
+                    "region_note": "Region Thailand (TH)"
+                }
+            ]
+        }
+    ],
+    "skus": [
+        {
+            "code": "pre37636939",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636940",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636942",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636943",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636944",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636945",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636946",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636947",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636948",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636949",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636950",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636951",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636952",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636953",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636954",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636955",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636956",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636957",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636958",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636959",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636960",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636961",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636962",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636963",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636964",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636965",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636966",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636967",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636968",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636969",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636970",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636971",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636972",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636973",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636974",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636975",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636976",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636977",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636978",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636979",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636980",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636981",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636982",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636983",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636984",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636985",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636986",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636987",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636988",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636989",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636990",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636991",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636992",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636779",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636782",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636785",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636787",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636790",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636792",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636794",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636879",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636880",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636881",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636882",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636883",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636884",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636885",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636886",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636887",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636888",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636889",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636890",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636891",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636893",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636895",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636897",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636898",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636900",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636901",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636902",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636903",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636904",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636905",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636906",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636852",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636853",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636854",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636855",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636856",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636751",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636753",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636755",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636756",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636759",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636760",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636762",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636764",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636766",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636767",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636768",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636770",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636771",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636774",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636775",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636776",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636777",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636993",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636994",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636995",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636996",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636997",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636998",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636999",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637000",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637002",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637004",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637005",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637006",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637007",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637008",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637009",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637010",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637012",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637013",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637014",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637015",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637016",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637017",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637018",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637019",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637020",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637021",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637022",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637023",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637024",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637025",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637026",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637028",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637029",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637030",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637031",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637032",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637033",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637034",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637035",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637036",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637037",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637039",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637040",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637042",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637043",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637044",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637046",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637047",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637049",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637050",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637053",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637056",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637057",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637059",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637061",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637062",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637063",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636708",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636711",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636716",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636717",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636719",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636720",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636723",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636725",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636726",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636727",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636728",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636729",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636730",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636731",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636732",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636733",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636735",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636736",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636737",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636738",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636739",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636740",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636741",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636742",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636743",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636744",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636746",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636747",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636748",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636749",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636797",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636800",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636803",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636806",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636808",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636810",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636811",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636907",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636908",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636909",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636910",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636911",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636912",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636913",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636914",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636915",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636916",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636917",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636918",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636919",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636920",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636922",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636923",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636924",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636925",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636926",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636927",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37637064",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637065",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637066",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637067",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637068",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637070",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637071",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637073",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637074",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637075",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637076",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637077",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637078",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637079",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637080",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637081",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637082",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637083",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637084",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637085",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637086",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637087",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637088",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637089",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637090",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637091",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637092",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637093",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637094",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637095",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637096",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637097",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637098",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637099",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637100",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637101",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637102",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637103",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637104",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636799",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636802",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636805",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636809",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636928",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636929",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636930",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636931",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636932",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636933",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636934",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636935",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636936",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636937",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636938",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37637107",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637109",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637110",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637112",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637113",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637115",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637116",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637117",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637118",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637119",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637120",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637121",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637122",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637123",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37637124",
+            "input_type": "game_id_zone"
+        },
+        {
+            "code": "pre37636798",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636801",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636804",
+            "input_type": "game_id"
+        },
+        {
+            "code": "pre37636807",
+            "input_type": "game_id"
+        }
+    ]
+}
