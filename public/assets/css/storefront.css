@@ -1619,7 +1619,8 @@ html {
         transition: max-height .28s ease, opacity .2s ease;
     }
     .ag-scope .pp-cta[data-state="selected"] .pp-cta__summary {
-        max-height: 300px;
+        max-height: min(70vh, 520px);
+        overflow-y: auto;
         opacity: 1;
     }
 
