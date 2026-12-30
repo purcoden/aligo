@@ -76,6 +76,15 @@ class CountrySelectorMultiCurrencyTest extends TestCase
         foreach (['ID', 'MY', 'TH', 'SG', 'JP', 'KR'] as $code) {
             $res->assertSee('data-flag-code="' . $code . '"', false);
         }
+
+        // Pastikan tombol negara berada di baris navigasi bawah (.tgz-navbar__sub-inner),
+        // bukan di baris atas (.tgz-navbar__actions), agar desktop sejajar kanan dan mobile di tengah.
+        $html = $res->getContent();
+        $subPos = strpos($html, 'tgz-navbar__sub-inner');
+        $selPos = strpos($html, 'id="ag-country-selector"');
+        $this->assertNotFalse($subPos);
+        $this->assertNotFalse($selPos);
+        $this->assertGreaterThan($subPos, $selPos);
     }
 
     public function test_automatic_country_detection_and_manual_override_priority(): void

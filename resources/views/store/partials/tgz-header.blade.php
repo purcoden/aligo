@@ -70,8 +70,6 @@
                 @else
                     <a href="{{ route('storefront.login') }}" class="tgz-btn-login">Masuk</a>
                 @endauth
-
-                @include('store.partials.country-selector')
             </div>
         </div>
     </div>
@@ -164,6 +162,8 @@
                     </a>
                 </div>
             </div>
+
+            @include('store.partials.country-selector')
         </div>
     </nav>
 </header>

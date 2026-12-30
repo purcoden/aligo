@@ -1,6 +1,13 @@
 /* ==========================================================================
-   ALIGO Country Selector Navbar (Desktop & Mobile — Pojok Kanan Atas)
+   ALIGO Country Selector Navbar
+   - Desktop (>= 768px): baris navigasi bawah (.tgz-navbar__sub-inner), sejajar
+     Topup / Cek Transaksi / Papan Peringkat / Kalkulator, posisi paling kanan.
+   - Mobile (< 768px): tepat di tengah pada baris sub-navbar, bebas tabrakan.
    ========================================================================== */
+.tgz-navbar__sub-inner > .ag-country-sel {
+  margin-left: auto;
+}
+
 .ag-country-sel {
   position: relative;
   display: inline-flex;
@@ -12,11 +19,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.72);
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.68);
   color: #f8fafc;
   font-size: 12.5px;
   font-weight: 700;
@@ -134,11 +141,31 @@
 }
 
 @media (max-width: 767px) {
+  .tgz-navbar__sub {
+    display: block;
+  }
+
+  .tgz-navbar__sub-inner {
+    justify-content: center;
+    height: 42px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .tgz-navbar__sub-inner > .tgz-sublink,
+  .tgz-navbar__sub-inner > .tgz-dropdown {
+    display: none;
+  }
+
+  .tgz-navbar__sub-inner > .ag-country-sel {
+    margin-left: 0;
+  }
+
   .ag-country-sel__btn {
-    height: 32px;
-    padding: 0 7px;
-    gap: 5px;
-    font-size: 11.5px;
+    height: 30px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 12px;
     border-radius: 8px;
   }
 
@@ -148,7 +175,9 @@
   }
 
   .ag-country-sel__menu {
-    min-width: 210px;
-    right: 0;
+    min-width: 224px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
   }
 }
