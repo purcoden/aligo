@@ -1802,9 +1802,14 @@ html {
     /* Anti iOS Safari auto-zoom (font-size >= 16px) & touch target nyaman pada 360px/390px/430px. */
     .ag-scope .pp-input,
     .ag-scope select.pp-input,
-    .ag-scope textarea.pp-input {
+    .ag-scope textarea.pp-input,
+    body.ag-scope.tgz-product .pp-input,
+    body.ag-scope.tgz-product select.pp-input,
+    body.ag-scope.tgz-product textarea.pp-input,
+    body.ag-scope.tgz-product .pp-combo__btn {
         font-size: 16px;
         min-height: 46px;
+        height: auto;
         padding: 11px 14px;
         scroll-margin-top: 140px;
         scroll-margin-bottom: 220px;
