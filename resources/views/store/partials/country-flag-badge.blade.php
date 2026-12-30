@@ -4,14 +4,21 @@
      Produk Indonesia (country_code null/'ID') tidak pernah merender elemen ini. --}}
 @php
     $badge = $category->country_badge ?? null;
-    $uid = $badge ? ('flag-' . strtolower($badge['code']) . '-' . ($category->id ?? 'x') . '-' . substr(md5((string) ($category->slug ?? '')), 0, 4)) : null;
+    $uid = null;
+    if ($badge) {
+        $seq = ($GLOBALS['aligo_flag_ribbon_seq'] ?? 0) + 1;
+        $GLOBALS['aligo_flag_ribbon_seq'] = $seq;
+        $uid = 'flag-' . strtolower($badge['code']) . '-' . ($category->id ?? 'x') . '-' . $seq;
+    }
 @endphp
 @if ($badge)
     <span class="aligo-flag-ribbon aligo-flag-ribbon--{{ strtolower($badge['code']) }}"
           data-country-code="{{ $badge['code'] }}"
           title="{{ $badge['aria_label'] }}"
           aria-label="{{ $badge['aria_label'] }}">
-        <svg class="aligo-flag-ribbon__svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <svg class="aligo-flag-ribbon__svg"
+             style="clip-path: polygon(0 0, 100% 0, 0 100%); -webkit-clip-path: polygon(0 0, 100% 0, 0 100%);"
+             viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
                 <clipPath id="{{ $uid }}-ribbon-clip">
                     <polygon points="0,0 100,0 0,100"/>
