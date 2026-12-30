@@ -784,4 +784,62 @@ class VipTransactionController extends Controller
 
         return response()->json(['message' => 'Status diperbarui: ' . $result->status, 'status' => $result->status]);
     }
+
+    /**
+     * Perbarui status refund manual via WhatsApp dari Dashboard Admin
+     * (Belum Diproses / Sedang Diproses / Berhasil / Gagal — tanpa transfer atau WA otomatis).
+     */
+    public function recordManualRefund(
+        Request $request,
+        VipTransaction $vipTransaction,
+        \App\Services\Payment\TransactionRefundService $refundService
+    ): JsonResponse {
+        $data = $request->validate([
+            'status'      => ['nullable', Rule::in(\App\Services\Payment\TransactionRefundService::ALLOWED_MANUAL_STATUSES)],
+            'amount'      => 'nullable|integer|min:1',
+            'method'      => 'nullable|string|max:64',
+            'reference'   => 'nullable|string|max:120',
+            'reason'      => 'required|string|max:500',
+            'refunded_at' => 'nullable|date',
+        ]);
+
+        $status = (string) ($data['status'] ?? VipTransaction::REFUND_REFUNDED);
+        $actor = $request->user();
+
+        try {
+            $res = $refundService->updateManualStatus($vipTransaction, [
+                'status'      => $status,
+                'amount'      => isset($data['amount']) ? (int) $data['amount'] : max((int) $vipTransaction->payment_amount, (int) $vipTransaction->sell_price),
+                'method'      => $data['method'] ?? null,
+                'reference'   => $data['reference'] ?? null,
+                'reason'      => (string) $data['reason'],
+                'actor_user'  => $actor,
+                'actor_name'  => $actor?->name ?: 'Admin ALIGO',
+                'refunded_at' => $data['refunded_at'] ?? null,
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $statusLabel = match ($res['transaction']->refund_status) {
+            VipTransaction::REFUND_PENDING    => 'Belum Diproses',
+            VipTransaction::REFUND_PROCESSING => 'Sedang Diproses',
+            VipTransaction::REFUND_REFUNDED   => 'Berhasil',
+            VipTransaction::REFUND_FAILED     => 'Gagal',
+            default                           => (string) $res['transaction']->refund_status,
+        };
+
+        LogHelper::storeLog(
+            'Update Status Refund Manual',
+            "Status refund {$vipTransaction->reference} -> {$statusLabel} (Rp" . number_format((int) $res['transaction']->refund_amount, 0, ',', '.') . ').'
+        );
+
+        return response()->json([
+            'message'       => "Status refund {$vipTransaction->reference} diperbarui menjadi {$statusLabel}.",
+            'refund_status' => $res['transaction']->refund_status,
+            'refund'        => $res['transaction']->refundAuditSummary(),
+        ]);
+    }
 }

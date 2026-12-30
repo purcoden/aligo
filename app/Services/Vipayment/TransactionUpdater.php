@@ -111,6 +111,11 @@ class TransactionUpdater
                 OrderAttention::PROVIDER_ERROR_AFTER_PAID,
                 'Provider melaporkan error' . (filled($transaction->note) ? ': ' . $transaction->note : '.')
             );
+            app(\App\Services\Payment\TransactionRefundService::class)->queuePendingRefund(
+                $transaction,
+                'Fulfillment gagal final setelah pembayaran lunas' . (filled($transaction->note) ? ': ' . $transaction->note : '.'),
+                'provider_error_after_paid'
+            );
         }
 
         if ($justFinalized) {

@@ -242,8 +242,10 @@ class InternationalCurrency
             : null;
 
         $displayProduct = self::convertFromIdr($idrProductAmount, $code);
-        $displayFee = self::convertFromIdr($idrFeeAmount, $code);
         $displayTotal = self::convertFromIdr($idrTotalAmount, $code);
+        $displayFee = $idrFeeAmount > 0
+            ? round(max(0.0, $displayTotal - $displayProduct), (int) $meta['decimals'])
+            : 0.0;
 
         return [
             'country_code'           => $code,
@@ -265,6 +267,109 @@ class InternationalCurrency
             'display_total_amount'   => $displayTotal,
             'display_total_label'    => self::formatForeign($displayTotal, $code),
             'locked_at'              => Carbon::now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Hitung rincian Order Summary / Payment Breakdown yang 100% konsisten secara
+     * aritmetika pada mata uang asing (MYR/THB/SGD/JPY/KRW) maupun IDR:
+     *   - ref - discount === subtotal
+     *   - subtotal + fee - voucher + unique === total
+     *
+     * @param  array<string, mixed>|null  $snapshot
+     * @return array{
+     *   ref: float, discount: float, subtotal: float, fee: float, voucher: float, unique: float, total: float,
+     *   ref_label: string, discount_label: string, subtotal_label: string, fee_label: string, voucher_label: string, unique_label: string, total_label: string
+     * }
+     */
+    public static function buildBreakdown(
+        int $idrRefTotal,
+        int $idrSellTotal,
+        int $idrAdminFee,
+        int $idrTotal,
+        ?array $snapshot = null,
+        ?string $countryCode = null,
+        int $idrVoucherDiscount = 0,
+        int $idrUniqueCode = 0
+    ): array {
+        $idrRefTotal = max($idrSellTotal, $idrRefTotal);
+        $idrDiscount = max(0, $idrRefTotal - $idrSellTotal);
+
+        $rate = 0.0;
+        $decimals = 0;
+        $symbol = 'Rp';
+        $isForeign = false;
+
+        if (is_array($snapshot) && (float) ($snapshot['rate_idr_per_unit'] ?? 0) > 0) {
+            $rate = (float) $snapshot['rate_idr_per_unit'];
+            $decimals = (int) ($snapshot['decimals'] ?? 2);
+            $symbol = (string) ($snapshot['currency_symbol'] ?? '');
+            $isForeign = true;
+        } elseif ($countryCode !== null) {
+            $meta = self::forCountry($countryCode);
+            if ($meta !== null) {
+                $rate = (float) $meta['rate_idr_per_unit'];
+                $decimals = (int) $meta['decimals'];
+                $symbol = (string) $meta['symbol'];
+                $isForeign = true;
+            }
+        }
+
+        if (! $isForeign) {
+            $fmt = static fn (int $v): string => 'Rp ' . number_format($v, 0, ',', '.');
+
+            return [
+                'ref'            => (float) $idrRefTotal,
+                'discount'       => (float) $idrDiscount,
+                'subtotal'       => (float) $idrSellTotal,
+                'fee'            => (float) $idrAdminFee,
+                'voucher'        => (float) $idrVoucherDiscount,
+                'unique'         => (float) $idrUniqueCode,
+                'total'          => (float) $idrTotal,
+                'ref_label'      => $fmt($idrRefTotal),
+                'discount_label' => $fmt($idrDiscount),
+                'subtotal_label' => $fmt($idrSellTotal),
+                'fee_label'      => $fmt($idrAdminFee),
+                'voucher_label'  => $fmt($idrVoucherDiscount),
+                'unique_label'   => $fmt($idrUniqueCode),
+                'total_label'    => $fmt($idrTotal),
+            ];
+        }
+
+        $factor = 10 ** $decimals;
+        $conv = static fn (int $v): float => $v > 0 ? ceil(($v / $rate) * $factor - 1e-9) / $factor : 0.0;
+        $fmt = static fn (float $v): string => $symbol . ' ' . number_format($v, $decimals, '.', ',');
+
+        $subtotal = $conv($idrSellTotal);
+        $ref = $idrDiscount > 0 ? max($subtotal, $conv($idrRefTotal)) : $subtotal;
+        $discount = round(max(0.0, $ref - $subtotal), $decimals);
+        $voucher = $idrVoucherDiscount > 0 ? min($subtotal, $conv($idrVoucherDiscount)) : 0.0;
+        $unique = $idrUniqueCode > 0 ? $conv($idrUniqueCode) : 0.0;
+        $total = $conv($idrTotal);
+        $fee = $idrAdminFee > 0
+            ? round(max(0.0, $total - ($subtotal - $voucher + $unique)), $decimals)
+            : 0.0;
+
+        // Bila total hasil konversi berbeda 1 unit terkecil saat tanpa fee, selaraskan total agar persis.
+        if ($idrAdminFee === 0) {
+            $total = round(max(0.0, $subtotal - $voucher + $unique), $decimals);
+        }
+
+        return [
+            'ref'            => $ref,
+            'discount'       => $discount,
+            'subtotal'       => $subtotal,
+            'fee'            => $fee,
+            'voucher'        => $voucher,
+            'unique'         => $unique,
+            'total'          => $total,
+            'ref_label'      => $fmt($ref),
+            'discount_label' => $fmt($discount),
+            'subtotal_label' => $fmt($subtotal),
+            'fee_label'      => $fmt($fee),
+            'voucher_label'  => $fmt($voucher),
+            'unique_label'   => $fmt($unique),
+            'total_label'    => $fmt($total),
         ];
     }
 

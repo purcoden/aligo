@@ -428,6 +428,9 @@ Route::prefix('admin')->group(function () {
 
             // Cek status ke Duitku bila callback tidak sampai.
             Route::post('/{vipTransaction}/sync-payment', [VipTransactionController::class, 'syncPayment'])->name('sync-payment')->middleware('checkAccess:transactions,edit');
+
+            // Pencatatan refund manual oleh admin (audit trail penuh, tanpa memanggil API payout eksternal).
+            Route::post('/{vipTransaction}/refund', [VipTransactionController::class, 'recordManualRefund'])->name('refund')->middleware('checkAccess:transactions,edit');
         });
 
         // --- MODUL TRANSFER MANUAL (rekening tujuan) ---

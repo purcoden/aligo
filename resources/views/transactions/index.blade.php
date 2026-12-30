@@ -519,16 +519,35 @@
                 $('#trxPaymentReject').text(t.payment_reject_reason || '-');
 
                 const rf = t.refund || null;
-                $('#trxRefundSection').toggleClass('d-none', !rf);
-                if (rf) {
-                    const modeLabel = rf.mode === 'automatic' ? 'Otomatis' : (rf.mode === 'manual' ? 'Manual' : rf.mode || '-');
-                    $('#trxRefundStatusBadge').text('Dana Dikembalikan');
-                    $('#trxRefundAmount').text(rupiah(rf.amount || 0));
-                    $('#trxRefundMethod').text(`${modeLabel} · ${rf.method || '-'}`);
-                    $('#trxRefundedAt').text(rf.refunded_at || '-');
-                    $('#trxRefundReference').text(rf.reference || '-');
-                    $('#trxRefundActor').text(rf.actor || '-');
-                    $('#trxRefundReason').text(rf.reason || '-');
+                const rfStatus = t.refund_status || 'none';
+                const hasRefundRecord = Boolean(rf) || rfStatus !== 'none';
+                $('#trxRefundSection').toggleClass('d-none', !hasRefundRecord);
+                if (hasRefundRecord) {
+                    const statusLabelMap = {
+                        pending: 'Belum Diproses',
+                        processing: 'Sedang Diproses',
+                        refunded: 'Dana Dikembalikan (Berhasil)',
+                        failed: 'Refund Gagal',
+                    };
+                    $('#trxRefundStatusBadge').text(statusLabelMap[rfStatus] || 'Dana Dikembalikan');
+                    $('#trxRefundAmount').text(rupiah((rf && rf.amount) || t.refund_amount || 0));
+                    $('#trxRefundMethod').text(`Manual · ${(rf && rf.method) || t.refund_method || '-'}`);
+                    $('#trxRefundedAt').text((rf && rf.refunded_at) || '-');
+                    $('#trxRefundReference').text((rf && rf.reference) || '-');
+                    $('#trxRefundActor').text((rf && rf.actor) || '-');
+                    $('#trxRefundReason').text((rf && rf.reason) || '-');
+                }
+
+                const canManualRefund = canRefresh
+                    && ['paid', 'manual'].includes(t.payment_status)
+                    && rfStatus !== 'refunded';
+                $('#trxManualRefundFormWrap').toggleClass('d-none', !canManualRefund);
+                if (canManualRefund) {
+                    $('#manualRefundStatus').val(['pending', 'processing', 'failed'].includes(rfStatus) ? rfStatus : 'pending');
+                    $('#manualRefundAmount').val(t.payment_amount || t.sell_price || '');
+                    $('#manualRefundMethod').val((rf && rf.method) || '');
+                    $('#manualRefundReference').val((rf && rf.reference) || '');
+                    $('#manualRefundReason').val((rf && rf.reason) || '');
                 }
 
                 const awaitingVerification = t.payment_status === 'awaiting_verification';
@@ -575,6 +594,40 @@
                     url: `${routes.base}/${currentTrxId}/sync-payment`,
                     type: 'POST',
                     data: { _token: csrfToken },
+                    success: function(res) {
+                        Swal.close();
+                        if (typeof toastSuccess === 'function') toastSuccess(res.message);
+                        reloadTable(true);
+                        openDetail(currentTrxId);
+                    },
+                    error: function(xhr) {
+                        Swal.close();
+                        swalError(xhr);
+                    }
+                });
+            }
+
+            // Perbarui status refund manual via WhatsApp dari modal detail transaksi admin (tanpa transfer/WA otomatis).
+            function submitManualRefund() {
+                if (!currentTrxId) return;
+                const status = ($('#manualRefundStatus').val() || 'pending').trim();
+                const payload = {
+                    _token: csrfToken,
+                    status: status,
+                    amount: parseInt($('#manualRefundAmount').val(), 10) || 0,
+                    method: ($('#manualRefundMethod').val() || '').trim(),
+                    reference: ($('#manualRefundReference').val() || '').trim(),
+                    reason: ($('#manualRefundReason').val() || '').trim(),
+                };
+                if (!payload.reason || (status === 'refunded' && (!payload.amount || !payload.method))) {
+                    Swal.fire({ icon: 'warning', title: 'Data Belum Lengkap', text: status === 'refunded' ? 'Untuk status Berhasil, nominal, metode refund, dan alasan wajib diisi.' : 'Alasan / catatan status refund wajib diisi.' });
+                    return;
+                }
+                showLoadingIos('Menyimpan status refund manual...');
+                $.ajax({
+                    url: `${routes.base}/${currentTrxId}/refund`,
+                    type: 'POST',
+                    data: payload,
                     success: function(res) {
                         Swal.close();
                         if (typeof toastSuccess === 'function') toastSuccess(res.message);

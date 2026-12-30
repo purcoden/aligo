@@ -135,7 +135,10 @@ class DigiflazzCatalogSync
      */
     public function plan(array $items): array
     {
-        $existing = VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->get()->keyBy('code');
+        $existing = VipService::with('serviceCategory:id,slug')
+            ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+            ->get()
+            ->keyBy('code');
         $legacyCodes = VipService::where('provider', '!=', VipService::PROVIDER_DIGIFLAZZ)->pluck('code')->flip();
 
         $valid = [];
@@ -245,122 +248,144 @@ class DigiflazzCatalogSync
         $stats = ['created' => 0, 'updated' => 0, 'retired' => 0, 'categories' => 0, 'categories_activated' => 0, 'linked' => 0, 'price_history' => 0, 'reactivated' => 0];
         $this->newCategoryIds = [];
 
-        DB::transaction(function () use ($plan, $now, $defaultMargin, &$stats) {
-            $existing = VipService::with('serviceCategory:id,slug')
-                ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
-                ->get()
-                ->keyBy('code');
+        VipService::$suppressCacheFlush = true;
 
-            foreach ($plan['valid'] as $sku => $m) {
-                $svc = $existing->get($sku);
-                $oldCost = $svc ? (int) $svc->price_basic : 0;
-                $oldSell = $svc ? (int) $svc->sell_price : 0;
-                $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
+        try {
+            DB::transaction(function () use ($plan, $now, $defaultMargin, &$stats) {
+                $existing = VipService::with('serviceCategory:id,slug')
+                    ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+                    ->get()
+                    ->keyBy('code');
 
-                if (!$svc) {
-                    if ($excluded) {
-                        continue;
+                foreach ($plan['valid'] as $sku => $m) {
+                    $svc = $existing->get($sku);
+                    $oldCost = $svc ? (int) $svc->price_basic : 0;
+                    $oldSell = $svc ? (int) $svc->sell_price : 0;
+                    $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
+
+                    if (!$svc) {
+                        if ($excluded) {
+                            continue;
+                        }
+                        $autoActivateNew = (bool) config('digiflazz.auto_activate_new_skus', false);
+                        $isInquiry = self::isInquirySku($m['name'], $sku, $m['price_basic']);
+                        $isIntl = self::isInternationalType($m['kind'], (string) ($m['provider_type'] ?? ''));
+                        $svc = new VipService([
+                            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+                            'code' => $sku,
+                            'country_scope' => $isIntl ? VipService::SCOPE_INTL : VipService::SCOPE_ID,
+                            // SKU baru dari Digiflazz default nonaktif (staging/pending_approval).
+                            // SKU internasional baru SELALU nonaktif meski auto_activate_new_skus=true
+                            // agar tidak pernah otomatis masuk whitelist tanpa audit.
+                            'is_active' => !$isIntl && $autoActivateNew && !$excluded && $m['status'] === 'available' && !$isInquiry,
+                            'margin_type' => $defaultMargin['type'],
+                            'margin_value' => $defaultMargin['value'],
+                        ]);
+                        $svc->kind = $m['kind'];
+                        $svc->fill($this->attributesFor(null, $m));
+                        $isNew = true;
+
+                        if ($excluded) {
+                            $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'excluded_product']);
+                        } elseif ($isIntl) {
+                            $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'intl_whitelist_required']);
+                        } elseif (!$autoActivateNew) {
+                            $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'pending_approval']);
+                        } elseif ($m['status'] !== 'available' && !$isInquiry) {
+                            // Dinonaktifkan OTOMATIS karena kosong di provider: boleh diaktifkan kembali otomatis
+                            // saat tersedia lagi (berbeda dari SKU yang dinonaktifkan manual oleh admin).
+                            $svc->meta = array_merge((array) $svc->meta, ['auto_inactive' => 'provider_unavailable']);
+                        }
+                    } else {
+                        $svc->fill($this->attributesFor($svc, $m));
+                        $isNew = false;
+
+                        if ($excluded) {
+                            $meta = (array) $svc->meta;
+                            unset($meta['auto_inactive']);
+                            $meta['manual_deactivated'] = 'excluded_product';
+                            $svc->meta = $meta;
+                            $svc->is_active = false;
+                        } elseif (!$svc->is_active && $m['status'] === 'available' && !isset(((array) $svc->meta)['manual_deactivated']) && $this->wasAutoInactive($svc) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
+                            $meta = (array) $svc->meta;
+                            unset($meta['auto_inactive'], $meta['review']);
+                            $svc->meta = $meta;
+                            $svc->is_active = true;
+                            $stats['reactivated']++;
+                        }
                     }
-                    $autoActivateNew = (bool) config('digiflazz.auto_activate_new_skus', false);
-                    $isInquiry = self::isInquirySku($m['name'], $sku, $m['price_basic']);
-                    $isIntl = self::isInternationalType($m['kind'], (string) ($m['provider_type'] ?? ''));
-                    $svc = new VipService([
-                        'provider' => VipService::PROVIDER_DIGIFLAZZ,
-                        'code' => $sku,
-                        'country_scope' => $isIntl ? VipService::SCOPE_INTL : VipService::SCOPE_ID,
-                        // SKU baru dari Digiflazz default nonaktif (staging/pending_approval).
-                        // SKU internasional baru SELALU nonaktif meski auto_activate_new_skus=true
-                        // agar tidak pernah otomatis masuk whitelist tanpa audit.
-                        'is_active' => !$isIntl && $autoActivateNew && !$excluded && $m['status'] === 'available' && !$isInquiry,
-                        'margin_type' => $defaultMargin['type'],
-                        'margin_value' => $defaultMargin['value'],
-                    ]);
-                    $svc->kind = $m['kind'];
-                    $svc->fill($this->attributesFor(null, $m));
-                    $isNew = true;
 
-                    if ($excluded) {
-                        $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'excluded_product']);
-                    } elseif ($isIntl) {
-                        $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'intl_whitelist_required']);
-                    } elseif (!$autoActivateNew) {
-                        $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'pending_approval']);
-                    } elseif ($m['status'] !== 'available' && !$isInquiry) {
-                        // Dinonaktifkan OTOMATIS karena kosong di provider: boleh diaktifkan kembali otomatis
-                        // saat tersedia lagi (berbeda dari SKU yang dinonaktifkan manual oleh admin).
-                        $svc->meta = array_merge((array) $svc->meta, ['auto_inactive' => 'provider_unavailable']);
+                    // Terapkan sistem AUTO Progressive Pricing terpusat (Global, E-Wallet, Token PLN,
+                    // Indonesia & Internasional) agar perubahan modal otomatis mengikuti tier.
+                    if ((int) $svc->price_basic > 0) {
+                        $progressiveSell = $svc->calculateProgressiveSellPrice();
+                        $progressiveMargin = max(0, $progressiveSell - (int) $svc->price_basic);
+
+                        if ($svc->margin_type !== 'flat') {
+                            $svc->margin_type = 'flat';
+                        }
+                        if ((int) round((float) $svc->margin_value) !== $progressiveMargin) {
+                            $svc->margin_value = $progressiveMargin;
+                        }
+                        if ((int) $svc->sell_price !== $progressiveSell) {
+                            $svc->sell_price = $progressiveSell;
+                        }
                     }
-                } else {
-                    $svc->fill($this->attributesFor($svc, $m));
-                    $isNew = false;
 
-                    if ($excluded) {
-                        $meta = (array) $svc->meta;
-                        unset($meta['auto_inactive']);
-                        $meta['manual_deactivated'] = 'excluded_product';
-                        $svc->meta = $meta;
-                        $svc->is_active = false;
-                    } elseif (!$svc->is_active && $m['status'] === 'available' && !isset(((array) $svc->meta)['manual_deactivated']) && $this->wasAutoInactive($svc) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
-                        $meta = (array) $svc->meta;
-                        unset($meta['auto_inactive'], $meta['review']);
-                        $svc->meta = $meta;
-                        $svc->is_active = true;
-                        $stats['reactivated']++;
+                    // Hindari UPDATE database berulang untuk SKU yang benar-benar tidak berubah.
+                    $dirty = $svc->isDirty();
+                    if ($isNew || $dirty) {
+                        $svc->last_synced_at = $now;
+                        $svc->save();
+                    }
+
+                    if ($isNew) {
+                        $stats['created']++;
+                    } elseif ($dirty || $oldSell !== (int) $svc->sell_price) {
+                        $stats['updated']++;
+                    }
+
+                    if ($isNew || $oldCost !== (int) $svc->price_basic || $oldSell !== (int) $svc->sell_price) {
+                        ServicePriceHistory::create([
+                            'vip_service_id' => $svc->id,
+                            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+                            'old_cost' => $oldCost,
+                            'new_cost' => (int) $svc->price_basic,
+                            'old_sell' => $oldSell,
+                            'new_sell' => (int) $svc->sell_price,
+                            'synced_at' => $now,
+                        ]);
+                        $stats['price_history']++;
+                    }
+
+                    // Tautkan ke kategori hanya bila belum ada tautan (kurasi admin dihormati).
+                    // SKU internasional (country_scope = INTL) TIDAK pernah ditautkan otomatis
+                    // ke kategori Indonesia; pemetaan negara dikelola lewat whitelist resmi.
+                    if (!$svc->service_category_id && $svc->country_scope !== VipService::SCOPE_INTL && $this->linkCategory($svc, (string) ($m['meta']['provider_brand'] ?? ''), $stats)) {
+                        $stats['linked']++;
                     }
                 }
 
-                // "Diperbarui" = ada atribut provider yang benar-benar berubah (bukan sekadar last_synced_at)
-                // atau harga jual hasil hitung berubah (modal berubah / koreksi pembulatan).
-                $dirty = $svc->isDirty();
-                $svc->last_synced_at = $now;
-                // Terapkan sistem Progressive Pricing terpusat (Global, E-Wallet, Token PLN)
-                // untuk seluruh SKU aktif agar perubahan modal otomatis mengikuti tier.
-                if ((int) $svc->price_basic > 0) {
-                    $categorySlug = $svc->serviceCategory?->slug ?? \Illuminate\Support\Str::slug((string) ($svc->category ?? ''));
-                    $progressiveSell = \App\Support\ProgressivePricing::calculateSellPrice((int) $svc->price_basic, $categorySlug);
-                    $svc->margin_type = 'flat';
-                    $svc->margin_value = $progressiveSell - (int) $svc->price_basic;
-                    $svc->sell_price = $progressiveSell;
+                // SKU yang hilang dari katalog dianggap habis (tidak dihapus, is_active tidak disentuh).
+                if ($plan['retire'] !== []) {
+                    $stats['retired'] = VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)
+                        ->whereIn('code', $plan['retire'])
+                        ->where('status', '!=', 'empty')
+                        ->update(['status' => 'empty', 'updated_at' => $now]);
                 }
 
-                $svc->save();
+                // Setelah semua SKU tersimpan (urutan SKU dalam katalog tidak boleh memengaruhi hasil).
+                $stats['categories_activated'] = $this->activateReadyNewCategories();
+            });
+        } finally {
+            VipService::$suppressCacheFlush = false;
+        }
 
-                $isNew ? $stats['created']++ : (($dirty || $oldSell !== (int) $svc->sell_price) ? $stats['updated']++ : null);
-
-                if ($isNew || $oldCost !== (int) $svc->price_basic || $oldSell !== (int) $svc->sell_price) {
-                    ServicePriceHistory::create([
-                        'vip_service_id' => $svc->id,
-                        'provider' => VipService::PROVIDER_DIGIFLAZZ,
-                        'old_cost' => $oldCost,
-                        'new_cost' => (int) $svc->price_basic,
-                        'old_sell' => $oldSell,
-                        'new_sell' => (int) $svc->sell_price,
-                        'synced_at' => $now,
-                    ]);
-                    $stats['price_history']++;
-                }
-
-                // Tautkan ke kategori hanya bila belum ada tautan (kurasi admin dihormati).
-                // SKU internasional (country_scope = INTL) TIDAK pernah ditautkan otomatis
-                // ke kategori Indonesia; pemetaan negara dikelola lewat whitelist resmi.
-                if (!$svc->service_category_id && $svc->country_scope !== VipService::SCOPE_INTL && $this->linkCategory($svc, (string) ($m['meta']['provider_brand'] ?? ''), $stats)) {
-                    $stats['linked']++;
-                }
-            }
-
-            // SKU yang hilang dari katalog dianggap habis (tidak dihapus, is_active tidak disentuh).
-            if ($plan['retire'] !== []) {
-                $stats['retired'] = VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)
-                    ->whereIn('code', $plan['retire'])
-                    ->where('status', '!=', 'empty')
-                    ->update(['status' => 'empty', 'updated_at' => $now]);
-            }
-
-            // Setelah semua SKU tersimpan (urutan SKU dalam katalog tidak boleh memengaruhi hasil).
-            $stats['categories_activated'] = $this->activateReadyNewCategories();
-        });
-
-        StorefrontController::forgetSearchIndexCache();
+        // Hanya invalidasi cache storefront bila memang ada perubahan data nyata.
+        $hasCatalogChange = ($stats['created'] + $stats['updated'] + $stats['retired'] + $stats['linked'] + $stats['categories_activated']) > 0;
+        if ($hasCatalogChange) {
+            StorefrontController::forgetSearchIndexCache();
+        }
 
         return $stats;
     }
@@ -719,11 +744,39 @@ class DigiflazzCatalogSync
     /** @param array<string, mixed> $m */
     private function changed(VipService $svc, array $m): bool
     {
-        $svc = clone $svc;
-        $svc->fill($this->attributesFor($svc, $m));
+        $probe = clone $svc;
+        $probe->fill($this->attributesFor($probe, $m));
 
-        // Harga jual dihitung ulang dari modal baru + margin admin; perubahan hasil hitung juga dihitung.
-        return $svc->isDirty() || (int) $svc->calculateSellPrice() !== (int) $svc->getOriginal('sell_price');
+        $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), (string) $probe->code);
+        if ($excluded) {
+            $meta = (array) $probe->meta;
+            unset($meta['auto_inactive']);
+            $meta['manual_deactivated'] = 'excluded_product';
+            $probe->meta = $meta;
+            $probe->is_active = false;
+        } elseif (!$probe->is_active && $m['status'] === 'available' && !isset(((array) $probe->meta)['manual_deactivated']) && $this->wasAutoInactive($probe) && !self::isInquirySku($m['name'], (string) $probe->code, $m['price_basic'])) {
+            $meta = (array) $probe->meta;
+            unset($meta['auto_inactive'], $meta['review']);
+            $probe->meta = $meta;
+            $probe->is_active = true;
+        }
+
+        if ((int) $probe->price_basic > 0) {
+            $progressiveSell = $probe->calculateProgressiveSellPrice();
+            $progressiveMargin = max(0, $progressiveSell - (int) $probe->price_basic);
+
+            if ($probe->margin_type !== 'flat') {
+                $probe->margin_type = 'flat';
+            }
+            if ((int) round((float) $probe->margin_value) !== $progressiveMargin) {
+                $probe->margin_value = $progressiveMargin;
+            }
+            if ((int) $probe->sell_price !== $progressiveSell) {
+                $probe->sell_price = $progressiveSell;
+            }
+        }
+
+        return $probe->isDirty();
     }
 
     private function nullable(mixed $v): ?string

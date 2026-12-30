@@ -33,9 +33,14 @@ class PromotionalDiscountDisplay
      *     hasValidReference: true
      * }|null
      */
-    public static function forService(?VipService $service): ?array
+    public static function forService(?VipService $service, bool $allowOutOfStock = false): ?array
     {
         if (! $service instanceof VipService) {
+            return null;
+        }
+
+        // Sembunyikan promo pada produk habis di katalog/storefront.
+        if (! $allowOutOfStock && $service->is_out_of_stock) {
             return null;
         }
 

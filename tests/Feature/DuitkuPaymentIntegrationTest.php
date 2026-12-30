@@ -270,7 +270,7 @@ class DuitkuPaymentIntegrationTest extends TestCase
 
     public function test_checkout_charges_via_duitku_using_server_calculated_amount(): void
     {
-        $service = $this->seedProduct(sellPrice: 20000, costPrice: 18000);
+        $service = $this->seedProduct(sellPrice: 20000, costPrice: 19500);
 
         Http::fake([
             'https://sandbox.duitku.com/webapi/api/merchant/paymentmethod/getpaymentmethod' => Http::response([

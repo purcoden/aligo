@@ -2,7 +2,7 @@
 
 ## General principle
 
-Fulfillment must be based on verified supplier behavior and the configured `FulfillmentMapping`, not product names, assumptions, or broad category labels. Never change a product's fulfillment type merely to make a UI group look convenient.
+Fulfillment must be based on verified supplier behavior and the configured `FulfillmentMapping`, not product names, assumptions, or broad category labels. Never change a product's fulfillment type merely to make a UI group look convenient. Fulfillment mechanics, required customer inputs, and delivery behavior must also be verified as compatible for Indonesian customers in accordance with `seller-selection.md`.
 
 ## Known ALIGO fulfillment types (`App\Enums\FulfillmentResultType`)
 
@@ -70,6 +70,14 @@ Use existing application services and state transitions. Do not create a paralle
 - Ensure electricity token or other purchased delivery data follows the product's established email delivery requirement.
 - Avoid duplicate emails on webhook retries.
 - Do not invent customer promises, delivery times, or supplier guarantees.
+
+## Manual refund workflow (WhatsApp)
+
+- ALIGO does **not** use Duitku Disbursement API or automated payout/WhatsApp triggers.
+- When a `paid` transaction reaches a confirmed **final** fulfillment failure (`STATUS_ERROR` via `REJECTED_NOT_FORMED` or final supplier failure webhook), `TransactionRefundService::queuePendingRefund()` automatically queues `refund_status = pending` (`Belum Diproses`) and creates a `transaction_refunds` audit record.
+- **Mandatory exclusions:** Never auto-queue refunds for `DISPATCH_AMBIGUOUS`, `DISPATCH_SENDING`, `DISPATCH_BALANCE` (RC 44/61), or `DISPATCH_NOT_RECEIVED` (transient RC 56/62/66).
+- Admins process the actual money return manually via WhatsApp outside the system and update status in the Admin Dashboard across 4 states: `pending` (*Belum Diproses*), `processing` (*Sedang Diproses*), `refunded` (*Berhasil* — set **only** after funds are actually returned), and `failed` (*Gagal*).
+- `payment_status`, fulfillment `status`, and `refund_status` remain strictly separated; once `refunded`, the transaction is immutable against double-refund, affiliate commission is reversed, no automated refund email or WhatsApp message is sent (customer refund communication is 100% manual via WhatsApp), and duplicate gateway callbacks or provider retries are blocked.
 
 ## Testing
 

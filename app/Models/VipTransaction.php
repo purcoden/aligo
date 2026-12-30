@@ -53,8 +53,11 @@ class VipTransaction extends Model
     public const PAY_MANUAL  = 'manual';
 
     /** Status refund terpisah agar tidak menimpa `payment_status` maupun `status` fulfillment. */
-    public const REFUND_NONE     = 'none';
-    public const REFUND_REFUNDED = 'refunded';
+    public const REFUND_NONE       = 'none';
+    public const REFUND_PENDING    = 'pending';
+    public const REFUND_PROCESSING = 'processing';
+    public const REFUND_REFUNDED   = 'refunded';
+    public const REFUND_FAILED     = 'failed';
 
     public const REFUND_MODE_MANUAL    = 'manual';
     public const REFUND_MODE_AUTOMATIC = 'automatic';

@@ -21,6 +21,9 @@ class VipService extends Model
     public const SCOPE_ID   = 'ID';
     public const SCOPE_INTL = 'INTL';
 
+    /** Saat sinkronisasi massal, hindari invalidasi cache per baris; flush sekali di akhir hanya jika ada perubahan. */
+    public static bool $suppressCacheFlush = false;
+
     protected $fillable = [
         'kind',
         'provider',
@@ -106,15 +109,28 @@ class VipService extends Model
     protected static function booted(): void
     {
         static::saving(function (self $service) {
+            if ($service->provider === self::PROVIDER_DIGIFLAZZ && (int) $service->price_basic > 0) {
+                $sell = $service->calculateProgressiveSellPrice();
+                $service->margin_type = 'flat';
+                $service->margin_value = max(0, $sell - (int) $service->price_basic);
+                $service->sell_price = $sell;
+
+                return;
+            }
+
             $service->sell_price = $service->calculateSellPrice();
         });
 
         static::saved(function () {
-            StorefrontController::forgetSearchIndexCache();
+            if (! static::$suppressCacheFlush) {
+                StorefrontController::forgetSearchIndexCache();
+            }
         });
 
         static::deleted(function () {
-            StorefrontController::forgetSearchIndexCache();
+            if (! static::$suppressCacheFlush) {
+                StorefrontController::forgetSearchIndexCache();
+            }
         });
 
         // Produk yang pernah dipakai pada transaksi TIDAK BOLEH dihapus fisik;
@@ -222,12 +238,16 @@ class VipService extends Model
     }
 
     /**
-     * Sumber tunggal rumus harga jual. Versi SQL-nya ada di
-     * ServiceCatalogSync::recalculateSellPrices() untuk recompute massal,
-     * dan versi JS-nya di index.blade.php untuk preview live di modal.
+     * Sumber tunggal rumus harga jual.
+     * - Digiflazz (ID & INTL): selalu AUTO ProgressivePricing (margin_type = flat, margin minimum terlindungi).
+     * - Provider legacy (VIPayment): rumus margin historis.
      */
     public function calculateSellPrice(): int
     {
+        if ($this->provider === self::PROVIDER_DIGIFLAZZ && (int) $this->price_basic > 0) {
+            return $this->calculateProgressiveSellPrice();
+        }
+
         $base  = $this->base_price;
         $value = (float) $this->margin_value;
 
@@ -241,6 +261,23 @@ class VipService extends Model
         $step = $this->roundingStep();
 
         return $step > 1 ? (int) (ceil($price / $step) * $step) : $price;
+    }
+
+    /**
+     * Hitung harga jual AUTO ProgressivePricing untuk SKU Digiflazz (Indonesia & Internasional).
+     * Menjamin sell_price tidak pernah di bawah modal + margin minimum ProgressivePricing.
+     */
+    public function calculateProgressiveSellPrice(): int
+    {
+        $cost = (int) $this->price_basic;
+        if ($cost <= 0) {
+            return 0;
+        }
+
+        $categorySlug = $this->serviceCategory?->slug
+            ?? \Illuminate\Support\Str::slug((string) ($this->category ?? ''));
+
+        return \App\Support\ProgressivePricing::calculateSellPrice($cost, $categorySlug);
     }
 
     /** Kelipatan pembulatan harga jual: Digiflazz memakai pembulatan progresif ProgressivePricing, VIPayment tetap memakai konfigurasi lamanya. */

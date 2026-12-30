@@ -417,11 +417,17 @@ class DigiflazzFulfillmentService
             }
 
             if (in_array($rc, self::REJECTED_NOT_FORMED, true)) {
-                // Ditolak eksplisit, pasti tanpa transaksi: aman ditandai error.
+                // Ditolak eksplisit, pasti tanpa transaksi: aman ditandai error & antrekan pending refund.
                 $this->setDispatch($transaction, VipTransaction::DISPATCH_REJECTED, ['reason' => 'RC ' . $rc, 'rc' => $rc]);
                 $this->saveProviderFields($transaction, $data);
-                $this->updater->markError($transaction, $this->safeNote($rc, $message));
+                $note = $this->safeNote($rc, $message);
+                $this->updater->markError($transaction, $note);
                 $this->flag($transaction, OrderAttention::PROVIDER_REJECTED, "Digiflazz menolak pesanan (RC {$rc}).", false);
+                app(\App\Services\Payment\TransactionRefundService::class)->queuePendingRefund(
+                    $transaction->refresh(),
+                    "Fulfillment Digiflazz ditolak final ({$note}).",
+                    'digiflazz_rejected_not_formed'
+                );
 
                 return $transaction->refresh();
             }

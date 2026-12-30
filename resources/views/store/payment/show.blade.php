@@ -121,40 +121,36 @@
                             $fxSnap = (!empty($meta['currency_snapshot']) && is_array($meta['currency_snapshot']))
                                 ? $meta['currency_snapshot']
                                 : null;
-                            $fxCode = $fxSnap['country_code'] ?? null;
-                            $fmtPay = static function (int $idrVal) use ($fxSnap, $fxCode): string {
-                                if ($fxSnap !== null && $fxCode !== null) {
-                                    $rate = (float) ($fxSnap['rate_idr_per_unit'] ?? 0);
-                                    $dec = (int) ($fxSnap['decimals'] ?? 2);
-                                    $sym = (string) ($fxSnap['currency_symbol'] ?? '');
-                                    if ($rate > 0) {
-                                        $factor = 10 ** $dec;
-                                        $conv = $idrVal > 0 ? ceil(($idrVal / $rate) * $factor - 1e-9) / $factor : 0.0;
-                                        return $sym . ' ' . number_format($conv, $dec, '.', ',');
-                                    }
-                                }
-                                return 'Rp ' . number_format($idrVal, 0, ',', '.');
-                            };
+                            $breakdown = \App\Support\InternationalCurrency::buildBreakdown(
+                                $refTotalPay,
+                                $sellTotalPay,
+                                $adminFeePay,
+                                (int) $transaction->payment_amount,
+                                $fxSnap,
+                                $fxSnap['country_code'] ?? null,
+                                0,
+                                (int) ($uniqueCode ?? 0)
+                            );
                             $payTotalDisplay = $fxSnap
-                                ? ($fxSnap['display_total_label'] ?? $fmtPay((int) $transaction->payment_amount))
-                                : ('Rp ' . number_format($transaction->payment_amount, 0, ',', '.'));
+                                ? ($fxSnap['display_total_label'] ?? $breakdown['total_label'])
+                                : $breakdown['total_label'];
                         @endphp
 
                         <dl class="ag-pay-breakdown">
                             <div class="ag-pay-breakdown__row">
                                 <dt>Harga Produk</dt>
-                                <dd>{{ $fmtPay($refTotalPay) }}</dd>
+                                <dd>{{ $breakdown['ref_label'] }}</dd>
                             </div>
-                            @if ($discountTotalPay > 0)
+                            @if ($discountTotalPay > 0 && $breakdown['discount'] > 0)
                                 <div class="ag-pay-breakdown__row ag-pay-breakdown__row--discount">
                                     <dt>Diskon Produk</dt>
-                                    <dd>-{{ $fmtPay($discountTotalPay) }}</dd>
+                                    <dd>-{{ $breakdown['discount_label'] }}</dd>
                                 </div>
                             @endif
-                            @if ($adminFeePay > 0)
+                            @if ($adminFeePay > 0 && $breakdown['fee'] > 0)
                                 <div class="ag-pay-breakdown__row">
                                     <dt>Biaya Admin</dt>
-                                    <dd>{{ $fmtPay($adminFeePay) }}</dd>
+                                    <dd>{{ $breakdown['fee_label'] }}</dd>
                                 </div>
                             @endif
                         </dl>
