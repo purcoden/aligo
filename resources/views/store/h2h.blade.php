@@ -441,12 +441,59 @@
         if (!query) return items;
         var q = query.toLowerCase();
         return items.filter(function (it) {
+            var region = resolveItemRegion(it, current);
             return String(it.name || '').toLowerCase().indexOf(q) !== -1 ||
-                   String(it.code || '').toLowerCase().indexOf(q) !== -1;
+                   String(it.code || '').toLowerCase().indexOf(q) !== -1 ||
+                   String(region.label || '').toLowerCase().indexOf(q) !== -1;
         });
     }
 
-    var idFlagSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFFFFF"/><path d="M2 12a10 10 0 0 1 20 0H2z" fill="#DC2626"/></svg>';
+    var INVALID_REGION_LABEL = @json(\App\Support\H2hPricelistResolver::INVALID_REGION_LABEL);
+
+    var flagSvgs = {
+        ID: '<svg class="h2h-table__region-flag" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="8" fill="#CE1126"/><rect y="8" width="24" height="8" fill="#FFFFFF"/></svg>',
+        MY: '<svg class="h2h-table__region-flag" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#FFFFFF"/><rect y="0" width="24" height="1.14" fill="#CC0001"/><rect y="2.28" width="24" height="1.14" fill="#CC0001"/><rect y="4.57" width="24" height="1.14" fill="#CC0001"/><rect y="6.85" width="24" height="1.14" fill="#CC0001"/><rect y="9.14" width="24" height="1.14" fill="#CC0001"/><rect y="11.42" width="24" height="1.14" fill="#CC0001"/><rect y="13.71" width="24" height="2.29" fill="#CC0001"/><rect width="12" height="9.14" fill="#010066"/><circle cx="5.2" cy="4.57" r="2.7" fill="#FFCC00"/><circle cx="6.0" cy="4.57" r="2.2" fill="#010066"/><circle cx="8.3" cy="4.57" r="1.3" fill="#FFCC00"/></svg>',
+        TH: '<svg class="h2h-table__region-flag" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#A51931"/><rect y="2.67" width="24" height="10.66" fill="#F4F5F8"/><rect y="5.33" width="24" height="5.34" fill="#2D2A4A"/></svg>',
+        SG: '<svg class="h2h-table__region-flag" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="8" fill="#EF3340"/><rect y="8" width="24" height="8" fill="#FFFFFF"/><circle cx="5.8" cy="4" r="2.4" fill="#FFFFFF"/><circle cx="6.6" cy="4" r="2.0" fill="#EF3340"/><circle cx="8.7" cy="2.6" r="0.5" fill="#FFFFFF"/><circle cx="7.6" cy="3.5" r="0.5" fill="#FFFFFF"/><circle cx="9.8" cy="3.5" r="0.5" fill="#FFFFFF"/><circle cx="8.0" cy="4.9" r="0.5" fill="#FFFFFF"/><circle cx="9.4" cy="4.9" r="0.5" fill="#FFFFFF"/></svg>',
+        JP: '<svg class="h2h-table__region-flag" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#FFFFFF"/><circle cx="12" cy="8" r="4.6" fill="#BC002D"/></svg>',
+        KR: '<svg class="h2h-table__region-flag" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#FFFFFF"/><circle cx="12" cy="8" r="3.8" fill="#CD2E3A"/><path d="M8.2 8 A3.8 3.8 0 0 0 15.8 8 A1.9 1.9 0 0 1 12 8 A1.9 1.9 0 0 0 8.2 8 Z" fill="#0047A0"/><g stroke="#111111" stroke-width="0.9" stroke-linecap="square"><line x1="4.2" y1="3.4" x2="6.8" y2="1.8"/><line x1="4.8" y1="4.5" x2="7.4" y2="2.9"/><line x1="17.2" y1="1.8" x2="19.8" y2="3.4"/><line x1="16.6" y1="2.9" x2="19.2" y2="4.5"/><line x1="4.2" y1="12.6" x2="6.8" y2="14.2"/><line x1="4.8" y1="11.5" x2="7.4" y2="13.1"/><line x1="17.2" y1="14.2" x2="19.8" y2="12.6"/><line x1="16.6" y1="13.1" x2="19.2" y2="11.5"/></g></svg>'
+    };
+
+    var neutralRegionSvg = '<svg class="h2h-table__region-flag h2h-table__region-flag--neutral" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/></svg>';
+
+    function resolveItemRegion(it, brand) {
+        var hasItemValidFlag = it && typeof it.region_valid === 'boolean';
+        var valid = hasItemValidFlag
+            ? it.region_valid
+            : Boolean(brand && brand.region_valid === true);
+        var rawCode = (it && typeof it.country_code === 'string' && it.country_code.trim() !== '')
+            ? it.country_code.trim().toUpperCase()
+            : ((brand && typeof brand.country_code === 'string' && brand.country_code.trim() !== '') ? brand.country_code.trim().toUpperCase() : '');
+        var rawLabel = (it && typeof it.country_label === 'string' && it.country_label.trim() !== '')
+            ? it.country_label.trim()
+            : ((brand && typeof brand.country_label === 'string' && brand.country_label.trim() !== '') ? brand.country_label.trim() : '');
+
+        if (!valid || !rawCode || !rawLabel) {
+            return {
+                code: '',
+                label: rawLabel || INVALID_REGION_LABEL,
+                valid: false
+            };
+        }
+
+        return {
+            code: rawCode,
+            label: rawLabel,
+            valid: true
+        };
+    }
+
+    function regionCellHtml(region) {
+        var icon = (region.valid && flagSvgs[region.code]) ? flagSvgs[region.code] : neutralRegionSvg;
+        var cls = region.valid ? 'h2h-table__region' : 'h2h-table__region h2h-table__region--unknown';
+        var dataAttr = region.valid ? (' data-country-code="' + esc(region.code) + '"') : ' data-country-code="INVALID"';
+        return '<span class="' + cls + '"' + dataAttr + '>' + icon + '<span>' + esc(region.label) + '</span></span>';
+    }
 
     function fmtRp(n) {
         return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -483,10 +530,11 @@
         }
 
         tbody.innerHTML = slice.map(function (it) {
+            var region = resolveItemRegion(it, current);
             return '<tr>' +
                 '<td class="h2h-col-code h2h-table__code">' + esc(it.code) + '</td>' +
-                '<td><strong>' + esc(it.name) + '</strong><div class="h2h-mobile-meta">' + esc(it.code) + ' · Indonesia</div></td>' +
-                '<td class="h2h-col-region"><span class="h2h-table__region">' + idFlagSvg + '<span>Indonesia</span></span></td>' +
+                '<td><strong>' + esc(it.name) + '</strong><div class="h2h-mobile-meta">' + esc(it.code) + ' · ' + esc(region.label) + '</div></td>' +
+                '<td class="h2h-col-region">' + regionCellHtml(region) + '</td>' +
                 '<td class="h2h-table__price">' + fmtRp(it.price) + '</td>' +
                 '<td style="text-align:right;">' + statusBadge(it) + '</td>' +
             '</tr>';

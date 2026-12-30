@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ServiceCategory;
+use App\Models\ServiceCountryMapping;
 use App\Models\VipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -182,5 +183,83 @@ class H2hLandingPageTest extends TestCase
         $this->assertStringNotContainsStringIgnoringCase('registrasi seller', $content);
         $this->assertStringNotContainsStringIgnoringCase('/h2h/docs', $content);
         $this->assertStringNotContainsStringIgnoringCase('/h2h/register', $content);
+    }
+
+    public function test_h2h_page_embeds_accurate_country_metadata_without_hardcoded_indonesia_label(): void
+    {
+        $catId = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME,
+            'country_code' => null,
+            'name' => 'Mobile Legends',
+            'label' => 'Mobile Legends',
+            'slug' => 'mobile-legends',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        VipService::create([
+            'kind' => VipService::KIND_GAME,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $catId->id,
+            'country_scope' => VipService::SCOPE_ID,
+            'code' => 'ml_id_86',
+            'category' => 'Mobile Legends',
+            'provider_category' => 'Games',
+            'name' => 'Mobile Legends 86 Diamonds',
+            'price_basic' => 22000,
+            'margin_type' => 'flat',
+            'margin_value' => 800,
+            'sell_price' => 22800,
+            'status' => 'available',
+            'is_active' => true,
+            'unlimited_stock' => true,
+        ]);
+
+        $catMy = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME,
+            'country_code' => 'MY',
+            'name' => 'Delta Force Garena (Malaysia)',
+            'label' => 'Delta Force Garena (Malaysia)',
+            'slug' => 'delta-force-garena-malaysia',
+            'is_active' => true,
+            'sort_order' => 2,
+        ]);
+        $svcMy = VipService::create([
+            'kind' => VipService::KIND_GAME,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $catMy->id,
+            'country_scope' => VipService::SCOPE_INTL,
+            'code' => 'df_my_19',
+            'category' => 'Delta Force Garena (Malaysia)',
+            'provider_category' => 'Games',
+            'name' => 'Delta Force 19 Coins (MY)',
+            'price_basic' => 4500,
+            'margin_type' => 'flat',
+            'margin_value' => 530,
+            'sell_price' => 5030,
+            'status' => 'available',
+            'is_active' => true,
+            'unlimited_stock' => true,
+        ]);
+        ServiceCountryMapping::create([
+            'service_category_id' => $catMy->id,
+            'vip_service_id' => $svcMy->id,
+            'country_code' => 'MY',
+            'region_badge' => 'MY',
+            'region_note' => 'Malaysia',
+            'is_active' => true,
+        ]);
+
+        $response = $this->get('/h2h')->assertOk();
+        $html = $response->getContent();
+
+        // Tidak boleh ada hardcode label Indonesia di renderer tabel JS
+        $this->assertStringNotContainsString("· Indonesia</div>", $html);
+        $this->assertStringNotContainsString("<span>Indonesia</span></span>", $html);
+        $this->assertStringContainsString('resolveItemRegion', $html);
+        $this->assertStringContainsString('regionCellHtml', $html);
+
+        // Metadata negara untuk produk ID dan MY tersemat akurat di payload JSON halaman
+        $this->assertStringContainsString('"country_code":"ID","country_label":"Indonesia","region_valid":true', $html);
+        $this->assertStringContainsString('"country_code":"MY","country_label":"Malaysia","region_valid":true', $html);
     }
 }

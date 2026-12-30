@@ -420,6 +420,23 @@ body.aligo-h2h-standalone {
     white-space: nowrap;
 }
 
+.h2h-table__region-flag {
+    display: inline-block;
+    flex-shrink: 0;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.h2h-table__region-flag--neutral {
+    border-radius: 999px;
+    box-shadow: none;
+    color: #FBBF24;
+}
+
+.h2h-table__region--unknown {
+    color: #FDE68A;
+}
+
 .h2h-table__price {
     font-weight: 600;
     color: #FFFFFF;

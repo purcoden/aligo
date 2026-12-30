@@ -4,13 +4,15 @@ namespace App\Support;
 
 use App\Models\CatalogSyncRun;
 use App\Models\ServiceCategory;
+use App\Models\ServiceCountryMapping;
 use App\Models\VipService;
 use App\Services\Digiflazz\DigiflazzClient;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
- * Resolver daftar produk, status, dan harga untuk halaman /h2h.
+ * Resolver daftar produk, status, wilayah, dan harga untuk halaman /h2h.
  *
  * Mapping status publik H2H hanya memiliki dua kemungkinan (Tersedia / Habis)
  * berdasarkan ketersediaan aktual dari Digiflazz Price List:
@@ -18,11 +20,169 @@ use Throwable;
  * - unlimited_stock === false && stock <= 0 -> "Habis".
  * - Waktu WIB berada di rentang start_cut_off..end_cut_off (bila berbeda) -> "Habis".
  * - Selain itu -> "Tersedia".
+ *
+ * Pemetaan wilayah (country) bersumber dari `service_categories.country_code`,
+ * `vip_services.country_scope`, dan `service_country_mappings` (bukan dari nama
+ * kategori dan tanpa fallback diam-diam ke Indonesia untuk data tidak valid).
  */
 class H2hPricelistResolver
 {
     public const STATUS_AVAILABLE    = 'available';
     public const STATUS_OUT_OF_STOCK = 'out_of_stock';
+
+    public const INVALID_REGION_LABEL = 'Wilayah Tidak Valid';
+
+    /**
+     * Registry kode negara yang valid beserta label tampilannya dari konfigurasi
+     * resmi ALIGO (`config/international_catalog.php` & `UserCountryResolver::OPTIONS`).
+     *
+     * @return array<string, string>
+     */
+    public static function countryRegistry(): array
+    {
+        $registry = [
+            VipService::SCOPE_ID => 'Indonesia',
+        ];
+
+        $disabled = [];
+        $configuredCountries = (array) config('international_catalog.countries', []);
+        foreach ($configuredCountries as $code => $meta) {
+            $upper = strtoupper(trim((string) $code));
+            if ($upper === '' || $upper === VipService::SCOPE_ID || ! is_array($meta)) {
+                continue;
+            }
+
+            if (($meta['enabled'] ?? false) === true) {
+                $name = trim((string) ($meta['name'] ?? ''));
+                if ($name !== '') {
+                    $registry[$upper] = $name;
+                }
+            } else {
+                $disabled[$upper] = true;
+            }
+        }
+
+        foreach (UserCountryResolver::OPTIONS as $code => $meta) {
+            $upper = strtoupper(trim((string) $code));
+            if ($upper === '' || isset($registry[$upper]) || isset($disabled[$upper])) {
+                continue;
+            }
+
+            $name = trim((string) ($meta['name'] ?? ''));
+            if ($name !== '') {
+                $registry[$upper] = $name;
+            }
+        }
+
+        return $registry;
+    }
+
+    /**
+     * Resolusi metadata wilayah untuk satu item produk secara ketat tanpa
+     * fallback diam-diam ke Indonesia ketika country/mapping tidak valid.
+     *
+     * @param  array<string, string>|null  $registry
+     * @return array{country_code: ?string, country_label: string, region_valid: bool}
+     */
+    public static function resolveItemRegion(
+        ServiceCategory $category,
+        VipService $service,
+        bool $fromMapping,
+        bool $hasMappingsTable,
+        ?array $registry = null
+    ): array {
+        $registry ??= self::countryRegistry();
+        $invalid = [
+            'country_code'  => null,
+            'country_label' => self::INVALID_REGION_LABEL,
+            'region_valid'  => false,
+        ];
+
+        $rawCatCountry = strtoupper(trim((string) ($category->country_code ?? '')));
+        $serviceScope = strtoupper(trim((string) ($service->country_scope ?? '')));
+        $isIndonesiaCategory = ($rawCatCountry === '' || $rawCatCountry === VipService::SCOPE_ID);
+
+        if ($isIndonesiaCategory) {
+            if ($serviceScope === '' || $serviceScope === VipService::SCOPE_ID) {
+                return [
+                    'country_code'  => VipService::SCOPE_ID,
+                    'country_label' => $registry[VipService::SCOPE_ID] ?? 'Indonesia',
+                    'region_valid'  => true,
+                ];
+            }
+
+            return $invalid;
+        }
+
+        if (! isset($registry[$rawCatCountry])) {
+            return $invalid;
+        }
+
+        if ($fromMapping) {
+            $pivotCountry = strtoupper(trim((string) ($service->pivot->country_code ?? '')));
+            if ($pivotCountry === '' || $pivotCountry !== $rawCatCountry) {
+                return $invalid;
+            }
+
+            return [
+                'country_code'  => $rawCatCountry,
+                'country_label' => $registry[$rawCatCountry],
+                'region_valid'  => true,
+            ];
+        }
+
+        // Kategori internasional tanpa baris aktif di service_country_mappings:
+        // bila tabel mapping tersedia, wajib gagal secara transparan (bukan fallback Indonesia).
+        if ($hasMappingsTable) {
+            return $invalid;
+        }
+
+        if ($serviceScope !== '' && $serviceScope !== VipService::SCOPE_INTL) {
+            return $invalid;
+        }
+
+        return [
+            'country_code'  => $rawCatCountry,
+            'country_label' => $registry[$rawCatCountry],
+            'region_valid'  => true,
+        ];
+    }
+
+    /**
+     * Resolusi ringkasan wilayah untuk level brand berdasarkan daftar itemnya.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array{country_code: ?string, country_label: string, region_valid: bool}
+     */
+    private static function resolveBrandRegion(array $items): array
+    {
+        if ($items === []) {
+            return [
+                'country_code'  => null,
+                'country_label' => self::INVALID_REGION_LABEL,
+                'region_valid'  => false,
+            ];
+        }
+
+        $firstCode = $items[0]['country_code'] ?? null;
+        $firstLabel = (string) ($items[0]['country_label'] ?? self::INVALID_REGION_LABEL);
+
+        foreach ($items as $item) {
+            if (($item['region_valid'] ?? false) !== true || ($item['country_code'] ?? null) !== $firstCode) {
+                return [
+                    'country_code'  => null,
+                    'country_label' => self::INVALID_REGION_LABEL,
+                    'region_valid'  => false,
+                ];
+            }
+        }
+
+        return [
+            'country_code'  => is_string($firstCode) && $firstCode !== '' ? $firstCode : null,
+            'country_label' => $firstLabel,
+            'region_valid'  => is_string($firstCode) && $firstCode !== '',
+        ];
+    }
 
     /**
      * Tentukan status & label berdasarkan field resmi Digiflazz Price List.
@@ -98,19 +258,40 @@ class H2hPricelistResolver
      */
     public function resolve(bool $forceRefresh = false): array
     {
-        $categories = ServiceCategory::query()
+        $hasMappingsTable = ServiceCountryMapping::tableExists();
+
+        $categoriesQuery = ServiceCategory::query()
             ->where('is_active', true)
-            ->whereHas('services', fn ($q) => $q->where('is_active', true))
-            ->with(['services' => fn ($q) => $q
-                ->where('is_active', true)
-                ->orderBy('sell_price')
-                ->orderBy('name')])
+            ->with([
+                'services' => fn ($q) => $q
+                    ->where('is_active', true)
+                    ->orderBy('sell_price')
+                    ->orderBy('name'),
+            ])
             ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+            ->orderBy('name');
+
+        if ($hasMappingsTable) {
+            $categoriesQuery
+                ->with([
+                    'mappedServices' => fn ($q) => $q
+                        ->where('vip_services.is_active', true)
+                        ->orderBy('vip_services.sell_price')
+                        ->orderBy('vip_services.name'),
+                ])
+                ->where(function ($q) {
+                    $q->whereHas('services', fn ($s) => $s->where('is_active', true))
+                      ->orWhereHas('mappedServices', fn ($m) => $m->where('vip_services.is_active', true));
+                });
+        } else {
+            $categoriesQuery->whereHas('services', fn ($s) => $s->where('is_active', true));
+        }
+
+        $categories = $categoriesQuery->get();
 
         $assigned = app(CatalogGroups::class)->assign($categories);
         $filterLabels = CatalogGroups::filters();
+        $registry = self::countryRegistry();
 
         $apiMap = [];
         $source = 'database_fallback';
@@ -147,41 +328,70 @@ class H2hPricelistResolver
 
         $nowWib = Carbon::now('Asia/Jakarta');
 
-        $catalogBrands = $categories->map(function (ServiceCategory $cat) use ($assigned, $filterLabels, $apiMap, $nowWib): array {
+        $catalogBrands = $categories->map(function (ServiceCategory $cat) use ($assigned, $filterLabels, $apiMap, $nowWib, $hasMappingsTable, $registry): array {
             $groupKeys = $assigned[$cat->id] ?? [];
             $groupLabel = isset($groupKeys[0], $filterLabels[$groupKeys[0]])
                 ? $filterLabels[$groupKeys[0]]
                 : 'Layanan Digital';
 
+            $rawCatCountry = strtoupper(trim((string) ($cat->country_code ?? '')));
+            $isIndonesiaCategory = ($rawCatCountry === '' || $rawCatCountry === VipService::SCOPE_ID);
+
+            $fromMapping = false;
+            /** @var Collection<int, VipService> $services */
+            if (! $isIndonesiaCategory && $hasMappingsTable && $cat->relationLoaded('mappedServices') && $cat->mappedServices->isNotEmpty()) {
+                $services = $cat->mappedServices;
+                $fromMapping = true;
+            } else {
+                $services = $cat->services;
+            }
+
+            $items = $services->map(function (VipService $s) use ($cat, $apiMap, $nowWib, $fromMapping, $hasMappingsTable, $registry): array {
+                $apiRow = $apiMap[$s->code] ?? null;
+
+                $status = $apiRow !== null
+                    ? self::resolveStatusFromApiRow($apiRow, $nowWib)
+                    : self::resolveStatusFromDb($s);
+
+                // Satu harga jual ALIGO: selalu gunakan vip_services.sell_price
+                // (live API supplier hanya untuk status ketersediaan & stok).
+                $price = (int) $s->sell_price;
+                $region = self::resolveItemRegion($cat, $s, $fromMapping, $hasMappingsTable, $registry);
+
+                return [
+                    'code'          => (string) $s->code,
+                    'name'          => ServiceLabel::clean((string) $s->name),
+                    'price'         => $price,
+                    'status_code'   => $status['code'],
+                    'status_label'  => $status['label'],
+                    'country_code'  => $region['country_code'],
+                    'country_label' => $region['country_label'],
+                    'region_valid'  => $region['region_valid'],
+                ];
+            })->values()->all();
+
+            $brandRegion = self::resolveBrandRegion($items);
+
             return [
-                'slug'  => $cat->slug,
-                'name'  => $cat->name,
-                'group' => $groupLabel,
-                'items' => $cat->services->map(function (VipService $s) use ($cat, $apiMap, $nowWib): array {
-                    $apiRow = $apiMap[$s->code] ?? null;
-
-                    $status = $apiRow !== null
-                        ? self::resolveStatusFromApiRow($apiRow, $nowWib)
-                        : self::resolveStatusFromDb($s);
-
-                    // Satu harga jual ALIGO: selalu gunakan vip_services.sell_price
-                    // (live API supplier hanya untuk status ketersediaan & stok).
-                    $price = (int) $s->sell_price;
-
-                    return [
-                        'code'         => (string) $s->code,
-                        'name'         => ServiceLabel::clean((string) $s->name),
-                        'price'        => $price,
-                        'status_code'  => $status['code'],
-                        'status_label' => $status['label'],
-                    ];
-                })->values()->all(),
+                'slug'          => $cat->slug,
+                'name'          => $cat->name,
+                'group'         => $groupLabel,
+                'country_code'  => $brandRegion['country_code'],
+                'country_label' => $brandRegion['country_label'],
+                'region_valid'  => $brandRegion['region_valid'],
+                'items'         => $items,
             ];
-        })->values()->all();
+        })->filter(fn (array $brand): bool => $brand['items'] !== [])->values()->all();
+
+        $totalSkus = array_reduce(
+            $catalogBrands,
+            static fn (int $carry, array $brand): int => $carry + count($brand['items']),
+            0
+        );
 
         return [
-            'totalBrands'   => $categories->count(),
-            'totalSkus'     => $categories->sum(fn (ServiceCategory $c) => $c->services->count()),
+            'totalBrands'   => count($catalogBrands),
+            'totalSkus'     => $totalSkus,
             'catalogBrands' => $catalogBrands,
             'source'        => $source,
             'cached'        => $cached,
