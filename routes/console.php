@@ -155,3 +155,11 @@ Schedule::command('ops:prune-technical-logs --days=180')
     ->weeklyOn(0, '04:00')
     ->withoutOverlapping(15)
     ->runInBackground();
+
+// Pembaruan kurs acuan mata uang internasional harian (MYR, THB, SGD, JPY, KRW).
+// Jika sumber gagal atau nilai di luar sanity bounds, kurs valid terakhir tetap dipakai.
+Schedule::command('fx:refresh-rates')
+    ->dailyAt('10:30')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(10)
+    ->runInBackground();

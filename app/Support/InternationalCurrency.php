@@ -17,6 +17,83 @@ use Illuminate\Support\Facades\Log;
  */
 class InternationalCurrency
 {
+    private static ?array $memoizedLivePayload = null;
+    private static bool $memoizedLiveLoaded = false;
+
+    /**
+     * Reset cache in-memory & Laravel Cache untuk live FX rates (dipakai oleh
+     * command `fx:refresh-rates` dan unit test).
+     */
+    public static function forgetLiveRatesCache(): void
+    {
+        self::$memoizedLivePayload = null;
+        self::$memoizedLiveLoaded = false;
+        $cacheKey = (string) config('international_payment.fx_refresh.cache_key', 'aligo.fx.live_rates');
+        Cache::forget($cacheKey);
+        Cache::forget('aligo.fx.stale_warned');
+    }
+
+    /**
+     * Muat payload kurs harian hasil `fx:refresh-rates` bila tersedia & valid.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function liveRatesPayload(): ?array
+    {
+        if (self::$memoizedLiveLoaded && ! app()->runningUnitTests()) {
+            return self::$memoizedLivePayload;
+        }
+
+        $path = (string) config('international_payment.fx_refresh.storage_path', storage_path('app/fx_rates_live.json'));
+        if ($path === '' || ! is_file($path)) {
+            self::$memoizedLivePayload = null;
+            self::$memoizedLiveLoaded = true;
+
+            return null;
+        }
+
+        $cacheKey = (string) config('international_payment.fx_refresh.cache_key', 'aligo.fx.live_rates');
+        $ttl = max(60, (int) config('international_payment.fx_refresh.cache_ttl_seconds', 3600));
+
+        $loader = static function () use ($path): ?array {
+            $raw = @file_get_contents($path);
+            if (! is_string($raw) || $raw === '') {
+                return null;
+            }
+            $decoded = json_decode($raw, true);
+            if (! is_array($decoded) || ! is_array($decoded['rates'] ?? null)) {
+                return null;
+            }
+
+            return $decoded;
+        };
+
+        $payload = app()->runningUnitTests()
+            ? $loader()
+            : Cache::remember($cacheKey, $ttl, $loader);
+
+        self::$memoizedLivePayload = is_array($payload) ? $payload : null;
+        self::$memoizedLiveLoaded = true;
+
+        return self::$memoizedLivePayload;
+    }
+
+    public static function activeRateSource(): string
+    {
+        $live = self::liveRatesPayload();
+        $source = is_array($live) ? trim((string) ($live['rate_source'] ?? '')) : '';
+
+        return $source !== '' ? $source : (string) config('international_payment.rate_source');
+    }
+
+    public static function activeRateEffectiveAt(): string
+    {
+        $live = self::liveRatesPayload();
+        $effective = is_array($live) ? trim((string) ($live['rate_effective_at'] ?? '')) : '';
+
+        return $effective !== '' ? $effective : (string) config('international_payment.rate_effective_at', '');
+    }
+
     /**
      * Metadata mata uang untuk kode negara (MY/TH/SG/JP/KR), atau null untuk ID/tidak dikenal.
      *
@@ -34,12 +111,24 @@ class InternationalCurrency
             return null;
         }
 
+        $live = self::liveRatesPayload();
+        if (is_array($live) && isset($live['rates'][$code]) && is_numeric($live['rates'][$code])) {
+            $liveRate = (float) $live['rates'][$code];
+            $bounds = config("international_payment.fx_refresh.sanity_bounds.{$code}");
+            $min = is_array($bounds) ? (float) ($bounds['min'] ?? 0) : 0.0;
+            $max = is_array($bounds) ? (float) ($bounds['max'] ?? PHP_FLOAT_MAX) : PHP_FLOAT_MAX;
+
+            if ($liveRate > 0 && $liveRate >= $min && $liveRate <= $max) {
+                $entry['rate_idr_per_unit'] = $liveRate;
+            }
+        }
+
         return $entry + ['country_code' => $code];
     }
 
     public static function isRateStale(?Carbon $now = null): bool
     {
-        $effectiveAt = trim((string) config('international_payment.rate_effective_at', ''));
+        $effectiveAt = trim(self::activeRateEffectiveAt());
         if ($effectiveAt === '') {
             return true;
         }
@@ -62,7 +151,7 @@ class InternationalCurrency
             return null;
         }
 
-        $effectiveAt = (string) config('international_payment.rate_effective_at', '');
+        $effectiveAt = self::activeRateEffectiveAt();
         $ttlHours = max(1, (int) config('international_payment.rate_ttl_hours', 24));
         $expiresAt = $effectiveAt !== ''
             ? Carbon::parse($effectiveAt)->addHours($ttlHours)->toIso8601String()
@@ -71,7 +160,8 @@ class InternationalCurrency
 
         if ($isStale && ! Cache::has('aligo.fx.stale_warned')) {
             Cache::put('aligo.fx.stale_warned', true, now()->addHour());
-            Log::warning('Kurs acuan BI internasional melewati TTL dan perlu diperbarui.', [
+            Log::warning('Kurs acuan internasional melewati TTL dan perlu diperbarui.', [
+                'rate_source'       => self::activeRateSource(),
                 'rate_effective_at' => $effectiveAt,
                 'rate_expires_at'   => $expiresAt,
                 'rate_ttl_hours'    => $ttlHours,
@@ -86,7 +176,7 @@ class InternationalCurrency
             'decimals'         => (int) $meta['decimals'],
             'locale'           => (string) $meta['locale'],
             'rateIdrPerUnit'   => (float) $meta['rate_idr_per_unit'],
-            'rateSource'       => (string) config('international_payment.rate_source'),
+            'rateSource'       => self::activeRateSource(),
             'rateEffectiveAt'  => $effectiveAt,
             'rateExpiresAt'    => $expiresAt,
             'rateIsStale'      => $isStale,
@@ -145,7 +235,7 @@ class InternationalCurrency
         }
 
         $code = $meta['country_code'];
-        $effectiveAt = (string) config('international_payment.rate_effective_at', '');
+        $effectiveAt = self::activeRateEffectiveAt();
         $ttlHours = max(1, (int) config('international_payment.rate_ttl_hours', 24));
         $expiresAt = $effectiveAt !== ''
             ? Carbon::parse($effectiveAt)->addHours($ttlHours)->toIso8601String()
@@ -162,7 +252,7 @@ class InternationalCurrency
             'currency_symbol'        => (string) $meta['symbol'],
             'decimals'               => (int) $meta['decimals'],
             'rate_idr_per_unit'      => (float) $meta['rate_idr_per_unit'],
-            'rate_source'            => (string) config('international_payment.rate_source'),
+            'rate_source'            => self::activeRateSource(),
             'rate_effective_at'      => $effectiveAt,
             'rate_expires_at'        => $expiresAt,
             'rate_is_stale'          => self::isRateStale(),

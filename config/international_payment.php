@@ -21,6 +21,29 @@ return [
     'rate_ttl_hours' => (int) env('ALIGO_FX_RATE_TTL_HOURS', 24),
     'conversion_markup_percent' => 0.0,
 
+    /*
+    | Konfigurasi scheduler pembaruan kurs harian (`php artisan fx:refresh-rates`).
+    | Primary: Frankfurter (European Central Bank reference rates, JSON, tanpa API key).
+    | Fallback: ExchangeRate-API open endpoint (open.er-api.com).
+    | Jika kedua sumber gagal atau nilai melampaui batas kewajaran (sanity_bounds),
+    | kurs terakhir yang valid / fallback statis di atas tetap dipertahankan.
+    */
+    'fx_refresh' => [
+        'storage_path'      => env('ALIGO_FX_STORAGE_PATH', storage_path('app/fx_rates_live.json')),
+        'cache_key'         => 'aligo.fx.live_rates',
+        'cache_ttl_seconds' => 3600,
+        'timeout_seconds'   => 10,
+        'primary_url'       => env('ALIGO_FX_PRIMARY_URL', 'https://api.frankfurter.dev/v1/latest?base=IDR&symbols=MYR,THB,SGD,JPY,KRW'),
+        'fallback_url'      => env('ALIGO_FX_FALLBACK_URL', 'https://open.er-api.com/v6/latest/IDR'),
+        'sanity_bounds'     => [
+            'MY' => ['min' => 2500.0, 'max' => 6500.0],
+            'TH' => ['min' => 300.0,  'max' => 850.0],
+            'SG' => ['min' => 9000.0, 'max' => 20000.0],
+            'JP' => ['min' => 65.0,   'max' => 200.0],
+            'KR' => ['min' => 7.0,    'max' => 25.0],
+        ],
+    ],
+
     'idr_billing_disclaimer' => 'Harga dalam mata uang lokal adalah estimasi berdasarkan kurs acuan. Pembayaran ke payment gateway (Duitku) diproses dan ditagihkan dalam Rupiah (IDR).',
 
     /*
