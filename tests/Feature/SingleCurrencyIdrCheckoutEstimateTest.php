@@ -187,15 +187,68 @@ class SingleCurrencyIdrCheckoutEstimateTest extends TestCase
             ],
         ]);
 
-        // Halaman pembayaran menampilkan Total Pembayaran resmi dalam IDR + kotak estimasi MYR
+        // Halaman pembayaran menampilkan Total Pembayaran resmi dalam IDR + card estimasi MYR
         $payHtml = $this->get(route('storefront.payment.show', $tx->reference))->assertOk()->getContent();
         $this->assertStringContainsString('Rp 14.500', $payHtml);
         $this->assertStringContainsString('data-currency-code="IDR"', $payHtml);
         $this->assertStringContainsString('data-role="pay-fx-estimate"', $payHtml);
-        $this->assertStringContainsString('RM 3.63', $payHtml);
+        $this->assertStringContainsString('Estimasi dalam MYR', $payHtml);
+        $this->assertStringContainsString('Pembayaran tetap dalam IDR', $payHtml);
+        $this->assertStringContainsString('Estimasi berdasarkan kurs referensi terakhir. Nilai aktual dapat berbeda.', $payHtml);
 
         // Halaman Cek Transaksi menampilkan Total Pembayaran resmi dalam IDR (bukan RM)
         $invHtml = $this->get(route('storefront.invoices.search', ['reference' => $tx->reference]))->assertOk()->getContent();
         $this->assertStringContainsString('Rp 14.500', $invHtml);
+    }
+
+    public function test_indonesian_timestamp_format_local_number_format_and_indonesia_catalog_isolation(): void
+    {
+        $this->assertSame('31 Des 2026, 01.04 WIB', InternationalCurrency::formatEffectiveAtId('2026-12-31T01:04:43+07:00'));
+        $this->assertSame('5 Jan 2026, 10.30 WIB', InternationalCurrency::formatEffectiveAtId('2026-01-05T03:30:00Z'));
+        $this->assertNull(InternationalCurrency::formatEffectiveAtId(''));
+
+        $this->assertSame('฿844,61', InternationalCurrency::formatEstimateAmount(844.61, 'TH'));
+        $this->assertSame('RM3,83', InternationalCurrency::formatEstimateAmount(3.83, 'MY'));
+        $this->assertSame('S$1,87', InternationalCurrency::formatEstimateAmount(1.87, 'SG'));
+        $this->assertSame('¥233', InternationalCurrency::formatEstimateAmount(233.0, 'JP'));
+        $this->assertSame('₩1.910', InternationalCurrency::formatEstimateAmount(1910.0, 'KR'));
+
+        // Katalog Indonesia tidak pernah menerima checkoutEstimate meskipun kurs segar
+        config(['international_payment.rate_effective_at' => Carbon::now()->subHour()->toIso8601String()]);
+        InternationalCurrency::forgetLiveRatesCache();
+
+        $catId = ServiceCategory::create([
+            'kind'         => VipService::KIND_GAME,
+            'name'         => 'Mobile Legends',
+            'label'        => 'Mobile Legends',
+            'slug'         => 'mobile-legends-id-check',
+            'country_code' => null,
+            'is_active'    => true,
+        ]);
+        VipService::create([
+            'provider'              => VipService::PROVIDER_DIGIFLAZZ,
+            'kind'                  => VipService::KIND_GAME,
+            'country_scope'         => VipService::SCOPE_ID,
+            'service_category_id'   => $catId->id,
+            'code'                  => 'ml-id-86',
+            'category'              => 'MOBILE LEGENDS',
+            'name'                  => '86 Diamonds',
+            'price_basic'           => 20000,
+            'price_premium'         => 20000,
+            'price_special'         => 20000,
+            'status'                => 'available',
+            'unlimited_stock'       => true,
+            'buyer_product_status'  => true,
+            'seller_product_status' => true,
+            'is_active'             => true,
+            'margin_type'           => 'flat',
+            'margin_value'          => 500,
+        ]);
+
+        $idHtml = $this->get('/produk/mobile-legends-id-check')->assertOk()->getContent();
+        preg_match('/<script type="application\/json" id="product-data">(.*?)<\/script>/s', $idHtml, $m);
+        $idPayload = json_decode(trim($m[1] ?? ''), true);
+        $this->assertNull($idPayload['currency']);
+        $this->assertNull($idPayload['checkoutEstimate']);
     }
 }

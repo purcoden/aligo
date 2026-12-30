@@ -174,18 +174,25 @@
                             <p class="ag-pay-total__value" data-role="pay-total-display" data-currency-code="IDR">{{ $payTotalDisplay }}</p>
                         @endif
 
-                        @if ($fxSnap && !empty($fxSnap['display_total_label']) && !empty($fxSnap['currency_code']))
-                            <div class="ag-pay-fx-estimate" data-role="pay-fx-estimate" data-estimate-currency="{{ $fxSnap['currency_code'] }}" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.04);border:1px solid rgba(15,23,42,0.08);font-size:12.5px;line-height:1.5;">
-                                <div>
-                                    <strong>Estimasi {{ $fxSnap['currency_code'] }}:</strong>
-                                    <span>&asymp; {{ $fxSnap['display_total_label'] }}</span>
-                                    @if (!empty($fxSnap['rate_effective_at']))
-                                        <span style="opacity:0.75;">(kurs diperbarui {{ $fxSnap['rate_effective_at'] }})</span>
-                                    @endif
+                        @if ($fxSnap && (!empty($fxSnap['estimate_total_label']) || !empty($fxSnap['display_total_label'])) && !empty($fxSnap['currency_code']))
+                            @php
+                                $fxAmountLabel = $fxSnap['estimate_total_label']
+                                    ?? (isset($fxSnap['display_total_amount'], $fxSnap['country_code'])
+                                        ? \App\Support\InternationalCurrency::formatEstimateAmount((float) $fxSnap['display_total_amount'], (string) $fxSnap['country_code'])
+                                        : (string) $fxSnap['display_total_label']);
+                                $fxUpdatedLabel = $fxSnap['rate_effective_label']
+                                    ?? \App\Support\InternationalCurrency::formatEffectiveAtId($fxSnap['rate_effective_at'] ?? null);
+                            @endphp
+                            <div class="ag-pay-fx-card" data-role="pay-fx-estimate" data-estimate-currency="{{ $fxSnap['currency_code'] }}" style="margin-top:12px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(59,130,246,0.10),rgba(14,165,233,0.05));border:1px solid rgba(59,130,246,0.28);text-align:left;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                                    <span style="font-size:12px;font-weight:700;">Estimasi dalam {{ $fxSnap['currency_code'] }}</span>
+                                    <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(59,130,246,0.14);border:1px solid rgba(59,130,246,0.32);">Pembayaran tetap dalam IDR</span>
                                 </div>
-                                <div style="opacity:0.8;margin-top:2px;">
-                                    Estimasi bersifat informasional. Tagihan resmi tetap diproses dalam IDR dan nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.
-                                </div>
+                                <div style="margin-top:6px;font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-0.02em;">{{ $fxAmountLabel }}</div>
+                                <div style="margin-top:6px;font-size:11.5px;line-height:1.45;opacity:0.82;">Estimasi berdasarkan kurs referensi terakhir. Nilai aktual dapat berbeda.</div>
+                                @if ($fxUpdatedLabel)
+                                    <div style="margin-top:4px;font-size:11px;opacity:0.72;">Diperbarui: {{ $fxUpdatedLabel }}</div>
+                                @endif
                             </div>
                         @endif
 

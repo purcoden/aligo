@@ -186,6 +186,51 @@ class InternationalCurrency
     }
 
     /**
+     * Format timestamp ISO kurs ke format ringkas Bahasa Indonesia WIB:
+     * contoh `2026-12-31T01:04:43+07:00` -> `31 Des 2026, 01.04 WIB`.
+     */
+    public static function formatEffectiveAtId(?string $isoTimestamp): ?string
+    {
+        $raw = trim((string) ($isoTimestamp ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        try {
+            $dt = Carbon::parse($raw)->timezone('Asia/Jakarta');
+        } catch (\Throwable) {
+            return $raw;
+        }
+
+        $months = [
+            1  => 'Jan', 2  => 'Feb', 3  => 'Mar', 4  => 'Apr',
+            5  => 'Mei', 6  => 'Jun', 7  => 'Jul', 8  => 'Agu',
+            9  => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+
+        $month = $months[(int) $dt->format('n')] ?? $dt->format('M');
+
+        return sprintf('%s %s %s, %s WIB', $dt->format('j'), $month, $dt->format('Y'), $dt->format('H.i'));
+    }
+
+    /**
+     * Format nominal estimasi lokal dengan pemisah angka Indonesia (ribuan `.`, desimal `,`):
+     * contoh `฿844,61`, `RM3,83`, `S$1,87`, `¥233`, `₩1.910`.
+     */
+    public static function formatEstimateAmount(float $amount, string $countryCode): string
+    {
+        $meta = self::forCountry($countryCode);
+        if ($meta === null) {
+            return 'Rp ' . number_format((int) round($amount), 0, ',', '.');
+        }
+
+        $decimals = (int) $meta['decimals'];
+        $formatted = number_format($amount, $decimals, ',', '.');
+
+        return (string) $meta['symbol'] . $formatted;
+    }
+
+    /**
      * Payload estimasi kurs informasional KHUSUS checkout produk internasional.
      * Mengembalikan null untuk produk Indonesia, negara tidak valid, atau saat
      * kurs stale/tidak tersedia (checkout IDR tetap berjalan normal tanpa estimasi).
@@ -219,18 +264,19 @@ class InternationalCurrency
             : null;
 
         return [
-            'countryCode'     => $meta['country_code'],
-            'countryName'     => (string) $meta['country_name'],
-            'code'            => (string) $meta['code'],
-            'symbol'          => (string) $meta['symbol'],
-            'decimals'        => (int) $meta['decimals'],
-            'locale'          => (string) $meta['locale'],
-            'rateIdrPerUnit'  => (float) $meta['rate_idr_per_unit'],
-            'rateSource'      => self::activeRateSource(),
-            'rateEffectiveAt' => $effectiveAt,
-            'rateExpiresAt'   => $expiresAt,
-            'rateIsStale'     => false,
-            'disclaimer'      => 'Estimasi bersifat informasional. Tagihan resmi diproses dalam IDR dan nilai aktual dapat berbeda mengikuti kurs penerbit pembayaran.',
+            'countryCode'        => $meta['country_code'],
+            'countryName'        => (string) $meta['country_name'],
+            'code'               => (string) $meta['code'],
+            'symbol'             => (string) $meta['symbol'],
+            'decimals'           => (int) $meta['decimals'],
+            'locale'             => (string) $meta['locale'],
+            'rateIdrPerUnit'     => (float) $meta['rate_idr_per_unit'],
+            'rateSource'         => self::activeRateSource(),
+            'rateEffectiveAt'    => $effectiveAt,
+            'rateEffectiveLabel' => self::formatEffectiveAtId($effectiveAt),
+            'rateExpiresAt'      => $expiresAt,
+            'rateIsStale'        => false,
+            'disclaimer'         => 'Estimasi berdasarkan kurs referensi terakhir. Nilai aktual dapat berbeda.',
         ];
     }
 
@@ -319,6 +365,7 @@ class InternationalCurrency
             'rate_idr_per_unit'      => (float) $meta['rate_idr_per_unit'],
             'rate_source'            => self::activeRateSource(),
             'rate_effective_at'      => $effectiveAt,
+            'rate_effective_label'   => self::formatEffectiveAtId($effectiveAt),
             'rate_expires_at'        => $expiresAt,
             'rate_is_stale'          => self::isRateStale(),
             'markup_percent'         => (float) config('international_payment.conversion_markup_percent', 0.0),
@@ -329,6 +376,7 @@ class InternationalCurrency
             'display_fee_amount'     => $displayFee,
             'display_total_amount'   => $displayTotal,
             'display_total_label'    => self::formatForeign($displayTotal, $code),
+            'estimate_total_label'   => self::formatEstimateAmount($displayTotal, $code),
             'locked_at'              => Carbon::now()->toIso8601String(),
         ];
     }

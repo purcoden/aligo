@@ -184,11 +184,12 @@ class CrossBorderPaymentAuditTest extends TestCase
         $this->assertSame($currencyCode, $snapshot['currency_code']);
         $this->assertSame((int) $tx->payment_amount, (int) $snapshot['idr_total_amount']);
 
-        // International payment page: displays foreign currency, hides IDR gateway label, no unverified Cross-Border logo
+        // International payment page: displays official IDR billing + prominent foreign estimate card
         $payPage = $this->get(route('storefront.payment.show', ['transaction' => $tx->reference]));
         $payPage->assertStatus(200);
-        $payPage->assertSee($symbolPrefix);
-        $payPage->assertDontSee('Tagihan Gateway (IDR)');
+        $payPage->assertSee(trim($symbolPrefix));
+        $payPage->assertSee("Estimasi dalam {$currencyCode}");
+        $payPage->assertSee('Pembayaran tetap dalam IDR');
         $this->assertNull(InternationalCurrency::verifiedCrossBorderNetwork($countryCode));
 
         // Signed callback v2 + idempotency (send twice -> both HTTP 200, state PAID, snapshot unchanged)
