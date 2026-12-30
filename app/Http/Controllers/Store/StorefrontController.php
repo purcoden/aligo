@@ -1736,11 +1736,23 @@ class StorefrontController extends Controller
             }
         }
 
+        // Urutkan opsi layanan cek username secara alfabetis A-Z (case-insensitive)
+        usort($checkServices, static function (array $a, array $b): int {
+            $cmp = strcasecmp(trim((string) $a['name']), trim((string) $b['name']));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcasecmp((string) $a['slug'], (string) $b['slug']);
+        });
+
         return view('store.h2h', [
             'page'          => 'h2h',
             'totalBrands'   => $payload['totalBrands'],
             'totalSkus'     => $payload['totalSkus'],
             'catalogBrands' => $payload['catalogBrands'],
+            'regionOptions' => $payload['regionOptions'],
+            'groupOptions'  => $payload['groupOptions'],
             'syncSource'    => $payload['source'],
             'fetchedAt'     => $payload['fetchedAt'],
             'apiError'      => $payload['apiError'],
@@ -1760,6 +1772,8 @@ class StorefrontController extends Controller
 
         return response()->json([
             'brands'     => $payload['catalogBrands'],
+            'regions'    => $payload['regionOptions'],
+            'groups'     => $payload['groupOptions'],
             'source'     => $payload['source'],
             'cached'     => $payload['cached'],
             'fetched_at' => $payload['fetchedAt'],

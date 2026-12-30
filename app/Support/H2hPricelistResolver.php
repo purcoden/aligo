@@ -360,7 +360,7 @@ class H2hPricelistResolver
 
                 return [
                     'code'          => (string) $s->code,
-                    'name'          => ServiceLabel::clean((string) $s->name),
+                    'name'          => ServiceLabel::cleanH2hNominalName((string) $s->name),
                     'price'         => $price,
                     'status_code'   => $status['code'],
                     'status_label'  => $status['label'],
@@ -383,6 +383,41 @@ class H2hPricelistResolver
             ];
         })->filter(fn (array $brand): bool => $brand['items'] !== [])->values()->all();
 
+        // Urutkan seluruh daftar brand H2H secara alfabetis A-Z (case-insensitive)
+        usort($catalogBrands, static function (array $a, array $b): int {
+            $cmp = strcasecmp(trim((string) $a['name']), trim((string) $b['name']));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcasecmp((string) $a['slug'], (string) $b['slug']);
+        });
+
+        // Bangun opsi filter Wilayah (Negara) dan Kategori (Group) terurut A-Z (case-insensitive)
+        $regionMap = [];
+        $groupMap = [];
+        foreach ($catalogBrands as $brand) {
+            if (($brand['region_valid'] ?? false) === true && is_string($brand['country_code']) && $brand['country_code'] !== '') {
+                $regionMap[$brand['country_code']] = (string) $brand['country_label'];
+            }
+            $grp = trim((string) ($brand['group'] ?? ''));
+            if ($grp !== '') {
+                $groupMap[mb_strtolower($grp)] = $grp;
+            }
+        }
+
+        $regionOptions = [];
+        foreach ($regionMap as $code => $label) {
+            $regionOptions[] = [
+                'code'  => $code,
+                'label' => $label,
+            ];
+        }
+        usort($regionOptions, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
+
+        $groupOptions = array_values($groupMap);
+        usort($groupOptions, static fn (string $a, string $b): int => strcasecmp($a, $b));
+
         $totalSkus = array_reduce(
             $catalogBrands,
             static fn (int $carry, array $brand): int => $carry + count($brand['items']),
@@ -393,6 +428,8 @@ class H2hPricelistResolver
             'totalBrands'   => count($catalogBrands),
             'totalSkus'     => $totalSkus,
             'catalogBrands' => $catalogBrands,
+            'regionOptions' => $regionOptions,
+            'groupOptions'  => $groupOptions,
             'source'        => $source,
             'cached'        => $cached,
             'fetchedAt'     => $fetchedAt,

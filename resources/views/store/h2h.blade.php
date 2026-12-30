@@ -190,8 +190,20 @@
                 </div>
 
                 <div class="h2h-controls">
-                    <div class="h2h-controls__left">
-                        <select id="h2h-brand-select" class="h2h-select" aria-label="Pilih produk">
+                    <div class="h2h-controls__filters">
+                        <select id="h2h-region-filter" class="h2h-select h2h-select--region" aria-label="Filter wilayah">
+                            <option value="">Semua Wilayah</option>
+                            @foreach (($regionOptions ?? []) as $reg)
+                                <option value="{{ $reg['code'] }}">{{ $reg['label'] }}</option>
+                            @endforeach
+                        </select>
+                        <select id="h2h-group-filter" class="h2h-select h2h-select--group" aria-label="Filter kategori">
+                            <option value="">Semua Kategori</option>
+                            @foreach (($groupOptions ?? []) as $grp)
+                                <option value="{{ $grp }}">{{ $grp }}</option>
+                            @endforeach
+                        </select>
+                        <select id="h2h-brand-select" class="h2h-select h2h-select--brand" aria-label="Pilih produk">
                             <option value="">Pilih Produk ({{ count($catalogBrands) }} brand)</option>
                             @foreach ($catalogBrands as $cb)
                                 <option value="{{ $cb['slug'] }}">{{ $cb['name'] }}</option>
@@ -406,6 +418,8 @@
 
 (function () {
     var brands = @json($catalogBrands);
+    var regionSelect = document.getElementById('h2h-region-filter');
+    var groupSelect = document.getElementById('h2h-group-filter');
     var select = document.getElementById('h2h-brand-select');
     var searchInput = document.getElementById('h2h-search-input');
     var tbody = document.getElementById('h2h-tbody');
@@ -420,6 +434,19 @@
     var apiAlertEl = document.getElementById('h2h-api-alert');
     if (!select || !tbody) return;
 
+    function compareAlpha(a, b) {
+        return String(a || '').trim().localeCompare(String(b || '').trim(), 'id', { sensitivity: 'base' });
+    }
+
+    function sortBrandsAlpha(list) {
+        return list.slice().sort(function (a, b) {
+            var cmp = compareAlpha(a && a.name, b && b.name);
+            return cmp !== 0 ? cmp : compareAlpha(a && a.slug, b && b.slug);
+        });
+    }
+
+    brands = sortBrandsAlpha(brands);
+
     function statusBadge(it) {
         if (it.status_code === 'available') {
             return '<span class="h2h-status-ok">Tersedia</span>';
@@ -430,10 +457,25 @@
     var bySlug = {};
     brands.forEach(function (b) { bySlug[b.slug] = b; });
 
+    var selectedRegion = regionSelect ? regionSelect.value : '';
+    var selectedGroup = groupSelect ? groupSelect.value : '';
     var current = null;
     var query = '';
     var page = 1;
     var perPage = 10;
+
+    function visibleBrands() {
+        return brands.filter(function (b) {
+            if (selectedRegion) {
+                var code = (b.region_valid === true && b.country_code) ? String(b.country_code).toUpperCase() : '';
+                if (code !== selectedRegion) return false;
+            }
+            if (selectedGroup && String(b.group || '') !== selectedGroup) {
+                return false;
+            }
+            return true;
+        });
+    }
 
     function filteredItems() {
         if (!current) return [];
@@ -505,9 +547,16 @@
 
     function render() {
         if (!current) {
+            var hasActiveFilter = Boolean(selectedRegion || selectedGroup);
             titleEl.textContent = 'Produk';
-            descEl.textContent = 'Silakan pilih produk untuk melihat daftar kode SKU, harga reguler, dan status ketersediaan.';
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px 16px;color:#9DA5AB;">Tidak ada data, silahkan pilih produk terlebih dahulu.</td></tr>';
+            descEl.textContent = hasActiveFilter
+                ? 'Tidak ada produk yang cocok dengan kombinasi filter wilayah dan kategori yang dipilih.'
+                : 'Silakan pilih produk untuk melihat daftar kode SKU, harga reguler, dan status ketersediaan.';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px 16px;color:#9DA5AB;">' +
+                (hasActiveFilter
+                    ? 'Tidak ada produk yang cocok dengan filter yang dipilih.'
+                    : 'Tidak ada data, silahkan pilih produk terlebih dahulu.') +
+                '</td></tr>';
             pagEl.hidden = true;
             return;
         }
@@ -544,6 +593,115 @@
         pageInfo.textContent = 'Menampilkan ' + (start + 1) + ' sampai ' + Math.min(start + perPage, total) + ' dari ' + total + ' hasil';
         prevBtn.disabled = page <= 1;
         nextBtn.disabled = page >= totalPages;
+    }
+
+    function syncRegionOptions(preferredCode, serverRegions) {
+        if (!regionSelect) return;
+        var list = [];
+        if (Array.isArray(serverRegions) && serverRegions.length) {
+            list = serverRegions.slice();
+        } else {
+            var seen = {};
+            brands.forEach(function (b) {
+                if (b.region_valid === true && b.country_code && b.country_label && !seen[b.country_code]) {
+                    seen[b.country_code] = true;
+                    list.push({ code: b.country_code, label: b.country_label });
+                }
+            });
+        }
+        list.sort(function (a, b) { return compareAlpha(a.label, b.label); });
+
+        var html = '<option value="">Semua Wilayah</option>';
+        list.forEach(function (r) {
+            html += '<option value="' + esc(r.code) + '">' + esc(r.label) + '</option>';
+        });
+        regionSelect.innerHTML = html;
+
+        var validCodes = list.map(function (r) { return r.code; });
+        selectedRegion = (preferredCode && validCodes.indexOf(preferredCode) !== -1) ? preferredCode : '';
+        regionSelect.value = selectedRegion;
+    }
+
+    function syncGroupOptions(preferredGroup, serverGroups) {
+        if (!groupSelect) return;
+        var list = [];
+        if (Array.isArray(serverGroups) && serverGroups.length) {
+            list = serverGroups.slice();
+        } else {
+            var seen = {};
+            brands.forEach(function (b) {
+                var g = String(b.group || '').trim();
+                if (g && !seen[g.toLowerCase()]) {
+                    seen[g.toLowerCase()] = true;
+                    list.push(g);
+                }
+            });
+        }
+        list.sort(compareAlpha);
+
+        var html = '<option value="">Semua Kategori</option>';
+        list.forEach(function (g) {
+            html += '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+        });
+        groupSelect.innerHTML = html;
+
+        selectedGroup = (preferredGroup && list.indexOf(preferredGroup) !== -1) ? preferredGroup : '';
+        groupSelect.value = selectedGroup;
+    }
+
+    function syncBrandSelectOptions(selectedSlug) {
+        var list = visibleBrands();
+        var html = '<option value="">Pilih Produk (' + list.length + ' brand)</option>';
+        list.forEach(function (b) {
+            html += '<option value="' + esc(b.slug) + '">' + esc(b.name) + '</option>';
+        });
+        select.innerHTML = html;
+
+        var match = null;
+        if (selectedSlug) {
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].slug === selectedSlug) {
+                    match = list[i];
+                    break;
+                }
+            }
+        }
+        if (match) {
+            select.value = match.slug;
+            return match;
+        }
+        select.value = '';
+        return null;
+    }
+
+    function applyFilterChange() {
+        var prevSlug = current ? current.slug : select.value;
+        var list = visibleBrands();
+        var kept = syncBrandSelectOptions(prevSlug);
+        if (kept) {
+            current = kept;
+        } else if (list.length) {
+            current = list[0];
+            select.value = current.slug;
+        } else {
+            current = null;
+        }
+        page = 1;
+        render();
+    }
+
+    if (regionSelect) {
+        regionSelect.addEventListener('change', function () {
+            selectedRegion = regionSelect.value;
+            applyFilterChange();
+        });
+    }
+
+    if (groupSelect) {
+        groupSelect.addEventListener('change', function () {
+            selectedGroup = groupSelect.value;
+            applyFilterChange();
+        });
     }
 
     select.addEventListener('change', function () {
@@ -591,17 +749,6 @@
         }, wait);
     }
 
-    function syncBrandSelectOptions(selectedSlug) {
-        var html = '<option value="">Pilih Produk (' + brands.length + ' brand)</option>';
-        brands.forEach(function (b) {
-            html += '<option value="' + esc(b.slug) + '">' + esc(b.name) + '</option>';
-        });
-        select.innerHTML = html;
-        if (selectedSlug && bySlug[selectedSlug]) {
-            select.value = selectedSlug;
-        }
-    }
-
     function fetchPricelist(isManual) {
         if (!refreshBtn || isRefreshing) return;
         var url = refreshBtn.getAttribute('data-url');
@@ -627,15 +774,20 @@
                     throw new Error('Invalid pricelist payload');
                 }
                 var prevSlug = current ? current.slug : select.value;
-                brands = data.brands;
+                brands = sortBrandsAlpha(data.brands);
                 bySlug = {};
                 brands.forEach(function (b) { bySlug[b.slug] = b; });
-                syncBrandSelectOptions(prevSlug);
-                if (prevSlug && bySlug[prevSlug]) {
-                    current = bySlug[prevSlug];
-                } else if (brands.length) {
-                    current = bySlug['mobile-legends'] || brands[0];
+                syncRegionOptions(selectedRegion, data.regions);
+                syncGroupOptions(selectedGroup, data.groups);
+                var list = visibleBrands();
+                var kept = syncBrandSelectOptions(prevSlug);
+                if (kept) {
+                    current = kept;
+                } else if (list.length) {
+                    current = (!selectedRegion && !selectedGroup && bySlug['mobile-legends']) ? bySlug['mobile-legends'] : list[0];
                     select.value = current.slug;
+                } else {
+                    current = null;
                 }
                 render();
                 lastSyncAt = Date.now();

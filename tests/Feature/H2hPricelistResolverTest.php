@@ -429,4 +429,172 @@ class H2hPricelistResolverTest extends TestCase
             $this->assertFalse($brand['items'][0]['region_valid']);
         }
     }
+
+    public function test_h2h_pricelist_cleans_country_and_global_labels_from_nominals_without_modifying_db_or_sku(): void
+    {
+        $catId = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME, 'country_code' => null,
+            'name' => 'Mobile Legends', 'label' => 'Mobile Legends',
+            'slug' => 'mobile-legends', 'is_active' => true, 'sort_order' => 1,
+        ]);
+        $svcId1 = VipService::create([
+            'kind' => VipService::KIND_GAME, 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $catId->id, 'country_scope' => VipService::SCOPE_ID,
+            'code' => 'ml_wdp_id', 'category' => 'Mobile Legends',
+            'provider_category' => 'Games', 'name' => 'Mobile Legends Weekly Diamond Pass (Indonesia)',
+            'price_basic' => 27000, 'margin_type' => 'flat', 'margin_value' => 800,
+            'sell_price' => 27800, 'status' => 'available', 'is_active' => true, 'unlimited_stock' => true,
+        ]);
+        $svcId2 = VipService::create([
+            'kind' => VipService::KIND_GAME, 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $catId->id, 'country_scope' => VipService::SCOPE_ID,
+            'code' => 'hi3_65_id', 'category' => 'Honkai Impact 3',
+            'provider_category' => 'Games', 'name' => 'Honkai Impact 3 65 Crystals (ID)',
+            'price_basic' => 15000, 'margin_type' => 'flat', 'margin_value' => 500,
+            'sell_price' => 15500, 'status' => 'available', 'is_active' => true, 'unlimited_stock' => true,
+        ]);
+
+        $catMy = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME, 'country_code' => 'MY',
+            'name' => 'PUBG Mobile (Malaysia)', 'label' => 'PUBG Mobile (Malaysia)',
+            'slug' => 'pubg-mobile-malaysia', 'is_active' => true, 'sort_order' => 2,
+        ]);
+        $cases = [
+            ['code' => 'pubg_60_g', 'raw' => 'PUBG Mobile Global 60 UC', 'expected' => 'PUBG Mobile 60 UC'],
+            ['code' => 'ff_25_my', 'raw' => 'Free Fire Malaysia 25 Diamond', 'expected' => 'Free Fire 25 Diamond'],
+            ['code' => 'ff_wm_sg', 'raw' => 'Free Fire Singapura Weekly Membership', 'expected' => 'Free Fire Weekly Membership'],
+            ['code' => 'df_19_my', 'raw' => 'Delta Force - 19 (18+1) Delta Coins - Garena (MY)', 'expected' => 'Delta Force - 19 (18+1) Delta Coins - Garena'],
+            ['code' => 'val_th', 'raw' => 'Valorant 475 VP (Thailand)', 'expected' => 'Valorant 475 VP'],
+            ['code' => 'jp_50', 'raw' => '50 Coins Japan', 'expected' => '50 Coins'],
+            ['code' => 'kr_100', 'raw' => '100 Gems South Korea', 'expected' => '100 Gems'],
+        ];
+        $created = [];
+        foreach ($cases as $i => $c) {
+            $svc = VipService::create([
+                'kind' => VipService::KIND_GAME, 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+                'service_category_id' => $catMy->id, 'country_scope' => VipService::SCOPE_INTL,
+                'code' => $c['code'], 'category' => 'PUBG Mobile (Malaysia)',
+                'provider_category' => 'Games', 'name' => $c['raw'],
+                'price_basic' => 10000 + ($i * 1000), 'margin_type' => 'flat', 'margin_value' => 500,
+                'sell_price' => 10500 + ($i * 1000), 'status' => 'available', 'is_active' => true, 'unlimited_stock' => true,
+            ]);
+            ServiceCountryMapping::create([
+                'service_category_id' => $catMy->id,
+                'vip_service_id' => $svc->id,
+                'country_code' => 'MY',
+                'region_badge' => 'MY',
+                'region_note' => 'Malaysia',
+                'is_active' => true,
+            ]);
+            $created[$c['code']] = $svc;
+        }
+
+        $mock = Mockery::mock(DigiflazzClient::class);
+        $mock->shouldReceive('priceList')->once()->with([], false)->andReturn([
+            'items' => [],
+            'cached' => true,
+            'fetched_at' => time(),
+        ]);
+        $this->app->instance(DigiflazzClient::class, $mock);
+
+        $resp = $this->getJson('/h2h/pricelist')->assertOk();
+        $brandsBySlug = collect($resp->json('brands'))->keyBy('slug');
+
+        // Nama brand internasional tetap mempertahankan penanda wilayah agar tidak tertukar
+        $this->assertSame('PUBG Mobile (Malaysia)', $brandsBySlug['pubg-mobile-malaysia']['name']);
+        $this->assertSame('MY', $brandsBySlug['pubg-mobile-malaysia']['country_code']);
+
+        // Nama nominal Indonesia bersih dari (Indonesia) & (ID)
+        $idItems = collect($brandsBySlug['mobile-legends']['items'])->keyBy('code');
+        $this->assertSame('Mobile Legends Weekly Diamond Pass', $idItems['ml_wdp_id']['name']);
+        $this->assertSame('Honkai Impact 3 65 Crystals', $idItems['hi3_65_id']['name']);
+
+        // Nama nominal internasional bersih dari negara & Global, kode SKU utuh
+        $myItems = collect($brandsBySlug['pubg-mobile-malaysia']['items'])->keyBy('code');
+        foreach ($cases as $c) {
+            $this->assertSame($c['expected'], $myItems[$c['code']]['name']);
+            $this->assertSame($c['code'], $myItems[$c['code']]['code']);
+            $this->assertSame('MY', $myItems[$c['code']]['country_code']);
+            $this->assertSame('Malaysia', $myItems[$c['code']]['country_label']);
+        }
+
+        // Nama asli di database TIDAK berubah sama sekali
+        $this->assertSame('Mobile Legends Weekly Diamond Pass (Indonesia)', $svcId1->fresh()->name);
+        $this->assertSame('Honkai Impact 3 65 Crystals (ID)', $svcId2->fresh()->name);
+        $this->assertSame('PUBG Mobile Global 60 UC', $created['pubg_60_g']->fresh()->name);
+    }
+
+    public function test_h2h_pricelist_sorts_all_filters_alphabetically_a_to_z_case_insensitive(): void
+    {
+        $specs = [
+            ['slug' => 'wetv', 'name' => 'WeTV', 'kind' => VipService::KIND_PREPAID, 'cc' => null, 'sort' => 1],
+            ['slug' => 'i-saku', 'name' => 'i.saku', 'kind' => VipService::KIND_PREPAID, 'cc' => null, 'sort' => 2],
+            ['slug' => 'ml-th', 'name' => 'Mobile Legends (Thailand)', 'kind' => VipService::KIND_GAME, 'cc' => 'TH', 'sort' => 3],
+            ['slug' => 'alpha-game', 'name' => 'alpha game', 'kind' => VipService::KIND_GAME, 'cc' => null, 'sort' => 4],
+            ['slug' => 'ml-jp', 'name' => 'Mobile Legends (Japan)', 'kind' => VipService::KIND_GAME, 'cc' => 'JP', 'sort' => 5],
+            ['slug' => '8-ball-pool', 'name' => '8 Ball Pool', 'kind' => VipService::KIND_GAME, 'cc' => null, 'sort' => 6],
+            ['slug' => 'delta-my', 'name' => 'Delta Force Garena (Malaysia)', 'kind' => VipService::KIND_GAME, 'cc' => 'MY', 'sort' => 7],
+        ];
+
+        foreach ($specs as $i => $sp) {
+            $cat = ServiceCategory::create([
+                'kind' => $sp['kind'], 'country_code' => $sp['cc'],
+                'name' => $sp['name'], 'label' => $sp['name'],
+                'slug' => $sp['slug'], 'is_active' => true, 'sort_order' => $sp['sort'],
+            ]);
+            $svc = VipService::create([
+                'kind' => $sp['kind'], 'provider' => VipService::PROVIDER_DIGIFLAZZ,
+                'service_category_id' => $cat->id,
+                'country_scope' => $sp['cc'] ? VipService::SCOPE_INTL : VipService::SCOPE_ID,
+                'code' => 'sku_' . $i, 'category' => $sp['name'],
+                'provider_category' => $sp['kind'] === VipService::KIND_GAME ? 'Games' : 'E-Money',
+                'name' => $sp['name'] . ' 100',
+                'price_basic' => 10000, 'margin_type' => 'flat', 'margin_value' => 500,
+                'sell_price' => 10500, 'status' => 'available', 'is_active' => true, 'unlimited_stock' => true,
+            ]);
+            if ($sp['cc'] !== null) {
+                ServiceCountryMapping::create([
+                    'service_category_id' => $cat->id,
+                    'vip_service_id' => $svc->id,
+                    'country_code' => $sp['cc'],
+                    'region_badge' => $sp['cc'],
+                    'region_note' => $sp['cc'],
+                    'is_active' => true,
+                ]);
+            }
+        }
+
+        $mock = Mockery::mock(DigiflazzClient::class);
+        $mock->shouldReceive('priceList')->once()->with([], false)->andReturn([
+            'items' => [],
+            'cached' => true,
+            'fetched_at' => time(),
+        ]);
+        $this->app->instance(DigiflazzClient::class, $mock);
+
+        $resp = $this->getJson('/h2h/pricelist')->assertOk();
+
+        // 1. Brand terurut A-Z case-insensitive (8 -> alpha -> Delta -> i.saku -> Mobile Legends (Japan) -> Mobile Legends (Thailand) -> WeTV)
+        $brandNames = collect($resp->json('brands'))->pluck('name')->all();
+        $this->assertSame([
+            '8 Ball Pool',
+            'alpha game',
+            'Delta Force Garena (Malaysia)',
+            'i.saku',
+            'Mobile Legends (Japan)',
+            'Mobile Legends (Thailand)',
+            'WeTV',
+        ], $brandNames);
+
+        // 2. Wilayah terurut A-Z case-insensitive
+        $regionLabels = collect($resp->json('regions'))->pluck('label')->all();
+        $this->assertSame(['Indonesia', 'Japan', 'Malaysia', 'Thailand'], $regionLabels);
+
+        // 3. Kategori (group) terurut A-Z case-insensitive
+        $groups = $resp->json('groups');
+        $sortedGroups = $groups;
+        usort($sortedGroups, static fn (string $a, string $b): int => strcasecmp($a, $b));
+        $this->assertSame($sortedGroups, $groups);
+        $this->assertNotEmpty($groups);
+    }
 }

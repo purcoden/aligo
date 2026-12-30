@@ -262,4 +262,96 @@ class H2hLandingPageTest extends TestCase
         $this->assertStringContainsString('"country_code":"ID","country_label":"Indonesia","region_valid":true', $html);
         $this->assertStringContainsString('"country_code":"MY","country_label":"Malaysia","region_valid":true', $html);
     }
+
+    public function test_h2h_page_renders_sorted_filters_and_cleaned_nominals(): void
+    {
+        $catTh = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME,
+            'country_code' => 'TH',
+            'name' => 'Valorant (Thailand)',
+            'label' => 'Valorant (Thailand)',
+            'slug' => 'valorant-thailand',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        $svcTh = VipService::create([
+            'kind' => VipService::KIND_GAME,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $catTh->id,
+            'country_scope' => VipService::SCOPE_INTL,
+            'code' => 'val_th_475',
+            'category' => 'Valorant (Thailand)',
+            'provider_category' => 'Games',
+            'name' => 'Valorant 475 VP (Thailand)',
+            'price_basic' => 60000,
+            'margin_type' => 'flat',
+            'margin_value' => 1500,
+            'sell_price' => 61500,
+            'status' => 'available',
+            'is_active' => true,
+            'unlimited_stock' => true,
+        ]);
+        ServiceCountryMapping::create([
+            'service_category_id' => $catTh->id,
+            'vip_service_id' => $svcTh->id,
+            'country_code' => 'TH',
+            'region_badge' => 'TH',
+            'region_note' => 'Thailand',
+            'is_active' => true,
+        ]);
+
+        $catId = ServiceCategory::create([
+            'kind' => VipService::KIND_GAME,
+            'country_code' => null,
+            'name' => 'free fire',
+            'label' => 'free fire',
+            'slug' => 'free-fire',
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        VipService::create([
+            'kind' => VipService::KIND_GAME,
+            'provider' => VipService::PROVIDER_DIGIFLAZZ,
+            'service_category_id' => $catId->id,
+            'country_scope' => VipService::SCOPE_ID,
+            'code' => 'ff_global_70',
+            'category' => 'free fire',
+            'provider_category' => 'Games',
+            'name' => 'Free Fire 70 Diamonds (Global)',
+            'price_basic' => 9000,
+            'margin_type' => 'flat',
+            'margin_value' => 300,
+            'sell_price' => 9300,
+            'status' => 'available',
+            'is_active' => true,
+            'unlimited_stock' => true,
+        ]);
+
+        $response = $this->get('/h2h')->assertOk();
+        $html = $response->getContent();
+
+        $response->assertSee('id="h2h-region-filter"', false);
+        $response->assertSee('id="h2h-group-filter"', false);
+        $response->assertSee('id="h2h-brand-select"', false);
+
+        // Urutan option di SSR HTML harus A-Z case-insensitive: "free fire" sebelum "Valorant (Thailand)"
+        $posFf = strpos($html, '<option value="free-fire">free fire</option>');
+        $posVal = strpos($html, '<option value="valorant-thailand">Valorant (Thailand)</option>');
+        $this->assertNotFalse($posFf);
+        $this->assertNotFalse($posVal);
+        $this->assertLessThan($posVal, $posFf);
+
+        // Urutan wilayah A-Z: Indonesia sebelum Thailand
+        $posId = strpos($html, '<option value="ID">Indonesia</option>');
+        $posTh = strpos($html, '<option value="TH">Thailand</option>');
+        $this->assertNotFalse($posId);
+        $this->assertNotFalse($posTh);
+        $this->assertLessThan($posTh, $posId);
+
+        // Nominal di payload JSON bersih dari (Global) dan (Thailand)
+        $this->assertStringContainsString('"code":"ff_global_70","name":"Free Fire 70 Diamonds"', $html);
+        $this->assertStringContainsString('"code":"val_th_475","name":"Valorant 475 VP"', $html);
+        $this->assertStringNotContainsString('Free Fire 70 Diamonds (Global)', $html);
+        $this->assertStringNotContainsString('Valorant 475 VP (Thailand)', $html);
+    }
 }

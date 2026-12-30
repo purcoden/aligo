@@ -355,6 +355,59 @@ class ServiceLabel
     }
 
     /**
+     * Bersihkan embel-embel nama negara & kata "Global" dari nama nominal produk
+     * pada tampilan halaman H2H (display-only; nama DB & kode SKU tidak diubah).
+     *
+     * Contoh:
+     *   - "PUBG Mobile Global 60 UC"                       -> "PUBG Mobile 60 UC"
+     *   - "Free Fire Malaysia 25 Diamond"                  -> "Free Fire 25 Diamond"
+     *   - "Free Fire Singapura Weekly Membership"          -> "Free Fire Weekly Membership"
+     *   - "Mobile Legends Weekly Diamond Pass (Indonesia)" -> "Mobile Legends Weekly Diamond Pass"
+     *   - "Delta Force - 19 (18+1) Delta Coins - Garena (MY)" -> "Delta Force - 19 (18+1) Delta Coins - Garena"
+     *   - "Honkai Impact 3 65 Crystals (ID)"               -> "Honkai Impact 3 65 Crystals"
+     */
+    public static function cleanH2hNominalName(?string $raw): string
+    {
+        $clean = self::clean($raw);
+        if ($clean === '') {
+            return '';
+        }
+
+        $out = $clean;
+
+        // 1. Hapus penanda negara/region/Global dalam tanda kurung (...) atau [...]
+        $bracketPattern = '/\s*[\(\[]\s*(?:global|malaysia|my|singapore|singapura|sg|thailand|th|japan|jepang|jp|south\s+korea|korea\s+selatan|korea|kr|china|tiongkok|cn|indonesia|id)\s*[\)\]]/iu';
+        $out = preg_replace($bracketPattern, '', $out) ?? $out;
+
+        // 2. Hapus kode negara 2 huruf di akhir setelah pemisah eksplisit (-, –, —, |, /)
+        $trailingCodePattern = '/\s*[\-\x{2013}\x{2014}|\/]\s*(?:my|sg|th|jp|kr|cn|id)\s*$/iu';
+        $candidate = preg_replace($trailingCodePattern, '', $out);
+        if (is_string($candidate) && trim($candidate) !== '') {
+            $out = $candidate;
+        }
+
+        // 3. Hapus kata "Global" atau nama negara penuh di tengah/akhir/awal
+        $countryWords = 'global|malaysia|singapore|singapura|thailand|japan|jepang|south\s+korea|korea\s+selatan|korea|indonesia';
+        $midOrEndPattern = '/(?:\s*[\-\x{2013}\x{2014}|\/]\s*|\s+)\b(?:' . $countryWords . ')\b/iu';
+        $candidate2 = preg_replace($midOrEndPattern, '', $out);
+        if (is_string($candidate2) && trim($candidate2) !== '') {
+            $out = $candidate2;
+        }
+
+        $leadingPattern = '/^(?:' . $countryWords . ')(?:\s*[\-\x{2013}\x{2014}:|\/]\s*|\s+)/iu';
+        $candidate3 = preg_replace($leadingPattern, '', $out);
+        if (is_string($candidate3) && mb_strlen(trim($candidate3)) >= 2) {
+            $out = $candidate3;
+        }
+
+        $out = preg_replace('/\s+/u', ' ', $out) ?? $out;
+        $out = preg_replace('/^[\s\-\x{2013}\x{2014}\x{2022}\x{00B7}|\/]+|[\s\-\x{2013}\x{2014}\x{2022}\x{00B7}|\/]+$/u', '', $out) ?? $out;
+        $out = trim($out);
+
+        return $out === '' ? $clean : $out;
+    }
+
+    /**
      * Format nama tampilan kategori/produk internasional:
      *   - Bersihkan embel-embel negara panjang & "Global".
      *   - Tambahkan kode ISO 2 huruf uppercase dari country mapping resmi (MY/SG/TH/JP/KR).
