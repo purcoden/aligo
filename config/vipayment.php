@@ -129,7 +129,7 @@ return [
         ['match' => 'mobile legends',   'code' => 'mobile-legends',   'zone' => true,  'servers' => []],
         ['match' => 'genshin',          'code' => 'genshin-impact',   'zone' => true,  'servers' => []],
         ['match' => 'free fire',        'code' => 'free-fire',        'zone' => false, 'servers' => []],
-        ['match' => 'pubg',             'code' => 'pubgm',            'zone' => false, 'servers' => []],
+        ['match' => 'pubg mobile',      'code' => 'pubgm',            'zone' => false, 'servers' => []],
         ['match' => 'valorant',         'code' => 'valorant',         'zone' => false, 'servers' => []],
         ['match' => 'point blank',      'code' => 'pointblank',       'zone' => false, 'servers' => []],
     ],

@@ -264,6 +264,8 @@
 
         var error = new Error(message);
         error.status = response.status;
+        error.retryable = Boolean(body && body.retryable);
+        error.retryAfter = body && body.retry_after ? Number(body.retry_after) : 0;
         if (isMaintenance) {
           error.isMaintenance = true;
           error.checkoutDisabled = Boolean(body.checkout_disabled);
@@ -904,10 +906,14 @@
       var targetInput = accountStepEl.querySelector('[data-role="pp-target"]');
       if (targetInput) {
         targetInput.value = state.target;
-        targetInput.addEventListener('input', function (e) {
-          state.target = e.target.value;
-          onAccountFieldChanged();
-        });
+        var syncTarget = function (e) {
+          if (state.target !== e.target.value) {
+            state.target = e.target.value;
+            onAccountFieldChanged();
+          }
+        };
+        targetInput.addEventListener('input', syncTarget);
+        targetInput.addEventListener('change', syncTarget);
       }
 
       // Field kedua: dropdown Server/Region -> custom listbox; selain itu
@@ -917,10 +923,14 @@
       var zoneInput = accountStepEl.querySelector('input[data-role="pp-zone"]');
       if (zoneInput) {
         zoneInput.value = state.zone;
-        zoneInput.addEventListener('input', function (e) {
-          state.zone = e.target.value;
-          onAccountFieldChanged();
-        });
+        var syncZone = function (e) {
+          if (state.zone !== e.target.value) {
+            state.zone = e.target.value;
+            onAccountFieldChanged();
+          }
+        };
+        zoneInput.addEventListener('input', syncZone);
+        zoneInput.addEventListener('change', syncZone);
       }
     }
 
@@ -1253,23 +1263,28 @@
             '<div class="pp-check-card__identity">' +
               '<span class="pp-check-card__eyebrow">' + (isPlnInquiry ? 'Pengecekan pelanggan PLN tidak berhasil' : 'Pengecekan akun tidak berhasil') + '</span>' +
               '<span class="pp-check-card__err-msg">' + escapeHtml(status.message || 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.') + '</span>' +
-              (isPlnInquiry && !status.noBill
-                ? '<div class="pp-check-card__actions"><button type="button" class="pp-check-card__retry" data-role="pp-pln-retry">Coba Lagi</button></div>'
+              ((canCheckId && !status.noBill)
+                ? '<div class="pp-check-card__actions"><button type="button" class="pp-check-card__retry" data-role="pp-check-retry">Coba Lagi</button></div>'
                 : '') +
             '</div>' +
           '</div>' +
         '</div>';
 
-      if (isPlnInquiry) {
-        var retryBtn = el.querySelector('[data-role="pp-pln-retry"]');
+      if (canCheckId) {
+        var retryBtn = el.querySelector('[data-role="pp-check-retry"]');
         if (retryBtn) {
           retryBtn.addEventListener('click', function () {
-            if (!isPlnFormatReady(state.target)) return;
+            if (isPlnInquiry && !isPlnFormatReady(state.target)) return;
+            if (accountMissing() || !zoneReadyForCheck()) return;
+            lastAutoRetryKey = null;
             checkId();
           });
         }
       }
     }
+
+    var lastAutoRetryKey = null;
+    var autoRetryTimer = null;
 
     // Nomor urut permintaan cek ID. Respons yang nomornya bukan yang terbaru
     // sudah basi dan dibuang — tapi `state.checking` tetap harus dilepas,
@@ -1397,6 +1412,27 @@
           state.idVerified = false;
           state.nickname = null;
           lastVerifiedPlnDigits = null;
+
+          // Auto-retry 1x bila provider mengirim rate-limit (HTTP 429 + retry_after)
+          // agar pelanggan tidak gagal hanya karena jeda 5 detik VIP Reseller.
+          var retryKey = requestedTarget + '|' + (requestedZone || '');
+          if (err && err.retryable && err.retryAfter > 0 && lastAutoRetryKey !== retryKey) {
+            lastAutoRetryKey = retryKey;
+            var waitSec = Math.max(1, Math.min(10, Math.ceil(err.retryAfter)));
+            renderCheckStatus({
+              type: 'loading',
+              message: 'Menunggu antrean cek username (' + waitSec + ' detik)...',
+            });
+            if (autoRetryTimer) clearTimeout(autoRetryTimer);
+            autoRetryTimer = setTimeout(function () {
+              autoRetryTimer = null;
+              if (!isStale(seq, requestedTarget, requestedZone)) {
+                checkId();
+              }
+            }, waitSec * 1000);
+            return;
+          }
+
           renderCheckStatus({ type: 'error', message: (err && err.message) || (isPlnInquiry ? 'Layanan pengecekan pelanggan PLN sedang bermasalah. Coba lagi sebentar lagi.' : 'Layanan pengecekan username sedang bermasalah. Coba lagi sebentar lagi.') });
         })
         .then(function () {

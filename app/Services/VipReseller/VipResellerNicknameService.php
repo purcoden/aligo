@@ -104,6 +104,19 @@ class VipResellerNicknameService
             throw new InvalidArgumentException('Zone/Server ID tidak valid.');
         }
 
+        // Cache hasil lookup valid (TTL 5 menit) agar cek ulang ID yang sama tidak
+        // memicu rate-limit 5 detik per-IP milik VIP Reseller.
+        $lookupCacheKey = 'vip_reseller_nick_res:' . sha1(strtolower($gameCode) . '|' . $target . '|' . (string) ($zone ?? ''));
+        $cached = \Illuminate\Support\Facades\Cache::get($lookupCacheKey);
+        if (is_array($cached) && ! empty($cached['nickname'])) {
+            return [
+                'nickname' => (string) $cached['nickname'],
+                'country'  => isset($cached['country']) && is_string($cached['country']) && trim($cached['country']) !== ''
+                    ? trim($cached['country'])
+                    : null,
+            ];
+        }
+
         $apiId = trim((string) config('vip_reseller.api_id'));
         $apiKey = trim((string) config('vip_reseller.api_key'));
         $baseUrl = rtrim((string) config('vip_reseller.base_url', 'https://vip-reseller.co.id/api'), '/');
@@ -154,6 +167,11 @@ class VipResellerNicknameService
 
         if (($json['result'] ?? false) !== true) {
             $msg = is_string($json['message'] ?? null) ? $this->redact($json['message'], $apiId, $apiKey) : 'Nickname tidak ditemukan.';
+
+            if (self::isRateLimitMessage($msg) || self::isOperationalErrorMessage($msg)) {
+                throw new RuntimeException($msg);
+            }
+
             throw new VipaymentRejectedException($msg);
         }
 
@@ -163,11 +181,60 @@ class VipResellerNicknameService
         }
 
         $country = data_get($json, 'country.name');
-
-        return [
+        $resolved = [
             'nickname' => $nickname,
             'country'  => is_string($country) && trim($country) !== '' ? trim($country) : null,
         ];
+
+        $cacheTtl = max(60, min(300, (int) config('vip_reseller.verify_ttl', 300)));
+        \Illuminate\Support\Facades\Cache::put($lookupCacheKey, $resolved, $cacheTtl);
+
+        return $resolved;
+    }
+
+    public static function isRateLimitMessage(string $message): bool
+    {
+        $lower = mb_strtolower($message);
+
+        return str_contains($lower, 'terlalu banyak request')
+            || str_contains($lower, 'too many request')
+            || str_contains($lower, 'rate limit')
+            || str_contains($lower, 'coba lagi dalam');
+    }
+
+    public static function extractRetryAfterSeconds(string $message): ?int
+    {
+        if (preg_match('/(\d+)\s*(?:detik|second|sec|s\b)/i', $message, $m)) {
+            return max(1, min(15, (int) $m[1]));
+        }
+
+        return self::isRateLimitMessage($message) ? 5 : null;
+    }
+
+    public static function isOperationalErrorMessage(string $message): bool
+    {
+        $lower = mb_strtolower($message);
+
+        foreach ([
+            'tidak diizinkan',
+            'not allowed',
+            'whitelist',
+            'maintenance',
+            'gangguan',
+            'timeout',
+            'timed out',
+            'server sibuk',
+            'service unavailable',
+            'api key',
+            'invalid sign',
+            'saldo',
+        ] as $needle) {
+            if (str_contains($lower, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function redact(string $message, string $apiId, string $apiKey): string

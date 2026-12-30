@@ -391,17 +391,14 @@ class InternationalCatalogCodeReviewTest extends TestCase
         ]);
         ServiceCountryMapping::create(['service_category_id' => $mlJp->id, 'vip_service_id' => $mlGbl->id, 'country_code' => 'JP', 'region_badge' => 'Japan', 'is_active' => true]);
 
-        // Halaman produk JP tidak boleh mewajibkan cek ID Indonesia
+        // Halaman produk JP menyediakan cek username opsional (advisory) tetapi
+        // TIDAK mewajibkan verifikasi agar akun luar negeri tidak pernah terblokir.
         $this->get('/produk/mobile-legends-japan')
             ->assertOk()
             ->assertSee('"requireCheck":false', false)
-            ->assertSee('"nicknameUrl":null', false);
+            ->assertSee('/produk/mobile-legends-japan/cek-id', false);
 
-        // Endpoint cek-id JP menolak ramah 422 tanpa memanggil VIP Reseller Indonesia
-        $this->postJson('/produk/mobile-legends-japan/cek-id', ['target' => '12345678', 'zone' => '1234'])
-            ->assertStatus(422);
-
-        // Checkout JP tetap lolos tanpa harus lulus cek nickname Indonesia
+        // Checkout JP tetap lolos tanpa harus lulus cek nickname terlebih dahulu
         $this->postJson('/checkout', [
             'service_id'                 => $mlGbl->id,
             'category_slug'              => 'mobile-legends-japan',

@@ -650,19 +650,12 @@ class StorefrontController extends Controller
             return $this->checkPlnCustomer($request);
         }
 
-        // Cek ID memakai layanan khusus VIP Reseller (resolver Indonesia).
-        // Kategori internasional (MY/SG/TH/JP) tidak menggunakan resolver Indonesia
-        // agar akun sah luar negeri tidak ditolak keliru.
-        $isIntlCategory = filled($category->country_code)
-            && strtoupper((string) $category->country_code) !== VipService::SCOPE_ID;
-        if ($isIntlCategory) {
-            return response()->json([
-                'message' => "Cek ID otomatis belum tersedia untuk {$category->label}. Lanjutkan pesanan dan pastikan ID serta region akun sudah sesuai.",
-            ], 422);
-        }
-
+        // Resolusi layanan menggunakan sellableServices() agar mendukung KEDUA
+        // katalog Indonesia (services()) dan katalog internasional / shared Global SKU
+        // (mappedServices() — mis. Mobile Legends/Free Fire/PUBG Mobile/Valorant MY/TH/SG/JP).
+        $firstService = $this->sellableServices($category)->first();
         $candidate = \App\Services\VipReseller\VipResellerNicknameService::isEnabled()
-            ? $category->services()->listable()->first()?->nicknameLookup()
+            ? $firstService?->nicknameLookup()
             : null;
         $lookup = ($candidate !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($candidate['code']))
             ? $candidate
@@ -696,20 +689,37 @@ class StorefrontController extends Controller
                     . ($lookup['zone'] ? ' dan Server.' : '.'),
             ]);
         } catch (Throwable $e) {
-            // Sisanya kesalahan nyata: jaringan putus, IP server belum
-            // di-whitelist, API masih berstatus Development. Dicatat karena
-            // pesan aslinya tidak akan terlihat lagi setelah sampai di browser.
+            // Sisanya kesalahan nyata: rate-limit 5 detik VIP Reseller, jaringan putus,
+            // IP server belum di-whitelist, atau gangguan provider.
+            $rawMsg = (string) $e->getMessage();
+            $isRateLimit = \App\Services\VipReseller\VipResellerNicknameService::isRateLimitMessage($rawMsg);
+            $retryAfter = $isRateLimit
+                ? \App\Services\VipReseller\VipResellerNicknameService::extractRetryAfterSeconds($rawMsg)
+                : null;
+
             Log::warning('Cek ID gagal', [
-                'category' => $category->slug,
-                'code'     => $lookup['code'],
-                'target'   => $data['target'],
-                'zone'     => $data['zone'] ?? null,
-                'message'  => $e->getMessage(),
+                'category'   => $category->slug,
+                'code'       => $lookup['code'],
+                'target'     => $data['target'],
+                'zone'       => $data['zone'] ?? null,
+                'rate_limit' => $isRateLimit,
+                'message'    => $rawMsg,
             ]);
 
+            if ($isRateLimit) {
+                $wait = $retryAfter ?: 5;
+
+                return response()->json([
+                    'retryable'   => true,
+                    'retry_after' => $wait,
+                    'message'     => "Layanan cek username sedang sibuk. Tunggu {$wait} detik lalu klik Coba Lagi.",
+                ], 429);
+            }
+
             return response()->json([
-                'message' => 'Cek ID sedang tidak dapat dilakukan. Silakan coba lagi beberapa saat lagi, '
-                    . 'atau lanjutkan pesanan dan pastikan ID tujuan sudah benar.',
+                'retryable' => true,
+                'message'   => 'Cek ID sedang tidak dapat dilakukan. Silakan klik Coba Lagi beberapa saat lagi, '
+                    . 'atau pastikan ID tujuan sudah benar.',
             ], 422);
         }
 
@@ -1042,12 +1052,14 @@ class StorefrontController extends Controller
             // ID terverifikasi — mencegah pesanan dibayar untuk ID yang salah
             // ketik, yang tidak bisa dibatalkan setelah diteruskan.
             //
-            // Cek ID memakai API nickname VIP Reseller; endpoint checkId() menolak bila VIP nonaktif
-            // (Digiflazz tidak menyediakannya). Tanpa gerbang yang sama di sini, halaman tetap mewajibkan
-            // verifikasi yang mustahil dan pesanan game tidak bisa dibuat.
+            // Cek ID memakai API nickname VIP Reseller untuk game yang aktif di
+            // config('vip_reseller.active_games'), mencakup katalog Indonesia dan
+            // internasional (MY/TH/SG/JP). Khusus kategori internasional, `requireCheck`
+            // tetap false (advisory) agar akun sah luar negeri tetap bisa lanjut checkout
+            // bila resolver sementara sibuk, sementara username tetap tampil otomatis.
             'nicknameUrl' => in_array($category->slug, ['pln', 'pln-pascabayar'], true)
                 ? route('storefront.check-id', $category->slug)
-                : (($countryBadge === null && $lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null),
+                : (($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null),
             'requireCheck' => in_array($category->slug, ['pln', 'pln-pascabayar'], true)
                 ? true
                 : ($countryBadge === null && $lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])),
