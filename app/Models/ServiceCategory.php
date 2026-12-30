@@ -206,6 +206,22 @@ class ServiceCategory extends Model
                 } elseif ($params['image'] === 'without') {
                     $q->whereNull('image_path');
                 }
+            })
+            ->when(!empty($params['country']), function ($q) use ($params) {
+                $cc = strtoupper(trim((string) $params['country']));
+                if ($cc === VipService::SCOPE_ID) {
+                    $q->where(function ($sub) {
+                        $sub->whereNull('country_code')
+                            ->orWhere('country_code', '')
+                            ->orWhere('country_code', VipService::SCOPE_ID);
+                    });
+                } elseif ($cc === VipService::SCOPE_INTL) {
+                    $q->whereNotNull('country_code')
+                        ->where('country_code', '!=', '')
+                        ->where('country_code', '!=', VipService::SCOPE_ID);
+                } elseif (preg_match('/^[A-Z]{2}$/', $cc) === 1) {
+                    $q->where('country_code', $cc);
+                }
             });
     }
 

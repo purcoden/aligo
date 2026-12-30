@@ -69,8 +69,12 @@
                                     class="form-label small fw-bold text-secondary">{{ $meta['category_label'] }}</label>
                                 <select id="filterCategory" class="form-select ios-input">
                                     <option value="">- Semua -</option>
-                                    @foreach ($categories as $category)
-                                        <option value="{{ $category }}">{{ $category }}</option>
+                                    @foreach (($serviceCategories ?? collect()) as $sc)
+                                        @php
+                                            $scCc = strtoupper(trim((string) ($sc->country_code ?? '')));
+                                            $scLabel = $sc->label ?: $sc->name;
+                                        @endphp
+                                        <option value="{{ $sc->id }}" data-name="{{ $sc->name }}">{{ $scLabel }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -84,6 +88,22 @@
                             </div>
                         </div>
                         <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-secondary">Wilayah</label>
+                                <select id="filterCountry" class="form-select ios-input">
+                                    <option value="">- Semua Wilayah -</option>
+                                    <option value="ID">Indonesia (ID)</option>
+                                    <option value="INTL">Internasional (Semua)</option>
+                                    @php
+                                        $sortedCountryOpts = collect($countryOptions ?? [])
+                                            ->reject(fn ($label, $code) => $code === 'ID')
+                                            ->sortBy(fn ($label) => mb_strtolower((string) $label));
+                                    @endphp
+                                    @foreach ($sortedCountryOpts as $cc => $cLabel)
+                                        <option value="{{ $cc }}">{{ $cLabel }} ({{ $cc }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Provider</label>
                                 <select id="filterProvider" class="form-select ios-input">
@@ -257,10 +277,21 @@
                 return step > 1 ? Math.ceil(price / step) * step : price;
             }
 
+            function countryBadges(row) {
+                const list = Array.isArray(row.countries) ? row.countries : [];
+                const intl = list.filter(c => c && c !== 'ID');
+                if (!intl.length) return '';
+                return ' ' + intl.map(c => `<span class="badge bg-info-subtle text-info-emphasis" style="font-size:10px;">${esc(c)}</span>`).join(' ');
+            }
+
             function currentFilters() {
+                const catVal = $('#filterCategory').val();
+                const isNumericId = /^\d+$/.test(String(catVal || ''));
                 return {
                     q: $('#filterSearch').val(),
-                    category: $('#filterCategory').val(),
+                    category_id: isNumericId ? catVal : '',
+                    category: (!isNumericId && catVal) ? catVal : '',
+                    country: $('#filterCountry').val(),
                     status: $('#filterStatus').val(),
                     active: $('#filterActive').val(),
                     provider: $('#filterProvider').val(),
@@ -329,7 +360,7 @@
                         },
                         {
                             data: 'category',
-                            render: (d, t, row) => `<div class="d-flex align-items-center gap-2">${thumbHtml(row.image, d)}<span>${esc(d) || '-'}</span></div>`
+                            render: (d, t, row) => `<div class="d-flex align-items-center gap-2">${thumbHtml(row.image, d)}<span>${esc(d) || '-'}${countryBadges(row)}</span></div>`
                         },
                         {
                             data: 'name',
@@ -467,7 +498,7 @@
                                         <span class="service-code text-pink-brand">${esc(r.code)}${providerBadge(r)}</span>
                                         ${statusPill(r.status)}
                                     </div>
-                                    <div class="mtc-row"><span class="mtc-key">Kategori</span><span class="mtc-val d-inline-flex align-items-center gap-2">${thumbHtml(r.image, r.category, 28, 36)}${esc(r.category) || '-'}</span></div>
+                                    <div class="mtc-row"><span class="mtc-key">Kategori</span><span class="mtc-val d-inline-flex align-items-center gap-2 flex-wrap">${thumbHtml(r.image, r.category, 28, 36)}<span>${esc(r.category) || '-'}${countryBadges(r)}</span></span></div>
                                     <div class="mtc-row"><span class="mtc-key">Layanan</span><span class="mtc-val">${esc(r.name) || '-'}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Modal</span><span class="mtc-val">${rupiah(r.base_price)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Margin</span><span>${marginTag(r)}</span></div>
@@ -746,16 +777,37 @@
              * diinisialisasi supaya ikut terkirim pada permintaan pertama.
              */
             function applyPresetFilter() {
-                const preset = new URLSearchParams(window.location.search).get('category');
-                if (!preset) return;
-
+                const params = new URLSearchParams(window.location.search);
+                const presetId = params.get('category_id');
+                const presetName = params.get('category');
+                const presetCountry = params.get('country');
                 const select = $('#filterCategory');
 
-                if (!select.find(`option[value="${preset.replace(/"/g, '\\"')}"]`).length) {
-                    select.append(new Option(preset, preset));
+                if (presetCountry && $('#filterCountry option[value="' + presetCountry.replace(/"/g, '\\"') + '"]').length) {
+                    $('#filterCountry').val(presetCountry);
                 }
 
-                select.val(preset);
+                if (presetId && select.find(`option[value="${presetId.replace(/"/g, '\\"')}"]`).length) {
+                    select.val(presetId);
+                    return;
+                }
+
+                if (!presetName) return;
+
+                const matchedByName = select.find('option').filter(function() {
+                    return $(this).data('name') === presetName || $(this).text().trim() === presetName;
+                }).first();
+
+                if (matchedByName.length) {
+                    select.val(matchedByName.val());
+                    return;
+                }
+
+                if (!select.find(`option[value="${presetName.replace(/"/g, '\\"')}"]`).length) {
+                    select.append(new Option(presetName, presetName));
+                }
+
+                select.val(presetName);
             }
 
             $(document).ready(function() {
@@ -768,11 +820,11 @@
                     searchTimer = setTimeout(() => reloadTable(), 400);
                 });
 
-                $('#filterCategory, #filterStatus, #filterActive, #filterProvider').on('change', () => reloadTable());
+                $('#filterCategory, #filterCountry, #filterStatus, #filterActive, #filterProvider').on('change', () => reloadTable());
 
                 $('#btnResetFilter').on('click', function() {
                     $('#filterSearch').val('');
-                    $('#filterCategory, #filterStatus, #filterActive, #filterProvider').val('');
+                    $('#filterCategory, #filterCountry, #filterStatus, #filterActive, #filterProvider').val('');
                     reloadTable();
                 });
 

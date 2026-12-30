@@ -37,17 +37,25 @@ class VipServiceController extends Controller
             return $this->datatable($request, $kind);
         }
 
+        $serviceCategories = \App\Models\ServiceCategory::kind($kind)
+            ->orderBy('name')
+            ->get(['id', 'name', 'label', 'country_code'])
+            ->sortBy(fn ($c) => mb_strtolower((string) ($c->label ?: $c->name)))
+            ->values();
+
         return view('services.index', [
-            'kind'           => $kind,
-            'canOrder'       => auth()->user()->hasAccess('transactions', 'create') && auth()->user()->hasAccess('admin-manual-orders', 'create'),
-            'meta'           => VipService::kinds()[$kind],
-            'categories'     => VipService::kind($kind)->distinct()->orderBy('category')->pluck('category'),
-            'nominalGroups'  => VipService::kind($kind)
+            'kind'              => $kind,
+            'canOrder'          => auth()->user()->hasAccess('transactions', 'create') && auth()->user()->hasAccess('admin-manual-orders', 'create'),
+            'meta'              => VipService::kinds()[$kind],
+            'categories'        => VipService::kind($kind)->distinct()->orderBy('category')->pluck('category'),
+            'serviceCategories' => $serviceCategories,
+            'countryOptions'    => \App\Support\H2hPricelistResolver::countryRegistry(),
+            'nominalGroups'     => VipService::kind($kind)
                 ->whereNotNull('nominal_group')
                 ->distinct()
                 ->orderBy('nominal_group')
                 ->pluck('nominal_group'),
-            'lastSynced'     => VipService::kind($kind)->max('last_synced_at'),
+            'lastSynced'        => VipService::kind($kind)->max('last_synced_at'),
         ]);
     }
 
@@ -55,14 +63,16 @@ class VipServiceController extends Controller
     private function datatable(Request $request, string $kind): JsonResponse
     {
         $params = $request->validate([
-            'draw'     => 'nullable|integer',
-            'start'    => 'nullable|integer|min:0',
-            'length'   => 'nullable|integer|min:1|max:500',
-            'q'        => 'nullable|string|max:100',
-            'category' => 'nullable|string|max:120',
-            'status'   => ['nullable', Rule::in(['available', 'empty'])],
-            'active'   => 'nullable|boolean',
-            'provider' => ['nullable', Rule::in([VipService::PROVIDER_DIGIFLAZZ, VipService::PROVIDER_VIPAYMENT])],
+            'draw'        => 'nullable|integer',
+            'start'       => 'nullable|integer|min:0',
+            'length'      => 'nullable|integer|min:1|max:500',
+            'q'           => 'nullable|string|max:100',
+            'category'    => 'nullable|string|max:120',
+            'category_id' => 'nullable|integer|min:1',
+            'country'     => 'nullable|string|max:10',
+            'status'      => ['nullable', Rule::in(['available', 'empty'])],
+            'active'      => 'nullable|boolean',
+            'provider'    => ['nullable', Rule::in([VipService::PROVIDER_DIGIFLAZZ, VipService::PROVIDER_VIPAYMENT])],
         ]);
 
         $total = VipService::kind($kind)->count();
@@ -72,31 +82,66 @@ class VipServiceController extends Controller
 
         $this->applySort($query, $request);
 
+        $hasMappingsTable = \App\Models\ServiceCountryMapping::tableExists();
+        $selectedCategory = !empty($params['category_id'])
+            ? \App\Models\ServiceCategory::find((int) $params['category_id'])
+            : null;
+
+        $relations = ['serviceCategory'];
+        if ($hasMappingsTable) {
+            $relations[] = 'countryMappings:id,vip_service_id,service_category_id,country_code';
+        }
+
         $rows = $query
-            ->with('serviceCategory')
+            ->with($relations)
             ->skip((int) ($params['start'] ?? 0))
             ->take((int) ($params['length'] ?? 25))
             ->get()
-            ->map(fn(VipService $s) => [
-                'id'                => $s->id,
-                'code'              => $s->code,
-                'provider'          => $s->provider,
-                'provider_label'    => $s->provider_label,
-                'provider_category' => $s->provider_category,
-                'seller_name'       => $s->seller_name,
-                'image'             => $s->serviceCategory?->thumb_url,   // gambar yang sedang dipakai (null = belum ada)
-                'stock_label'  => $s->stock_label,
-                'category'     => $s->category,
-                'name'         => $s->display_name,
-                'info'         => $s->info_summary,
-                'status'       => $s->status,
-                'is_active'    => $s->is_active,
-                'base_price'   => $s->base_price,
-                'sell_price'   => $s->sell_price,
-                'profit'       => $s->profit,
-                'margin_type'  => $s->margin_type,
-                'margin_value' => (float) $s->margin_value,
-            ]);
+            ->map(function (VipService $s) use ($hasMappingsTable, $selectedCategory): array {
+                $countries = [];
+                if ($hasMappingsTable && $s->relationLoaded('countryMappings') && $s->countryMappings->isNotEmpty()) {
+                    $countries = $s->countryMappings
+                        ->pluck('country_code')
+                        ->map(fn ($c) => strtoupper(trim((string) $c)))
+                        ->filter()
+                        ->unique()
+                        ->sort()
+                        ->values()
+                        ->all();
+                } else {
+                    $catCc = strtoupper(trim((string) ($s->serviceCategory?->country_code ?? '')));
+                    $countries = [$catCc !== '' ? $catCc : VipService::SCOPE_ID];
+                }
+
+                $displayCategory = $selectedCategory
+                    ? ($selectedCategory->label ?: $selectedCategory->name)
+                    : ($s->serviceCategory?->label ?: $s->category);
+                $displayImage = $selectedCategory?->thumb_url ?: $s->serviceCategory?->thumb_url;
+
+                return [
+                    'id'                => $s->id,
+                    'code'              => $s->code,
+                    'provider'          => $s->provider,
+                    'provider_label'    => $s->provider_label,
+                    'provider_category' => $s->provider_category,
+                    'seller_name'       => $s->seller_name,
+                    'image'             => $displayImage,
+                    'stock_label'       => $s->stock_label,
+                    'category'          => $displayCategory,
+                    'raw_category'      => $s->category,
+                    'country_scope'     => $s->country_scope ?: VipService::SCOPE_ID,
+                    'countries'         => $countries,
+                    'name'              => $s->display_name,
+                    'info'              => $s->info_summary,
+                    'status'            => $s->status,
+                    'is_active'         => $s->is_active,
+                    'base_price'        => $s->base_price,
+                    'sell_price'        => $s->sell_price,
+                    'profit'            => $s->profit,
+                    'margin_type'       => $s->margin_type,
+                    'margin_value'      => (float) $s->margin_value,
+                ];
+            });
 
         return response()->json([
             'draw'            => (int) ($params['draw'] ?? 0),

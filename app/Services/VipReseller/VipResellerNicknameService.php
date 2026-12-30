@@ -76,7 +76,7 @@ class VipResellerNicknameService
     }
 
     /**
-     * @return array{nickname: string, country: ?string, region: ?array{code: string, name: string}}
+     * @return array{nickname: string, country: ?string}
      *
      * @throws InvalidArgumentException    bila input game code / target tidak valid
      * @throws VipaymentRejectedException  bila VIP Reseller menjawab ID tidak ditemukan
@@ -110,17 +110,11 @@ class VipResellerNicknameService
         $lookupCacheKey = 'vip_reseller_nick_res:' . sha1(strtolower($gameCode) . '|' . $target . '|' . (string) ($zone ?? ''));
         $cached = \Illuminate\Support\Facades\Cache::get($lookupCacheKey);
         if (is_array($cached) && ! empty($cached['nickname'])) {
-            $cachedCountry = isset($cached['country']) && is_string($cached['country']) && trim($cached['country']) !== ''
-                ? trim($cached['country'])
-                : null;
-            $cachedRegion = isset($cached['region']) && is_array($cached['region'])
-                ? \App\Support\NicknameRegionResolver::resolve($cached['region'])
-                : \App\Support\NicknameRegionResolver::resolve($cachedCountry);
-
             return [
                 'nickname' => (string) $cached['nickname'],
-                'country'  => $cachedCountry,
-                'region'   => $cachedRegion,
+                'country'  => isset($cached['country']) && is_string($cached['country']) && trim($cached['country']) !== ''
+                    ? trim($cached['country'])
+                    : null,
             ];
         }
 
@@ -205,19 +199,10 @@ class VipResellerNicknameService
             throw new VipaymentRejectedException('Nickname tidak ditemukan.');
         }
 
-        $rawCountry = $json['country'] ?? ($json['region'] ?? null);
-        $resolvedRegion = \App\Support\NicknameRegionResolver::resolve($rawCountry);
-        $countryName = data_get($json, 'country.name');
-        if (! is_string($countryName) || trim($countryName) === '') {
-            $countryName = $resolvedRegion['name'] ?? (is_string($rawCountry) && trim($rawCountry) !== '' ? trim($rawCountry) : null);
-        } else {
-            $countryName = trim($countryName);
-        }
-
+        $country = data_get($json, 'country.name');
         $resolved = [
             'nickname' => $nickname,
-            'country'  => $countryName,
-            'region'   => $resolvedRegion,
+            'country'  => is_string($country) && trim($country) !== '' ? trim($country) : null,
         ];
 
         $cacheTtl = max(60, min(300, (int) config('vip_reseller.verify_ttl', 300)));
@@ -337,7 +322,6 @@ class VipResellerNicknameService
             return [
                 'nickname' => $nickname,
                 'country'  => null,
-                'region'   => null,
             ];
         }
 

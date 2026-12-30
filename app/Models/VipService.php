@@ -680,21 +680,75 @@ class VipService extends Model
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         $rawQuery = isset($filters['q']) ? trim((string) $filters['q']) : '';
+        $hasMappingsTable = ServiceCountryMapping::tableExists();
 
         return $query
-            ->when($rawQuery !== '', function (Builder $q) use ($rawQuery) {
+            ->when($rawQuery !== '', function (Builder $q) use ($rawQuery, $hasMappingsTable) {
                 $term = '%' . str_replace(['%', '_'], ['\%', '\_'], $rawQuery) . '%';
-                $q->where(fn(Builder $w) => $w
-                    ->where('code', 'like', $term)
-                    ->orWhere('name', 'like', $term)
-                    ->orWhere('category', 'like', $term)
-                    ->orWhere('provider_category', 'like', $term)
-                    ->orWhere('seller_name', 'like', $term)
-                    ->orWhereHas('serviceCategory', fn(Builder $c) => $c
-                        ->where('label', 'like', $term)
-                        ->orWhere('provider_brand', 'like', $term)));
+                $q->where(function (Builder $w) use ($term, $hasMappingsTable) {
+                    $w->where('code', 'like', $term)
+                        ->orWhere('name', 'like', $term)
+                        ->orWhere('category', 'like', $term)
+                        ->orWhere('provider_category', 'like', $term)
+                        ->orWhere('seller_name', 'like', $term)
+                        ->orWhereHas('serviceCategory', fn(Builder $c) => $c
+                            ->where('name', 'like', $term)
+                            ->orWhere('label', 'like', $term)
+                            ->orWhere('provider_brand', 'like', $term)
+                            ->orWhere('slug', 'like', $term));
+
+                    if ($hasMappingsTable) {
+                        $w->orWhereHas('countryMappings', function (Builder $m) use ($term) {
+                            $m->where('country_code', 'like', $term)
+                                ->orWhereHas('serviceCategory', fn(Builder $mc) => $mc
+                                    ->where('name', 'like', $term)
+                                    ->orWhere('label', 'like', $term)
+                                    ->orWhere('slug', 'like', $term));
+                        });
+                    }
+                });
             })
-            ->when($filters['category'] ?? null, fn(Builder $q, string $c) => $q->where('category', $c))
+            ->when(!empty($filters['category_id']), function (Builder $q) use ($filters, $hasMappingsTable) {
+                $catId = (int) $filters['category_id'];
+                $q->where(function (Builder $sub) use ($catId, $hasMappingsTable) {
+                    $sub->where('service_category_id', $catId);
+                    if ($hasMappingsTable) {
+                        $sub->orWhereHas('countryMappings', fn(Builder $m) => $m->where('service_category_id', $catId));
+                    }
+                });
+            })
+            ->when($filters['category'] ?? null, function (Builder $q, string $c) use ($hasMappingsTable) {
+                $q->where(function (Builder $sub) use ($c, $hasMappingsTable) {
+                    $sub->where('category', $c)
+                        ->orWhereHas('serviceCategory', fn(Builder $sc) => $sc
+                            ->where('name', $c)
+                            ->orWhere('label', $c));
+                    if ($hasMappingsTable) {
+                        $sub->orWhereHas('countryMappings.serviceCategory', fn(Builder $mc) => $mc
+                            ->where('name', $c)
+                            ->orWhere('label', $c));
+                    }
+                });
+            })
+            ->when(!empty($filters['country']), function (Builder $q) use ($filters, $hasMappingsTable) {
+                $cc = strtoupper(trim((string) $filters['country']));
+                if ($cc === self::SCOPE_ID) {
+                    $q->where(function (Builder $sub) {
+                        $sub->whereNull('country_scope')
+                            ->orWhere('country_scope', '')
+                            ->orWhere('country_scope', self::SCOPE_ID);
+                    });
+                } elseif ($cc === self::SCOPE_INTL) {
+                    $q->where('country_scope', self::SCOPE_INTL);
+                } elseif (preg_match('/^[A-Z]{2}$/', $cc) === 1) {
+                    $q->where(function (Builder $sub) use ($cc, $hasMappingsTable) {
+                        $sub->whereHas('serviceCategory', fn(Builder $sc) => $sc->where('country_code', $cc));
+                        if ($hasMappingsTable) {
+                            $sub->orWhereHas('countryMappings', fn(Builder $m) => $m->where('country_code', $cc));
+                        }
+                    });
+                }
+            })
             ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->where('status', $s))
             ->when($filters['provider'] ?? null, fn(Builder $q, string $p) => $q->where('provider', $p))
             ->when(

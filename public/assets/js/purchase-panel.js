@@ -302,7 +302,6 @@
       phone: customer ? customer.phone || '' : '',
       idVerified: false,
       nickname: null,
-      region: null,
       checking: false,
       recheckPending: false,
       submitting: false,
@@ -1109,7 +1108,6 @@
       if (state.idVerified || state.nickname || lastPostpaidBill) {
         state.idVerified = false;
         state.nickname = null;
-        state.region = null;
         if (isPlnInquiry && plnMode === 'postpaid') {
           lastPostpaidBill = null;
           state.selectedNominal = null;
@@ -1191,60 +1189,9 @@
         return;
       }
 
-      var REGION_FLAG_SVGS = {
-        ID: '<rect width="36" height="18" fill="#CE1126"/><rect y="18" width="36" height="18" fill="#FFFFFF"/>',
-        MY: '<rect width="36" height="36" fill="#FFFFFF"/><rect y="0" width="36" height="2.6" fill="#CC0001"/><rect y="5.14" width="36" height="2.6" fill="#CC0001"/><rect y="10.28" width="36" height="2.6" fill="#CC0001"/><rect y="15.42" width="36" height="2.6" fill="#CC0001"/><rect y="20.56" width="36" height="2.6" fill="#CC0001"/><rect y="25.70" width="36" height="2.6" fill="#CC0001"/><rect y="30.84" width="36" height="5.16" fill="#CC0001"/><rect x="0" y="0" width="19" height="19" fill="#010066"/><circle cx="9.2" cy="10.2" r="5.0" fill="#FFCC00"/><circle cx="10.8" cy="10.2" r="4.1" fill="#010066"/><circle cx="14.6" cy="10.2" r="2.2" fill="#FFCC00"/>',
-        SG: '<rect width="36" height="18" fill="#EF3340"/><rect y="18" width="36" height="18" fill="#FFFFFF"/><circle cx="12.2" cy="11.2" r="5.0" fill="#FFFFFF"/><circle cx="14.0" cy="11.2" r="4.2" fill="#EF3340"/><circle cx="18.6" cy="8.2" r="1.05" fill="#FFFFFF"/><circle cx="16.2" cy="10.1" r="1.05" fill="#FFFFFF"/><circle cx="21.0" cy="10.1" r="1.05" fill="#FFFFFF"/><circle cx="17.1" cy="13.0" r="1.05" fill="#FFFFFF"/><circle cx="20.1" cy="13.0" r="1.05" fill="#FFFFFF"/>',
-        TH: '<rect width="36" height="36" fill="#A51931"/><rect y="6" width="36" height="24" fill="#F4F5F8"/><rect y="12" width="36" height="12" fill="#2D2A4A"/>',
-        JP: '<rect width="36" height="36" fill="#FFFFFF"/><circle cx="18" cy="18" r="8.2" fill="#BC002D"/>',
-        KR: '<rect width="36" height="36" fill="#FFFFFF"/><path d="M18 10 A8 8 0 0 1 18 26 A4 4 0 0 1 18 18 A4 4 0 0 0 18 10 Z" fill="#CD2E3A"/><path d="M18 26 A8 8 0 0 1 18 10 A4 4 0 0 1 18 18 A4 4 0 0 0 18 26 Z" fill="#0047A0"/><g stroke="#111827" stroke-width="1.4" stroke-linecap="butt"><line x1="6.5" y1="10.5" x2="11.0" y2="6.0"/><line x1="8.3" y1="12.3" x2="12.8" y2="7.8"/><line x1="25.0" y1="6.0" x2="29.5" y2="10.5"/><line x1="23.2" y1="7.8" x2="27.7" y2="12.3"/><line x1="6.5" y1="25.5" x2="11.0" y2="30.0"/><line x1="8.3" y1="23.7" x2="12.8" y2="28.2"/><line x1="25.0" y1="30.0" x2="29.5" y2="25.5"/><line x1="23.2" y1="28.2" x2="27.7" y2="23.7"/></g>',
-        PH: '<rect width="36" height="18" fill="#0038A8"/><rect y="18" width="36" height="18" fill="#CE1126"/><polygon points="0,0 18,18 0,36" fill="#FFFFFF"/><circle cx="7" cy="18" r="3.4" fill="#FCD116"/>',
-        VN: '<rect width="36" height="36" fill="#DA251D"/><polygon points="18,9 20.5,16.5 28.5,16.5 22,21 24.5,28.5 18,24 11.5,28.5 14,21 7.5,16.5 15.5,16.5" fill="#FFFF00"/>',
-        CN: '<rect width="36" height="36" fill="#DE2910"/><polygon points="11,7 12.6,12 17.8,12 13.6,15 15.2,20 11,17 6.8,20 8.4,15 4.2,12 9.4,12" fill="#FFDE00"/>',
-        TW: '<rect width="36" height="36" fill="#FE0000"/><rect width="18" height="18" fill="#000095"/><circle cx="9" cy="9" r="4.5" fill="#FFFFFF"/>',
-        HK: '<rect width="36" height="36" fill="#DE2910"/><circle cx="18" cy="18" r="6" fill="#FFFFFF"/>',
-        BR: '<rect width="36" height="36" fill="#009C3B"/><polygon points="18,5 32,18 18,31 4,18" fill="#FFDF00"/><circle cx="18" cy="18" r="6.2" fill="#002776"/>',
-        RU: '<rect width="36" height="12" fill="#FFFFFF"/><rect y="12" width="36" height="12" fill="#0039A6"/><rect y="24" width="36" height="12" fill="#D52B1E"/>',
-        TR: '<rect width="36" height="36" fill="#E30A17"/><circle cx="15.5" cy="18" r="7" fill="#FFFFFF"/><circle cx="17.5" cy="18" r="5.5" fill="#E30A17"/><polygon points="22.5,14.5 23.8,17.2 26.8,17.5 24.5,19.4 25.2,22.3 22.5,20.8 19.8,22.3 20.5,19.4 18.2,17.5 21.2,17.2" fill="#FFFFFF"/>',
-        US: '<rect width="36" height="36" fill="#FFFFFF"/><rect y="0" width="36" height="2.8" fill="#B22234"/><rect y="5.5" width="36" height="2.8" fill="#B22234"/><rect y="11" width="36" height="2.8" fill="#B22234"/><rect y="16.6" width="36" height="2.8" fill="#B22234"/><rect y="22.1" width="36" height="2.8" fill="#B22234"/><rect y="27.7" width="36" height="2.8" fill="#B22234"/><rect y="33.2" width="36" height="2.8" fill="#B22234"/><rect width="18" height="19.4" fill="#3C3B6E"/>',
-        GB: '<rect width="36" height="36" fill="#012169"/><path d="M0,0 L36,36 M36,0 L0,36" stroke="#FFFFFF" stroke-width="6"/><path d="M0,0 L36,36 M36,0 L0,36" stroke="#C8102E" stroke-width="3"/><path d="M18,0 V36 M0,18 H36" stroke="#FFFFFF" stroke-width="9"/><path d="M18,0 V36 M0,18 H36" stroke="#C8102E" stroke-width="5"/>',
-        AU: '<rect width="36" height="36" fill="#00008B"/><rect width="18" height="18" fill="#012169"/><path d="M9,0 V18 M0,9 H18" stroke="#FFFFFF" stroke-width="4"/><path d="M9,0 V18 M0,9 H18" stroke="#C8102E" stroke-width="2.2"/><circle cx="26" cy="14" r="2.1" fill="#FFFFFF"/><circle cx="26" cy="25" r="2.6" fill="#FFFFFF"/>',
-        IN: '<rect width="36" height="12" fill="#FF9933"/><rect y="12" width="36" height="12" fill="#FFFFFF"/><rect y="24" width="36" height="12" fill="#138808"/><circle cx="18" cy="18" r="4" fill="none" stroke="#000080" stroke-width="1.4"/>',
-        DE: '<rect width="36" height="12" fill="#000000"/><rect y="12" width="36" height="12" fill="#DD0000"/><rect y="24" width="36" height="12" fill="#FFCE00"/>',
-        FR: '<rect width="12" height="36" fill="#002395"/><rect x="12" width="12" height="36" fill="#FFFFFF"/><rect x="24" width="12" height="36" fill="#ED2939"/>',
-        CA: '<rect width="9" height="36" fill="#FF0000"/><rect x="9" width="18" height="36" fill="#FFFFFF"/><rect x="27" width="9" height="36" fill="#FF0000"/><polygon points="18,10 20,16 25,16 21,19.5 22.5,25 18,22 13.5,25 15,19.5 11,16 16,16" fill="#FF0000"/>',
-        MX: '<rect width="12" height="36" fill="#006847"/><rect x="12" width="12" height="36" fill="#FFFFFF"/><rect x="24" width="12" height="36" fill="#CE1126"/><circle cx="18" cy="18" r="3.2" fill="#8B5A2B"/>',
-        SA: '<rect width="36" height="36" fill="#006C35"/><rect x="8" y="15" width="20" height="3" rx="1.5" fill="#FFFFFF"/><rect x="11" y="21" width="14" height="2" rx="1" fill="#FFFFFF"/>',
-        AE: '<rect width="36" height="12" fill="#00732F"/><rect y="12" width="36" height="12" fill="#FFFFFF"/><rect y="24" width="36" height="12" fill="#000000"/><rect width="10" height="36" fill="#FF0000"/>',
-        MM: '<rect width="36" height="12" fill="#FECB00"/><rect y="12" width="36" height="12" fill="#34B233"/><rect y="24" width="36" height="12" fill="#EA2839"/><polygon points="18,10 20.2,16.5 27,16.5 21.5,20.5 23.6,27 18,23 12.4,27 14.5,20.5 9,16.5 15.8,16.5" fill="#FFFFFF"/>',
-        KH: '<rect width="36" height="36" fill="#032EA1"/><rect y="9" width="36" height="18" fill="#E00025"/><rect x="12" y="15" width="12" height="7" fill="#FFFFFF"/>',
-        LA: '<rect width="36" height="36" fill="#CE1126"/><rect y="9" width="36" height="18" fill="#002868"/><circle cx="18" cy="18" r="5.5" fill="#FFFFFF"/>',
-        BN: '<rect width="36" height="36" fill="#F7E017"/><polygon points="0,7 36,22 36,29 0,14" fill="#FFFFFF"/><polygon points="0,14 36,29 36,36 0,21" fill="#000000"/>',
-      };
-
-      function buildRegionFlagHtml(region) {
-        if (!region || typeof region !== 'object') return '';
-        var code = typeof region.code === 'string' ? region.code.trim().toUpperCase() : '';
-        var name = typeof region.name === 'string' ? region.name.trim() : '';
-        if (!code || !name || !REGION_FLAG_SVGS[code]) return '';
-        var label = 'Region: ' + name;
-        return (
-          '<span class="pp-check-card__flag" role="img" tabindex="0"' +
-            ' data-country-code="' + escapeHtml(code) + '"' +
-            ' data-region-name="' + escapeHtml(name) + '"' +
-            ' title="' + escapeHtml(label) + '"' +
-            ' aria-label="' + escapeHtml(label) + '">' +
-            '<svg class="pp-check-card__flag-svg" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-              REGION_FLAG_SVGS[code] +
-            '</svg>' +
-          '</span>'
-        );
-      }
-
       if (status.type === 'ok') {
         var username = String(status.username || status.message || '').trim();
         var pln = status.pln && typeof status.pln === 'object' ? status.pln : null;
-        var regionFlagHtml = pln ? '' : buildRegionFlagHtml(status.region);
         var plnMetaHtml = '';
         if (pln) {
           var metaParts = [];
@@ -1263,20 +1210,6 @@
             plnMetaHtml = '<div class="pp-check-card__meta">' + metaParts.join('') + '</div>';
           }
         }
-        var identityBodyHtml = pln
-          ? '<strong class="pp-check-card__username">' + escapeHtml(username) + '</strong>' + plnMetaHtml
-          : '<div class="pp-check-card__rows">' +
-              '<div class="pp-check-card__row">' +
-                '<span class="pp-check-card__label">Nama Player</span>' +
-                '<strong class="pp-check-card__username">' + escapeHtml(username) + '</strong>' +
-              '</div>' +
-              (regionFlagHtml
-                ? '<div class="pp-check-card__row pp-check-card__row--region">' +
-                    '<span class="pp-check-card__label">Region</span>' +
-                    regionFlagHtml +
-                  '</div>'
-                : '') +
-            '</div>';
         el.innerHTML =
           '<div class="pp-check-card pp-check-card--ok">' +
             '<div class="pp-check-card__head">' +
@@ -1288,7 +1221,8 @@
               '</span>' +
               '<div class="pp-check-card__identity">' +
                 '<span class="pp-check-card__eyebrow">' + (pln ? 'Pelanggan PLN ditemukan' : 'Akun berhasil ditemukan') + '</span>' +
-                identityBodyHtml +
+                '<strong class="pp-check-card__username">' + escapeHtml(username) + '</strong>' +
+                plnMetaHtml +
               '</div>' +
             '</div>' +
             '<div class="pp-check-card__note">' +
@@ -1462,29 +1396,21 @@
           if (body.found === false) {
             state.idVerified = false;
             state.nickname = null;
-            state.region = null;
             lastVerifiedPlnDigits = null;
             renderCheckStatus({ type: 'error', message: body.message || (isPlnInquiry ? 'Nomor meter atau ID pelanggan PLN tidak ditemukan.' : 'ID tujuan tidak ditemukan. Periksa kembali data akun Anda.') });
           } else {
             state.idVerified = true;
             state.nickname = body.nickname || null;
-            state.region = (!isPlnInquiry && body.region && typeof body.region === 'object') ? body.region : null;
             if (isPlnInquiry) {
               lastVerifiedPlnDigits = normalizePlnDigits(requestedTarget);
             }
-            renderCheckStatus({
-              type: 'ok',
-              username: body.nickname || body.message || '',
-              region: state.region,
-              pln: body.pln || null,
-            });
+            renderCheckStatus({ type: 'ok', username: body.nickname || body.message || '', pln: body.pln || null });
           }
         })
         .catch(function (err) {
           if (isStale(seq, requestedTarget, requestedZone)) return;
           state.idVerified = false;
           state.nickname = null;
-          state.region = null;
           lastVerifiedPlnDigits = null;
 
           // Auto-retry 1x bila provider mengirim rate-limit (HTTP 429 + retry_after)

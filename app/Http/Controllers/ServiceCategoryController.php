@@ -45,18 +45,20 @@ class ServiceCategoryController extends Controller
             'unlinked'       => max(0, $unlinked),
             'uncategorized'  => $uncategorized,
             'catalogFilters' => CatalogFilter::query()->ordered()->get(['id', 'label', 'is_active']),
+            'countryOptions' => \App\Support\H2hPricelistResolver::countryRegistry(),
         ]);
     }
 
     private function datatable(Request $request, string $kind): JsonResponse
     {
         $params = $request->validate([
-            'draw'   => 'nullable|integer',
-            'start'  => 'nullable|integer|min:0',
-            'length' => 'nullable|integer|min:1|max:500',
-            'q'      => 'nullable|string|max:100',
-            'active' => 'nullable|boolean',
-            'image'  => ['nullable', Rule::in(['with', 'without'])],
+            'draw'    => 'nullable|integer',
+            'start'   => 'nullable|integer|min:0',
+            'length'  => 'nullable|integer|min:1|max:500',
+            'q'       => 'nullable|string|max:100',
+            'active'  => 'nullable|boolean',
+            'image'   => ['nullable', Rule::in(['with', 'without'])],
+            'country' => 'nullable|string|max:10',
         ]);
 
         $total = ServiceCategory::kind($kind)->count();
@@ -66,7 +68,12 @@ class ServiceCategoryController extends Controller
 
         $this->applySort($query, $request);
 
-        $rows = $query->withCount('services')
+        $counts = ['services'];
+        if (\App\Models\ServiceCountryMapping::tableExists()) {
+            $counts[] = 'mappedServices';
+        }
+
+        $rows = $query->withCount($counts)
             ->skip((int) ($params['start'] ?? 0))
             ->take((int) ($params['length'] ?? 25))
             ->get()
@@ -97,7 +104,12 @@ class ServiceCategoryController extends Controller
 
     public function show(ServiceCategory $serviceCategory): JsonResponse
     {
-        return response()->json(['data' => $this->row($serviceCategory->loadCount('services'))]);
+        $counts = ['services'];
+        if (\App\Models\ServiceCountryMapping::tableExists()) {
+            $counts[] = 'mappedServices';
+        }
+
+        return response()->json(['data' => $this->row($serviceCategory->loadCount($counts))]);
     }
 
     public function store(Request $request, string $kind): JsonResponse
@@ -313,18 +325,33 @@ class ServiceCategoryController extends Controller
     /** @return array<string, mixed> */
     private function row(ServiceCategory $category): array
     {
+        $rawCountry = strtoupper(trim((string) ($category->country_code ?? '')));
+        $isIntl = $rawCountry !== '' && $rawCountry !== VipService::SCOPE_ID;
+        $countryCode = $isIntl ? $rawCountry : VipService::SCOPE_ID;
+
+        $directCount = (int) ($category->services_count ?? $category->services()->count());
+        $mappedCount = $isIntl && \App\Models\ServiceCountryMapping::tableExists()
+            ? (int) ($category->mapped_services_count ?? $category->mappedServices()->count())
+            : 0;
+
+        // Untuk kategori internasional yang memakai service_country_mappings (termasuk
+        // shared Global SKU seperti PUBG Mobile SG/TH), tampilkan jumlah SKU aktual.
+        $effectiveCount = ($isIntl && $mappedCount > 0) ? $mappedCount : $directCount;
+
         return [
             'id'                => $category->id,
             'kind'              => $category->kind,
             'name'              => $category->name,
             'label'             => $category->label,
             'slug'              => $category->slug,
+            'country_code'      => $countryCode,
+            'is_international'  => $isIntl,
             'image'             => $category->image_url,
             'thumb'             => $category->thumb_url,
             'sort_order'        => $category->sort_order,
             'is_active'         => $category->is_active,
             'catalog_filter_id' => $category->catalog_filter_id,
-            'services_count'    => $category->services_count ?? $category->services()->count(),
+            'services_count'    => $effectiveCount,
         ];
     }
 }

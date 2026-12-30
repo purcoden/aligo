@@ -303,51 +303,6 @@ class UsernameLookupAuditTest extends TestCase
             ->assertJson([
                 'found'    => true,
                 'nickname' => 'BUDI SANTOSO',
-            ])
-            ->assertJsonMissingPath('region');
-    }
-
-    public function test_check_id_returns_structured_region_for_valid_provider_region_and_null_when_absent_or_invalid(): void
-    {
-        $this->seedCategoryWithService('FREE FIRE', 'free-fire', 'FREE FIRE', null, 'game_id');
-        $this->seedCategoryWithService('PUBG Mobile (Malaysia)', 'pubg-mobile-malaysia', 'PUBG MOBILE', 'MY', 'game_id');
-        $this->seedCategoryWithService('Valorant', 'valorant', 'VALORANT', null, 'game_id');
-
-        Http::fake([
-            'vip-reseller.co.id/*' => Http::sequence()
-                ->push(['result' => true, 'data' => 'AlphaSG', 'country' => ['name' => 'Singapore']], 200)
-                ->push(['result' => true, 'data' => 'NoRegionPlayer'], 200)
-                ->push(['result' => true, 'data' => 'UnknownRegionPlayer', 'country' => ['name' => 'NowhereLand']], 200),
-        ]);
-
-        // 1. Provider mengembalikan region valid -> region terstruktur dikembalikan, message bersih tanpa "(Singapore)"
-        $this->postJson(route('storefront.check-id', 'free-fire'), ['target' => '16300302'])
-            ->assertOk()
-            ->assertJson([
-                'found'    => true,
-                'nickname' => 'AlphaSG',
-                'region'   => ['code' => 'SG', 'name' => 'Singapore'],
-                'message'  => 'AlphaSG',
-            ]);
-
-        // 2. Provider tidak mengembalikan region -> region null (TIDAK menebak dari kategori Malaysia atau fallback Indonesia)
-        $this->postJson(route('storefront.check-id', 'pubg-mobile-malaysia'), ['target' => '5123456789'])
-            ->assertOk()
-            ->assertJson([
-                'found'    => true,
-                'nickname' => 'NoRegionPlayer',
-                'region'   => null,
-                'message'  => 'NoRegionPlayer',
-            ]);
-
-        // 3. Provider mengembalikan region tidak dikenal -> region null, nickname tetap tampil bersih
-        $this->postJson(route('storefront.check-id', 'valorant'), ['target' => 'Agent#1234'])
-            ->assertOk()
-            ->assertJson([
-                'found'    => true,
-                'nickname' => 'UnknownRegionPlayer',
-                'region'   => null,
-                'message'  => 'UnknownRegionPlayer',
             ]);
     }
 }

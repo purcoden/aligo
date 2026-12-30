@@ -52,7 +52,7 @@
                 <div id="collapseFilter" class="accordion-collapse collapse show" data-bs-parent="#accordionFilter">
                     <div class="accordion-body bg-white pt-2 px-4">
                         <div class="row g-3 mb-3">
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <label class="form-label small fw-bold text-secondary">Cari</label>
                                 <div class="input-group ios-input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i
@@ -61,7 +61,23 @@
                                         placeholder="Nama kategori...">
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold text-secondary">Wilayah</label>
+                                <select id="filterCountry" class="form-select ios-input">
+                                    <option value="">- Semua Wilayah -</option>
+                                    <option value="ID">Indonesia (ID)</option>
+                                    <option value="INTL">Internasional (Semua)</option>
+                                    @php
+                                        $sortedCountryOpts = collect($countryOptions ?? [])
+                                            ->reject(fn ($label, $code) => $code === 'ID')
+                                            ->sortBy(fn ($label) => mb_strtolower((string) $label));
+                                    @endphp
+                                    @foreach ($sortedCountryOpts as $cc => $cLabel)
+                                        <option value="{{ $cc }}">{{ $cLabel }} ({{ $cc }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
                                 <label class="form-label small fw-bold text-secondary">Gambar</label>
                                 <select id="filterImage" class="form-select ios-input">
                                     <option value="">- Semua -</option>
@@ -69,7 +85,7 @@
                                     <option value="without">Belum ada gambar</option>
                                 </select>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <label class="form-label small fw-bold text-secondary">Status</label>
                                 <select id="filterActive" class="form-select ios-input">
                                     <option value="">- Semua -</option>
@@ -181,6 +197,7 @@
             function currentFilters() {
                 return {
                     q: $('#filterSearch').val(),
+                    country: $('#filterCountry').val(),
                     image: $('#filterImage').val(),
                     active: $('#filterActive').val(),
                 };
@@ -250,7 +267,9 @@
                         {
                             data: 'label',
                             className: 'col-name fw-semibold',
-                            render: (d) => esc(d)
+                            render: (d, t, row) => esc(d) + (row.is_international
+                                ? ` <span class="badge bg-info-subtle text-info-emphasis ms-1" style="font-size:10px;">${esc(row.country_code)}</span>`
+                                : '')
                         },
                         {
                             data: null,
@@ -299,7 +318,7 @@
             function servicesLink(row) {
                 if (!row.services_count) return '<span class="text-muted">0</span>';
 
-                return `<a href="${routes.services}?category=${encodeURIComponent(row.name)}"
+                return `<a href="${routes.services}?category_id=${encodeURIComponent(row.id)}"
                            class="margin-tag text-decoration-none">${row.services_count}</a>`;
             }
 
@@ -551,11 +570,11 @@
                     searchTimer = setTimeout(() => reloadTable(false), 400);
                 });
 
-                $('#filterImage, #filterActive').on('change', () => reloadTable(false));
+                $('#filterCountry, #filterImage, #filterActive').on('change', () => reloadTable(false));
 
                 $('#btnResetFilter').on('click', function() {
                     $('#filterSearch').val('');
-                    $('#filterImage, #filterActive').val('');
+                    $('#filterCountry, #filterImage, #filterActive').val('');
                     reloadTable(false);
                 });
 
