@@ -125,4 +125,46 @@ class VipResellerNicknameServiceTest extends TestCase
         $this->travel(6)->minutes();
         $this->assertFalse($svc->hasValidVerification('s:abc', 'mobile-legends', '12345678', '1234'));
     }
+
+    public function test_nickname_region_resolver_validates_known_regions_and_never_falls_back_to_indonesia(): void
+    {
+        $this->assertSame(['code' => 'ID', 'name' => 'Indonesia'], \App\Support\NicknameRegionResolver::resolve('Indonesia'));
+        $this->assertSame(['code' => 'MY', 'name' => 'Malaysia'], \App\Support\NicknameRegionResolver::resolve(['name' => 'Malaysia']));
+        $this->assertSame(['code' => 'SG', 'name' => 'Singapore'], \App\Support\NicknameRegionResolver::resolve('Singapura'));
+        $this->assertSame(['code' => 'TH', 'name' => 'Thailand'], \App\Support\NicknameRegionResolver::resolve('th'));
+        $this->assertSame(['code' => 'JP', 'name' => 'Japan'], \App\Support\NicknameRegionResolver::resolve(['code' => 'jp', 'name' => 'Jepang']));
+        $this->assertSame(['code' => 'KR', 'name' => 'South Korea'], \App\Support\NicknameRegionResolver::resolve('Korea Selatan'));
+        $this->assertSame(['code' => 'BR', 'name' => 'Brazil'], \App\Support\NicknameRegionResolver::resolve('Brasil'));
+
+        // Nilai kosong, tidak valid, atau tidak dikenal wajib null (tidak pernah default ID)
+        foreach ([null, '', '   ', 'XX', 'Global', 'Unknown', '-', ['name' => 'Atlantis'], 123] as $invalid) {
+            $this->assertNull(\App\Support\NicknameRegionResolver::resolve($invalid));
+        }
+    }
+
+    public function test_lookup_returns_validated_region_only_when_provider_supplies_valid_region(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+
+        Http::fake([
+            'https://vip-reseller.co.id/api/game-feature' => Http::sequence()
+                ->push(['result' => true, 'data' => 'PlayerMY', 'country' => ['name' => 'Malaysia']], 200)
+                ->push(['result' => true, 'data' => 'PlayerNoRegion'], 200)
+                ->push(['result' => true, 'data' => 'PlayerInvalidRegion', 'country' => ['name' => 'UnknownRegion']], 200),
+        ]);
+
+        $svc = new VipResellerNicknameService();
+
+        $withRegion = $svc->lookup('free-fire', '100001');
+        $this->assertSame('PlayerMY', $withRegion['nickname']);
+        $this->assertSame(['code' => 'MY', 'name' => 'Malaysia'], $withRegion['region']);
+
+        $withoutRegion = $svc->lookup('free-fire', '100002');
+        $this->assertSame('PlayerNoRegion', $withoutRegion['nickname']);
+        $this->assertNull($withoutRegion['region']);
+
+        $invalidRegion = $svc->lookup('free-fire', '100003');
+        $this->assertSame('PlayerInvalidRegion', $invalidRegion['nickname']);
+        $this->assertNull($invalidRegion['region']);
+    }
 }

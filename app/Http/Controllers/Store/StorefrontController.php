@@ -733,14 +733,15 @@ class StorefrontController extends Controller
             $result['nickname']
         );
 
+        $region = $result['region'] ?? \App\Support\NicknameRegionResolver::resolve($result['country'] ?? null);
+
         return response()->json([
             'found'    => true,
             'verified' => true,
             'nickname' => $result['nickname'],
-            'country'  => $result['country'] ?? null,
-            'message'  => $result['country']
-                ? "{$result['nickname']} ({$result['country']})"
-                : $result['nickname'],
+            'country'  => $result['country'] ?? ($region['name'] ?? null),
+            'region'   => $region,
+            'message'  => $result['nickname'],
         ]);
     }
 
