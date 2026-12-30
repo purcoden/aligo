@@ -62,6 +62,24 @@ class VipTransaction extends Model
     public const REFUND_MODE_MANUAL    = 'manual';
     public const REFUND_MODE_AUTOMATIC = 'automatic';
 
+    /**
+     * Tepat 8 status tampilan & filter final di seluruh sistem ALIGO.
+     * Status fulfillment asli (`error`) tetap disimpan di kolom `status` sebagai histori internal;
+     * tampilan utama `Refund` hanya aktif bila refund benar-benar sudah berhasil (`isRefunded()`).
+     *
+     * @var array<string, string>
+     */
+    public const DISPLAY_STATUSES = [
+        self::STATUS_UNPAID             => 'Menunggu Pembayaran',
+        self::PAY_AWAITING_VERIFICATION => 'Menunggu Konfirmasi',
+        self::STATUS_WAITING            => 'Antri',
+        self::STATUS_PROCESSING         => 'Diproses',
+        self::STATUS_SUCCESS            => 'Berhasil',
+        self::STATUS_ERROR              => 'Gagal',
+        self::STATUS_CANCELED           => 'Batal',
+        self::PAY_REFUND                => 'Refund',
+    ];
+
     private static ?bool $cachedHasRefundColumns = null;
 
     /** Pelanggan sudah unggah bukti transfer manual, menunggu admin
@@ -427,6 +445,105 @@ class VipTransaction extends Model
         return in_array($this->status, self::FINAL_STATUSES, true);
     }
 
+    /**
+     * Satu dari tepat 8 kode status tampilan final (`unpaid`, `awaiting_verification`,
+     * `waiting`, `processing`, `success`, `error`, `canceled`, `refund`).
+     * Refund yang masih pending/processing/failed tetap tampil sebagai `error` (Gagal).
+     */
+    public function getDisplayStatusAttribute(): string
+    {
+        if ($this->isRefunded()) {
+            return self::PAY_REFUND;
+        }
+
+        $pay = strtolower(trim((string) $this->payment_status));
+        $trx = strtolower(trim((string) $this->status));
+
+        if ($pay === self::PAY_AWAITING_VERIFICATION) {
+            return self::PAY_AWAITING_VERIFICATION;
+        }
+
+        if ($pay === self::PAY_EXPIRED || $trx === self::STATUS_CANCELED) {
+            return self::STATUS_CANCELED;
+        }
+
+        if ($pay === self::PAY_UNPAID
+            && $trx === self::STATUS_UNPAID
+            && $this->payment_expired_at !== null
+            && $this->payment_expired_at->isPast()) {
+            return self::STATUS_CANCELED;
+        }
+
+        if ($pay === self::PAY_FAILED || $trx === self::STATUS_ERROR) {
+            return self::STATUS_ERROR;
+        }
+
+        return match ($trx) {
+            self::STATUS_UNPAID     => self::STATUS_UNPAID,
+            self::STATUS_PENDING    => self::PAY_AWAITING_VERIFICATION,
+            self::STATUS_WAITING    => self::STATUS_WAITING,
+            self::STATUS_PROCESSING => self::STATUS_PROCESSING,
+            self::STATUS_SUCCESS    => self::STATUS_SUCCESS,
+            default                 => self::STATUS_ERROR,
+        };
+    }
+
+    public function scopeWhereRefunded(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->where('payment_status', self::PAY_REFUND);
+            if (self::hasRefundAuditColumns()) {
+                $q->orWhere('refund_status', self::REFUND_REFUNDED);
+            }
+        });
+    }
+
+    public function scopeWhereNotRefunded(Builder $query): Builder
+    {
+        $query->where(function (Builder $q): void {
+            $q->whereNull('payment_status')
+                ->orWhere('payment_status', '!=', self::PAY_REFUND);
+        });
+
+        if (self::hasRefundAuditColumns()) {
+            $query->where(function (Builder $q): void {
+                $q->whereNull('refund_status')
+                    ->orWhere('refund_status', '!=', self::REFUND_REFUNDED);
+            });
+        }
+
+        return $query;
+    }
+
+    public function scopeFilterStatus(Builder $query, string $status): Builder
+    {
+        return match ($status) {
+            self::PAY_REFUND => $query->whereRefunded(),
+            self::STATUS_ERROR => $query->whereNotRefunded()->where(function (Builder $q): void {
+                $q->where('status', self::STATUS_ERROR)
+                    ->orWhere('payment_status', self::PAY_FAILED);
+            }),
+            self::STATUS_SUCCESS => $query->whereNotRefunded()->where('status', self::STATUS_SUCCESS),
+            self::STATUS_CANCELED => $query->whereNotRefunded()->where(function (Builder $q): void {
+                $q->where('status', self::STATUS_CANCELED)
+                    ->orWhere('payment_status', self::PAY_EXPIRED);
+            }),
+            self::PAY_AWAITING_VERIFICATION, self::STATUS_PENDING => $query->whereNotRefunded()->where(function (Builder $q): void {
+                $q->where('payment_status', self::PAY_AWAITING_VERIFICATION)
+                    ->orWhere('status', self::STATUS_PENDING);
+            }),
+            self::STATUS_UNPAID => $query->whereNotRefunded()
+                ->where('status', self::STATUS_UNPAID)
+                ->where(function (Builder $q): void {
+                    $q->whereNull('payment_status')
+                        ->orWhere('payment_status', self::PAY_UNPAID);
+                }),
+            self::STATUS_WAITING => $query->whereNotRefunded()->where('status', self::STATUS_WAITING),
+            self::STATUS_PROCESSING => $query->whereNotRefunded()->where('status', self::STATUS_PROCESSING),
+            default => $query->where('status', $status),
+        };
+    }
+
     public function getProfitAttribute(): int
     {
         return $this->sell_price - $this->cost_price;
@@ -515,7 +632,7 @@ class VipTransaction extends Model
                     ->orWhere('payment_reference', 'like', $term));
             })
             ->when($filters['kind'] ?? null, fn(Builder $q, string $k) => $q->where('kind', $k))
-            ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->where('status', $s))
+            ->when($filters['status'] ?? null, fn(Builder $q, string $s) => $q->filterStatus($s))
             ->when($filters['payment_status'] ?? null, fn(Builder $q, string $s) => $q->where('payment_status', $s))
             ->when($filters['payment_group'] ?? null, fn(Builder $q, string $g) => $q->where('payment_group', $g))
             ->when($filters['account_type'] ?? null, function (Builder $q, string $type) {

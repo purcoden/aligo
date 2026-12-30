@@ -102,9 +102,9 @@ class TransactionRefundReconciliationTest extends TestCase
         $this->assertSame('Owner ALIGO', $tx->refund_actor_name);
         $this->assertNotNull(data_get($tx->meta, 'attention.resolved_at'));
 
-        // Customer status displays "Dana Dikembalikan"
+        // Customer status displays "Refund"
         $uiStatus = CustomerOrderStatus::resolve($tx);
-        $this->assertSame('Dana Dikembalikan', $uiStatus['label']);
+        $this->assertSame('Refund', $uiStatus['label']);
         $this->assertSame(CustomerOrderStatus::TONE_INFO, $uiStatus['tone']);
 
         // CustomerOrderSummary excludes refunded transaction from spent

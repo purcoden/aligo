@@ -33,7 +33,10 @@ class DashboardController extends Controller
             'can_view_customers' => $canViewCustomers,
             'total_transaksi' => $canViewTransactions ? VipTransaction::count() : null,
             'total_pendapatan' => $canViewTransactions
-                ? (int) VipTransaction::where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price')
+                ? (int) VipTransaction::where('payment_status', VipTransaction::PAY_PAID)->whereNotRefunded()->sum('sell_price')
+                : null,
+            'total_refund' => $canViewTransactions
+                ? VipTransaction::whereRefunded()->count()
                 : null,
             'order_manual_admin' => $canViewTransactions
                 ? VipTransaction::where('payment_status', VipTransaction::PAY_MANUAL)->count()

@@ -205,22 +205,14 @@
                     </div>
                 </div>
 
-                {{-- Form Kelola Status Refund Manual via WhatsApp (muncul untuk transaksi paid yang belum final refunded) --}}
+                {{-- Form Konfirmasi Refund Manual via WhatsApp (muncul untuk transaksi paid yang belum Refund) --}}
                 <div class="ios-group mt-3 d-none" id="trxManualRefundFormWrap">
                     <div class="ios-item">
-                        <div class="fw-semibold mb-1">Kelola Status Refund Manual (WhatsApp)</div>
-                        <div class="ios-hint mb-2">Refund diproses manual di luar sistem via WhatsApp. Tetapkan <strong>Berhasil</strong> hanya setelah dana benar-benar dikembalikan.</div>
+                        <div class="fw-semibold mb-1">Konfirmasi Refund Manual (WhatsApp)</div>
+                        <div class="ios-hint mb-2">Refund diproses manual di luar sistem via WhatsApp. Status utama tetap <strong>Gagal</strong> sampai dana benar-benar dikembalikan ke pelanggan.</div>
                         <div class="row g-2">
-                            <div class="col-12">
-                                <select class="form-select form-select-sm" id="manualRefundStatus">
-                                    <option value="pending">Belum Diproses</option>
-                                    <option value="processing">Sedang Diproses</option>
-                                    <option value="refunded">Berhasil (Dana Sudah Dikembalikan)</option>
-                                    <option value="failed">Gagal</option>
-                                </select>
-                            </div>
                             <div class="col-6">
-                                <input type="number" min="1" class="form-control form-control-sm" id="manualRefundAmount" placeholder="Nominal (IDR)">
+                                <input type="number" min="1" class="form-control form-control-sm" id="manualRefundAmount" placeholder="Nominal Refund (IDR)">
                             </div>
                             <div class="col-6">
                                 <input type="text" maxlength="64" class="form-control form-control-sm" id="manualRefundMethod" placeholder="Metode (mis. DANA / BCA via WA)">
@@ -229,11 +221,19 @@
                                 <input type="text" maxlength="120" class="form-control form-control-sm" id="manualRefundReference" placeholder="Referensi / Bukti Refund (opsional jika tersedia)">
                             </div>
                             <div class="col-12">
-                                <input type="text" maxlength="500" class="form-control form-control-sm" id="manualRefundReason" placeholder="Alasan / Catatan Refund (wajib)">
+                                <input type="text" maxlength="500" class="form-control form-control-sm" id="manualRefundReason" placeholder="Alasan Refund (wajib)">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="manualRefundConfirmed">
+                                    <label class="form-check-label small" for="manualRefundConfirmed">
+                                        Saya memastikan dana sudah benar-benar dikembalikan ke pelanggan via WhatsApp/manual.
+                                    </label>
+                                </div>
                             </div>
                             <div class="col-12">
                                 <button type="button" class="btn btn-sm btn-outline-primary w-100" id="btnSubmitManualRefund" onclick="submitManualRefund()">
-                                    <i class="fa-solid fa-rotate-left me-1"></i> Simpan Status Refund Manual
+                                    <i class="fa-solid fa-rotate-left me-1"></i> Konfirmasi Status Refund
                                 </button>
                             </div>
                         </div>

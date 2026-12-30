@@ -307,25 +307,25 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
     public function test_all_order_and_payment_statuses_translate_to_indonesian_including_unknown_status_fallback(): void
     {
         $expected = [
-            'pending' => ['Menunggu Pembayaran', CustomerOrderStatus::TONE_WARNING],
-            'unpaid' => ['Menunggu Pembayaran', CustomerOrderStatus::TONE_WARNING],
-            'awaiting_verification' => ['Menunggu Verifikasi', CustomerOrderStatus::TONE_INFO],
-            'paid' => ['Berhasil Dibayar', CustomerOrderStatus::TONE_INFO],
-            'manual' => ['Berhasil Dibayar', CustomerOrderStatus::TONE_INFO],
-            'waiting' => ['Sedang Diproses', CustomerOrderStatus::TONE_INFO],
-            'processing' => ['Sedang Diproses', CustomerOrderStatus::TONE_INFO],
-            'success' => ['Berhasil', CustomerOrderStatus::TONE_SUCCESS],
-            'completed' => ['Berhasil', CustomerOrderStatus::TONE_SUCCESS],
-            'failed' => ['Gagal', CustomerOrderStatus::TONE_DANGER],
-            'error' => ['Gagal', CustomerOrderStatus::TONE_DANGER],
-            'canceled' => ['Dibatalkan', CustomerOrderStatus::TONE_DANGER],
-            'cancelled' => ['Dibatalkan', CustomerOrderStatus::TONE_DANGER],
-            'expired' => ['Kedaluwarsa', CustomerOrderStatus::TONE_DANGER],
-            'refund' => ['Dana Dikembalikan', CustomerOrderStatus::TONE_INFO],
-            'refunded' => ['Dana Dikembalikan', CustomerOrderStatus::TONE_INFO],
-            'partial' => ['Diproses Sebagian', CustomerOrderStatus::TONE_WARNING],
-            'mystery_english_status' => ['Status Tidak Dikenal', CustomerOrderStatus::TONE_INFO],
-            '' => ['Status Tidak Dikenal', CustomerOrderStatus::TONE_INFO],
+            'unpaid'                => ['Menunggu Pembayaran', CustomerOrderStatus::TONE_WARNING],
+            'awaiting_verification' => ['Menunggu Konfirmasi', CustomerOrderStatus::TONE_WARNING],
+            'pending'               => ['Menunggu Konfirmasi', CustomerOrderStatus::TONE_WARNING],
+            'waiting'               => ['Antri', CustomerOrderStatus::TONE_INFO],
+            'processing'            => ['Diproses', CustomerOrderStatus::TONE_INFO],
+            'paid'                  => ['Diproses', CustomerOrderStatus::TONE_INFO],
+            'manual'                => ['Diproses', CustomerOrderStatus::TONE_INFO],
+            'success'               => ['Berhasil', CustomerOrderStatus::TONE_SUCCESS],
+            'completed'             => ['Berhasil', CustomerOrderStatus::TONE_SUCCESS],
+            'failed'                => ['Gagal', CustomerOrderStatus::TONE_DANGER],
+            'error'                 => ['Gagal', CustomerOrderStatus::TONE_DANGER],
+            'canceled'              => ['Batal', CustomerOrderStatus::TONE_DANGER],
+            'cancelled'             => ['Batal', CustomerOrderStatus::TONE_DANGER],
+            'expired'               => ['Batal', CustomerOrderStatus::TONE_DANGER],
+            'refund'                => ['Refund', CustomerOrderStatus::TONE_INFO],
+            'refunded'              => ['Refund', CustomerOrderStatus::TONE_INFO],
+            'partial'               => ['Diproses', CustomerOrderStatus::TONE_INFO],
+            'mystery_english_status'=> ['Gagal', CustomerOrderStatus::TONE_DANGER],
+            ''                      => ['Gagal', CustomerOrderStatus::TONE_DANGER],
         ];
 
         foreach ($expected as $raw => [$label, $tone]) {
@@ -334,19 +334,19 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
             $this->assertSame($tone, $res['tone'], "Tone untuk status '{$raw}' harus '{$tone}'");
         }
 
-        // Verifikasi resolve() untuk kombinasi VipTransaction nyata
+        // Verifikasi resolve() untuk kombinasi VipTransaction nyata (8 status final)
         $paidPending = new VipTransaction(['payment_status' => VipTransaction::PAY_PAID, 'status' => VipTransaction::STATUS_PENDING]);
-        $this->assertSame('Berhasil Dibayar', CustomerOrderStatus::resolve($paidPending)['label']);
+        $this->assertSame('Menunggu Konfirmasi', CustomerOrderStatus::resolve($paidPending)['label']);
 
         $expiredLocal = new VipTransaction([
             'payment_status' => VipTransaction::PAY_UNPAID,
             'status' => VipTransaction::STATUS_UNPAID,
             'payment_expired_at' => now()->subMinute(),
         ]);
-        $this->assertSame('Kedaluwarsa', CustomerOrderStatus::resolve($expiredLocal)['label']);
+        $this->assertSame('Batal', CustomerOrderStatus::resolve($expiredLocal)['label']);
 
         $refunded = new VipTransaction(['payment_status' => VipTransaction::PAY_REFUND, 'status' => VipTransaction::STATUS_CANCELED]);
-        $this->assertSame('Dana Dikembalikan', CustomerOrderStatus::resolve($refunded)['label']);
+        $this->assertSame('Refund', CustomerOrderStatus::resolve($refunded)['label']);
     }
 
     public function test_invoice_search_and_customer_history_never_leak_english_status_labels(): void
@@ -390,19 +390,18 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('Sedang Diproses', $historyHtml);
-        $this->assertStringContainsString('Dibatalkan', $historyHtml);
-        $this->assertStringContainsString('Dana Dikembalikan', $historyHtml);
+        $this->assertStringContainsString('Diproses', $historyHtml);
+        $this->assertStringContainsString('Batal', $historyHtml);
+        $this->assertStringContainsString('Refund', $historyHtml);
         $this->assertStringNotContainsString('>Processing<', $historyHtml);
         $this->assertStringNotContainsString('>Canceled<', $historyHtml);
         $this->assertStringNotContainsString('>Pending<', $historyHtml);
-        $this->assertStringNotContainsString('>Refund<', $historyHtml);
 
         $searchHtml = $this->get(route('storefront.invoices.search', ['reference' => $processing->reference]))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('Sedang Diproses', $searchHtml);
+        $this->assertStringContainsString('Diproses', $searchHtml);
         $this->assertStringNotContainsString('>Processing<', $searchHtml);
     }
 }

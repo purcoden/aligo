@@ -5,13 +5,19 @@ namespace App\Support;
 use App\Models\VipTransaction;
 
 /**
- * Mapper terpusat terjemahan status transaksi & pembayaran ke Bahasa Indonesia
- * untuk seluruh halaman pelanggan (Cek Transaksi, Papan Peringkat, Detail Pesanan,
- * Halaman Pembayaran, dan Riwayat Dashboard).
+ * Mapper terpusat tepat 8 status tampilan transaksi ALIGO untuk seluruh
+ * halaman pelanggan (Cek Transaksi, Detail Pesanan, Halaman Pembayaran,
+ * API Pelanggan, dan Riwayat Dashboard).
  *
- * Nilai status asli di database (`pending`, `paid`, `processing`, `success`, `error`,
- * `canceled`, `expired`, `refund`, dst.) TIDAK pernah diubah — kelas ini hanya
- * menerjemahkannya secara konsisten ke label tampilan Bahasa Indonesia beserta tone warna.
+ * 8 status final:
+ *   1. Menunggu Pembayaran (unpaid)
+ *   2. Menunggu Konfirmasi (awaiting_verification)
+ *   3. Antri (waiting)
+ *   4. Diproses (processing)
+ *   5. Berhasil (success)
+ *   6. Gagal (error — termasuk selama refund belum berhasil)
+ *   7. Batal (canceled)
+ *   8. Refund (refund — HANYA setelah refund benar-benar berhasil)
  */
 class CustomerOrderStatus
 {
@@ -24,8 +30,7 @@ class CustomerOrderStatus
     public const TONE_DANGER = 'danger';
 
     /**
-     * Terjemahkan satu nilai status (dari kolom status atau payment_status) ke label
-     * Bahasa Indonesia yang aman. Status tidak dikenal TIDAK pernah dikembalikan mentah.
+     * Terjemahkan satu nilai status ke tepat 8 label final Bahasa Indonesia.
      *
      * @return array{label: string, tone: string}
      */
@@ -34,100 +39,54 @@ class CustomerOrderStatus
         $normalized = strtolower(trim((string) $status));
 
         return match ($normalized) {
-            'unpaid', 'pending' => [
+            'unpaid' => [
                 'label' => 'Menunggu Pembayaran',
-                'tone' => self::TONE_WARNING,
+                'tone'  => self::TONE_WARNING,
             ],
-            'awaiting_verification' => [
-                'label' => 'Menunggu Verifikasi',
-                'tone' => self::TONE_INFO,
+            'awaiting_verification', 'pending' => [
+                'label' => 'Menunggu Konfirmasi',
+                'tone'  => self::TONE_WARNING,
             ],
-            'paid', 'manual' => [
-                'label' => 'Berhasil Dibayar',
-                'tone' => self::TONE_INFO,
+            'waiting' => [
+                'label' => 'Antri',
+                'tone'  => self::TONE_INFO,
             ],
-            'waiting', 'processing' => [
-                'label' => 'Sedang Diproses',
-                'tone' => self::TONE_INFO,
+            'processing', 'paid', 'manual', 'partial' => [
+                'label' => 'Diproses',
+                'tone'  => self::TONE_INFO,
             ],
             'success', 'completed' => [
                 'label' => 'Berhasil',
-                'tone' => self::TONE_SUCCESS,
+                'tone'  => self::TONE_SUCCESS,
             ],
             'failed', 'error' => [
                 'label' => 'Gagal',
-                'tone' => self::TONE_DANGER,
+                'tone'  => self::TONE_DANGER,
             ],
-            'canceled', 'cancelled' => [
-                'label' => 'Dibatalkan',
-                'tone' => self::TONE_DANGER,
-            ],
-            'expired' => [
-                'label' => 'Kedaluwarsa',
-                'tone' => self::TONE_DANGER,
+            'canceled', 'cancelled', 'expired' => [
+                'label' => 'Batal',
+                'tone'  => self::TONE_DANGER,
             ],
             'refund', 'refunded' => [
-                'label' => 'Dana Dikembalikan',
-                'tone' => self::TONE_INFO,
-            ],
-            'partial' => [
-                'label' => 'Diproses Sebagian',
-                'tone' => self::TONE_WARNING,
+                'label' => 'Refund',
+                'tone'  => self::TONE_INFO,
             ],
             default => [
-                'label' => 'Status Tidak Dikenal',
-                'tone' => self::TONE_INFO,
+                'label' => 'Gagal',
+                'tone'  => self::TONE_DANGER,
             ],
         };
     }
 
     /**
      * Resolusi status tampilan Bahasa Indonesia untuk satu transaksi pelanggan
-     * dengan mempertimbangkan status pembayaran, kedaluwarsa, dan status pemrosesan.
+     * menggunakan single source of truth `VipTransaction::display_status`.
      *
      * @return array{label: string, tone: string}
      */
     public static function resolve(VipTransaction $transaction): array
     {
-        $payStatus = strtolower(trim((string) $transaction->payment_status));
-        $trxStatus = strtolower(trim((string) $transaction->status));
-
-        if ($payStatus === VipTransaction::PAY_AWAITING_VERIFICATION) {
-            return self::translate('awaiting_verification');
-        }
-
-        if ($transaction->isRefunded() || $trxStatus === 'refund' || $trxStatus === 'refunded') {
-            return self::translate('refunded');
-        }
-
-        if ($payStatus === VipTransaction::PAY_EXPIRED || $trxStatus === 'expired') {
-            return self::translate('expired');
-        }
-
-        if ($payStatus === VipTransaction::PAY_UNPAID
-            && $trxStatus === VipTransaction::STATUS_UNPAID
-            && $transaction->payment_expired_at !== null
-            && $transaction->payment_expired_at->isPast()) {
-            return self::translate('expired');
-        }
-
-        if ($payStatus === VipTransaction::PAY_FAILED) {
-            return self::translate('failed');
-        }
-
-        if ($transaction->needs_attention
-            && ! in_array($trxStatus, [VipTransaction::STATUS_SUCCESS, 'completed', VipTransaction::STATUS_CANCELED, 'cancelled'], true)) {
-            return [
-                'label' => 'Memerlukan Penanganan',
-                'tone' => self::TONE_WARNING,
-            ];
-        }
-
-        if ($trxStatus === VipTransaction::STATUS_PENDING && in_array($payStatus, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
-            return self::translate('paid');
-        }
-
-        return self::translate($trxStatus);
+        return self::translate($transaction->display_status);
     }
 
     /** Nama ikon (config('storefront.icons')) untuk nada status — dipakai dashboard. */
@@ -136,8 +95,8 @@ class CustomerOrderStatus
         return match ($tone) {
             self::TONE_SUCCESS => 'check',
             self::TONE_WARNING => 'clock',
-            self::TONE_DANGER => 'ban',
-            default => 'refresh',
+            self::TONE_DANGER  => 'ban',
+            default            => 'refresh',
         };
     }
 
@@ -158,37 +117,20 @@ class CustomerOrderStatus
     }
 
     /**
-     * Grup filter untuk halaman riwayat dashboard pelanggan.
+     * Tepat 8 grup filter untuk halaman riwayat dashboard pelanggan.
      *
-     * @return array<string, array{label: string, statuses: array<int, string>}>
+     * @return array<string, array{label: string, filter_status: string}>
      */
     public static function filterGroups(): array
     {
-        return [
-            'unpaid' => [
-                'label' => 'Menunggu Pembayaran',
-                'statuses' => [VipTransaction::STATUS_UNPAID],
-            ],
-            'processing' => [
-                'label' => 'Sedang Diproses',
-                'statuses' => [VipTransaction::STATUS_PENDING, VipTransaction::STATUS_WAITING],
-            ],
-            'working' => [
-                'label' => 'Sedang Diproses',
-                'statuses' => [VipTransaction::STATUS_PROCESSING],
-            ],
-            'success' => [
-                'label' => 'Berhasil',
-                'statuses' => [VipTransaction::STATUS_SUCCESS],
-            ],
-            'failed' => [
-                'label' => 'Gagal',
-                'statuses' => [VipTransaction::STATUS_ERROR],
-            ],
-            'canceled' => [
-                'label' => 'Dibatalkan',
-                'statuses' => [VipTransaction::STATUS_CANCELED],
-            ],
-        ];
+        $groups = [];
+        foreach (VipTransaction::DISPLAY_STATUSES as $key => $label) {
+            $groups[$key] = [
+                'label'         => $label,
+                'filter_status' => $key,
+            ];
+        }
+
+        return $groups;
     }
 }

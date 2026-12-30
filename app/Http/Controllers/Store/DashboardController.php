@@ -90,12 +90,11 @@ class DashboardController extends StorefrontController
         ], CustomerValidation::messages(), CustomerValidation::attributes());
 
         $perPage = (int) ($filters['per_page'] ?? 10);
-        $statusGroup = isset($filters['status']) ? CustomerOrderStatus::filterGroups()[$filters['status']] : null;
 
         $transactions = VipTransaction::where('customer_id', $customer->id)
             ->when($filters['category'] ?? null, fn ($q, string $cat) => $q->where('kind', $cat))
-            ->when($statusGroup, fn($q) => $q->whereIn('status', $statusGroup['statuses']))
-            ->when($filters['payment_status'] ?? null, fn($q, $v) => $q->where('payment_status', $v))
+            ->when($filters['status'] ?? null, fn ($q, string $s) => $q->filterStatus($s))
+            ->when($filters['payment_status'] ?? null, fn ($q, $v) => $q->where('payment_status', $v))
             ->when($filters['from'] ?? null, fn($q, $v) => $q->where('created_at', '>=', \Illuminate\Support\Carbon::parse($v)->startOfDay()))
             ->when($filters['to'] ?? null, fn($q, $v) => $q->where('created_at', '<=', \Illuminate\Support\Carbon::parse($v)->endOfDay()))
             ->when($filters['q'] ?? null, function ($q, $v) {
@@ -147,16 +146,17 @@ class DashboardController extends StorefrontController
 
         $perPage = (int) ($filters['per_page'] ?? 10);
 
-        // Waktu aktual: paid menggunakan paid_at (fallback updated_at);
-        // refund menggunakan last_status_at (fallback updated_at) karena tidak ada kolom refunded_at khusus.
-        $effectiveTimeSql = "CASE WHEN payment_status = '" . VipTransaction::PAY_REFUND . "' "
-            . "THEN COALESCE(last_status_at, updated_at) "
+        $effectiveTimeSql = "CASE WHEN refund_status = '" . VipTransaction::REFUND_REFUNDED . "' OR payment_status = '" . VipTransaction::PAY_REFUND . "' "
+            . "THEN COALESCE(refunded_at, last_status_at, updated_at) "
             . "ELSE COALESCE(paid_at, updated_at) END";
 
         $baseQuery = VipTransaction::where('customer_id', $customer->id)
-            ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_REFUND])
-            ->when(($filters['type'] ?? null) === 'out', fn ($q) => $q->where('payment_status', VipTransaction::PAY_PAID))
-            ->when(($filters['type'] ?? null) === 'in', fn ($q) => $q->where('payment_status', VipTransaction::PAY_REFUND))
+            ->where(function ($q): void {
+                $q->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_REFUND])
+                    ->orWhere('refund_status', VipTransaction::REFUND_REFUNDED);
+            })
+            ->when(($filters['type'] ?? null) === 'out', fn ($q) => $q->where('payment_status', VipTransaction::PAY_PAID)->whereNotRefunded())
+            ->when(($filters['type'] ?? null) === 'in', fn ($q) => $q->whereRefunded())
             ->when($filters['from'] ?? null, fn ($q, $v) => $q->whereRaw("DATE({$effectiveTimeSql}) >= ?", [$v]))
             ->when($filters['to'] ?? null, fn ($q, $v) => $q->whereRaw("DATE({$effectiveTimeSql}) <= ?", [$v]))
             ->when($filters['q'] ?? null, function ($q, $v) {
@@ -170,8 +170,8 @@ class DashboardController extends StorefrontController
 
         $summary = [
             'total_count' => (clone $baseQuery)->count(),
-            'total_out'   => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
-            'total_in'    => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_REFUND)->sum('sell_price'),
+            'total_out'   => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->whereNotRefunded()->sum('sell_price'),
+            'total_in'    => (int) (clone $baseQuery)->whereRefunded()->sum('sell_price'),
         ];
 
         $mutations = (clone $baseQuery)
@@ -209,11 +209,14 @@ class DashboardController extends StorefrontController
 
         $summary = [
             'total'       => (clone $baseQuery)->count(),
-            'success'     => (clone $baseQuery)->where('status', VipTransaction::STATUS_SUCCESS)->count(),
-            'failed'      => (clone $baseQuery)->whereIn('status', [VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED])->count(),
-            'processing'  => (clone $baseQuery)->whereIn('status', VipTransaction::OPEN_STATUSES)->count(),
-            'total_spend' => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
+            'success'     => (clone $baseQuery)->whereNotRefunded()->where('status', VipTransaction::STATUS_SUCCESS)->count(),
+            'failed'      => (clone $baseQuery)->whereNotRefunded()->whereIn('status', [VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED])->count(),
+            'refund'      => (clone $baseQuery)->whereRefunded()->count(),
+            'processing'  => (clone $baseQuery)->whereNotRefunded()->whereIn('status', VipTransaction::OPEN_STATUSES)->count(),
+            'total_spend' => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->whereNotRefunded()->sum('sell_price'),
         ];
+
+        $notRefundedSql = "COALESCE(refund_status, 'none') <> '" . VipTransaction::REFUND_REFUNDED . "' AND COALESCE(payment_status, '') <> '" . VipTransaction::PAY_REFUND . "'";
 
         $rows = (clone $baseQuery)
             ->groupBy('date')
@@ -221,9 +224,10 @@ class DashboardController extends StorefrontController
             ->get([
                 DB::raw('DATE(created_at) as date'),
                 DB::raw('COUNT(*) as total'),
-                DB::raw("SUM(CASE WHEN status = '" . VipTransaction::STATUS_SUCCESS . "' THEN 1 ELSE 0 END) as success_count"),
-                DB::raw("SUM(CASE WHEN status IN ('" . VipTransaction::STATUS_ERROR . "', '" . VipTransaction::STATUS_CANCELED . "') THEN 1 ELSE 0 END) as failed_count"),
-                DB::raw("SUM(CASE WHEN payment_status = '" . VipTransaction::PAY_PAID . "' THEN sell_price ELSE 0 END) as amount"),
+                DB::raw("SUM(CASE WHEN status = '" . VipTransaction::STATUS_SUCCESS . "' AND ({$notRefundedSql}) THEN 1 ELSE 0 END) as success_count"),
+                DB::raw("SUM(CASE WHEN status IN ('" . VipTransaction::STATUS_ERROR . "', '" . VipTransaction::STATUS_CANCELED . "') AND ({$notRefundedSql}) THEN 1 ELSE 0 END) as failed_count"),
+                DB::raw("SUM(CASE WHEN refund_status = '" . VipTransaction::REFUND_REFUNDED . "' OR payment_status = '" . VipTransaction::PAY_REFUND . "' THEN 1 ELSE 0 END) as refund_count"),
+                DB::raw("SUM(CASE WHEN payment_status = '" . VipTransaction::PAY_PAID . "' AND ({$notRefundedSql}) THEN sell_price ELSE 0 END) as amount"),
             ]);
 
         return view('store.dashboard.report', [

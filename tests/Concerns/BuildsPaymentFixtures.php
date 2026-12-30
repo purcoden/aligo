@@ -74,6 +74,16 @@ trait BuildsPaymentFixtures
             $table->string('customer_email')->nullable();
             $table->string('customer_phone')->nullable();
             $table->string('payment_status', 30)->nullable();
+            $table->string('refund_status', 24)->default('none');
+            $table->string('refund_mode', 16)->nullable();
+            $table->unsignedBigInteger('refund_amount')->nullable();
+            $table->timestamp('refunded_at')->nullable();
+            $table->string('refund_method', 64)->nullable();
+            $table->string('refund_reference', 120)->nullable();
+            $table->unsignedBigInteger('refunded_by')->nullable();
+            $table->string('refund_actor_name', 120)->nullable();
+            $table->string('refund_reason', 500)->nullable();
+            $table->softDeletes();
             $table->string('payment_gateway', 30)->nullable();
             $table->string('payment_reference', 64)->nullable();
             $table->unsignedInteger('payment_attempt')->default(0);

@@ -51,15 +51,7 @@ class VipTransactionController extends Controller
                 VipTransaction::PAY_REFUND  => 'Refund',
                 VipTransaction::PAY_MANUAL  => 'Manual (Admin)',
             ],
-            'statuses' => [
-                VipTransaction::STATUS_UNPAID     => 'Menunggu Pembayaran',
-                VipTransaction::STATUS_PENDING    => 'Menunggu Konfirmasi',
-                VipTransaction::STATUS_WAITING    => 'Antre',
-                VipTransaction::STATUS_PROCESSING => 'Diproses',
-                VipTransaction::STATUS_SUCCESS    => 'Berhasil',
-                VipTransaction::STATUS_ERROR      => 'Gagal',
-                VipTransaction::STATUS_CANCELED   => 'Batal',
-            ],
+            'statuses' => VipTransaction::DISPLAY_STATUSES,
             'paymentGroups' => collect(config('payment_channels.groups', []))
                 ->mapWithKeys(fn (array $cfg, string $key) => [$key => (string) ($cfg['label'] ?? $key)])
                 ->all(),
@@ -117,7 +109,8 @@ class VipTransactionController extends Controller
                 'sell_price'   => $t->sell_price,
                 'cost_price'   => $t->cost_price,
                 'profit'       => $t->profit,
-                'status'         => $t->status,
+                'status'         => $t->display_status,
+                'fulfillment_status' => $t->status,
                 'is_final'       => $t->is_final,
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
@@ -277,7 +270,8 @@ class VipTransactionController extends Controller
                 'cost_price'      => $vipTransaction->cost_price,
                 'sell_price'      => $vipTransaction->sell_price,
                 'profit'          => $vipTransaction->profit,
-                'status'          => $vipTransaction->status,
+                'status'             => $vipTransaction->display_status,
+                'fulfillment_status' => $vipTransaction->status,
                 'note'            => $vipTransaction->note,
                 // Kredensial joki (zone/password) tidak boleh ikut ke respons JSON admin.
                 'meta'            => \Illuminate\Support\Arr::except((array) $vipTransaction->meta, ['zone', 'password', 'passwd', 'pin', 'secret', 'token']),
