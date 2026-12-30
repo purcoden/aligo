@@ -118,23 +118,43 @@
                             $refTotalPay = $hasPromoPay ? ((int) $promoDisplay['referencePrice'] * $qtyPay) : $sellTotalPay;
                             $discountTotalPay = max(0, $refTotalPay - $sellTotalPay);
                             $adminFeePay = (int) ($transaction->payment_fee ?? 0);
+                            $fxSnap = (!empty($meta['currency_snapshot']) && is_array($meta['currency_snapshot']))
+                                ? $meta['currency_snapshot']
+                                : null;
+                            $fxCode = $fxSnap['country_code'] ?? null;
+                            $fmtPay = static function (int $idrVal) use ($fxSnap, $fxCode): string {
+                                if ($fxSnap !== null && $fxCode !== null) {
+                                    $rate = (float) ($fxSnap['rate_idr_per_unit'] ?? 0);
+                                    $dec = (int) ($fxSnap['decimals'] ?? 2);
+                                    $sym = (string) ($fxSnap['currency_symbol'] ?? '');
+                                    if ($rate > 0) {
+                                        $factor = 10 ** $dec;
+                                        $conv = $idrVal > 0 ? ceil(($idrVal / $rate) * $factor - 1e-9) / $factor : 0.0;
+                                        return $sym . ' ' . number_format($conv, $dec, '.', ',');
+                                    }
+                                }
+                                return 'Rp ' . number_format($idrVal, 0, ',', '.');
+                            };
+                            $payTotalDisplay = $fxSnap
+                                ? ($fxSnap['display_total_label'] ?? $fmtPay((int) $transaction->payment_amount))
+                                : ('Rp ' . number_format($transaction->payment_amount, 0, ',', '.'));
                         @endphp
 
                         <dl class="ag-pay-breakdown">
                             <div class="ag-pay-breakdown__row">
                                 <dt>Harga Produk</dt>
-                                <dd>Rp {{ number_format($refTotalPay, 0, ',', '.') }}</dd>
+                                <dd>{{ $fmtPay($refTotalPay) }}</dd>
                             </div>
                             @if ($discountTotalPay > 0)
                                 <div class="ag-pay-breakdown__row ag-pay-breakdown__row--discount">
                                     <dt>Diskon Produk</dt>
-                                    <dd>-Rp {{ number_format($discountTotalPay, 0, ',', '.') }}</dd>
+                                    <dd>-{{ $fmtPay($discountTotalPay) }}</dd>
                                 </div>
                             @endif
                             @if ($adminFeePay > 0)
                                 <div class="ag-pay-breakdown__row">
                                     <dt>Biaya Admin</dt>
-                                    <dd>Rp {{ number_format($adminFeePay, 0, ',', '.') }}</dd>
+                                    <dd>{{ $fmtPay($adminFeePay) }}</dd>
                                 </div>
                             @endif
                         </dl>
@@ -143,11 +163,11 @@
                             <div class="ag-pay-unique" role="group" aria-label="Rincian nominal pembayaran">
                                 <div class="ag-pay-unique__row ag-pay-unique__row--code">
                                     <span>Kode unik</span>
-                                    <strong>+ Rp {{ number_format($uniqueCode, 0, ',', '.') }}</strong>
+                                    <strong>+ {{ $fmtPay($uniqueCode) }}</strong>
                                 </div>
                                 <div class="ag-pay-unique__total">
                                     <span>Total yang harus {{ $isQrisManual ? 'dibayar' : 'ditransfer' }}</span>
-                                    <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
+                                    <strong>{{ $payTotalDisplay }}</strong>
                                 </div>
                                 <p class="ag-pay-unique__note">
                                     Silakan {{ $isQrisManual ? 'bayar' : 'transfer' }} tepat sesuai total di atas.
@@ -156,7 +176,7 @@
                             </div>
                         @else
                             <p class="ag-pay-total__label">Total Pembayaran</p>
-                            <p class="ag-pay-total__value">Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</p>
+                            <p class="ag-pay-total__value" data-role="pay-total-display" @if ($fxSnap) data-currency-code="{{ $fxSnap['currency_code'] ?? '' }}" @endif>{{ $payTotalDisplay }}</p>
                         @endif
 
                         @if ($isGatewayUnpaid || $isManualUnpaid)
@@ -204,11 +224,11 @@
                             <div class="ag-verify__amounts">
                                 <div class="ag-verify__amount">
                                     <span>Tagihan</span>
-                                    <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>
+                                    <strong>{{ $payTotalDisplay }}</strong>
                                 </div>
                                 <div class="ag-verify__amount">
                                     <span>Anda kirim</span>
-                                    <strong>Rp {{ number_format((int) $transaction->transfer_amount, 0, ',', '.') }}</strong>
+                                    <strong>{{ $fmtPay((int) $transaction->transfer_amount) }}</strong>
                                 </div>
                             </div>
 
@@ -218,7 +238,7 @@
                                     <span>
                                         Nominal yang Anda tulis
                                         {{ $transaction->transfer_difference > 0 ? 'lebih' : 'kurang' }}
-                                        Rp {{ number_format(abs($transaction->transfer_difference), 0, ',', '.') }}
+                                        {{ $fmtPay(abs($transaction->transfer_difference)) }}
                                         dari tagihan. Tidak masalah — admin akan mengecek mutasi rekening sebelum
                                         memutuskan, Anda tidak perlu mengirim ulang kecuali memang ada yang keliru.
                                     </span>
@@ -282,7 +302,7 @@
                                     <li>Buka aplikasi m-banking, internet banking, atau ATM {{ strtoupper($meta['va_bank'] ?? '') }}.</li>
                                     <li>Pilih menu Transfer &rarr; Virtual Account.</li>
                                     <li>Masukkan nomor Virtual Account di atas.</li>
-                                    <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
+                                    <li>Pastikan nominal sesuai {{ $payTotalDisplay }}, lalu selesaikan pembayaran.</li>
                                 </ol>
                             @endif
 
@@ -310,13 +330,13 @@
                                 <ol class="ag-pay-steps">
                                     <li>Datangi gerai <strong>Alfamart, Pegadaian, atau Kantor Pos (Pos Indonesia)</strong> terdekat.</li>
                                     <li>Beri tahu kasir bahwa Anda ingin melakukan pembayaran <strong>Finpay / Duitku</strong> dengan kode pembayaran di atas.</li>
-                                    <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk sebagai bukti pembayaran.</li>
+                                    <li>Bayar sejumlah {{ $payTotalDisplay }}, lalu simpan struk sebagai bukti pembayaran.</li>
                                 </ol>
                             @else
                                 <ol class="ag-pay-steps">
                                     <li>Datangi gerai {{ ucfirst($meta['store'] ?? '') }} terdekat.</li>
                                     <li>Beri tahu kasir bahwa Anda ingin membayar dengan kode pembayaran di atas.</li>
-                                    <li>Bayar sejumlah Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu simpan struk.</li>
+                                    <li>Bayar sejumlah {{ $payTotalDisplay }}, lalu simpan struk.</li>
                                 </ol>
                             @endif
 
@@ -341,8 +361,31 @@
                                 <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS.</li>
                                 <li>Pilih menu Scan QR / Bayar.</li>
                                 <li>Arahkan kamera ke kode QR di atas.</li>
-                                <li>Pastikan nominal sesuai Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}, lalu selesaikan pembayaran.</li>
+                                <li>Pastikan nominal sesuai {{ $payTotalDisplay }}, lalu selesaikan pembayaran.</li>
                             </ol>
+
+                            @if (!empty($meta['catalog_country_code']) && strtoupper((string) $meta['catalog_country_code']) !== 'ID')
+                                @php
+                                    $xborderNetwork = \App\Support\InternationalCurrency::verifiedCrossBorderNetwork((string) $meta['catalog_country_code']);
+                                @endphp
+                                @if ($xborderNetwork !== null)
+                                    <div class="ag-pay-xborder-network" data-role="qris-xborder-network" data-country-code="{{ $xborderNetwork['country_code'] }}">
+                                        <p class="ag-pay-xborder-network__title">Jaringan QRIS Cross-Border Terverifikasi ({{ $xborderNetwork['network_name'] }})</p>
+                                        <div class="ag-pay-xborder-network__logos">
+                                            @foreach ($xborderNetwork['logos'] as $logoUrl)
+                                                <img src="{{ $logoUrl }}" alt="{{ $xborderNetwork['network_name'] }}" loading="lazy" decoding="async">
+                                            @endforeach
+                                        </div>
+                                        <p class="ag-pay-xborder-network__note">
+                                            Pindai kode QRIS asli di atas menggunakan aplikasi pembayaran yang terhubung dengan {{ $xborderNetwork['network_name'] }}.
+                                        </p>
+                                    </div>
+                                @else
+                                    <div class="ag-pay-qris-idr-note" data-role="qris-standard-note">
+                                        Pindai kode QRIS asli di atas menggunakan aplikasi pembayaran yang mendukung QRIS sesuai nominal yang tertera.
+                                    </div>
+                                @endif
+                            @endif
 
                         @elseif ($transaction->payment_group === VipTransaction::GROUP_EWALLET)
                             {{-- E-wallet Tripay bertipe REDIRECT: pembayaran diselesaikan di
@@ -398,7 +441,7 @@
                         <ol class="ag-pay-steps">
                             <li>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS, lalu pilih menu Scan QR.</li>
                             <li>Pindai kode QR di atas{{ !empty($meta['qris_manual_merchant_name']) ? ' dan pastikan nama merchant ' . $meta['qris_manual_merchant_name'] : '' }}.</li>
-                            <li>Masukkan nominal tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>@if ($uniqueCode > 0) <span class="ag-pay-hl">(sudah termasuk kode unik)</span>@endif, lalu selesaikan pembayaran.</li>
+                            <li>Masukkan nominal tepat <strong>{{ $payTotalDisplay }}</strong>@if ($uniqueCode > 0) <span class="ag-pay-hl">(sudah termasuk kode unik)</span>@endif, lalu selesaikan pembayaran.</li>
                             <li>Simpan bukti bayar, isi form konfirmasi di bawah, dan unggah buktinya.</li>
                         </ol>
 
@@ -429,7 +472,7 @@
                         @endif
 
                         <ol class="ag-pay-steps">
-                            <li>Transfer tepat <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>@if ($uniqueCode > 0) <span class="ag-pay-hl">(sudah termasuk kode unik)</span>@endif ke rekening di atas.</li>
+                            <li>Transfer tepat <strong>{{ $payTotalDisplay }}</strong>@if ($uniqueCode > 0) <span class="ag-pay-hl">(sudah termasuk kode unik)</span>@endif ke rekening di atas.</li>
                             <li>Simpan bukti transfer (screenshot/foto struk).</li>
                             <li>Isi form konfirmasi di bawah dan unggah bukti transfernya.</li>
                         </ol>
@@ -447,7 +490,7 @@
                             <p>Waktu pembayaran untuk pesanan ini sudah habis.</p>
                             <p class="ag-muted" style="font-size:13px">
                                 Sudah terlanjur {{ $isQrisManual ? 'membayar' : 'transfer' }}
-                                <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>?
+                                <strong>{{ $payTotalDisplay }}</strong>?
                                 Kirim bukti pembayaran Anda sebelum
                                 <strong>{{ $transaction->late_proof_deadline->translatedFormat('d F Y, H:i') }} WIB</strong>.
                                 Karena sudah melewati batas waktu, pembayaran Anda akan dicek manual oleh admin
@@ -490,7 +533,7 @@
                                     Sudah terlanjur {{ $isQrisManual ? 'membayar' : 'transfer' }}? Jangan bayar ulang.
                                     Hubungi kami dengan menyebutkan nomor referensi
                                     <span class="ag-mono">{{ $transaction->reference }}</span>
-                                    dan nominal <strong>Rp {{ number_format($transaction->payment_amount, 0, ',', '.') }}</strong>,
+                                    dan nominal <strong>{{ $payTotalDisplay }}</strong>,
                                     supaya pembayaran Anda bisa segera kami cek.
                                 </p>
                                 <a class="ag-btn ag-btn--ghost ag-btn--block" style="margin-top:8px"

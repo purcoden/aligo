@@ -53,6 +53,11 @@ Route::get('/', [StorefrontController::class, 'home'])->name('storefront.home');
 Route::get('/katalog/cari', [StorefrontController::class, 'search'])
     ->name('storefront.search');
 
+// Preferensi negara & mata uang dari Country Selector Navbar (pilihan manual persisten).
+Route::post('/preferensi-negara', [StorefrontController::class, 'setCountryPreference'])
+    ->middleware('throttle:60,1,storefront-country-pref:')
+    ->name('storefront.country.set');
+
 // Binding eksplisit ke kolom slug; binding default {serviceCategory} milik
 // panel admin tetap memakai id dan tidak ikut berubah.
 // Fallback ->missing() hanya melakukan 301 redirect bila slug yang diminta

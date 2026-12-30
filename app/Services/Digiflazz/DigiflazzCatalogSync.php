@@ -38,6 +38,64 @@ class DigiflazzCatalogSync
     /** Kategori Digiflazz untuk produk Paket SMS & Telpon (dipisah dari Pulsa & Data). */
     public const TELPON_SMS_CATEGORY = 'Paket SMS & Telpon';
 
+    /**
+     * Nilai `provider_type` Digiflazz yang menandakan SKU Game non-Indonesia / internasional.
+     * SKU baru dengan tipe ini WAJIB diisolasi (country_scope = INTL, is_active = false,
+     * tidak otomatis ditautkan ke kategori Indonesia) hingga lolos proses whitelist resmi.
+     *
+     * @var array<int, string>
+     */
+    public const INTERNATIONAL_PROVIDER_TYPES = [
+        'global',
+        'malaysia',
+        'singapore',
+        'singapura',
+        'thailand',
+        'japan',
+        'jepang',
+        'korea',
+        'korea selatan',
+        'south korea',
+        'china',
+        'tiongkok',
+        'philippines',
+        'filipina',
+        'vietnam',
+        'brazil',
+        'russia',
+        'usa',
+        'turkey',
+        'myanmar',
+        'cambodia',
+        'laos',
+        'hong kong',
+        'taiwan',
+    ];
+
+    /** Deteksi apakah SKU Digiflazz termasuk region internasional/non-Indonesia (termasuk tipe majemuk seperti "Membership Malaysia"). */
+    public static function isInternationalType(string $kind, string $providerType): bool
+    {
+        if ($kind !== VipService::KIND_GAME) {
+            return false;
+        }
+
+        $norm = mb_strtolower(trim($providerType));
+        if ($norm === '') {
+            return false;
+        }
+
+        if (in_array($norm, self::INTERNATIONAL_PROVIDER_TYPES, true)) {
+            return true;
+        }
+
+        $escaped = array_map(
+            static fn (string $token): string => str_replace('\ ', '\s+', preg_quote($token, '/')),
+            self::INTERNATIONAL_PROVIDER_TYPES
+        );
+
+        return preg_match('/\b(?:' . implode('|', $escaped) . ')\b/u', $norm) === 1;
+    }
+
     /** Label kategori terpisah per operator untuk Paket SMS & Telpon. */
     public static function telponSmsCategoryName(string $brand): string
     {
@@ -116,9 +174,13 @@ class DigiflazzCatalogSync
 
             if (!$current) {
                 $create++;
-                $name = ServiceCategory::normalizeCategoryName($m['category'], $m['kind']);
-                if (!ServiceCategory::where('kind', $m['kind'])->where('name', $name)->exists()) {
-                    $newCategories[$m['kind'] . '|' . $name] = true;
+                $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
+                $isIntl = self::isInternationalType($m['kind'], (string) ($m['provider_type'] ?? ''));
+                if (!$excluded && !$isIntl) {
+                    $name = ServiceCategory::normalizeCategoryName($m['category'], $m['kind']);
+                    if (!ServiceCategory::where('kind', $m['kind'])->where('name', $name)->exists()) {
+                        $newCategories[$m['kind'] . '|' . $name] = true;
+                    }
                 }
 
                 continue;
@@ -131,7 +193,8 @@ class DigiflazzCatalogSync
             if ($current->status !== 'available' && $m['status'] === 'available') {
                 $becameAvailable++;
                 $excluded = self::isExcludedProduct($m['name'], (string) ($m['meta']['provider_brand'] ?? $m['category']), $sku);
-                $reactivate += (!$excluded && !$current->is_active && $this->wasAutoInactive($current) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) ? 1 : 0;
+                $manualDeactivated = isset(((array) $current->meta)['manual_deactivated']);
+                $reactivate += (!$excluded && !$manualDeactivated && !$current->is_active && $this->wasAutoInactive($current) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) ? 1 : 0;
             } elseif ($current->status === 'available' && $m['status'] !== 'available') {
                 $becameUnavailable++;
             }
@@ -200,12 +263,15 @@ class DigiflazzCatalogSync
                     }
                     $autoActivateNew = (bool) config('digiflazz.auto_activate_new_skus', false);
                     $isInquiry = self::isInquirySku($m['name'], $sku, $m['price_basic']);
+                    $isIntl = self::isInternationalType($m['kind'], (string) ($m['provider_type'] ?? ''));
                     $svc = new VipService([
                         'provider' => VipService::PROVIDER_DIGIFLAZZ,
                         'code' => $sku,
-                        // SKU baru dari Digiflazz default nonaktif (staging/pending_approval)
-                        // agar cron sinkronisasi tidak otomatis menayangkan kandidat HOLD/unverified.
-                        'is_active' => $autoActivateNew && !$excluded && $m['status'] === 'available' && !$isInquiry,
+                        'country_scope' => $isIntl ? VipService::SCOPE_INTL : VipService::SCOPE_ID,
+                        // SKU baru dari Digiflazz default nonaktif (staging/pending_approval).
+                        // SKU internasional baru SELALU nonaktif meski auto_activate_new_skus=true
+                        // agar tidak pernah otomatis masuk whitelist tanpa audit.
+                        'is_active' => !$isIntl && $autoActivateNew && !$excluded && $m['status'] === 'available' && !$isInquiry,
                         'margin_type' => $defaultMargin['type'],
                         'margin_value' => $defaultMargin['value'],
                     ]);
@@ -215,6 +281,8 @@ class DigiflazzCatalogSync
 
                     if ($excluded) {
                         $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'excluded_product']);
+                    } elseif ($isIntl) {
+                        $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'intl_whitelist_required']);
                     } elseif (!$autoActivateNew) {
                         $svc->meta = array_merge((array) $svc->meta, ['manual_deactivated' => 'pending_approval']);
                     } elseif ($m['status'] !== 'available' && !$isInquiry) {
@@ -232,7 +300,7 @@ class DigiflazzCatalogSync
                         $meta['manual_deactivated'] = 'excluded_product';
                         $svc->meta = $meta;
                         $svc->is_active = false;
-                    } elseif (!$svc->is_active && $m['status'] === 'available' && $this->wasAutoInactive($svc) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
+                    } elseif (!$svc->is_active && $m['status'] === 'available' && !isset(((array) $svc->meta)['manual_deactivated']) && $this->wasAutoInactive($svc) && !self::isInquirySku($m['name'], $sku, $m['price_basic'])) {
                         $meta = (array) $svc->meta;
                         unset($meta['auto_inactive'], $meta['review']);
                         $svc->meta = $meta;
@@ -273,7 +341,9 @@ class DigiflazzCatalogSync
                 }
 
                 // Tautkan ke kategori hanya bila belum ada tautan (kurasi admin dihormati).
-                if (!$svc->service_category_id && $this->linkCategory($svc, (string) ($m['meta']['provider_brand'] ?? ''), $stats)) {
+                // SKU internasional (country_scope = INTL) TIDAK pernah ditautkan otomatis
+                // ke kategori Indonesia; pemetaan negara dikelola lewat whitelist resmi.
+                if (!$svc->service_category_id && $svc->country_scope !== VipService::SCOPE_INTL && $this->linkCategory($svc, (string) ($m['meta']['provider_brand'] ?? ''), $stats)) {
                     $stats['linked']++;
                 }
             }
@@ -442,7 +512,7 @@ class DigiflazzCatalogSync
     public function reviewCatalog(bool $write): array
     {
         $rows = VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->get();
-        $uncategorized = $rows->whereNull('service_category_id');
+        $uncategorized = $rows->filter(fn (VipService $s) => $s->service_category_id === null && $s->country_scope !== VipService::SCOPE_INTL);
         $unavailable = $rows->filter(fn (VipService $s) => $s->is_active && $s->status === 'empty'
             && !self::isInquirySku((string) $s->name, (string) $s->code, (int) $s->price_basic));
         $inquiry = $rows->filter(fn (VipService $s) => $s->is_active && self::isInquirySku((string) $s->name, (string) $s->code, (int) $s->price_basic));
@@ -626,7 +696,14 @@ class DigiflazzCatalogSync
 
         $oldMeta = (array) ($svc->meta ?? []);
 
-        foreach (['name' => 'provider_name', 'note' => 'provider_note', 'category' => 'provider_brand'] as $col => $metaKey) {
+        // SKU internasional (country_scope = INTL) tidak boleh ditimpa kolom category-nya
+        // oleh brand mentah Digiflazz (mis. "MOBILE LEGENDS"), agar isolasi negara tetap utuh.
+        $preserveCols = ['name' => 'provider_name', 'note' => 'provider_note', 'category' => 'provider_brand'];
+        if ($svc->country_scope === VipService::SCOPE_INTL) {
+            unset($attrs['category'], $preserveCols['category']);
+        }
+
+        foreach ($preserveCols as $col => $metaKey) {
             $uncustomized = array_key_exists($metaKey, $oldMeta) && (string) $svc->{$col} === (string) $oldMeta[$metaKey];
             if (!$uncustomized) {
                 unset($attrs[$col]);

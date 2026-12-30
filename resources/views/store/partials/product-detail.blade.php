@@ -28,6 +28,7 @@
                     <div class="product-hero__avatar-outer">
                         <div class="product-hero__avatar-wrap">
                             <div class="product-hero__avatar">
+                                @include('store.partials.country-flag-badge', ['category' => $category])
                                 <img src="{{ $detail['image'] }}" alt="{{ $seoName ?? $category->label }}" fetchpriority="high" decoding="async">
                             </div>
                         </div>

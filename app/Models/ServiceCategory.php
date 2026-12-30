@@ -8,6 +8,7 @@ use App\Support\Media;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -19,6 +20,7 @@ class ServiceCategory extends Model
 
     protected $fillable = [
         'kind',
+        'country_code',
         'name',
         'provider_brand',
         'label',
@@ -93,6 +95,55 @@ class ServiceCategory extends Model
     public function services(): HasMany
     {
         return $this->hasMany(VipService::class, 'service_category_id');
+    }
+
+    /**
+     * Relasi many-to-many ke VipService untuk kategori katalog internasional per
+     * negara tujuan (mis. SKU Global yang dipetakan ke MY/TH/SG/JP tanpa
+     * menduplikasi baris di vip_services).
+     */
+    public function mappedServices(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            VipService::class,
+            'service_country_mappings',
+            'service_category_id',
+            'vip_service_id'
+        )
+            ->withPivot(['country_code', 'region_badge', 'region_note', 'is_active'])
+            ->wherePivot('is_active', true)
+            ->where('vip_services.country_scope', VipService::SCOPE_INTL);
+    }
+
+    /**
+     * Metadata badge bendera negara untuk kartu & hero produk internasional.
+     * SELALU null untuk produk Indonesia (country_code null atau 'ID') agar
+     * tampilan produk Indonesia tetap 100% identik tanpa badge negara.
+     *
+     * @return array{code: string, name: string, short_label: string, aria_label: string}|null
+     */
+    public function getCountryBadgeAttribute(): ?array
+    {
+        $code = strtoupper(trim((string) ($this->country_code ?? '')));
+        if ($code === '' || $code === 'ID') {
+            return null;
+        }
+
+        $countries = (array) config('international_catalog.countries', []);
+        $meta = $countries[$code] ?? null;
+        if (! is_array($meta) || ! ($meta['enabled'] ?? false)) {
+            return null;
+        }
+
+        $name = (string) ($meta['name'] ?? $code);
+        $short = (string) ($meta['short_label'] ?? $code);
+
+        return [
+            'code'        => $code,
+            'name'        => $name,
+            'short_label' => $short,
+            'aria_label'  => "Region {$name} ({$short})",
+        ];
     }
 
     /**
@@ -172,7 +223,29 @@ class ServiceCategory extends Model
             $query->where('service_categories.name', 'NOT LIKE', '%' . $pattern . '%');
         }
 
-        return $query->whereHas('services', fn($sub) => $sub->listable());
+        if (! ServiceCountryMapping::tableExists()) {
+            return $query->whereHas('services', fn($sub) => $sub->listable());
+        }
+
+        return $query->where(function ($subQuery) {
+            $subQuery->where(function ($idCat) {
+                $idCat->where(function ($c) {
+                    $c->whereNull('service_categories.country_code')
+                        ->orWhere('service_categories.country_code', '')
+                        ->orWhere('service_categories.country_code', VipService::SCOPE_ID);
+                })->whereHas('services', fn ($sub) => $sub->listable()->where(function ($s) {
+                    $s->whereNull('vip_services.country_scope')
+                        ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
+                }));
+            })->orWhere(function ($intlCat) {
+                $intlCat->whereNotNull('service_categories.country_code')
+                    ->where('service_categories.country_code', '!=', '')
+                    ->where('service_categories.country_code', '!=', VipService::SCOPE_ID)
+                    ->whereHas('mappedServices', fn ($sub) => $sub
+                        ->listable()
+                        ->whereColumn('service_country_mappings.country_code', 'service_categories.country_code'));
+            });
+        });
     }
 
     /*

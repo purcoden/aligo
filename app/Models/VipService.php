@@ -18,6 +18,9 @@ class VipService extends Model
     public const PROVIDER_VIPAYMENT = 'vipayment';
     public const PROVIDER_DIGIFLAZZ = 'digiflazz';
 
+    public const SCOPE_ID   = 'ID';
+    public const SCOPE_INTL = 'INTL';
+
     protected $fillable = [
         'kind',
         'provider',
@@ -26,6 +29,7 @@ class VipService extends Model
         'category',
         'provider_category',
         'provider_type',
+        'country_scope',
         'seller_name',
         'name',
         'note',
@@ -556,7 +560,7 @@ class VipService extends Model
      */
     public function scopeDisplayable(Builder $query): Builder
     {
-        return $this->scopeListable($query)->where('status', 'available');
+        return $this->scopeListable($query)->where('vip_services.status', 'available');
     }
 
     /**
@@ -604,11 +608,35 @@ class VipService extends Model
     public function scopeListable(Builder $query): Builder
     {
         return $query
-            ->where('is_active', true)
-            ->whereIn('provider', static::operationalProviders())
+            ->where('vip_services.is_active', true)
+            ->whereIn('vip_services.provider', static::operationalProviders())
             ->where(fn(Builder $q) => $q
-                ->whereNull('meta->joki')
-                ->orWhere('meta->joki', false));
+                ->whereNull('vip_services.meta->joki')
+                ->orWhere('vip_services.meta->joki', false));
+    }
+
+    /**
+     * Relasi pemetaan negara untuk SKU internasional (MY, TH, SG, dst.).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\ServiceCountryMapping, $this>
+     */
+    public function countryMappings(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServiceCountryMapping::class, 'vip_service_id');
+    }
+
+    /**
+     * Scope filter SKU internasional berdasarkan kode negara pada service_country_mappings.
+     */
+    public function scopeForCountry(Builder $query, string $countryCode): Builder
+    {
+        $code = strtoupper(trim($countryCode));
+
+        return $this->scopeListable($query)
+            ->where('country_scope', self::SCOPE_INTL)
+            ->whereHas('countryMappings', fn (Builder $m) => $m
+                ->where('country_code', $code)
+                ->where('is_active', true));
     }
 
     /** @param array<string, mixed> $filters */

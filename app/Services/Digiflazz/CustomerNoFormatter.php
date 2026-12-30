@@ -80,12 +80,19 @@ class CustomerNoFormatter
             return $transaction->kind === VipService::KIND_GAME ? 'game_id' : 'generic';
         }
 
-        $explicit = $service->effectiveInputType();
+        // Prioritaskan kategori konteks checkout (catalog_category_id pada meta) bila ada,
+        // agar shared Global SKU lintas negara selalu mengikuti input_type kategori tujuan.
+        $checkoutCatId = data_get($transaction->meta, 'catalog_category_id');
+        $contextCategory = $checkoutCatId !== null
+            ? \App\Models\ServiceCategory::find((int) $checkoutCatId)
+            : null;
+        $category = $contextCategory ?? $service->serviceCategory;
+
+        $explicit = $service->input_type ?: ($category?->input_type ?: null);
         if ($explicit !== null && $explicit !== '') {
             return $explicit;
         }
 
-        $category = $service->serviceCategory;
         if ($category !== null) {
             $resolved = ProductInputResolver::presetKey($category, collect([$service]), $service->nicknameLookup());
             if ($resolved !== 'generic') {

@@ -1,0 +1,154 @@
+/* ==========================================================================
+   ALIGO Country Selector Navbar (Desktop & Mobile — Pojok Kanan Atas)
+   ========================================================================== */
+.ag-country-sel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ag-country-sel__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ag-country-sel__btn:hover,
+.ag-country-sel.is-open .ag-country-sel__btn {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(30, 41, 59, 0.92);
+}
+
+.ag-country-sel__btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.ag-flag-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.ag-country-sel__code {
+  display: inline-block;
+}
+
+.ag-country-sel__caret {
+  opacity: 0.75;
+  transition: transform 0.16s ease;
+}
+
+.ag-country-sel.is-open .ag-country-sel__caret {
+  transform: rotate(180deg);
+}
+
+.ag-country-sel__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 224px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #0f172a;
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55);
+  z-index: 1200;
+}
+
+.ag-country-sel__header {
+  padding: 6px 10px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  margin-bottom: 4px;
+}
+
+.ag-country-sel__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e2e8f0;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ag-country-sel__item:hover {
+  background: rgba(56, 189, 248, 0.12);
+  color: #ffffff;
+}
+
+.ag-country-sel__item.is-active {
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+}
+
+.ag-country-sel__item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ag-country-sel__item-info strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ag-country-sel__item-info small {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.2;
+}
+
+.ag-country-sel__check {
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .ag-country-sel__btn {
+    height: 32px;
+    padding: 0 7px;
+    gap: 5px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  .ag-country-sel__btn .ag-flag-icon {
+    width: 18px;
+    height: 12px;
+  }
+
+  .ag-country-sel__menu {
+    min-width: 210px;
+    right: 0;
+  }
+}

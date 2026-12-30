@@ -74,6 +74,44 @@ class StorefrontController extends Controller
         return view('store.home', $data);
     }
 
+    /**
+     * Simpan pilihan negara & mata uang manual dari Country Selector Navbar.
+     * Prioritas tertinggi di atas deteksi otomatis, persisten lewat session + cookie 180 hari.
+     */
+    public function setCountryPreference(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'country' => ['required', 'string', \Illuminate\Validation\Rule::in(\App\Support\UserCountryResolver::supportedCodes())],
+        ]);
+
+        $code = strtoupper(trim((string) $data['country']));
+        if ($request->hasSession()) {
+            $request->session()->put(\App\Support\UserCountryResolver::SESSION_KEY, $code);
+            $request->session()->put(\App\Support\UserCountryResolver::SESSION_MANUAL_KEY, true);
+        }
+
+        $option = \App\Support\UserCountryResolver::options()[$code];
+        $currency = \App\Support\InternationalCurrency::forStorefront($code);
+
+        $cookie = cookie(
+            \App\Support\UserCountryResolver::COOKIE_NAME,
+            $code,
+            60 * 24 * 180, // 180 hari
+            '/',
+            null,
+            $request->isSecure(),
+            false, // terbaca JS untuk sinkronisasi navbar/client
+            false,
+            'Lax'
+        );
+
+        return response()->json([
+            'country'   => $option,
+            'currency'  => $currency,
+            'persisted' => true,
+        ])->withCookie($cookie);
+    }
+
     /** Batas kartu pada section "Baru Dirilis". */
     private const NEW_RELEASE_LIMIT = 12;
 
@@ -227,17 +265,43 @@ class StorefrontController extends Controller
     public function search(Request $request): JsonResponse
     {
         $items = Cache::remember(self::SEARCH_INDEX_CACHE_KEY, now()->addMinutes(10), function () {
+            $hasCountryMappings = \App\Models\ServiceCountryMapping::tableExists();
+            $with = [
+                'catalogFilter', // cegah N+1 filter_label atas ratusan kategori
+                // Hanya produk aktif & tersedia (displayable) non-INTL yang ikut diindeks
+                // pada kategori Indonesia agar SKU INTL tidak pernah membocorkan keyword/min_price.
+                'services' => function ($q) use ($hasCountryMappings) {
+                    $q->displayable();
+                    if ($hasCountryMappings) {
+                        $q->where(function ($w) {
+                            $w->whereNull('vip_services.country_scope')
+                                ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
+                        })->select(['id', 'service_category_id', 'country_scope', 'name', 'code', 'category', 'sell_price']);
+                    } else {
+                        $q->select(['id', 'service_category_id', 'name', 'code', 'category', 'sell_price']);
+                    }
+                },
+            ];
+            if ($hasCountryMappings) {
+                $with['mappedServices'] = fn($q) => $q->displayable()->select(['vip_services.id', 'vip_services.service_category_id', 'vip_services.country_scope', 'vip_services.name', 'vip_services.code', 'vip_services.category', 'vip_services.sell_price']);
+            }
+
             return ServiceCategory::query()
                 ->storefront()
                 ->ordered()
-                ->with([
-                    'catalogFilter', // cegah N+1 filter_label atas ratusan kategori
-                    // Hanya produk aktif & tersedia (displayable) yang ikut diindeks agar
-                    // produk nonaktif/habis tidak muncul sebagai hasil cari nama produk.
-                    'services' => fn($q) => $q->displayable()->select(['id', 'service_category_id', 'name', 'code', 'category', 'sell_price']),
-                ])
+                ->with($with)
                 ->get()
-                ->map(function (ServiceCategory $category): array {
+                ->map(function (ServiceCategory $category) use ($hasCountryMappings): array {
+                    $isIntlCategory = $hasCountryMappings
+                        && filled($category->country_code)
+                        && strtoupper((string) $category->country_code) !== VipService::SCOPE_ID;
+                    $indexedServices = $isIntlCategory
+                        ? $category->mappedServices->filter(
+                            fn (VipService $s) => strtoupper((string) ($s->pivot->country_code ?? '')) === strtoupper((string) $category->country_code)
+                        )->values()
+                        : $category->services->filter(
+                            fn (VipService $s) => ($s->country_scope ?? VipService::SCOPE_ID) !== VipService::SCOPE_INTL
+                        )->values();
                     $baseHaystack = ' ' . SearchKeywords::normalize(implode(' ', array_filter([
                         $category->name,
                         $category->label,
@@ -256,7 +320,7 @@ class StorefrontController extends Controller
                     // Sertakan nama produk aktif & tersedia dari Digiflazz agar produk baru
                     // langsung bisa ditemukan lewat pencarian publik berdasarkan namanya.
                     $productKeywordsAdded = 0;
-                    foreach ($category->services as $service) {
+                    foreach ($indexedServices as $service) {
                         $serviceNorm = SearchKeywords::normalize(ServiceLabel::clean((string) $service->name));
                         if ($serviceNorm === '' || isset($keywords[$serviceNorm]) || str_contains($baseHaystack, ' ' . $serviceNorm . ' ')) {
                             continue;
@@ -268,7 +332,7 @@ class StorefrontController extends Controller
                         }
                     }
 
-                    $minPrice = $category->services->min('sell_price');
+                    $minPrice = $indexedServices->min('sell_price');
 
                     return [
                         'name'      => $category->label,
@@ -586,7 +650,17 @@ class StorefrontController extends Controller
             return $this->checkPlnCustomer($request);
         }
 
-        // Cek ID memakai layanan khusus VIP Reseller (terpisah dari fulfillment Digiflazz).
+        // Cek ID memakai layanan khusus VIP Reseller (resolver Indonesia).
+        // Kategori internasional (MY/SG/TH/JP) tidak menggunakan resolver Indonesia
+        // agar akun sah luar negeri tidak ditolak keliru.
+        $isIntlCategory = filled($category->country_code)
+            && strtoupper((string) $category->country_code) !== VipService::SCOPE_ID;
+        if ($isIntlCategory) {
+            return response()->json([
+                'message' => "Cek ID otomatis belum tersedia untuk {$category->label}. Lanjutkan pesanan dan pastikan ID serta region akun sudah sesuai.",
+            ], 422);
+        }
+
         $candidate = \App\Services\VipReseller\VipResellerNicknameService::isEnabled()
             ? $category->services()->listable()->first()?->nicknameLookup()
             : null;
@@ -694,9 +768,31 @@ class StorefrontController extends Controller
 
         // Nominal berstatus empty ikut dimuat (tampil "Habis", tidak bisa dipilih);
         // urutan: yang tersedia dulu, baru yang habis, masing-masing termurah dulu.
-        $services = $category->services()->listable()
-            ->orderBy('sell_price')
-            ->get();
+        // Untuk kategori internasional per negara tujuan (country_code terisi != ID),
+        // daftar SKU WAJIB dibaca eksklusif dari service_country_mappings dengan kode
+        // negara yang cocok dan country_scope=INTL (tanpa fallback ke services()).
+        // Kategori Indonesia hanya menampilkan SKU non-INTL agar tidak pernah bocor.
+        $countryCode = strtoupper(trim((string) ($category->country_code ?? '')));
+        $hasIntlSchema = \App\Models\ServiceCountryMapping::tableExists();
+
+        if ($hasIntlSchema && $countryCode !== '' && $countryCode !== VipService::SCOPE_ID) {
+            $services = $category->mappedServices()
+                ->wherePivot('country_code', $countryCode)
+                ->listable()
+                ->orderBy('sell_price')
+                ->get()
+                ->unique('id')
+                ->values();
+        } else {
+            $query = $category->services()->listable();
+            if ($hasIntlSchema) {
+                $query->where(function ($q) {
+                    $q->whereNull('vip_services.country_scope')
+                        ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
+                });
+            }
+            $services = $query->orderBy('sell_price')->get();
+        }
 
         // Kategori aktif yang kehabisan stok di sisi provider tidak punya apa pun
         // untuk ditawarkan; 404 lebih jujur daripada halaman pesan tanpa nominal.
@@ -845,9 +941,42 @@ class StorefrontController extends Controller
 
     private function lowestPriceSub()
     {
+        if (! \App\Models\ServiceCountryMapping::tableExists()) {
+            return VipService::query()
+                ->selectRaw('MIN(vip_services.sell_price)')
+                ->whereColumn('vip_services.service_category_id', 'service_categories.id')
+                ->displayable();
+        }
+
         return VipService::query()
-            ->selectRaw('MIN(sell_price)')
-            ->whereColumn('vip_services.service_category_id', 'service_categories.id')
+            ->selectRaw('MIN(vip_services.sell_price)')
+            ->where(function ($q) {
+                $q->where(function ($idQ) {
+                    $idQ->where(function ($c) {
+                        $c->whereNull('service_categories.country_code')
+                            ->orWhere('service_categories.country_code', '')
+                            ->orWhere('service_categories.country_code', VipService::SCOPE_ID);
+                    })
+                        ->whereColumn('vip_services.service_category_id', 'service_categories.id')
+                        ->where(function ($s) {
+                            $s->whereNull('vip_services.country_scope')
+                                ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
+                        });
+                })->orWhere(function ($intlQ) {
+                    $intlQ->whereNotNull('service_categories.country_code')
+                        ->where('service_categories.country_code', '!=', '')
+                        ->where('service_categories.country_code', '!=', VipService::SCOPE_ID)
+                        ->where('vip_services.country_scope', VipService::SCOPE_INTL)
+                        ->whereExists(function ($sub) {
+                            $sub->selectRaw('1')
+                                ->from('service_country_mappings')
+                                ->whereColumn('service_country_mappings.vip_service_id', 'vip_services.id')
+                                ->whereColumn('service_country_mappings.service_category_id', 'service_categories.id')
+                                ->whereColumn('service_country_mappings.country_code', 'service_categories.country_code')
+                                ->where('service_country_mappings.is_active', true);
+                        });
+                });
+            })
             ->displayable();   // harga tampilan; tidak berarti bisa dibeli
     }
 
@@ -873,12 +1002,33 @@ class StorefrontController extends Controller
         $lookup = $services->first()?->nicknameLookup();
         $fields = $this->accountFieldsPayload($category, $services, $lookup);
 
+        $countryBadge = $category->country_badge;
+        $countryMeta = $countryBadge !== null
+            ? config('international_catalog.countries.' . $countryBadge['code'])
+            : null;
+
+        // Strict Country Currency Isolation:
+        // Mata uang tampilan halaman produk SELALU mengikuti negara aktif pada
+        // Country Selector Navbar (ID -> IDR/null, MY -> MYR, TH -> THB, SG -> SGD,
+        // JP -> JPY, KR -> KRW) agar tidak ada kebocoran mata uang antarnegara.
+        $activeUserCountry = \App\Support\UserCountryResolver::resolve(request());
+        $displayCountryCode = $activeUserCountry['code'] !== 'ID'
+            ? $activeUserCountry['code']
+            : null;
+
         return array_merge($fields, [
-            'slug'       => $category->slug,
-            'name'       => $category->label,
-            'kind'       => $category->kind,
-            'kindLabel'  => $category->filter_label,
-            'image'      => $category->image_url ?: $category->display_image,
+            'slug'              => $category->slug,
+            'name'              => $category->label,
+            'kind'              => $category->kind,
+            'kindLabel'         => $category->filter_label,
+            'countryCode'       => $countryBadge['code'] ?? null,
+            'countryBadge'      => $countryBadge,
+            'currency'          => $displayCountryCode !== null
+                ? \App\Support\InternationalCurrency::forStorefront($displayCountryCode)
+                : null,
+            'regionAlert'       => is_array($countryMeta) ? ($countryMeta['region_alert'] ?? null) : null,
+            'paymentDisclaimer' => null,
+            'image'             => $category->image_url ?: $category->display_image,
             'instantIconHtml' => ServiceLabel::iconHtml('bolt', 'pp-nominal-btn__instant-icon'),
 
             // Ringkasan keterangan provider yang benar-benar perlu diketahui
@@ -897,10 +1047,10 @@ class StorefrontController extends Controller
             // verifikasi yang mustahil dan pesanan game tidak bisa dibuat.
             'nicknameUrl' => in_array($category->slug, ['pln', 'pln-pascabayar'], true)
                 ? route('storefront.check-id', $category->slug)
-                : (($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null),
+                : (($countryBadge === null && $lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])) ? route('storefront.check-id', $category->slug) : null),
             'requireCheck' => in_array($category->slug, ['pln', 'pln-pascabayar'], true)
                 ? true
-                : ($lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])),
+                : ($countryBadge === null && $lookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($lookup['code'])),
             'isPlnInquiry' => in_array($category->slug, ['pln', 'pln-pascabayar'], true),
             'plnPostpaid'  => $category->slug === 'pln-pascabayar'
                 ? (function () use ($services) {

@@ -4,6 +4,7 @@
    data-tgz-name="{{ strtolower($category->label . ' ' . ($category->subtitle ?? '')) }}"
    draggable="false">
     <div class="tgz-pcard__media">
+        @include('store.partials.country-flag-badge', ['category' => $category])
         <img class="tgz-pcard__poster"
              src="{{ $category->display_image }}" data-fit="{{ $category->image_fit }}"
              alt="" width="480" height="600"

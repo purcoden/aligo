@@ -7,6 +7,8 @@ use App\Mail\NewOrderAdminMail;
 use App\Mail\OrderInvoiceMail;
 use App\Models\Customer;
 use App\Models\ManualTransferAccount;
+use App\Models\ServiceCategory;
+use App\Models\ServiceCountryMapping;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Fulfillment\OrderAccess;
@@ -197,12 +199,18 @@ class CheckoutController extends Controller
 
         // Aturan validasi "target"/"zone" mengikuti input_type layanan — satu
         // sumber dengan UI storefront (App\Support\DataTujuanField + ProductInputResolver).
-        // Layanan diambil lebih dulu; Rule::exists tetap menjaga id valid.
+        // Bila category_slug dikirim (halaman produk Indonesia/Internasional), kategori
+        // tersebut ikut menjadi acuan input_type untuk SKU Global lintas negara.
         $preService = VipService::with('serviceCategory')->find($request->input('service_id'));
-        $inputType = $preService?->effectiveInputType();
-        if ($inputType === null && $preService !== null && $preService->serviceCategory !== null) {
+        $requestedSlug = trim((string) $request->input('category_slug', ''));
+        $preCategory = $requestedSlug !== ''
+            ? ServiceCategory::where('slug', $requestedSlug)->first()
+            : null;
+        $effectiveCategory = $preCategory ?? $preService?->serviceCategory;
+        $inputType = $preService?->input_type ?: ($effectiveCategory?->input_type ?: null);
+        if ($inputType === null && $preService !== null && $effectiveCategory !== null) {
             $inputType = \App\Support\ProductInputResolver::presetKey(
-                $preService->serviceCategory,
+                $effectiveCategory,
                 collect([$preService]),
                 $preService->nicknameLookup()
             );
@@ -216,6 +224,8 @@ class CheckoutController extends Controller
 
         $data = $request->validate([
             'service_id'      => ['required', Rule::exists('vip_services', 'id')],
+            'category_slug'   => ['nullable', 'string', 'max:120'],
+            'country_code'    => ['nullable', 'string', 'max:8'],
             'target'          => $targetZone['target'],
             'zone'            => $targetZone['zone'],
             'additional_data' => 'nullable|string|max:500',
@@ -323,8 +333,71 @@ class CheckoutController extends Controller
         // apa yang ditampilkan storefront: service_id berurutan dan bisa
         // ditebak, jadi layanan yang disembunyikan (joki, kategori nonaktif,
         // kategori terblokir seperti Vilog) tidak boleh bisa dipesan lewat
-        // POST langsung. Sama persis dengan StorefrontController::product().
-        $category = $service->serviceCategory;
+        // POST langsung. Untuk katalog internasional multi-negara, konteks
+        // category_slug / country_code divalidasi langsung terhadap
+        // service_country_mappings agar SKU Global lintas negara tetap konsisten
+        // di secondary country dan tidak bisa dimanipulasi lintas negara.
+        $requestedSlug = trim((string) ($data['category_slug'] ?? ''));
+        $requestedCountry = strtoupper(trim((string) ($data['country_code'] ?? '')));
+        $checkoutCountryCode = null;
+        $checkoutCategory = null;
+
+        if ($requestedSlug !== '') {
+            $checkoutCategory = ServiceCategory::where('slug', $requestedSlug)->first();
+            if ($checkoutCategory === null) {
+                throw ValidationException::withMessages(['category_slug' => 'Kategori produk tidak ditemukan.']);
+            }
+
+            $catCountry = strtoupper(trim((string) ($checkoutCategory->country_code ?? '')));
+            if ($catCountry !== '' && $catCountry !== VipService::SCOPE_ID) {
+                if ($requestedCountry !== '' && $requestedCountry !== $catCountry) {
+                    throw ValidationException::withMessages(['country_code' => 'Kode negara tidak cocok dengan kategori produk.']);
+                }
+
+                $hasMapping = $service->country_scope === VipService::SCOPE_INTL
+                    && ServiceCountryMapping::tableExists()
+                    && ServiceCountryMapping::query()
+                        ->where('service_category_id', $checkoutCategory->id)
+                        ->where('vip_service_id', $service->id)
+                        ->where('country_code', $catCountry)
+                        ->where('is_active', true)
+                        ->exists();
+
+                if (! $hasMapping) {
+                    throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia untuk negara yang dipilih.']);
+                }
+
+                $checkoutCountryCode = $catCountry;
+            } else {
+                if ($requestedCountry !== '' && $requestedCountry !== VipService::SCOPE_ID) {
+                    throw ValidationException::withMessages(['country_code' => 'Kode negara tidak cocok dengan kategori produk.']);
+                }
+
+                if ((int) $service->service_category_id !== (int) $checkoutCategory->id
+                    || $service->country_scope === VipService::SCOPE_INTL) {
+                    throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia pada kategori yang dipilih.']);
+                }
+            }
+
+            $category = $checkoutCategory;
+        } else {
+            $category = $service->serviceCategory;
+            $catCountry = strtoupper(trim((string) ($category?->country_code ?? '')));
+            $isIntlContext = $service->country_scope === VipService::SCOPE_INTL
+                || ($catCountry !== '' && $catCountry !== VipService::SCOPE_ID);
+
+            if ($isIntlContext) {
+                throw ValidationException::withMessages([
+                    'category_slug' => 'Kategori dan negara tujuan wajib dipilih untuk produk internasional.',
+                ]);
+            }
+
+            if ($requestedCountry !== '' && $requestedCountry !== VipService::SCOPE_ID) {
+                throw ValidationException::withMessages([
+                    'country_code' => 'Kode negara tidak cocok dengan kategori produk.',
+                ]);
+            }
+        }
 
         if ($category !== null && $category->is_active && $service->is_active) {
             if ($service->is_out_of_stock) {
@@ -370,9 +443,10 @@ class CheckoutController extends Controller
             }
         }
 
-        // Validasi nickname VIP Reseller (maks. 5 menit, server-side) khusus game aktif.
-        // Produk pulsa, e-wallet, data, voucher, dan non-game tidak terpengaruh.
-        if ($service->kind === VipService::KIND_GAME) {
+        // Validasi nickname VIP Reseller (maks. 5 menit, server-side) khusus game Indonesia aktif.
+        // Produk internasional (country_scope = INTL) tidak menggunakan resolver nickname Indonesia
+        // agar akun sah luar negeri (MY/SG/TH/JP) tidak ditolak keliru.
+        if ($service->kind === VipService::KIND_GAME && $checkoutCountryCode === null && $service->country_scope !== VipService::SCOPE_INTL) {
             $nickLookup = $service->nicknameLookup();
             if ($nickLookup !== null && \App\Services\VipReseller\VipResellerNicknameService::isGameActive($nickLookup['code'])) {
                 $ownerKey = \App\Services\VipReseller\VipResellerNicknameService::ownerKeyFromRequest($request);
@@ -472,6 +546,11 @@ class CheckoutController extends Controller
                 : [];
 
             $transactionMeta = ['checkout_fp' => $fingerprint];
+            if ($checkoutCountryCode !== null) {
+                $transactionMeta['catalog_country_code'] = $checkoutCountryCode;
+                $transactionMeta['catalog_category_id'] = $category->id;
+                $transactionMeta['catalog_category_slug'] = $category->slug;
+            }
             if ($plnPostpaidInquiry !== null) {
                 $transactionMeta['pln_customer_name'] = $plnPostpaidInquiry['customer_name'] ?? null;
                 $transactionMeta['pln_segment_power'] = $plnPostpaidInquiry['segment_power'] ?? null;
@@ -531,6 +610,25 @@ class CheckoutController extends Controller
                 $preferredCode,
                 $ownerId
             );
+
+            // Kunci snapshot kurs & nominal estimasi mata uang negara bersama nominal
+            // IDR final yang dikirim ke gateway. Tidak pernah dihitung ulang saat callback.
+            $userNavCountry = \App\Support\UserCountryResolver::resolve($request)['code'];
+            $snapshotCountryCode = $userNavCountry !== 'ID' ? $userNavCountry : $checkoutCountryCode;
+            if ($snapshotCountryCode !== null) {
+                $transaction->refresh();
+                $currencySnapshot = \App\Support\InternationalCurrency::buildOrderSnapshot(
+                    $snapshotCountryCode,
+                    (int) $transaction->sell_price,
+                    (int) $transaction->payment_fee,
+                    (int) $transaction->payment_amount
+                );
+                if ($currencySnapshot !== null) {
+                    $metaLocked = (array) ($transaction->meta ?? []);
+                    $metaLocked['currency_snapshot'] = $currencySnapshot;
+                    $transaction->update(['meta' => $metaLocked]);
+                }
+            }
 
             if ($scope !== null && $serverReservedCode !== null) {
                 $this->uniqueCodes->release($ownerId, $data['payment_group'], $scope);
@@ -637,6 +735,8 @@ class CheckoutController extends Controller
     {
         return hash('sha256', json_encode([
             (int) $data['service_id'],
+            strtolower(trim((string) ($data['category_slug'] ?? ''))),
+            strtoupper(trim((string) ($data['country_code'] ?? ''))),
             trim((string) ($data['target'] ?? '')),
             trim((string) ($data['zone'] ?? '')),
             trim((string) ($data['additional_data'] ?? '')),

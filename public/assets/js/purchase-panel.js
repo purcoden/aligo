@@ -106,6 +106,47 @@
     return new Intl.NumberFormat('id-ID').format(value);
   }
 
+  function formatForeignFromIDR(idrValue, currency) {
+    if (!currency || !currency.rateIdrPerUnit || currency.rateIdrPerUnit <= 0) {
+      return '';
+    }
+    var n = Number(idrValue) || 0;
+    if (n <= 0) {
+      return currency.symbol + ' 0';
+    }
+    var decimals = Math.max(0, parseInt(currency.decimals, 10) || 0);
+    var factor = Math.pow(10, decimals);
+    var converted = Math.ceil((n / Number(currency.rateIdrPerUnit)) * factor - 1e-9) / factor;
+    var formatted = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(converted);
+    return currency.symbol + ' ' + formatted;
+  }
+
+  function formatDisplayMoney(idrValue, currency) {
+    if (currency && currency.rateIdrPerUnit && currency.rateIdrPerUnit > 0) {
+      return formatForeignFromIDR(idrValue, currency);
+    }
+    return 'Rp ' + formatIDR(idrValue);
+  }
+
+  function formatBracketLabel(bracket, currency) {
+    if (!currency || !currency.rateIdrPerUnit || currency.rateIdrPerUnit <= 0) {
+      return bracket.label;
+    }
+    if (bracket.min == null && bracket.max != null) {
+      return '< ' + formatForeignFromIDR(bracket.max + 1, currency);
+    }
+    if (bracket.min != null && bracket.max != null) {
+      return formatForeignFromIDR(bracket.min, currency) + '–' + formatForeignFromIDR(bracket.max, currency);
+    }
+    if (bracket.min != null && bracket.max == null) {
+      return '> ' + formatForeignFromIDR(bracket.min - 1, currency);
+    }
+    return bracket.label;
+  }
+
   /**
    * <img> ikon mata uang untuk baris harga sebuah nominal, atau '' bila nama
    * nominal tidak cocok dengan mata uang yang aset ikonnya tersedia. Sengaja
@@ -1388,7 +1429,9 @@
         return !isOutOfStock(item);
       }).length;
       if (availableCount < NOMINAL_FILTER_THRESHOLD) return [];
-      return PRICE_BRACKETS;
+      return PRICE_BRACKETS.map(function (b) {
+        return { key: b.key, label: formatBracketLabel(b, detail.currency), min: b.min, max: b.max };
+      });
     }
 
     function itemInBracket(item, bracket) {
@@ -1514,12 +1557,15 @@
               ? '<div class="pp-nominal-promo">' +
                 '<span class="pp-nominal-promo__badge">' + escapeHtml(item.promoDisplay.label) + '</span>' +
                 (item.promoDisplay.hasValidReference && item.promoDisplay.referencePrice
-                  ? '<span class="pp-nominal-promo__ref">Rp ' + formatIDR(item.promoDisplay.referencePrice) + '</span>'
+                  ? '<span class="pp-nominal-promo__ref">' + escapeHtml(formatDisplayMoney(item.promoDisplay.referencePrice, detail.currency)) + '</span>'
                   : '') +
                 '</div>'
               : '') +
             '<p class="pp-nominal-btn__price">' +
-            nominalIconHtml(item, detail.kind) + 'Rp ' + formatIDR(item.price) +
+            nominalIconHtml(item, detail.kind) +
+            (detail.currency
+              ? ('<span class="pp-nominal-btn__fx" data-currency-code="' + escapeHtml(detail.currency.code) + '">' + escapeHtml(formatForeignFromIDR(item.price, detail.currency)) + '</span>')
+              : ('Rp ' + formatIDR(item.price))) +
             '</p>' +
             '</div>' +
             // Band bawah kartu 2-tone: selalu ada supaya tinggi & bentuk kartu
@@ -1709,8 +1755,8 @@
      */
     function methodLimitNote(group, method) {
       var amount = total() + estimateFee(group, method.code);
-      if (method.min && amount < method.min) return 'Minimal Rp ' + formatIDR(method.min);
-      if (method.max && amount > method.max) return 'Maksimal Rp ' + formatIDR(method.max);
+      if (method.min && amount < method.min) return 'Minimal ' + formatDisplayMoney(method.min, detail.currency);
+      if (method.max && amount > method.max) return 'Maksimal ' + formatDisplayMoney(method.max, detail.currency);
       return null;
     }
 
@@ -1723,7 +1769,7 @@
     function groupBlockedNote(group) {
       var rule = paymentChannels[group] || {};
       if (group === 'manual_transfer') return 'Belum tersedia';
-      if (total() < (rule.min_amount || 0)) return 'Minimal Rp ' + formatIDR(rule.min_amount);
+      if (total() < (rule.min_amount || 0)) return 'Minimal ' + formatDisplayMoney(rule.min_amount, detail.currency);
 
       var methods = rule.methods || [];
       if (!methods.length) return 'Belum tersedia';
@@ -1731,8 +1777,8 @@
       var amount = total();
       var mins = methods.map(function (m) { return m.min || 0; });
       var maxs = methods.map(function (m) { return m.max || Infinity; });
-      if (amount < Math.min.apply(null, mins)) return 'Minimal Rp ' + formatIDR(Math.min.apply(null, mins));
-      if (amount > Math.max.apply(null, maxs)) return 'Maksimal Rp ' + formatIDR(Math.max.apply(null, maxs));
+      if (amount < Math.min.apply(null, mins)) return 'Minimal ' + formatDisplayMoney(Math.min.apply(null, mins), detail.currency);
+      if (amount > Math.max.apply(null, maxs)) return 'Maksimal ' + formatDisplayMoney(Math.max.apply(null, maxs), detail.currency);
       return 'Tidak tersedia untuk nominal ini';
     }
 
@@ -1859,7 +1905,7 @@
           '<button type="button" class="pp-pay-tile' + (item.selected ? ' is-selected' : '') + (item.disabled ? ' is-disabled' : '') +
           '" data-method-key="' + escapeHtml(item.key) + '"' + (item.disabled ? ' disabled aria-disabled="true"' : '') + '>' +
           '<span class="pp-pay-tile__logo-wrap"><img src="' + escapeHtml(item.logo) + '" alt="" class="pp-pay-tile__logo"></span>' +
-          '<span class="pp-pay-tile__price">Rp ' + formatIDR(Math.round(item.price)) + '</span>' +
+          '<span class="pp-pay-tile__price">' + escapeHtml(formatDisplayMoney(Math.round(item.price), detail.currency)) + '</span>' +
           (item.label ? '<span class="pp-pay-tile__label">' + escapeHtml(item.label) + '</span>' : '') +
           (item.sub ? '<span class="pp-pay-tile__sub">' + escapeHtml(item.sub) + '</span>' : '') +
           '</button>'
@@ -1974,8 +2020,12 @@
         email: (state.email || '').trim() || null,
       }).then(function (body) {
         if (key !== voucherKey()) return;   // pilihan berubah selama menunggu
+        var vMsg = body.message;
+        if (body.valid && detail.currency && Number(body.discount) > 0) {
+          vMsg = 'Voucher diterapkan: hemat ' + formatDisplayMoney(body.discount, detail.currency) + '.';
+        }
         state.voucher = body.valid
-          ? { code: body.code, ok: true, discount: body.discount, key: key, message: body.message, loading: false }
+          ? { code: body.code, ok: true, discount: body.discount, key: key, message: vMsg, loading: false }
           : { code: code, ok: false, discount: 0, key: null, message: body.message, loading: false };
       }).catch(function (err) {
         state.voucher = { code: code, ok: false, discount: 0, key: null, message: err.message, loading: false };
@@ -2098,19 +2148,21 @@
         '<span class="pp-cta__info">' +
         (detail.name ? '<span class="pp-cta__game">' + escapeHtml(detail.name) + '</span>' : '') +
         '<span class="pp-cta__name">' + (nominal.badgesHtml || '') + escapeHtml(nominal.name) + '</span>' +
-        '<span class="pp-cta__price" data-role="pp-cta-price">Rp ' + formatIDR(grandTotal()) + '</span>' +
+        '<span class="pp-cta__price" data-role="pp-cta-price">' +
+        escapeHtml(formatDisplayMoney(grandTotal(), detail.currency)) +
+        '</span>' +
         '</span>' +
         '<svg class="pp-cta__chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
         '</button>' +
         '<dl class="pp-cta__details" id="ppCtaDetails"' + (ctaOpen ? '' : ' hidden') + '>' +
-        '<div class="pp-cta__row"><dt>Harga Produk</dt><dd>Rp ' + formatIDR(hargaProduk) + '</dd></div>' +
-        '<div class="pp-cta__row pp-cta__row--discount"><dt>Diskon Produk</dt><dd>' + (diskonProduk > 0 ? '-Rp ' + formatIDR(diskonProduk) : 'Rp 0') + '</dd></div>' +
-        '<div class="pp-cta__row" data-role="pp-cta-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(adminFee) + '</dd></div>' +
-        '<div class="pp-cta__row pp-cta__row--subtotal"><dt>Subtotal Produk</dt><dd>Rp ' + formatIDR(subtotalProduk) + '</dd></div>' +
-        (voucherDiscount() > 0 ? '<div class="pp-cta__row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
-        (uniqueCode > 0 ? '<div class="pp-cta__row" data-role="pp-cta-unique-row"><dt>Kode Unik</dt><dd>Rp ' + formatIDR(uniqueCode) + '</dd></div>' : '') +
-        '<div class="pp-cta__row pp-cta__row--total"><dt>Total Keseluruhan</dt><dd>Rp ' + formatIDR(grandTotal()) + '</dd></div>' +
+        '<div class="pp-cta__row"><dt>Harga Produk</dt><dd>' + escapeHtml(formatDisplayMoney(hargaProduk, detail.currency)) + '</dd></div>' +
+        '<div class="pp-cta__row pp-cta__row--discount"><dt>Diskon Produk</dt><dd>' + (diskonProduk > 0 ? '-' + escapeHtml(formatDisplayMoney(diskonProduk, detail.currency)) : escapeHtml(formatDisplayMoney(0, detail.currency))) + '</dd></div>' +
+        '<div class="pp-cta__row" data-role="pp-cta-fee-row"><dt>Biaya Admin</dt><dd>' + escapeHtml(formatDisplayMoney(adminFee, detail.currency)) + '</dd></div>' +
+        '<div class="pp-cta__row pp-cta__row--subtotal"><dt>Subtotal Produk</dt><dd>' + escapeHtml(formatDisplayMoney(subtotalProduk, detail.currency)) + '</dd></div>' +
+        (voucherDiscount() > 0 ? '<div class="pp-cta__row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-' + escapeHtml(formatDisplayMoney(voucherDiscount(), detail.currency)) + '</dd></div>' : '') +
+        (uniqueCode > 0 ? '<div class="pp-cta__row" data-role="pp-cta-unique-row"><dt>Kode Unik</dt><dd>' + escapeHtml(formatDisplayMoney(uniqueCode, detail.currency)) + '</dd></div>' : '') +
+        '<div class="pp-cta__row pp-cta__row--total"><dt>Total Keseluruhan</dt><dd>' + escapeHtml(formatDisplayMoney(grandTotal(), detail.currency)) + '</dd></div>' +
         '</dl>'
       );
     }
@@ -2219,15 +2271,15 @@
         '</div></div>' +
         (state.nickname ? '<p class="pp-order-summary__for">Untuk: ' + escapeHtml(state.nickname) + '</p>' : '') +
         '<dl class="pp-order-summary__rows">' +
-        '<div class="pp-order-summary__row"><dt>Harga Produk</dt><dd>Rp ' + formatIDR(hargaProduk) + '</dd></div>' +
-        '<div class="pp-order-summary__row pp-order-summary__row--discount"><dt>Diskon Produk</dt><dd>' + (diskonProduk > 0 ? '-Rp ' + formatIDR(diskonProduk) : 'Rp 0') + '</dd></div>' +
-        '<div class="pp-order-summary__row" data-role="pp-fee-row"><dt>Biaya Admin</dt><dd>Rp ' + formatIDR(adminFee) + '</dd></div>' +
-        '<div class="pp-order-summary__row pp-order-summary__row--subtotal"><dt>Subtotal Produk</dt><dd>Rp ' + formatIDR(subtotalProduk) + '</dd></div>' +
-        (voucherDiscount() > 0 ? '<div class="pp-order-summary__row" data-role="pp-voucher-row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-Rp ' + formatIDR(voucherDiscount()) + '</dd></div>' : '') +
-        (uniqueCode > 0 ? '<div class="pp-order-summary__row" data-role="pp-unique-code-row"><dt>Kode Unik</dt><dd>Rp ' + formatIDR(uniqueCode) + '</dd></div>' : '') +
+        '<div class="pp-order-summary__row"><dt>Harga Produk</dt><dd>' + escapeHtml(formatDisplayMoney(hargaProduk, detail.currency)) + '</dd></div>' +
+        '<div class="pp-order-summary__row pp-order-summary__row--discount"><dt>Diskon Produk</dt><dd>' + (diskonProduk > 0 ? '-' + escapeHtml(formatDisplayMoney(diskonProduk, detail.currency)) : escapeHtml(formatDisplayMoney(0, detail.currency))) + '</dd></div>' +
+        '<div class="pp-order-summary__row" data-role="pp-fee-row"><dt>Biaya Admin</dt><dd>' + escapeHtml(formatDisplayMoney(adminFee, detail.currency)) + '</dd></div>' +
+        '<div class="pp-order-summary__row pp-order-summary__row--subtotal"><dt>Subtotal Produk</dt><dd>' + escapeHtml(formatDisplayMoney(subtotalProduk, detail.currency)) + '</dd></div>' +
+        (voucherDiscount() > 0 ? '<div class="pp-order-summary__row" data-role="pp-voucher-row"><dt>Voucher ' + escapeHtml(state.voucher.code) + '</dt><dd style="color:#16a34a">-' + escapeHtml(formatDisplayMoney(voucherDiscount(), detail.currency)) + '</dd></div>' : '') +
+        (uniqueCode > 0 ? '<div class="pp-order-summary__row" data-role="pp-unique-code-row"><dt>Kode Unik</dt><dd>' + escapeHtml(formatDisplayMoney(uniqueCode, detail.currency)) + '</dd></div>' : '') +
         '</dl>' +
         '<div class="pp-order-summary__total"><span>Total Keseluruhan</span>' +
-        '<span class="pp-order-summary__total-value" data-role="pp-total-value">Rp ' + formatIDR(grandTotal()) + '</span></div>' +
+        '<span class="pp-order-summary__total-value" data-role="pp-total-value">' + escapeHtml(formatDisplayMoney(grandTotal(), detail.currency)) + '</span></div>' +
         '</div>';
     }
 
@@ -2674,6 +2726,8 @@
         .then(function () {
           var payload = {
             service_id: state.selectedNominal.id,
+            category_slug: detail.slug || null,
+            country_code: detail.countryCode || null,
             target: state.target.trim(),
             zone: state.zone.trim() || null,
             quantity: quantityRules.enabled ? state.quantity : 1,
