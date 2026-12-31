@@ -105,6 +105,7 @@ class VipTransaction extends Model
     public const DISPATCH_REJECTED     = 'rejected';      // provider menolak eksplisit, pasti tanpa order
     public const DISPATCH_BALANCE      = 'balance';       // saldo reseller kurang, pasti tanpa order
     public const DISPATCH_NOT_RECEIVED = 'not_received';  // operator memastikan provider tidak menerima
+    public const DISPATCH_PRICE_HOLD   = 'price_hold';    // ditahan: kenaikan harga seller membuat profit < Rp50, menunggu keputusan admin
 
     public const DISPATCH_ALLOWED_TO_SEND = [
         self::DISPATCH_REJECTED,
@@ -426,6 +427,43 @@ class VipTransaction extends Model
     public function getNeedsAttentionAttribute(): bool
     {
         return $this->attention_reason !== null;
+    }
+
+    /**
+     * Transaksi ditahan karena kenaikan harga modal seller membuat keuntungan bersih < Rp50
+     * dan sedang menunggu keputusan admin (LANJUTKAN / JANGAN LANJUTKAN).
+     */
+    public function isAwaitingPriceDecision(): bool
+    {
+        return $this->dispatch_state === self::DISPATCH_PRICE_HOLD
+            && data_get($this->meta, 'price_decision.state') === 'pending'
+            && $this->trx_id === null
+            && !$this->isRefunded();
+    }
+
+    /**
+     * Ringkasan data keputusan harga seller untuk dashboard & detail transaksi admin.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function priceDecisionSummary(): ?array
+    {
+        $pd = data_get($this->meta, 'price_decision');
+        if (!is_array($pd) || empty($pd['state'])) {
+            return null;
+        }
+
+        return array_merge($pd, [
+            'is_pending' => $this->isAwaitingPriceDecision(),
+        ]);
+    }
+
+    public function scopeAwaitingPriceDecision(Builder $query): Builder
+    {
+        return $query->whereNull('trx_id')
+            ->whereNotRefunded()
+            ->where('meta->provider_dispatch->state', self::DISPATCH_PRICE_HOLD)
+            ->where('meta->price_decision->state', 'pending');
     }
 
     /** Layanan joki: `zone` berisi PASSWORD akun, bukan server. */

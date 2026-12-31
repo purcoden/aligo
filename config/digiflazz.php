@@ -486,4 +486,16 @@ return [
     | boleh 1x per 5 menit. Hasil di-cache di store `file` selama waktu ini.
     */
     'pricelist_cache_seconds' => (int) env('DIGIFLAZZ_PRICELIST_CACHE_SECONDS', 300),
+
+    /*
+    | Cek saldo live Digiflazz (/cek-saldo) sebelum mengirim transaksi.
+    | Pada mode production otomatis aktif; pada mode development dikendalikan env ini
+    | agar unit test lama yang mem-mock /transaction saja tidak terganggu.
+    */
+    'check_balance_before_dispatch' => (bool) env('DIGIFLAZZ_CHECK_BALANCE_BEFORE_DISPATCH', false),
+
+    /*
+    | Cek saldo live Digiflazz saat admin menekan tombol LANJUTKAN pada Antrean Keputusan Harga.
+    */
+    'check_balance_on_price_decision' => (bool) env('DIGIFLAZZ_CHECK_BALANCE_ON_PRICE_DECISION', true),
 ];

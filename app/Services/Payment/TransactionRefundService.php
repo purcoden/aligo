@@ -33,12 +33,13 @@ use RuntimeException;
  */
 class TransactionRefundService
 {
-    /** State dispatch yang TIDAK BOLEH memicu antrean refund otomatis (masih ambigu / bisa dicoba ulang). */
+    /** State dispatch yang TIDAK BOLEH memicu antrean refund otomatis (masih ambigu / bisa dicoba ulang / menunggu keputusan harga admin). */
     private const BLOCKED_AUTO_DISPATCH_STATES = [
         VipTransaction::DISPATCH_AMBIGUOUS,
         VipTransaction::DISPATCH_SENDING,
         VipTransaction::DISPATCH_BALANCE,
         VipTransaction::DISPATCH_NOT_RECEIVED,
+        VipTransaction::DISPATCH_PRICE_HOLD,
     ];
 
     public const ALLOWED_MANUAL_STATUSES = [
@@ -643,6 +644,12 @@ class TransactionRefundService
             $repRef = data_get($fresh->meta, 'replacement_order.reference');
             throw new RuntimeException(
                 "Transaksi {$fresh->reference} sudah diselesaikan melalui pesanan pengganti #{$repId} ({$repRef}). Refund ditolak."
+            );
+        }
+
+        if ($fresh->isAwaitingPriceDecision() || $fresh->dispatch_state === VipTransaction::DISPATCH_PRICE_HOLD) {
+            throw new RuntimeException(
+                "Transaksi {$fresh->reference} sedang menunggu keputusan admin atas kenaikan harga seller. Pilih JANGAN LANJUTKAN terlebih dahulu sebelum memproses refund."
             );
         }
 

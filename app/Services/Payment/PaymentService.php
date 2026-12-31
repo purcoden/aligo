@@ -795,9 +795,9 @@ class PaymentService
                 $heldForReleasedVoucher = data_get($fresh->meta, 'attention.reason') === OrderAttention::LATE_PAYMENT_VOUCHER_RELEASED
                     || data_get($fresh->meta, 'late_payment_voucher_released') !== null;
 
-                // Transaksi yang sudah direfund tidak boleh pernah dipicu ulang fulfillment-nya
-                // oleh callback duplikat dari gateway pembayaran.
-                if ($fresh->isRefunded()) {
+                // Transaksi yang sudah direfund atau sedang menunggu keputusan harga admin
+                // tidak boleh pernah dipicu ulang fulfillment-nya oleh callback duplikat dari gateway pembayaran.
+                if ($fresh->isRefunded() || $fresh->isAwaitingPriceDecision()) {
                     return;
                 }
 
@@ -833,6 +833,14 @@ class PaymentService
             if ($status === VipTransaction::PAY_PAID) {
                 $paidAt         = (int) data_get($payload, 'paid_at');
                 $fresh->paid_at = $paidAt > 0 ? Carbon::createFromTimestamp($paidAt, config('app.timezone')) : Carbon::now();
+
+                $duitkuActualFee = data_get($payload, 'duitku_actual_fee');
+                if ($duitkuActualFee !== null && is_numeric($duitkuActualFee)) {
+                    $meta = (array) ($fresh->meta ?? []);
+                    $meta['duitku_actual_fee'] = max(0, (int) ceil((float) $duitkuActualFee));
+                    $meta['duitku_actual_fee_raw'] = (string) $duitkuActualFee;
+                    $fresh->meta = $meta;
+                }
 
                 $hasReleasedVoucher = \App\Models\VoucherRedemption::where('vip_transaction_id', $fresh->id)
                     ->whereNotNull('released_at')
@@ -1400,6 +1408,8 @@ class PaymentService
             return $log;
         }
 
+        $duitkuActualFee = $verified ? data_get($payload, 'fee') : null;
+
         if ($status === VipTransaction::PAY_PAID) {
             if ((int) data_get($payload, 'amount') !== (int) $transaction->payment_amount) {
                 $log->update([
@@ -1446,12 +1456,15 @@ class PaymentService
 
                     return $log;
                 }
+
+                $duitkuActualFee = data_get($detail, 'fee');
             }
         }
 
         $normalized = [
             'payment_method_code' => data_get($payload, 'paymentCode') ?: $transaction->payment_method,
             'paid_at'             => Carbon::now()->timestamp,
+            'duitku_actual_fee'   => $duitkuActualFee,
         ];
 
         $this->apply($transaction, $status, $normalized, $deferFulfill);

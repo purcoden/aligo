@@ -26,6 +26,10 @@ class DashboardController extends Controller
         $canViewTransactions = $user->isAdministrator() || $user->hasAccess('transactions', 'view');
         $canViewCustomers = $user->isAdministrator() || $user->hasAccess('customers', 'view');
 
+        $priceDecisionQueue = $canViewTransactions
+            ? VipTransaction::awaitingPriceDecision()->orderBy('created_at')->limit(25)->get()
+            : collect();
+
         // Kartu ringkasan hanya dihitung & ditampilkan jika user memiliki izin modul terkait
         // (least privilege: staf non-keuangan/non-transaksi tidak melihat omzet global).
         $stats = [
@@ -47,9 +51,10 @@ class DashboardController extends Controller
             'perlu_verifikasi' => $canViewTransactions
                 ? VipTransaction::where('payment_status', VipTransaction::PAY_AWAITING_VERIFICATION)->count()
                 : null,
+            'menunggu_keputusan_harga' => $canViewTransactions ? $priceDecisionQueue->count() : 0,
             'total_customer' => $canViewCustomers ? Customer::count() : null,
         ];
 
-        return view('dashboard', compact('logs', 'stats'));
+        return view('dashboard', compact('logs', 'stats', 'priceDecisionQueue'));
     }
 }

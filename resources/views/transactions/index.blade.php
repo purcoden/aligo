@@ -26,6 +26,33 @@
             </div>
         </div>
 
+        @if (isset($priceDecisionQueue) && $priceDecisionQueue->isNotEmpty())
+            <div class="alert alert-danger border-0 shadow-sm mb-4" style="border-radius:12px;">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+                    <div class="fw-bold">
+                        <i class="fa-solid fa-shield-halved me-2"></i>
+                        {{ $priceDecisionQueue->count() }} Transaksi Menunggu Keputusan Harga Seller (Profit Bersih &lt; Rp50)
+                    </div>
+                    <span class="small">Tidak dikirim otomatis &amp; tidak di-refund otomatis sampai admin memutuskan.</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach ($priceDecisionQueue as $pq)
+                        @php
+                            $pdItem = $pq->priceDecisionSummary() ?? [];
+                            $np = (int) ($pdItem['net_profit'] ?? 0);
+                            $npText = $np < 0 ? '-Rp' . number_format(abs($np), 0, ',', '.') : 'Rp' . number_format($np, 0, ',', '.');
+                        @endphp
+                        <button type="button" class="btn btn-sm btn-light border text-start" style="border-radius:8px;"
+                            onclick="openDetail({{ $pq->id }})">
+                            <strong class="text-danger">{{ $pq->reference }}</strong>
+                            · {{ \App\Support\ServiceLabel::clean($pq->service_name) }}
+                            · <span class="badge {{ $np <= 0 ? 'bg-danger' : 'bg-warning text-dark' }}">{{ $npText }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="accordion border-0 mb-4" id="accordionFilter">
             <div class="accordion-item border-0 shadow-sm" style="border-radius:12px; overflow:hidden;">
                 <h2 class="accordion-header">
@@ -170,6 +197,7 @@
             let currentTrxId = null;
             let currentTrxDetail = null;
             let isRetryingFailed = false;
+            let isSubmittingPriceDecision = false;
 
             function esc(v) {
                 if (v === null || v === undefined) return '';
@@ -259,6 +287,9 @@
                         { data: 'created_at' },
                         { data: 'reference', className: 'service-code text-pink-brand', render: (d, t, row) => {
                             let extra = `<div class="mt-1">${accountTypePill(row.account_type)}`;
+                            if (row.awaiting_price_decision) {
+                                extra += ` <span class="stage-pill failed">Keputusan Harga</span>`;
+                            }
                             if (row.is_owner_replacement && row.owner_replacement) {
                                 extra += ` <span class="stage-pill processing">Replacement Internal #${esc(row.owner_replacement.replaces_order_id)}</span>`;
                             } else if (row.has_completed_replacement && row.replacement_order) {
@@ -316,6 +347,17 @@
             function primaryAction(row) {
                 if (!canRefresh) {
                     return null;
+                }
+
+                if (row.awaiting_price_decision) {
+                    return {
+                        handler: `openDetail(${row.id})`,
+                        icon:    'fa-shield-halved',
+                        label:   'Putuskan Harga',
+                        title:   'Keputusan Kenaikan Harga Seller',
+                        iconTone:'text-danger',
+                        btnClass:'btn-ios-danger',
+                    };
                 }
 
                 if (row.can_retry_failed) {
@@ -494,6 +536,7 @@
 
                 // ---- Pengiriman Provider, Kirim Ulang & Riwayat Percobaan ----
                 currentTrxDetail = t;
+                renderPriceDecisionSection(t);
                 renderProviderRetrySection(t);
 
                 // ---- Pembayaran ----
@@ -566,7 +609,8 @@
                 }
 
                 const hasActiveOrAmbiguousAttempt = ['pending', 'waiting', 'processing'].includes(t.fulfillment_status)
-                    || ['sending', 'ambiguous'].includes(t.dispatch_state);
+                    || ['sending', 'ambiguous', 'price_hold'].includes(t.dispatch_state)
+                    || !!t.awaiting_price_decision;
                 const canManualRefund = canRefresh
                     && ['paid', 'manual'].includes(t.payment_status)
                     && !isRefunded
@@ -614,6 +658,177 @@
                         $('#trxProofLink').attr('href', t.payment_proof_url);
                     }
                 }
+            }
+
+            function rupiahSigned(v) {
+                const n = Number(v || 0);
+                return n < 0 ? ('-Rp' + Math.abs(n).toLocaleString('id-ID')) : ('Rp' + n.toLocaleString('id-ID'));
+            }
+
+            function renderPriceDecisionSection(t) {
+                const pd = t.price_decision || null;
+                const $wrap = $('#trxPriceDecisionWrap');
+
+                if (!pd || !pd.state) {
+                    $wrap.addClass('d-none');
+                    return;
+                }
+
+                $wrap.removeClass('d-none');
+
+                const stateBadge = pd.is_pending
+                    ? '<span class="stage-pill failed">Menunggu Keputusan Admin</span>'
+                    : (pd.state === 'approved'
+                        ? '<span class="stage-pill available">Disetujui (LANJUTKAN)</span>'
+                        : '<span class="stage-pill empty">Dibatalkan (JANGAN LANJUTKAN)</span>');
+                $('#pdStateBadge').html(stateBadge);
+
+                const sellerPart = pd.seller_name ? `${pd.seller_name} · ` : '';
+                $('#pdSellerSku').text(`${sellerPart}${t.service_code || '-'}`);
+                $('#pdSellPrice').text(rupiah(pd.sell_price ?? t.sell_price));
+                $('#pdOriginalCost').text(rupiah(pd.original_cost_price ?? t.cost_price));
+                $('#pdActualCost').text(rupiah(pd.approved_actual_cost ?? pd.actual_cost_price ?? t.cost_price));
+                $('#pdGatewayFee').text(rupiah(pd.gateway_fee ?? 0));
+                $('#pdOtherCosts').text(rupiah(pd.other_variable_costs ?? 0));
+                $('#pdNetRevenue').text(rupiah(pd.net_revenue ?? t.sell_price));
+
+                const netProfit = Number(pd.estimated_net_profit ?? pd.net_profit ?? 0);
+                const profitClass = netProfit <= 0 ? 'text-danger' : 'text-warning';
+                $('#pdNetProfit')
+                    .removeClass('text-danger text-warning text-success')
+                    .addClass(profitClass)
+                    .text(netProfit < 0 ? `RUGI ${rupiahSigned(netProfit)}` : rupiahSigned(netProfit));
+
+                const isPending = !!pd.is_pending && canRefresh;
+                const isLoss = netProfit < 0;
+
+                $('#pdLossAlert').toggleClass('d-none', !isLoss);
+                if (isLoss) {
+                    $('#pdLossAmount').text(rupiah(Math.abs(netProfit)));
+                }
+
+                $('#pdEstimatedNotice').toggleClass('d-none', !(isPending && pd.actual_cost_estimated));
+                $('#pdOverrideActualCost').val('');
+
+                $('#pdActionControls').toggleClass('d-none', !isPending);
+                $('#pdConfirmLossWrap').toggleClass('d-none', !(isPending && isLoss));
+                $('#pdConfirmLossCheckbox').prop('checked', false);
+                $('#pdAdminNote').val('');
+                $('#btnPriceContinue, #btnPriceCancel').prop('disabled', false);
+
+                if (!isPending && pd.decided_by_name) {
+                    const noteText = pd.admin_reason || pd.admin_note || '-';
+                    $('#pdAuditTrail')
+                        .removeClass('d-none')
+                        .html(`
+                            <div><strong>Keputusan:</strong> ${esc(pd.decision === 'continue' ? 'LANJUTKAN' : 'JANGAN LANJUTKAN')}</div>
+                            <div><strong>Admin:</strong> ${esc(pd.decided_by_name)} · <strong>Waktu:</strong> ${esc(pd.decided_at || '-')}</div>
+                            <div><strong>Estimasi Profit/Rugi:</strong> ${esc(rupiahSigned(netProfit))}</div>
+                            <div><strong>Catatan/Alasan:</strong> ${esc(noteText)}</div>
+                        `);
+                } else {
+                    $('#pdAuditTrail').addClass('d-none').empty();
+                }
+            }
+
+            function submitPriceDecision(action) {
+                if (!currentTrxDetail || !currentTrxId || isSubmittingPriceDecision) return;
+                const t = currentTrxDetail;
+                const pd = t.price_decision || {};
+                const netProfit = Number(pd.net_profit ?? 0);
+                const isLoss = netProfit < 0;
+                const note = ($('#pdAdminNote').val() || '').trim();
+                const overrideCost = parseInt($('#pdOverrideActualCost').val(), 10) || null;
+                const confirmLoss = $('#pdConfirmLossCheckbox').is(':checked');
+
+                if (action === 'continue' && isLoss && !confirmLoss) {
+                    Swal.fire({
+                        ...iosConfig,
+                        icon: 'warning',
+                        title: 'Konfirmasi Kerugian Wajib',
+                        text: `Transaksi ini berpotensi rugi ${rupiah(Math.abs(netProfit))}. Centang konfirmasi kerugian terlebih dahulu sebelum menekan LANJUTKAN.`,
+                    });
+                    return;
+                }
+
+                if (action === 'cancel' && !note) {
+                    Swal.fire({
+                        ...iosConfig,
+                        icon: 'warning',
+                        title: 'Alasan Wajib Diisi',
+                        text: 'Isi alasan pembatalan sebelum menekan JANGAN LANJUTKAN.',
+                    });
+                    return;
+                }
+
+                const title = action === 'continue'
+                    ? (isLoss ? 'PERINGATAN RUGI — Konfirmasi LANJUTKAN?' : 'Konfirmasi LANJUTKAN Transaksi?')
+                    : 'Konfirmasi JANGAN LANJUTKAN?';
+                const html = action === 'continue'
+                    ? `<div class="text-start small">
+                            <div class="mb-1">Order: <strong>${esc(t.reference)}</strong> (${esc(t.buyer || 'Tamu')})</div>
+                            <div class="mb-1">Produk: <strong>${esc(t.service_name)}</strong> (${esc(t.service_code)})</div>
+                            <div class="mb-1">Modal Aktual: <strong>${rupiah(overrideCost || pd.actual_cost_price || t.cost_price)}</strong></div>
+                            <div class="mb-1">Estimasi Profit Bersih: <strong class="${netProfit <= 0 ? 'text-danger' : 'text-warning'}">${rupiahSigned(netProfit)}</strong></div>
+                            <div class="text-muted mt-2">Sistem akan memeriksa saldo Digiflazz lalu melanjutkan pengiriman ke seller/SKU yang sama tanpa menagih biaya tambahan ke pelanggan.</div>
+                       </div>`
+                    : `<div class="text-start small">
+                            <div class="mb-1">Order: <strong>${esc(t.reference)}</strong></div>
+                            <div class="mb-1">Alasan: <strong>${esc(note)}</strong></div>
+                            <div class="text-muted mt-2">Transaksi TIDAK akan dikirim ke supplier dan akan masuk antrean refund manual secara aman.</div>
+                       </div>`;
+
+                Swal.fire({
+                    ...iosConfig,
+                    icon: action === 'continue' && !isLoss ? 'question' : 'warning',
+                    title,
+                    html,
+                    showCancelButton: true,
+                    confirmButtonText: action === 'continue' ? 'Ya, LANJUTKAN' : 'Ya, JANGAN LANJUTKAN',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then((choice) => {
+                    if (!choice.isConfirmed || isSubmittingPriceDecision) return;
+
+                    isSubmittingPriceDecision = true;
+                    $('#btnPriceContinue, #btnPriceCancel').prop('disabled', true);
+                    showLoadingIos(action === 'continue' ? 'Memverifikasi saldo & melanjutkan fulfillment...' : 'Membatalkan & mengantrekan refund aman...');
+
+                    $.ajax({
+                        url: `${routes.base}/${t.id}/price-decision`,
+                        type: 'POST',
+                        data: {
+                            _token: csrfToken,
+                            action,
+                            confirm_loss: confirmLoss ? 1 : 0,
+                            reason: action === 'cancel' ? note : '',
+                            note: action === 'continue' ? note : '',
+                            actual_cost_price: overrideCost || '',
+                        },
+                        timeout: 120000,
+                        success: function(res) {
+                            Swal.close();
+                            Swal.fire({
+                                ...iosConfig,
+                                icon: res.awaiting_price_decision ? 'warning' : 'success',
+                                title: action === 'continue' ? 'Keputusan LANJUTKAN Diproses' : 'Transaksi Dibatalkan Aman',
+                                text: res.message || 'Keputusan berhasil disimpan.',
+                            });
+                            reloadTable(true);
+                            openDetail(t.id);
+                        },
+                        error: function(xhr) {
+                            Swal.close();
+                            swalError(xhr);
+                            reloadTable(true);
+                            openDetail(t.id);
+                        },
+                        complete: function() {
+                            isSubmittingPriceDecision = false;
+                            $('#btnPriceContinue, #btnPriceCancel').prop('disabled', false);
+                        },
+                    });
+                });
             }
 
             function providerOutcomePill(fulfillmentStatus) {
@@ -1041,6 +1256,11 @@
 
             $(document).ready(function() {
                 initTable();
+
+                const urlOpenId = new URLSearchParams(window.location.search).get('open');
+                if (urlOpenId && /^\d+$/.test(urlOpenId)) {
+                    setTimeout(() => openDetail(Number(urlOpenId)), 350);
+                }
 
                 $('#btnVerifyPayment').on('click', verifyPayment);
                 $('#btnRejectPayment').on('click', rejectPayment);

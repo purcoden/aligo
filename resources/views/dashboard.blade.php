@@ -80,6 +80,79 @@
                 </div>
             @endif
 
+            {{-- ANTREAN KEPUTUSAN HARGA SELLER (< Rp50 NET PROFIT) --}}
+            @if (($stats['can_view_transactions'] ?? false) && isset($priceDecisionQueue) && $priceDecisionQueue->isNotEmpty())
+                <div class="col-12 mb-3">
+                    <div class="card border-danger shadow-sm">
+                        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <h5 class="mb-0 text-white">
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                                Antrean Keputusan Harga Seller ({{ $priceDecisionQueue->count() }} Transaksi)
+                            </h5>
+                            <a href="{{ route('transactions.index') }}" class="btn btn-sm btn-light fw-semibold">
+                                Buka Manajemen Transaksi
+                            </a>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Order / Pelanggan</th>
+                                            <th>Produk &amp; SKU</th>
+                                            <th class="text-end">Harga Jual</th>
+                                            <th class="text-end">Modal Lama → Aktual</th>
+                                            <th class="text-end">Biaya Gateway &amp; Lain</th>
+                                            <th class="text-end">Profit Bersih</th>
+                                            <th class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($priceDecisionQueue as $pq)
+                                            @php
+                                                $pd = $pq->priceDecisionSummary() ?? [];
+                                                $netProfit = (int) ($pd['net_profit'] ?? 0);
+                                                $totalFees = (int) ($pd['gateway_fee'] ?? 0) + (int) ($pd['other_variable_costs'] ?? 0);
+                                            @endphp
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-bold text-primary">{{ $pq->reference }}</div>
+                                                    <small class="text-muted">{{ $pq->buyer_name }}</small>
+                                                </td>
+                                                <td>
+                                                    <div>{{ \App\Support\ServiceLabel::clean($pq->service_name) }}</div>
+                                                    <small class="text-muted font-monospace">{{ $pq->service_code }}</small>
+                                                </td>
+                                                <td class="text-end fw-semibold">Rp{{ number_format((int) $pq->sell_price, 0, ',', '.') }}</td>
+                                                <td class="text-end">
+                                                    <span class="text-muted">Rp{{ number_format((int) ($pd['original_cost_price'] ?? $pq->cost_price), 0, ',', '.') }}</span>
+                                                    → <strong>Rp{{ number_format((int) ($pd['actual_cost_price'] ?? $pq->cost_price), 0, ',', '.') }}</strong>
+                                                </td>
+                                                <td class="text-end">Rp{{ number_format($totalFees, 0, ',', '.') }}</td>
+                                                <td class="text-end">
+                                                    @if ($netProfit < 0)
+                                                        <span class="badge bg-danger">RUGI -Rp{{ number_format(abs($netProfit), 0, ',', '.') }}</span>
+                                                    @elseif ($netProfit === 0)
+                                                        <span class="badge bg-danger">Rp0</span>
+                                                    @else
+                                                        <span class="badge bg-warning text-dark">Rp{{ number_format($netProfit, 0, ',', '.') }}</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    <a href="{{ route('transactions.index', ['open' => $pq->id]) }}" class="btn btn-sm btn-danger fw-semibold">
+                                                        Putuskan
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             {{-- ACTIVITY LOG (Tampil untuk semua user sesuai permintaan) --}}
             <div class="col-12">
                 <div class="card">

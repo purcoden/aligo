@@ -107,7 +107,7 @@ class DigiflazzFulfillmentTest extends TestCase
             && $req['username'] === 'devuser'
             && $req['buyer_sku_code'] === 'ML86'
             && $req['customer_no'] === '123456781234'
-            && $req['max_price'] === 18000
+            && $req['max_price'] === 19750
             && $req['sign'] === md5('devuser' . 'devkey' . $req['ref_id']));
     }
 

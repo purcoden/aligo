@@ -79,6 +79,18 @@ Use existing application services and state transitions. Do not create a paralle
 - Admins process the actual money return manually via WhatsApp outside the system and update status in the Admin Dashboard across 4 states: `pending` (*Belum Diproses*), `processing` (*Sedang Diproses*), `refunded` (*Berhasil* — set **only** after funds are actually returned), and `failed` (*Gagal*).
 - `payment_status`, fulfillment `status`, and `refund_status` remain strictly separated; once `refunded`, the transaction is immutable against double-refund, affiliate commission is reversed, no automated refund email or WhatsApp message is sent (customer refund communication is 100% manual via WhatsApp), and duplicate gateway callbacks or provider retries are blocked.
 
+## Universal Dynamic Seller Price Protection
+
+- Applies universally across **all** Digiflazz prepaid SKUs (ID, INTL, Game, Voucher, Pulsa, Data, E-Wallet, Token PLN, TV, etc.) via `App\Services\Fulfillment\DynamicPriceProtectionService` without altering `ProgressivePricing`.
+- Formula: `net_profit = net_revenue - actual_seller_cost - other_variable_costs`, where `net_revenue` deducts only actual merchant-borne gateway fees (never double-counting customer-paid `payment_fee`) and `other_variable_costs` includes eligible affiliate commission.
+- **Decision rules:**
+  - Seller modal drops: full savings become additional ALIGO profit; auto-proceeds.
+  - Seller modal rises with `net_profit >= Rp50`: auto-proceeds with atomic Digiflazz `max_price = safe_auto_max_price` (protects against in-flight race conditions).
+  - Seller modal rises with `net_profit < Rp50` (including Rp0 or negative), or in-flight Digiflazz `RC 69`: holds atomically in Admin Decision Queue (`DISPATCH_PRICE_HOLD`, `OrderAttention::PRICE_PROTECTION_HOLD`). Never auto-dispatches, never auto-refunds, never switches sellers automatically, and never bills the customer extra.
+- **Admin actions (`/admin/transactions/{id}/price-decision`):**
+  - **LANJUTKAN:** Re-verifies actual modal and live Digiflazz balance (no auto top-up), requires explicit loss confirmation when `net_profit < 0`, dispatches once to the same SKU/seller with `max_price = verified_actual_cost`, and logs full audit trail.
+  - **JANGAN LANJUTKAN:** Never dispatches to supplier; marks failed and safely queues manual WhatsApp refund via `TransactionRefundService::queuePendingRefund()`.
+
 ## Testing
 
 Use mocks/sandbox. Cover each relevant fulfillment type and order lifecycle. Never make a real supplier purchase to prove fulfillment unless explicitly authorized.

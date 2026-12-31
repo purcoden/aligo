@@ -77,6 +77,7 @@ class TransactionUpdater
 
             if ((int) data_get($payload, 'price', 0) > 0) {
                 $fresh->cost_price = (int) data_get($payload, 'price');
+                $fresh->margin_snapshot = (int) $fresh->sell_price - (int) $fresh->cost_price;
             }
 
             // Titik transisi ke status final hanya terjadi SEKALI: penjaga

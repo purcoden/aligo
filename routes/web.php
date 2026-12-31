@@ -431,6 +431,9 @@ Route::prefix('admin')->group(function () {
 
             // Pencatatan refund manual oleh admin (audit trail penuh, tanpa memanggil API payout eksternal).
             Route::post('/{vipTransaction}/refund', [VipTransactionController::class, 'recordManualRefund'])->name('refund')->middleware('checkAccess:transactions,edit');
+
+            // Keputusan admin atas kenaikan harga modal seller (< Rp50 net profit): LANJUTKAN / JANGAN LANJUTKAN.
+            Route::post('/{vipTransaction}/price-decision', [VipTransactionController::class, 'decidePrice'])->name('price-decision')->middleware('checkAccess:transactions,edit');
         });
 
         // --- MODUL TRANSFER MANUAL (rekening tujuan) ---

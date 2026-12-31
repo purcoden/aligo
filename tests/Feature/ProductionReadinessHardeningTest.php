@@ -146,9 +146,9 @@ class ProductionReadinessHardeningTest extends TestCase
         ]);
 
         Http::fake([
-            'https://api.digiflazz.com/v1/transaction' => Http::response([
+            'https://api.digiflazz.com/v1/transaction' => fn ($req) => Http::response([
                 'data' => [
-                    'ref_id'         => 'FVR-TEST-001',
+                    'ref_id'         => $req['ref_id'],
                     'buyer_sku_code' => 'TSEL10',
                     'customer_no'    => '081234567890',
                     'status'         => 'Sukses',
@@ -178,17 +178,38 @@ class ProductionReadinessHardeningTest extends TestCase
             'target'         => '+62 812-3456-7890',
             'quantity'       => 1,
             'cost_price'     => 10500,
-            'sell_price'     => 10200, // lebih rendah dari cost_price (simulasi promo/edge case) -> max_price wajib 10200
+            'sell_price'     => 10200, // lebih rendah dari cost_price (rugi -Rp300 < Rp50) -> ditahan di Antrean Keputusan Admin
             'status'         => VipTransaction::STATUS_PENDING,
             'payment_status' => VipTransaction::PAY_PAID,
             'channel'        => VipTransaction::CHANNEL_WEB,
         ]);
 
-        app(DigiflazzFulfillmentService::class)->fulfill($trx);
+        $held = app(DigiflazzFulfillmentService::class)->fulfill($trx);
+        $this->assertTrue($held->isAwaitingPriceDecision());
+        Http::assertNothingSent();
+
+        // Kasus profit >= Rp50: customer_no ternormalisasi & max_price = safe_auto_max_price (10800 - 50 = 10750)
+        $trxProfit = VipTransaction::create([
+            'reference'      => 'TEST-002',
+            'provider'       => VipService::PROVIDER_DIGIFLAZZ,
+            'kind'           => 'prepaid',
+            'vip_service_id' => $svc->id,
+            'service_code'   => 'TSEL10',
+            'service_name'   => 'Telkomsel 10k',
+            'target'         => '+62 812-3456-7890',
+            'quantity'       => 1,
+            'cost_price'     => 10500,
+            'sell_price'     => 10800,
+            'status'         => VipTransaction::STATUS_PENDING,
+            'payment_status' => VipTransaction::PAY_PAID,
+            'channel'        => VipTransaction::CHANNEL_WEB,
+        ]);
+
+        app(DigiflazzFulfillmentService::class)->fulfill($trxProfit);
 
         Http::assertSent(function ($request) {
             return $request['customer_no'] === '081234567890'
-                && $request['max_price'] === 10200
+                && $request['max_price'] === 10750
                 && $request['testing'] === true;
         });
     }

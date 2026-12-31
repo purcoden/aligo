@@ -313,6 +313,46 @@ class DigiflazzClient
     }
 
     /**
+     * Baca satu item SKU dari cache price-list lokal tanpa memicu request HTTP.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function cachedPriceListItem(string $sku): ?array
+    {
+        $sku = trim($sku);
+        if ($sku === '') {
+            return null;
+        }
+
+        $set = $this->pricelistCredentialSet();
+        $key = 'digiflazz:pricelist:' . $set . ':' . md5($this->credentials($set)['username'] . json_encode([]));
+        $hit = Cache::store('file')->get($key);
+
+        if (!is_array($hit)) {
+            return null;
+        }
+
+        $items = array_key_exists('items', $hit) ? $hit['items'] : $hit;
+        if (!is_array($items)) {
+            return null;
+        }
+
+        $cachedAt = isset($hit['at']) ? (int) $hit['at'] : null;
+
+        foreach ($items as $item) {
+            if (is_array($item) && trim((string) ($item['buyer_sku_code'] ?? '')) === $sku) {
+                if ($cachedAt !== null) {
+                    $item['_cached_at'] = $cachedAt;
+                }
+
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param  array<string, mixed>  $body
      * @return array<mixed>
      */

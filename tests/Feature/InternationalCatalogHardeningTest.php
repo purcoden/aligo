@@ -499,7 +499,7 @@ class InternationalCatalogHardeningTest extends TestCase
             ->withArgs(function (array $order): bool {
                 return $order['buyer_sku_code'] === 'pre37636779'
                     && $order['customer_no'] === '8877665544'
-                    && $order['max_price'] === 4922
+                    && $order['max_price'] === 4980
                     && !empty($order['ref_id']);
             })
             ->andReturnUsing(function (array $order): array {

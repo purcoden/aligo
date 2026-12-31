@@ -5,7 +5,9 @@ namespace App\Services\Digiflazz;
 use App\Models\User;
 use App\Models\VipService;
 use App\Models\VipTransaction;
+use App\Services\Fulfillment\DynamicPriceProtectionService;
 use App\Services\Payment\OrderAttention;
+use App\Services\Payment\TransactionRefundService;
 use App\Services\ProviderUnavailableException;
 use App\Services\Vipayment\TransactionUpdater;
 use App\Services\Vipayment\VipaymentDispatchBlockedException;
@@ -41,8 +43,10 @@ class DigiflazzFulfillmentService
     /** RC masih diproses di Digiflazz/operator (03 = Pending, 39 = Process, 99 = DF Router Issue). */
     private const PENDING_RC = ['03', '39', '99'];
 
-    /** RC "Gagal" yang BELUM membentuk transaksi dan pasti tanpa pemotongan saldo. */
-    private const REJECTED_NOT_FORMED = ['40', '41', '42', '43', '45', '47', '63', '64', '65', '67', '68', '69', '80', '81', '82', '87', '88'];
+    /** RC "Gagal" yang BELUM membentuk transaksi dan pasti tanpa pemotongan saldo.
+     *  Catatan: RC 69 (Harga seller > Harga max Buyer) ditangani terpisah oleh
+     *  Dynamic Seller Price Protection (masuk Antrean Keputusan Admin, bukan error/refund langsung). */
+    private const REJECTED_NOT_FORMED = ['40', '41', '42', '43', '45', '47', '63', '64', '65', '67', '68', '80', '81', '82', '87', '88'];
 
     /** Saldo/deposit kurang: pesanan tetap pending, boleh dicoba lagi setelah deposit. */
     private const BALANCE_RC = ['44', '61'];
@@ -50,10 +54,15 @@ class DigiflazzFulfillmentService
     /** Gangguan sementara di sisi Digiflazz/seller, transaksi belum terbentuk: boleh dicoba lagi. */
     private const TRANSIENT_NOT_FORMED = ['56', '62', '66'];
 
+    private readonly DynamicPriceProtectionService $priceProtection;
+
     public function __construct(
         private readonly DigiflazzClient $client,
         private readonly TransactionUpdater $updater,
-    ) {}
+        ?DynamicPriceProtectionService $priceProtection = null,
+    ) {
+        $this->priceProtection = $priceProtection ?? new DynamicPriceProtectionService($this->client);
+    }
 
     // ------------------------------------------------------------------
     // Pengiriman pertama
@@ -80,13 +89,44 @@ class DigiflazzFulfillmentService
 
             $this->assertAvailable($transaction);
 
+            // Transaksi yang sedang ditahan oleh Dynamic Seller Price Protection TIDAK BOLEH
+            // dikirim otomatis sebelum admin memutuskan (LANJUTKAN / JANGAN LANJUTKAN).
+            if ($transaction->isAwaitingPriceDecision() || $transaction->dispatch_state === VipTransaction::DISPATCH_PRICE_HOLD) {
+                return $transaction;
+            }
+
             // Sudah pernah dikirim (ambigu / sending basi): cek status dengan ref_id YANG SAMA.
             if (filled($transaction->provider_ref_id) && $transaction->dispatch_state !== null
                 && !in_array($transaction->dispatch_state, VipTransaction::DISPATCH_ALLOWED_TO_SEND, true)) {
                 return $this->checkStatusLocked($transaction);
             }
 
-            $this->claim($transaction);
+            // Universal Dynamic Seller Price Protection (seluruh SKU prepaid ID & INTL).
+            $isPostpaid = is_array(data_get($transaction->meta, 'pln_postpaid'));
+            $priceEval = null;
+            $costMeta = null;
+            $maxPriceOverride = null;
+
+            if (!$isPostpaid) {
+                $costMeta = $this->priceProtection->resolveActualCostPrice($transaction, allowLiveFetch: false);
+                $priceEval = $this->priceProtection->evaluate($transaction, (int) $costMeta['cost_price']);
+
+                if ($priceEval['decision'] === DynamicPriceProtectionService::DECISION_ADMIN_REQUIRED) {
+                    return $this->holdForPriceDecision($transaction, $priceEval, $costMeta, 'pre_dispatch_price_check');
+                }
+
+                // Pastikan saldo supplier cukup sebelum mengirim transaksi bila pengecekan saldo aktif.
+                if ($this->shouldCheckBalanceBeforeDispatch()) {
+                    $balanceOk = $this->checkSupplierBalanceBeforeAutoDispatch($transaction, (int) $costMeta['cost_price']);
+                    if (!$balanceOk) {
+                        return $transaction->refresh();
+                    }
+                }
+
+                $maxPriceOverride = (int) $priceEval['safe_auto_max_price'];
+            }
+
+            $this->claim($transaction, $maxPriceOverride, $priceEval, $costMeta);
 
             // claim() menyalin baris terbaru bila proses lain sudah mengisi trx_id:
             // jangan kirim ulang ke provider.
@@ -148,6 +188,15 @@ class DigiflazzFulfillmentService
             return [
                 'eligible'    => false,
                 'reason'      => "Layanan sudah diselesaikan melalui pesanan pengganti #{$repId} ({$repRef}). Tombol Kirim Ulang dinonaktifkan.",
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if ($transaction->isAwaitingPriceDecision() || $transaction->dispatch_state === VipTransaction::DISPATCH_PRICE_HOLD) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Transaksi sedang menunggu keputusan harga seller (LANJUTKAN / JANGAN LANJUTKAN). Gunakan panel Keputusan Harga Seller.',
                 'next_ref_id' => null,
                 'attempts'    => $attempts,
             ];
@@ -459,6 +508,321 @@ class DigiflazzFulfillmentService
     }
 
     /**
+     * Keputusan admin: LANJUTKAN fulfillment untuk transaksi yang ditahan karena kenaikan harga seller.
+     *
+     * Jaminan keamanan:
+     *  - Menggunakan seller & SKU yang SAMA (tidak pernah mengganti seller otomatis).
+     *  - Tidak mengubah harga jual / tagihan pelanggan.
+     *  - Wajib konfirmasi eksplisit ($confirmLoss = true) apabila keuntungan bersih < Rp0 (rugi).
+     *  - Verifikasi ulang harga modal aktual dan saldo supplier sebelum mengirim.
+     *  - Anti-double-send lewat kunci ganda (digi-price-decision + digi-fulfill) dan lockForUpdate().
+     *  - Mengirim dengan max_price = verified_actual_cost (bukan tanpa batas) agar jika harga naik lagi
+     *    di tengah jalan, Digiflazz menolak atomik (RC 69) dan kembali masuk antrean admin.
+     */
+    public function approvePriceDecision(
+        VipTransaction $transaction,
+        User $admin,
+        bool $confirmLoss = false,
+        ?string $note = null,
+        ?int $verifiedActualCostOverride = null
+    ): VipTransaction {
+        $decisionLock = Cache::lock('digi-price-decision:' . $transaction->getKey(), 120);
+        if (!$decisionLock->get()) {
+            throw new VipaymentDispatchBlockedException(
+                "Keputusan harga untuk pesanan {$transaction->reference} sedang diproses oleh proses lain. Tunggu sebentar."
+            );
+        }
+
+        $fulfillLock = Cache::lock('digi-fulfill:' . $transaction->getKey(), 120);
+        if (!$fulfillLock->get()) {
+            $decisionLock->release();
+            throw new VipaymentDispatchBlockedException(
+                "Pengiriman pesanan {$transaction->reference} sedang berlangsung. Tunggu sebentar."
+            );
+        }
+
+        try {
+            $transaction->refresh();
+
+            if (!$transaction->isAwaitingPriceDecision()) {
+                throw new VipaymentDispatchBlockedException(
+                    "Pesanan {$transaction->reference} tidak sedang menunggu keputusan harga seller atau sudah diproses sebelumnya."
+                );
+            }
+
+            if (!$transaction->is_settled) {
+                throw new VipaymentDispatchBlockedException(
+                    "Pesanan {$transaction->reference} belum berstatus lunas."
+                );
+            }
+
+            $this->assertAvailable($transaction);
+
+            // Re-verifikasi harga modal aktual terbaru sebelum mengirim.
+            $costMeta = $this->priceProtection->resolveActualCostPrice($transaction, allowLiveFetch: true);
+            $storedActualCost = (int) data_get($transaction->meta, 'price_decision.actual_cost_price', 0);
+
+            if ($verifiedActualCostOverride !== null && $verifiedActualCostOverride > 0) {
+                $verifiedActualCost = $verifiedActualCostOverride;
+                $costSource = 'admin_verified_override';
+            } else {
+                // Jangan pernah memakai harga cache lebih rendah jika RC 69 sebelumnya sudah membuktikan harga lebih tinggi.
+                $wasRc69 = data_get($transaction->meta, 'price_decision.trigger') === 'digiflazz_rc69_race';
+                $verifiedActualCost = $wasRc69
+                    ? max((int) $costMeta['cost_price'], $storedActualCost)
+                    : ((int) $costMeta['cost_price'] > 0 ? (int) $costMeta['cost_price'] : $storedActualCost);
+                $costSource = (string) ($costMeta['source'] ?? 'catalog_db');
+            }
+
+            if ($verifiedActualCost <= 0) {
+                throw new VipaymentDispatchBlockedException(
+                    'Harga modal aktual seller tidak valid (<= Rp0). Periksa katalog Digiflazz terlebih dahulu.'
+                );
+            }
+
+            $eval = $this->priceProtection->evaluate($transaction, $verifiedActualCost);
+
+            if ($eval['is_loss'] && !$confirmLoss) {
+                $loss = abs((int) $eval['net_profit']);
+                throw new VipaymentDispatchBlockedException(
+                    "Transaksi ini berpotensi RUGI sebesar Rp" . number_format($loss, 0, ',', '.')
+                    . '. Wajib centang konfirmasi kerugian eksplisit sebelum menekan LANJUTKAN.'
+                );
+            }
+
+            // Verifikasi saldo supplier Digiflazz cukup sebelum mengirim (tanpa auto top-up).
+            $supplierBalance = null;
+            if (config('digiflazz.check_balance_on_price_decision', true)) {
+                try {
+                    $bal = $this->client->balance();
+                    $supplierBalance = (int) ($bal['deposit'] ?? 0);
+                } catch (DigiflazzException $e) {
+                    throw new VipaymentDispatchBlockedException(
+                        'Gagal memeriksa saldo Digiflazz sebelum pengiriman: ' . $e->getMessage() . '. Pengiriman dibatalkan demi keamanan.',
+                        false,
+                        $e
+                    );
+                }
+
+                if ($supplierBalance < $verifiedActualCost) {
+                    throw new VipaymentDispatchBlockedException(
+                        'Saldo Digiflazz tidak mencukupi untuk melanjutkan pesanan (saldo saat ini Rp'
+                        . number_format($supplierBalance, 0, ',', '.')
+                        . ', modal aktual seller Rp'
+                        . number_format($verifiedActualCost, 0, ',', '.')
+                        . '). Isi saldo Digiflazz terlebih dahulu lalu coba lagi.'
+                    );
+                }
+            }
+
+            $cleanNote = trim((string) ($note ?? ''));
+            $now = Carbon::now();
+
+            DB::transaction(function () use (
+                $transaction,
+                $admin,
+                $confirmLoss,
+                $cleanNote,
+                $verifiedActualCost,
+                $costSource,
+                $costMeta,
+                $eval,
+                $supplierBalance,
+                $now
+            ) {
+                /** @var VipTransaction|null $fresh */
+                $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+                if ($fresh === null || !$fresh->isAwaitingPriceDecision() || $fresh->trx_id !== null) {
+                    throw new VipaymentDispatchBlockedException(
+                        "Keputusan harga untuk pesanan {$transaction->reference} sudah diproses oleh permintaan lain."
+                    );
+                }
+
+                $meta = (array) ($fresh->meta ?? []);
+                $attempts = (array) ($meta['previous_provider_attempts'] ?? []);
+
+                // Jika sebelumnya sudah ada provider_ref_id (mis. ditolak RC 69), arsipkan & buat ref_id unik baru
+                // agar Digiflazz tidak menolak RC 49 (ref_id lama dengan max_price berbeda).
+                if (filled($fresh->provider_ref_id)) {
+                    $attempts[] = [
+                        'attempt'           => count($attempts) + 1,
+                        'provider_ref_id'   => $fresh->provider_ref_id,
+                        'trx_id'            => $fresh->trx_id,
+                        'status'            => $fresh->status,
+                        'provider_rc'       => $fresh->provider_rc,
+                        'provider_message'  => $fresh->provider_message,
+                        'provider_sn'       => $fresh->provider_sn,
+                        'note'              => $fresh->note,
+                        'provider_request'  => $meta['provider_request'] ?? null,
+                        'provider_dispatch' => $meta['provider_dispatch'] ?? null,
+                        'archived_at'       => $now->toIso8601String(),
+                        'retried_by'        => $admin->id,
+                        'retried_by_name'   => $admin->name,
+                    ];
+                    $meta['previous_provider_attempts'] = $attempts;
+                    $nextRefId = $this->nextRetryRefId($fresh);
+                    $fresh->provider_ref_id = $nextRefId;
+                } else {
+                    $nextRefId = $fresh->ensureProviderRefId();
+                }
+
+                $decisionRecord = array_merge((array) ($meta['price_decision'] ?? []), $eval, [
+                    'state'                    => 'approved',
+                    'decision'                 => 'continue',
+                    'decided_by'               => $admin->id,
+                    'decided_by_name'          => $admin->name,
+                    'decided_at'               => $now->toIso8601String(),
+                    'confirm_loss'             => $confirmLoss,
+                    'admin_note'               => $cleanNote !== '' ? mb_substr($cleanNote, 0, 500) : null,
+                    'approved_actual_cost'     => $verifiedActualCost,
+                    'estimated_net_profit'     => $eval['net_profit'],
+                    'cost_source'              => $costSource,
+                    'seller_name'              => $costMeta['seller_name'] ?? data_get($meta, 'price_decision.seller_name'),
+                    'supplier_balance_checked' => $supplierBalance,
+                    'dispatch_ref_id'          => $nextRefId,
+                ]);
+
+                $history = (array) ($meta['price_decision_history'] ?? []);
+                $history[] = $decisionRecord;
+                $meta['price_decision'] = $decisionRecord;
+                $meta['price_decision_history'] = $history;
+
+                $meta['provider_request'] = [
+                    'ref_id'         => $nextRefId,
+                    'buyer_sku_code' => (string) $fresh->service_code,
+                    'customer_no'    => $this->customerNo($fresh),
+                    'max_price'      => $verifiedActualCost,
+                ];
+
+                $fresh->meta = $meta;
+                $fresh->status = VipTransaction::STATUS_PENDING;
+                $fresh->provider_rc = null;
+                $fresh->provider_message = null;
+                $fresh->note = null;
+
+                $dispatch = (array) ($meta['provider_dispatch'] ?? []);
+                $this->writeDispatchRow($fresh, VipTransaction::DISPATCH_SENDING, [
+                    'attempts' => (int) ($dispatch['attempts'] ?? 0) + 1,
+                    'reason'   => 'admin_price_decision_approved',
+                ]);
+
+                $fresh->save();
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+            });
+
+            Log::info('digiflazz.price_decision.approved', [
+                'transaction_id'       => $transaction->id,
+                'reference'            => $transaction->reference,
+                'service_code'         => $transaction->service_code,
+                'admin_id'             => $admin->id,
+                'admin_name'           => $admin->name,
+                'approved_actual_cost' => $verifiedActualCost,
+                'estimated_net_profit' => $eval['net_profit'],
+                'confirm_loss'         => $confirmLoss,
+                'supplier_balance'     => $supplierBalance,
+                'provider_ref_id'      => $transaction->provider_ref_id,
+            ]);
+
+            $result = $this->send($transaction);
+
+            if ($result->status === VipTransaction::STATUS_SUCCESS) {
+                app(TransactionRefundService::class)->cancelPendingRefundOnFulfillmentSuccess($result);
+            }
+
+            return $result->refresh();
+        } finally {
+            $fulfillLock->release();
+            $decisionLock->release();
+        }
+    }
+
+    /**
+     * Keputusan admin: JANGAN LANJUTKAN transaksi yang ditahan karena kenaikan harga seller.
+     * Tidak pernah mengirim transaksi ke supplier; menandai gagal final & memasukkan ke antrean refund manual yang aman.
+     */
+    public function rejectPriceDecision(VipTransaction $transaction, User $admin, string $reason): VipTransaction
+    {
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            throw new VipaymentDispatchBlockedException('Alasan pembatalan wajib diisi.');
+        }
+        $cleanReason = mb_substr($cleanReason, 0, 500);
+
+        $decisionLock = Cache::lock('digi-price-decision:' . $transaction->getKey(), 120);
+        if (!$decisionLock->get()) {
+            throw new VipaymentDispatchBlockedException(
+                "Keputusan harga untuk pesanan {$transaction->reference} sedang diproses oleh proses lain. Tunggu sebentar."
+            );
+        }
+
+        try {
+            $now = Carbon::now();
+
+            DB::transaction(function () use ($transaction, $admin, $cleanReason, $now) {
+                /** @var VipTransaction|null $fresh */
+                $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+                if ($fresh === null || !$fresh->isAwaitingPriceDecision() || $fresh->trx_id !== null) {
+                    throw new VipaymentDispatchBlockedException(
+                        "Pesanan {$transaction->reference} tidak sedang menunggu keputusan harga seller atau sudah diproses sebelumnya."
+                    );
+                }
+
+                $meta = (array) ($fresh->meta ?? []);
+                $decisionRecord = array_merge((array) ($meta['price_decision'] ?? []), [
+                    'state'           => 'rejected',
+                    'decision'        => 'cancel',
+                    'decided_by'      => $admin->id,
+                    'decided_by_name' => $admin->name,
+                    'decided_at'      => $now->toIso8601String(),
+                    'admin_reason'    => $cleanReason,
+                ]);
+
+                $history = (array) ($meta['price_decision_history'] ?? []);
+                $history[] = $decisionRecord;
+                $meta['price_decision'] = $decisionRecord;
+                $meta['price_decision_history'] = $history;
+
+                if (isset($meta['attention']) && is_array($meta['attention'])) {
+                    $meta['attention']['resolved_at'] = $now->toIso8601String();
+                    $meta['attention']['resolved_by'] = $admin->name;
+                    $meta['attention']['resolution'] = "Dibatalkan admin (harga seller naik): {$cleanReason}";
+                }
+
+                $fresh->meta = $meta;
+                $this->writeDispatchRow($fresh, VipTransaction::DISPATCH_REJECTED, [
+                    'reason' => 'admin_price_decision_rejected',
+                ]);
+                $fresh->save();
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+            });
+
+            $note = mb_substr("Dibatalkan admin karena kenaikan harga modal seller: {$cleanReason}", 0, 250);
+            $this->updater->markError($transaction, $note);
+
+            app(TransactionRefundService::class)->queuePendingRefund(
+                $transaction->refresh(),
+                "Dibatalkan admin karena kenaikan harga modal seller: {$cleanReason}",
+                'admin_price_decision_rejected'
+            );
+
+            Log::info('digiflazz.price_decision.rejected', [
+                'transaction_id' => $transaction->id,
+                'reference'      => $transaction->reference,
+                'service_code'   => $transaction->service_code,
+                'admin_id'       => $admin->id,
+                'admin_name'     => $admin->name,
+                'reason'         => $cleanReason,
+            ]);
+
+            return $transaction->refresh();
+        } finally {
+            $decisionLock->release();
+        }
+    }
+
+    /**
      * Cek status = kirim ulang order yang SAMA (ref_id + parameter beku). Aman terhadap
      * transaksi ganda karena Digiflazz mengidempotenkan ref_id.
      */
@@ -573,17 +937,31 @@ class DigiflazzFulfillmentService
             throw new ProviderUnavailableException('Pengiriman ke Digiflazz belum dibuka (fulfillment dinonaktifkan).');
         }
 
+        if (strtolower((string) config('digiflazz.mode', 'development')) !== 'development'
+            && !config('digiflazz.allow_production_transactions')) {
+            throw new ProviderUnavailableException('Transaksi Digiflazz hanya diizinkan pada mode development (production terkunci).');
+        }
+
         if ($service === null || $service->provider !== VipService::PROVIDER_DIGIFLAZZ) {
             throw new ProviderUnavailableException('Produk untuk pesanan ini sudah tidak tersedia di Digiflazz.');
         }
     }
 
-    /** Klaim pengiriman di bawah kunci baris: lunas, ref_id & parameter beku, state `sending`. */
-    private function claim(VipTransaction $transaction): void
-    {
+    /**
+     * Klaim pengiriman di bawah kunci baris: lunas, ref_id & parameter beku, state `sending`.
+     *
+     * @param  array<string, mixed>|null  $priceEval
+     * @param  array<string, mixed>|null  $costMeta
+     */
+    private function claim(
+        VipTransaction $transaction,
+        ?int $maxPriceOverride = null,
+        ?array $priceEval = null,
+        ?array $costMeta = null
+    ): void {
         $blocked = null;
 
-        DB::transaction(function () use ($transaction, &$blocked) {
+        DB::transaction(function () use ($transaction, $maxPriceOverride, $priceEval, $costMeta, &$blocked) {
             /** @var VipTransaction|null $fresh */
             $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
@@ -608,6 +986,12 @@ class DigiflazzFulfillmentService
 
             $state = $fresh->dispatch_state;
             $dispatch = (array) data_get($fresh->meta, 'provider_dispatch', []);
+
+            if ($state === VipTransaction::DISPATCH_PRICE_HOLD || $fresh->isAwaitingPriceDecision()) {
+                $blocked = new VipaymentDispatchBlockedException("Pesanan {$fresh->reference} sedang menunggu keputusan harga seller oleh admin.");
+
+                return;
+            }
 
             if ($state === VipTransaction::DISPATCH_SENDING) {
                 $at = isset($dispatch['at']) ? Carbon::parse($dispatch['at']) : null;
@@ -634,15 +1018,16 @@ class DigiflazzFulfillmentService
                 $refId = $fresh->ensureProviderRefId();
             }
 
-            // Parameter order dibekukan SEKALI (juga saat percobaan ulang setelah ditolak
-            // pasti tanpa transaksi, ref_id dan parameternya tetap sama).
-            // max_price dibatasi min(cost_price, sell_price) agar kenaikan harga provider
-            // tidak pernah membuat FAVOR rugi.
+            // Parameter order dibekukan SEKALI. max_price memakai safe_auto_max_price dari
+            // DynamicPriceProtectionService (keuntungan bersih >= Rp50 secara atomik di Digiflazz).
             $costCap = (int) $fresh->cost_price;
             $sellCap = (int) $fresh->sell_price;
-            $maxPrice = ($costCap > 0 && $sellCap > 0)
+            $fallbackMaxPrice = ($costCap > 0 && $sellCap > 0)
                 ? min($costCap, $sellCap)
                 : ($costCap > 0 ? $costCap : null);
+            $maxPrice = ($maxPriceOverride !== null && $maxPriceOverride > 0)
+                ? $maxPriceOverride
+                : $fallbackMaxPrice;
 
             $meta = (array) ($fresh->meta ?? []);
             if ($plnPostpaid !== null) {
@@ -659,6 +1044,14 @@ class DigiflazzFulfillmentService
                     'customer_no' => $this->customerNo($fresh),
                     'max_price' => $maxPrice,
                 ];
+            }
+
+            if ($priceEval !== null) {
+                $meta['price_protection'] = array_merge($priceEval, [
+                    'evaluated_at' => Carbon::now()->toIso8601String(),
+                    'cost_source'  => $costMeta['source'] ?? null,
+                    'seller_name'  => $costMeta['seller_name'] ?? null,
+                ]);
             }
             $fresh->meta = $meta;
 
@@ -775,6 +1168,38 @@ class DigiflazzFulfillmentService
                 return $transaction->refresh();
             }
 
+            if ($rc === '69') {
+                // Race condition proteksi harga: harga modal seller naik di atas max_price saat
+                // transaksi dikirim ke Digiflazz (Terbentuk Transaksi: Tidak, saldo Rp0 terpotong).
+                // Tahan ke Antrean Keputusan Admin — JANGAN tandai gagal permanen / auto-refund.
+                $this->saveProviderFields($transaction, $data);
+
+                $sentMaxPrice = (int) data_get($transaction->meta, 'provider_request.max_price', 0);
+                $costMeta = $this->priceProtection->resolveActualCostPrice($transaction, allowLiveFetch: true);
+                $respPrice = isset($data['price']) && is_numeric($data['price']) ? (int) $data['price'] : 0;
+
+                $isEstimated = false;
+                if ($respPrice > $sentMaxPrice) {
+                    $actualCost = $respPrice;
+                    $costMeta['source'] = 'digiflazz_rc69_response';
+                } elseif ((int) $costMeta['cost_price'] > $sentMaxPrice) {
+                    $actualCost = (int) $costMeta['cost_price'];
+                } else {
+                    // Cache price-list 5 menit belum menyegarkan harga baru: tandai estimasi minimal > sentMaxPrice.
+                    $actualCost = max((int) $costMeta['cost_price'], $sentMaxPrice + 1);
+                    $isEstimated = true;
+                }
+
+                $eval = $this->priceProtection->evaluate($transaction, $actualCost);
+
+                return $this->holdForPriceDecision($transaction, $eval, $costMeta, 'digiflazz_rc69_race', [
+                    'rc'                    => '69',
+                    'provider_message'      => $message !== '' ? $message : 'Harga seller lebih besar dari ketentuan harga Buyer',
+                    'rc69_sent_max_price'   => $sentMaxPrice,
+                    'actual_cost_estimated' => $isEstimated,
+                ]);
+            }
+
             if (in_array($rc, self::REJECTED_NOT_FORMED, true)) {
                 // Ditolak eksplisit, pasti tanpa transaksi: aman ditandai error & antrekan pending refund.
                 $this->setDispatch($transaction, VipTransaction::DISPATCH_REJECTED, ['reason' => 'RC ' . $rc, 'rc' => $rc]);
@@ -870,6 +1295,142 @@ class DigiflazzFulfillmentService
         $v = is_scalar($v) ? trim((string) $v) : '';
 
         return $v === '' ? null : $v;
+    }
+
+    /**
+     * Tahan pesanan di Antrean Keputusan Admin ketika kenaikan harga modal seller membuat
+     * keuntungan bersih < Rp50 (termasuk Rp0 atau negatif). Tidak mengirim transaksi & tidak auto-refund.
+     *
+     * @param  array<string, mixed>  $eval
+     * @param  array<string, mixed>  $costMeta
+     * @param  array<string, mixed>  $extra
+     */
+    private function holdForPriceDecision(
+        VipTransaction $transaction,
+        array $eval,
+        array $costMeta,
+        string $trigger,
+        array $extra = []
+    ): VipTransaction {
+        $now = Carbon::now();
+        $profitText = (int) $eval['net_profit'] < 0
+            ? '-Rp' . number_format(abs((int) $eval['net_profit']), 0, ',', '.')
+            : 'Rp' . number_format((int) $eval['net_profit'], 0, ',', '.');
+        $detail = "Harga modal seller naik (Rp" . number_format((int) $eval['original_cost_price'], 0, ',', '.')
+            . ' -> Rp' . number_format((int) $eval['actual_cost_price'], 0, ',', '.')
+            . "), estimasi keuntungan bersih {$profitText} (< Rp" . DynamicPriceProtectionService::MIN_AUTO_NET_PROFIT
+            . '). Menunggu keputusan admin (LANJUTKAN / JANGAN LANJUTKAN).';
+
+        DB::transaction(function () use ($transaction, $eval, $costMeta, $trigger, $extra, $now, $detail) {
+            /** @var VipTransaction|null $fresh */
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+            if ($fresh === null || $fresh->trx_id !== null || $fresh->is_final) {
+                return;
+            }
+
+            $meta = (array) ($fresh->meta ?? []);
+            $record = array_merge($eval, [
+                'state'                 => 'pending',
+                'trigger'               => $trigger,
+                'detected_at'           => $now->toIso8601String(),
+                'cost_source'           => $costMeta['source'] ?? null,
+                'seller_name'           => $costMeta['seller_name'] ?? null,
+                'actual_cost_estimated' => (bool) ($extra['actual_cost_estimated'] ?? false),
+                'rc69_sent_max_price'   => $extra['rc69_sent_max_price'] ?? null,
+                'provider_message'      => $extra['provider_message'] ?? null,
+                'detail'                => $detail,
+            ]);
+
+            $history = (array) ($meta['price_decision_history'] ?? []);
+            $history[] = $record;
+
+            $meta['price_decision'] = $record;
+            $meta['price_decision_history'] = $history;
+
+            $fresh->meta = $meta;
+            $fresh->status = VipTransaction::STATUS_WAITING;
+            $fresh->note = mb_substr($detail, 0, 250);
+            $this->writeDispatchRow($fresh, VipTransaction::DISPATCH_PRICE_HOLD, array_filter([
+                'reason' => $trigger,
+                'rc'     => $extra['rc'] ?? null,
+            ], fn ($v) => $v !== null));
+
+            $fresh->save();
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+        });
+
+        app(OrderAttention::class)->flag(
+            $transaction,
+            OrderAttention::PRICE_PROTECTION_HOLD,
+            $detail,
+            alert: true,
+            override: true
+        );
+
+        Log::warning('digiflazz.price_decision.held', [
+            'transaction_id'      => $transaction->id,
+            'reference'           => $transaction->reference,
+            'service_code'        => $transaction->service_code,
+            'trigger'             => $trigger,
+            'original_cost_price' => $eval['original_cost_price'],
+            'actual_cost_price'   => $eval['actual_cost_price'],
+            'net_revenue'         => $eval['net_revenue'],
+            'gateway_fee'         => $eval['gateway_fee'],
+            'other_variable_costs'=> $eval['other_variable_costs'],
+            'net_profit'          => $eval['net_profit'],
+            'is_loss'             => $eval['is_loss'],
+        ]);
+
+        return $transaction->refresh();
+    }
+
+    private function shouldCheckBalanceBeforeDispatch(): bool
+    {
+        return strtolower((string) config('digiflazz.mode', 'development')) === 'production'
+            || (bool) config('digiflazz.check_balance_before_dispatch', false);
+    }
+
+    private function checkSupplierBalanceBeforeAutoDispatch(VipTransaction $transaction, int $actualCost): bool
+    {
+        if ($actualCost <= 0) {
+            return true;
+        }
+
+        try {
+            $bal = $this->client->balance();
+        } catch (DigiflazzException $e) {
+            Log::warning('digiflazz.balance_precheck_skipped', [
+                'reference' => $transaction->reference,
+                'error'     => $e->getMessage(),
+            ]);
+
+            // Jika cek-saldo gagal karena gangguan sementara, biarkan /transaction menangani secara atomik (RC 44 bila kurang).
+            return true;
+        }
+
+        $deposit = (int) ($bal['deposit'] ?? 0);
+        if ($deposit >= $actualCost) {
+            return true;
+        }
+
+        $detail = 'Saldo Digiflazz tidak mencukupi sebelum pengiriman (saldo Rp'
+            . number_format($deposit, 0, ',', '.')
+            . ', modal aktual Rp' . number_format($actualCost, 0, ',', '.') . ').';
+
+        $this->setDispatch($transaction, VipTransaction::DISPATCH_BALANCE, ['reason' => 'insufficient_balance_precheck']);
+        DB::transaction(function () use ($transaction, $deposit, $detail) {
+            $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+            if ($fresh && !$fresh->is_final) {
+                $fresh->buyer_last_saldo = max(0, $deposit);
+                $fresh->status = VipTransaction::STATUS_PENDING;
+                $fresh->note = mb_substr($detail, 0, 250);
+                $fresh->save();
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+            }
+        });
+        $this->flag($transaction, OrderAttention::PROVIDER_REJECTED, $detail);
+
+        return false;
     }
 
     /** @param array<string, mixed> $extra */

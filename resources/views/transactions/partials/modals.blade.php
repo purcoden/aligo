@@ -81,6 +81,95 @@
                     </div>
                 </div>
 
+                {{-- Panel Keputusan Harga Seller (Dynamic Seller Price Protection < Rp50) --}}
+                <div id="trxPriceDecisionWrap" class="d-none">
+                    <div class="ios-group-title text-danger">
+                        <i class="fa-solid fa-shield-halved me-1"></i> Proteksi Kenaikan Harga Seller
+                    </div>
+                    <div class="ios-group" style="border:1.5px solid #dc3545;">
+                        <div class="ios-row">
+                            <span class="label">Status Keputusan</span>
+                            <span class="value" id="pdStateBadge">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Seller / SKU</span>
+                            <span class="value service-code" id="pdSellerSku">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Harga Jual Pelanggan</span>
+                            <span class="value fw-semibold" id="pdSellPrice">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Modal Sebelumnya</span>
+                            <span class="value text-muted" id="pdOriginalCost">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Modal Aktual Seller</span>
+                            <span class="value fw-bold text-danger" id="pdActualCost">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Biaya Payment Gateway</span>
+                            <span class="value" id="pdGatewayFee">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Biaya Variabel Lain</span>
+                            <span class="value" id="pdOtherCosts">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Pendapatan Bersih ALIGO</span>
+                            <span class="value fw-semibold" id="pdNetRevenue">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Keuntungan Bersih Aktual</span>
+                            <span class="value fw-bold" id="pdNetProfit">-</span>
+                        </div>
+
+                        <div id="pdLossAlert" class="ios-item d-none" style="background:#fff5f5; border-top:1px solid #f5c2c7;">
+                            <div class="small text-danger fw-semibold mb-1">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                PERINGATAN KERUGIAN: Melanjutkan transaksi ini akan menimbulkan kerugian bersih sebesar <span id="pdLossAmount">Rp0</span> (tidak ada tagihan tambahan ke pelanggan).
+                            </div>
+                        </div>
+
+                        <div id="pdEstimatedNotice" class="ios-item d-none" style="background:#fffbeb; border-top:1px solid #fde68a;">
+                            <div class="small text-warning-emphasis mb-1">
+                                <i class="fa-solid fa-circle-info me-1"></i>
+                                Digiflazz menolak transaksi karena harga seller melebihi batas aman (RC 69). Jika ingin melanjutkan, masukkan harga modal aktual seller yang sudah diverifikasi di Digiflazz (opsional jika katalog sudah tersinkron):
+                            </div>
+                            <input type="number" min="1" class="form-control form-control-sm mt-1" id="pdOverrideActualCost"
+                                   placeholder="Modal aktual terverifikasi (Rp) — kosongkan untuk pakai data sistem">
+                        </div>
+
+                        <div id="pdActionControls" class="ios-item d-none">
+                            <div class="form-check mb-2 d-none" id="pdConfirmLossWrap">
+                                <input class="form-check-input" type="checkbox" id="pdConfirmLossCheckbox">
+                                <label class="form-check-label small text-danger fw-semibold" for="pdConfirmLossCheckbox">
+                                    Saya memahami transaksi ini merugi dan menyetujui selisih biaya ditanggung ALIGO tanpa menagih pelanggan.
+                                </label>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" maxlength="500" class="form-control form-control-sm" id="pdAdminNote"
+                                       placeholder="Catatan keputusan / alasan pembatalan (wajib jika pilih JANGAN LANJUTKAN)">
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-warning fw-bold flex-fill" id="btnPriceContinue"
+                                        onclick="submitPriceDecision('continue')">
+                                    <i class="fa-solid fa-check me-1"></i> LANJUTKAN
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger fw-bold flex-fill" id="btnPriceCancel"
+                                        onclick="submitPriceDecision('cancel')">
+                                    <i class="fa-solid fa-ban me-1"></i> JANGAN LANJUTKAN
+                                </button>
+                            </div>
+                            <span class="ios-hint d-block mt-1">
+                                LANJUTKAN: kirim ke seller/SKU yang sama setelah cek saldo Digiflazz. JANGAN LANJUTKAN: batalkan &amp; antrekan refund manual aman.
+                            </span>
+                        </div>
+
+                        <div id="pdAuditTrail" class="ios-item d-none" style="background:#f8f9fa; font-size:12.5px;"></div>
+                    </div>
+                </div>
+
                 {{-- Pengiriman Provider, Tombol Kirim Ulang & Riwayat Percobaan --}}
                 <div id="trxProviderRetryWrap" class="d-none">
                     <div class="ios-group-title">Pengiriman Provider &amp; Kirim Ulang</div>

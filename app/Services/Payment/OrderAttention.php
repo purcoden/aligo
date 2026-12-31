@@ -48,6 +48,9 @@ class OrderAttention
     /** Pembayaran terlambat masuk setelah kuota voucher dilepas saat kedaluwarsa/batal. */
     public const LATE_PAYMENT_VOUCHER_RELEASED = 'late_payment_voucher_released';
 
+    /** Kenaikan harga modal seller membuat keuntungan bersih < Rp50; menunggu keputusan admin. */
+    public const PRICE_PROTECTION_HOLD = 'price_protection_hold';
+
     /** Jeda minimal antar email peringatan untuk transaksi yang sama. */
     public const ALERT_INTERVAL_HOURS = 6;
 
@@ -56,6 +59,7 @@ class OrderAttention
         self::SERVICE_UNAVAILABLE,
         self::PROVIDER_REJECTED,
         self::PAID_UNFULFILLED,
+        self::PRICE_PROTECTION_HOLD,
     ];
 
     private const LABELS = [
@@ -70,6 +74,7 @@ class OrderAttention
         'flash_quota_exceeded'           => 'Pembayaran Flash Sale diterima TERLAMBAT (setelah EXPIRED/FAILED) saat kuotanya sudah terpakai pembeli lain. Pesanan tetap dilayani pada harga promo yang sudah dibekukan; kuota Flash Sale kini terlampaui. Tidak ada tindakan otomatis.',
         self::RESULT_UNRECOGNIZED        => 'Pesanan SUKSES di provider tetapi hasilnya tidak dikenali sistem, jadi belum tampil di halaman pelanggan. Ambil dari catatan provider di panel admin lalu kirim ke pelanggan.',
         self::LATE_PAYMENT_VOUCHER_RELEASED => 'Pembayaran terlambat masuk setelah voucher pesanan dilepas (kedaluwarsa/gagal). Pengiriman otomatis ditahan agar kuota voucher tidak terpakai ganda; tinjau untuk proses manual atau refund.',
+        self::PRICE_PROTECTION_HOLD      => 'Harga modal seller naik sehingga keuntungan bersih di bawah Rp50. Pengiriman otomatis ditahan untuk keputusan admin (LANJUTKAN / JANGAN LANJUTKAN).',
     ];
 
     /**

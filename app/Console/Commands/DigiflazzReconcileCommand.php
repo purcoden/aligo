@@ -57,7 +57,10 @@ class DigiflazzReconcileCommand extends Command
                     }
 
                     // rejected = ditolak permanen: hanya operator yang boleh mencoba ulang.
-                    if ($state === VipTransaction::DISPATCH_REJECTED) {
+                    // price_hold = ditahan karena kenaikan harga seller (< Rp50): menunggu keputusan admin.
+                    if ($state === VipTransaction::DISPATCH_REJECTED
+                        || $state === VipTransaction::DISPATCH_PRICE_HOLD
+                        || $t->isAwaitingPriceDecision()) {
                         return;
                     }
 

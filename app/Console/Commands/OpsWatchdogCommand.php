@@ -75,6 +75,13 @@ class OpsWatchdogCommand extends Command
                 . config('ops.paid_unfulfilled_minutes') . " menit: " . $stuck->pluck('reference')->take(10)->implode(', ') . '.';
         }
 
+        $priceHeld = VipTransaction::awaitingPriceDecision()->orderBy('id')->limit(100)->get();
+        if ($priceHeld->isNotEmpty()) {
+            $findings['price-decision-pending'] = $priceHeld->count()
+                . ' pesanan menunggu keputusan admin akibat kenaikan harga modal seller (< Rp50): '
+                . $priceHeld->pluck('reference')->take(10)->implode(', ') . '.';
+        }
+
         // Bukti transfer yang menunggu verifikasi admin: hanya diingatkan, tidak pernah
         // disetujui/ditutup otomatis (uang pelanggan mungkin benar-benar masuk).
         $awaiting = VipTransaction::query()
