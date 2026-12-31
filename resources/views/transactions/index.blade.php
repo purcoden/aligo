@@ -168,6 +168,8 @@
 
             let trxTable;
             let currentTrxId = null;
+            let currentTrxDetail = null;
+            let isRetryingFailed = false;
 
             function esc(v) {
                 if (v === null || v === undefined) return '';
@@ -303,7 +305,22 @@
              *   ditanya statusnya (POST .../refresh).
              */
             function primaryAction(row) {
-                if (!canRefresh || row.is_final) {
+                if (!canRefresh) {
+                    return null;
+                }
+
+                if (row.can_retry_failed) {
+                    return {
+                        handler: `openDetail(${row.id})`,
+                        icon:    'fa-paper-plane',
+                        label:   'Kirim Ulang',
+                        title:   'Kirim Ulang Transaksi Gagal',
+                        iconTone:'text-warning',
+                        btnClass:'btn-ios-warning',
+                    };
+                }
+
+                if (row.is_final) {
                     return null;
                 }
 
@@ -466,6 +483,10 @@
                 $('#trxNote').text(t.note || '');
                 noteWrap.toggleClass('d-none', !t.note);
 
+                // ---- Pengiriman Provider, Kirim Ulang & Riwayat Percobaan ----
+                currentTrxDetail = t;
+                renderProviderRetrySection(t);
+
                 // ---- Pembayaran ----
                 currentTrxId = t.id;
 
@@ -535,9 +556,12 @@
                     $('#trxRefundReason').text((rf && rf.reason) || '-');
                 }
 
+                const hasActiveOrAmbiguousAttempt = ['pending', 'waiting', 'processing'].includes(t.fulfillment_status)
+                    || ['sending', 'ambiguous'].includes(t.dispatch_state);
                 const canManualRefund = canRefresh
                     && ['paid', 'manual'].includes(t.payment_status)
-                    && !isRefunded;
+                    && !isRefunded
+                    && !hasActiveOrAmbiguousAttempt;
                 $('#trxManualRefundFormWrap').toggleClass('d-none', !canManualRefund);
                 if (canManualRefund) {
                     $('#manualRefundAmount').val(t.payment_amount || t.sell_price || '');
@@ -579,6 +603,163 @@
                         $('#trxProofLink').attr('href', t.payment_proof_url);
                     }
                 }
+            }
+
+            function providerOutcomePill(fulfillmentStatus) {
+                const map = {
+                    success:    { tone: 'available',  label: 'Success (Berhasil)' },
+                    processing: { tone: 'processing', label: 'Processing (Diproses)' },
+                    pending:    { tone: 'waiting',    label: 'Pending (Menunggu)' },
+                    waiting:    { tone: 'waiting',    label: 'Pending (Antri)' },
+                    error:      { tone: 'failed',     label: 'Failed (Gagal)' },
+                    unpaid:     { tone: 'empty',      label: 'Belum Dikirim' },
+                    canceled:   { tone: 'empty',      label: 'Batal' },
+                };
+                const item = map[fulfillmentStatus] || { tone: 'empty', label: fulfillmentStatus || '-' };
+                return `<span class="stage-pill ${item.tone}">${esc(item.label)}</span>`;
+            }
+
+            function renderProviderRetrySection(t) {
+                const retry = t.retry || { eligible: false, reason: null, next_ref_id: null, attempts: [] };
+                const attempts = Array.isArray(retry.attempts) ? retry.attempts : [];
+                const showSection = t.provider === 'digiflazz' || attempts.length > 0 || !!t.provider_ref_id;
+
+                $('#trxProviderRetryWrap').toggleClass('d-none', !showSection);
+                if (!showSection) return;
+
+                $('#trxProviderRef').text(t.provider_ref_id || t.trx_id || 'Belum ada');
+                $('#trxProviderOutcome').html(providerOutcomePill(t.fulfillment_status));
+
+                const respParts = [];
+                if (t.provider_rc) respParts.push(`RC ${t.provider_rc}`);
+                if (t.provider_message) respParts.push(t.provider_message);
+                const respText = respParts.join(' · ');
+                $('#trxProviderApiRespRow').toggleClass('d-none', !respText);
+                $('#trxProviderApiResp').text(respText || '-');
+
+                $('#trxProviderSnRow').toggleClass('d-none', !t.provider_sn);
+                $('#trxProviderSn').text(t.provider_sn || '-');
+
+                const showRetryControls = canRefresh && (
+                    t.fulfillment_status === 'error'
+                    || t.fulfillment_status === 'processing'
+                    || t.fulfillment_status === 'pending'
+                    || t.fulfillment_status === 'waiting'
+                );
+                $('#trxRetryActionRow').toggleClass('d-none', !showRetryControls);
+
+                if (showRetryControls) {
+                    const $btn = $('#btnRetryFailedTrx');
+                    $btn.prop('disabled', !retry.eligible || isRetryingFailed);
+                    $btn.html('<i class="fa-solid fa-paper-plane me-1"></i> Kirim Ulang');
+
+                    if (retry.eligible) {
+                        $('#trxRetryHint').html(
+                            `Akan mengirim ulang pada order yang sama dengan ref baru <span class="service-code">${esc(retry.next_ref_id || '-')}</span>.`
+                        );
+                    } else {
+                        $('#trxRetryHint').text(retry.reason || 'Tombol Kirim Ulang dinonaktifkan untuk status transaksi ini.');
+                    }
+                }
+
+                $('#trxAttemptHistoryWrap').toggleClass('d-none', attempts.length === 0);
+                const $list = $('#trxAttemptHistoryList').empty();
+                attempts.forEach(function(a) {
+                    const rcPart = a.provider_rc ? `RC ${esc(a.provider_rc)}` : '';
+                    const msgPart = a.provider_message ? esc(a.provider_message) : '';
+                    const respLine = [rcPart, msgPart].filter(Boolean).join(' · ') || '-';
+                    const snLine = a.provider_sn ? `<div class="small text-muted mt-1">SN: <span class="service-code">${esc(a.provider_sn)}</span></div>` : '';
+                    const actorLine = a.retried_by_name ? `<div class="small text-muted">Oleh: ${esc(a.retried_by_name)}</div>` : '';
+                    const currentBadge = a.is_current ? '<span class="badge bg-light text-dark border ms-1">Terbaru</span>' : '';
+
+                    $list.append(`
+                        <div class="ios-item" style="font-size:12.5px;">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <span class="fw-semibold service-code">#${esc(a.attempt)} · ${esc(a.provider_ref_id || '-')}${currentBadge}</span>
+                                ${providerOutcomePill(a.status)}
+                            </div>
+                            <div class="small text-muted">Waktu: ${esc(a.at || '-')}</div>
+                            <div class="small text-break">Respons: ${respLine}</div>
+                            ${snLine}
+                            ${actorLine}
+                        </div>
+                    `);
+                });
+            }
+
+            function retryFailedFromDetail() {
+                if (!currentTrxDetail || !currentTrxId || isRetryingFailed) return;
+                const t = currentTrxDetail;
+                const retry = t.retry || {};
+                if (!retry.eligible) {
+                    Swal.fire({
+                        ...iosConfig,
+                        icon: 'warning',
+                        title: 'Tidak Dapat Dikirim Ulang',
+                        text: retry.reason || 'Transaksi ini tidak memenuhi syarat untuk dikirim ulang.'
+                    });
+                    return;
+                }
+
+                const targetDisplay = t.zone ? `${t.target} (${t.zone})` : (t.target || '-');
+
+                Swal.fire({
+                    ...iosConfig,
+                    icon: 'warning',
+                    title: 'Konfirmasi Kirim Ulang',
+                    html: `
+                        <div class="text-start small" style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:12px;">
+                            <div class="mb-1"><span class="text-muted">Referensi Order:</span> <strong class="service-code">${esc(t.reference)}</strong></div>
+                            <div class="mb-1"><span class="text-muted">Produk:</span> <strong>${esc(t.service_name)}</strong> (${esc(t.service_code)})</div>
+                            <div class="mb-1"><span class="text-muted">Nomor Tujuan:</span> <strong>${esc(targetDisplay)}</strong></div>
+                            <div class="mb-1"><span class="text-muted">Nominal:</span> <strong class="text-pink-brand">${rupiah(t.sell_price)}</strong></div>
+                            <div><span class="text-muted">Ref Provider Baru:</span> <strong class="service-code">${esc(retry.next_ref_id || '-')}</strong></div>
+                        </div>
+                        <div class="small text-muted mt-2">Sistem akan memeriksa status transaksi sebelumnya di Digiflazz terlebih dahulu sebelum mengirim ulang pada order yang sama.</div>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Kirim Ulang',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then((choice) => {
+                    if (!choice.isConfirmed || isRetryingFailed) return;
+
+                    isRetryingFailed = true;
+                    const $btn = $('#btnRetryFailedTrx');
+                    $btn.prop('disabled', true).html('<i class="fa-solid fa-circle-notch fa-spin me-1"></i> Memproses...');
+                    showLoadingIos('Memverifikasi & mengirim ulang ke Digiflazz...');
+
+                    $.ajax({
+                        url: `${routes.base}/${t.id}/retry`,
+                        type: 'POST',
+                        data: { _token: csrfToken },
+                        timeout: 120000,
+                        success: function(res) {
+                            Swal.close();
+                            const icon = res.status === 'success' ? 'success' : (res.status === 'processing' ? 'info' : 'warning');
+                            const title = res.status === 'success'
+                                ? 'Kirim Ulang Berhasil'
+                                : (res.status === 'processing' ? 'Sedang Diproses Provider' : 'Kirim Ulang Gagal');
+                            Swal.fire({
+                                ...iosConfig,
+                                icon,
+                                title,
+                                text: res.message || 'Kirim ulang diproses.',
+                            });
+                            reloadTable(true);
+                            openDetail(t.id);
+                        },
+                        error: function(xhr) {
+                            Swal.close();
+                            swalError(xhr);
+                            reloadTable(true);
+                            openDetail(t.id);
+                        },
+                        complete: function() {
+                            isRetryingFailed = false;
+                        }
+                    });
+                });
             }
 
             // Tarik status pembayaran dari Duitku (callback tidak sampai).

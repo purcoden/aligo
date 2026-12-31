@@ -2,6 +2,7 @@
 
 namespace App\Services\Digiflazz;
 
+use App\Models\User;
 use App\Models\VipService;
 use App\Models\VipTransaction;
 use App\Services\Payment\OrderAttention;
@@ -97,6 +98,352 @@ class DigiflazzFulfillmentService
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Cek apakah transaksi Digiflazz yang gagal memenuhi syarat untuk dikirim ulang
+     * dengan ref_id baru oleh admin.
+     */
+    public function canRetryFailed(VipTransaction $transaction): bool
+    {
+        return $this->retryEligibility($transaction)['eligible'];
+    }
+
+    /**
+     * Ringkasan kelayakan retry + riwayat seluruh attempt provider untuk UI admin.
+     *
+     * @return array{
+     *   eligible: bool,
+     *   reason: ?string,
+     *   next_ref_id: ?string,
+     *   attempts: array<int, array<string, mixed>>
+     * }
+     */
+    public function retryEligibility(VipTransaction $transaction): array
+    {
+        $attempts = $this->formatAttemptHistory($transaction);
+
+        if ($transaction->provider !== VipService::PROVIDER_DIGIFLAZZ) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Retry otomatis dengan ref_id baru hanya tersedia untuk transaksi Digiflazz.',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if ($transaction->isRefunded()) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Transaksi sudah di-refund dan tidak boleh dikirim ulang.',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if ($transaction->payment_status !== VipTransaction::PAY_PAID) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Tombol Kirim Ulang hanya aktif jika pembayaran sudah lunas (paid).',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if (in_array($transaction->status, VipTransaction::OPEN_STATUSES, true)) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Status provider masih pending/diproses. Tunggu hingga status final untuk mencegah transaksi ganda.',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if ($transaction->status === VipTransaction::STATUS_SUCCESS) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Transaksi sudah berhasil di provider.',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if ($transaction->status !== VipTransaction::STATUS_ERROR) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Hanya transaksi berstatus Gagal (failed) yang dapat dikirim ulang.',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        if (in_array($transaction->dispatch_state, [VipTransaction::DISPATCH_SENDING, VipTransaction::DISPATCH_AMBIGUOUS], true)) {
+            return [
+                'eligible'    => false,
+                'reason'      => 'Status pengiriman ke provider belum pasti (pending/ambigu). Cek status terlebih dahulu untuk mencegah transaksi ganda.',
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
+        return [
+            'eligible'    => true,
+            'reason'      => null,
+            'next_ref_id' => $this->nextRetryRefId($transaction),
+            'attempts'    => $attempts,
+        ];
+    }
+
+    /**
+     * Hasilkan provider_ref_id baru yang unik (-R1, -R2, -R3, ...) berdasarkan
+     * ref_id saat ini dan seluruh riwayat attempt sebelumnya.
+     */
+    public function nextRetryRefId(VipTransaction $transaction): string
+    {
+        $currentRef = trim((string) ($transaction->provider_ref_id ?? ''));
+        $baseRef = $currentRef !== ''
+            ? (preg_replace('/-R\d+$/', '', $currentRef) ?: $currentRef)
+            : ('FVR-' . $transaction->reference);
+
+        $maxSuffix = 0;
+        $refsToScan = [$currentRef];
+        foreach ((array) data_get($transaction->meta, 'previous_provider_attempts', []) as $attempt) {
+            if (is_array($attempt) && !empty($attempt['provider_ref_id'])) {
+                $refsToScan[] = (string) $attempt['provider_ref_id'];
+            }
+        }
+
+        foreach ($refsToScan as $ref) {
+            if (preg_match('/-R(\d+)$/', $ref, $m)) {
+                $maxSuffix = max($maxSuffix, (int) $m[1]);
+            }
+        }
+
+        return $baseRef . '-R' . ($maxSuffix + 1);
+    }
+
+    /**
+     * Kirim ulang transaksi Digiflazz yang terkonfirmasi GAGAL pada order ALIGO yang sama:
+     *  1. Kunci idempotency (digi-retry:{id}) agar double-click/race condition tidak mengirim ganda.
+     *  2. Jika attempt sebelumnya sempat diterima Digiflazz (dispatch_state = accepted),
+     *     verifikasi status live ke Digiflazz terlebih dahulu — batalkan retry jika ternyata
+     *     masih Pending, sudah Sukses, atau respons tidak pasti.
+     *  3. Arsipkan attempt lama ke meta.previous_provider_attempts, buat provider_ref_id baru
+     *     yang unik (-R1, -R2, ...), lalu kirim lewat jalur resmi fulfill().
+     */
+    public function retryFailed(VipTransaction $transaction, ?User $actor = null): VipTransaction
+    {
+        $lock = Cache::lock('digi-retry:' . $transaction->getKey(), 120);
+
+        if (!$lock->get()) {
+            throw new VipaymentDispatchBlockedException(
+                "Pengiriman ulang untuk pesanan {$transaction->reference} sedang diproses. Tunggu sebentar."
+            );
+        }
+
+        try {
+            $transaction->refresh();
+
+            $eligibility = $this->retryEligibility($transaction);
+            if (!$eligibility['eligible']) {
+                throw new VipaymentDispatchBlockedException((string) $eligibility['reason']);
+            }
+
+            $this->assertAvailable($transaction);
+
+            // Jika attempt sebelumnya sudah diterima Digiflazz, wajib verifikasi status live
+            // dengan ref_id LAMA sebelum membuat ref_id baru (mencegah transaksi ganda).
+            if (filled($transaction->provider_ref_id) && $transaction->dispatch_state === VipTransaction::DISPATCH_ACCEPTED) {
+                $this->assertPreviousAttemptConfirmedFailed($transaction);
+            }
+
+            $previousRef = (string) $transaction->provider_ref_id;
+
+            DB::transaction(function () use ($transaction, $actor, $previousRef) {
+                /** @var VipTransaction|null $fresh */
+                $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+                if ($fresh === null) {
+                    throw new VipaymentDispatchBlockedException('Transaksi tidak ditemukan.');
+                }
+
+                $recheck = $this->retryEligibility($fresh);
+                if (!$recheck['eligible']) {
+                    throw new VipaymentDispatchBlockedException((string) $recheck['reason']);
+                }
+
+                $meta = (array) ($fresh->meta ?? []);
+                $attempts = (array) ($meta['previous_provider_attempts'] ?? []);
+
+                if (filled($fresh->provider_ref_id) || filled($fresh->trx_id) || filled($fresh->provider_rc)) {
+                    $attempts[] = [
+                        'attempt'           => count($attempts) + 1,
+                        'provider_ref_id'   => $fresh->provider_ref_id,
+                        'trx_id'            => $fresh->trx_id,
+                        'status'            => $fresh->status,
+                        'provider_rc'       => $fresh->provider_rc,
+                        'provider_message'  => $fresh->provider_message,
+                        'provider_sn'       => $fresh->provider_sn,
+                        'note'              => $fresh->note,
+                        'provider_request'  => $meta['provider_request'] ?? null,
+                        'provider_dispatch' => $meta['provider_dispatch'] ?? null,
+                        'archived_at'       => Carbon::now()->toIso8601String(),
+                        'retried_by'        => $actor?->id,
+                        'retried_by_name'   => $actor?->name,
+                    ];
+                }
+
+                $nextRefId = $this->nextRetryRefId($fresh);
+                $meta['previous_provider_attempts'] = $attempts;
+                $meta['last_retry'] = [
+                    'from_ref' => $previousRef !== '' ? $previousRef : null,
+                    'to_ref'   => $nextRefId,
+                    'by'       => $actor?->id,
+                    'by_name'  => $actor?->name,
+                    'at'       => Carbon::now()->toIso8601String(),
+                ];
+                unset($meta['provider_request'], $meta['provider_dispatch']);
+
+                $fresh->meta = $meta;
+                $fresh->provider_ref_id = $nextRefId;
+                $fresh->trx_id = null;
+                $fresh->provider_rc = null;
+                $fresh->provider_message = null;
+                $fresh->provider_sn = null;
+                $fresh->note = null;
+                $fresh->save();
+
+                $transaction->setRawAttributes($fresh->getAttributes(), true);
+            });
+
+            $result = $this->fulfill($transaction);
+            $result->refresh();
+
+            // Jika retry berhasil (success) dan sebelumnya sempat masuk antrean pending refund
+            // otomatis akibat kegagalan lama, batalkan antrean refund melalui TransactionRefundService.
+            if ($result->status === VipTransaction::STATUS_SUCCESS) {
+                app(\App\Services\Payment\TransactionRefundService::class)
+                    ->cancelPendingRefundOnFulfillmentSuccess($result);
+            }
+
+            return $result->refresh();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Verifikasi langsung ke Digiflazz bahwa ref_id lama benar-benar GAGAL FINAL
+     * sebelum mengizinkan pembuatan ref_id baru.
+     */
+    private function assertPreviousAttemptConfirmedFailed(VipTransaction $transaction): void
+    {
+        $age = $transaction->created_at ? $transaction->created_at->diffInDays(Carbon::now()) : 0;
+        if ($age >= self::STATUS_CHECK_MAX_AGE_DAYS) {
+            throw new VipaymentDispatchBlockedException(
+                "Pesanan {$transaction->reference} berumur {$age} hari; verifikasi status ke Digiflazz ditolak (batas 80 hari) demi mencegah transaksi ganda."
+            );
+        }
+
+        $savedRequest = (array) data_get($transaction->meta, 'provider_request', []);
+        $order = [
+            'ref_id'         => (string) $transaction->provider_ref_id,
+            'buyer_sku_code' => (string) ($savedRequest['buyer_sku_code'] ?? $transaction->service_code),
+            'customer_no'    => (string) ($savedRequest['customer_no'] ?? $this->customerNo($transaction)),
+        ];
+
+        if (!empty($savedRequest['max_price'])) {
+            $order['max_price'] = (int) $savedRequest['max_price'];
+        }
+
+        $isPostpaid = ($savedRequest['commands'] ?? null) === 'pay-pasca';
+
+        try {
+            $data = $isPostpaid
+                ? $this->client->checkPostpaidStatus($order)
+                : $this->client->transaction($order);
+        } catch (DigiflazzException $e) {
+            throw new VipaymentDispatchBlockedException(
+                "Status percobaan sebelumnya ({$transaction->provider_ref_id}) di Digiflazz belum dapat dipastikan (timeout/jaringan). Retry dibatalkan untuk mencegah transaksi ganda.",
+                true,
+                $e
+            );
+        }
+
+        $rc = (string) ($data['rc'] ?? '');
+        $status = strtolower(trim((string) ($data['status'] ?? '')));
+        $sn = trim((string) ($data['sn'] ?? ''));
+
+        if ($status === 'sukses' || $rc === '00') {
+            throw new VipaymentDispatchBlockedException(
+                "Percobaan sebelumnya ({$transaction->provider_ref_id}) ternyata SUKSES di Digiflazz" . ($sn !== '' ? " (SN: {$sn})" : '') . '. Retry dibatalkan untuk mencegah transaksi ganda.',
+                true
+            );
+        }
+
+        if ($status === 'pending' || in_array($rc, self::PENDING_RC, true)) {
+            throw new VipaymentDispatchBlockedException(
+                "Percobaan sebelumnya ({$transaction->provider_ref_id}) masih PENDING di Digiflazz (RC {$rc}). Retry dibatalkan untuk mencegah transaksi ganda.",
+                true
+            );
+        }
+
+        if ($status !== 'gagal') {
+            throw new VipaymentDispatchBlockedException(
+                "Status percobaan sebelumnya ({$transaction->provider_ref_id}) di Digiflazz tidak dapat dipastikan (RC {$rc}). Retry dibatalkan untuk mencegah transaksi ganda.",
+                true
+            );
+        }
+    }
+
+    /**
+     * Format daftar seluruh attempt (riwayat lama + attempt aktif saat ini) untuk UI detail transaksi.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function formatAttemptHistory(VipTransaction $transaction): array
+    {
+        $list = [];
+        $previous = (array) data_get($transaction->meta, 'previous_provider_attempts', []);
+
+        foreach ($previous as $idx => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $archivedAt = $item['archived_at'] ?? data_get($item, 'provider_dispatch.at');
+            $list[] = [
+                'attempt'          => (int) ($item['attempt'] ?? ($idx + 1)),
+                'provider_ref_id'  => $item['provider_ref_id'] ?? ($item['trx_id'] ?? '-'),
+                'status'           => (string) ($item['status'] ?? VipTransaction::STATUS_ERROR),
+                'provider_rc'      => $item['provider_rc'] ?? null,
+                'provider_message' => $item['provider_message'] ?? ($item['note'] ?? null),
+                'provider_sn'      => $item['provider_sn'] ?? null,
+                'at'               => $archivedAt ? Carbon::parse($archivedAt)->format('d/m/Y H:i:s') : '-',
+                'retried_by_name'  => $item['retried_by_name'] ?? null,
+                'is_current'       => false,
+            ];
+        }
+
+        if (filled($transaction->provider_ref_id) || filled($transaction->trx_id) || filled($transaction->provider_rc)) {
+            $dispatchAt = data_get($transaction->meta, 'provider_dispatch.at');
+            $currentAt = $transaction->last_status_at
+                ? $transaction->last_status_at->format('d/m/Y H:i:s')
+                : ($dispatchAt ? Carbon::parse($dispatchAt)->format('d/m/Y H:i:s') : '-');
+
+            $list[] = [
+                'attempt'          => count($list) + 1,
+                'provider_ref_id'  => $transaction->provider_ref_id ?: ($transaction->trx_id ?: '-'),
+                'status'           => (string) $transaction->status,
+                'provider_rc'      => $transaction->provider_rc,
+                'provider_message' => $transaction->provider_message ?: $transaction->note,
+                'provider_sn'      => $transaction->provider_sn,
+                'at'               => $currentAt,
+                'retried_by_name'  => data_get($transaction->meta, 'last_retry.by_name'),
+                'is_current'       => true,
+            ];
+        }
+
+        return $list;
     }
 
     /**

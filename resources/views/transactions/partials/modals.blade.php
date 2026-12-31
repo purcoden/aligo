@@ -81,6 +81,41 @@
                     </div>
                 </div>
 
+                {{-- Pengiriman Provider, Tombol Kirim Ulang & Riwayat Percobaan --}}
+                <div id="trxProviderRetryWrap" class="d-none">
+                    <div class="ios-group-title">Pengiriman Provider &amp; Kirim Ulang</div>
+                    <div class="ios-group">
+                        <div class="ios-row">
+                            <span class="label">Ref. Provider</span>
+                            <span class="value service-code" id="trxProviderRef">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Status Provider</span>
+                            <span class="value" id="trxProviderOutcome">-</span>
+                        </div>
+                        <div class="ios-row d-none" id="trxProviderApiRespRow">
+                            <span class="label">Respons API</span>
+                            <span class="value text-break" id="trxProviderApiResp" style="font-size:12.5px;">-</span>
+                        </div>
+                        <div class="ios-row d-none" id="trxProviderSnRow">
+                            <span class="label">SN / Token</span>
+                            <span class="value service-code text-break" id="trxProviderSn">-</span>
+                        </div>
+                        <div class="ios-item d-none" id="trxRetryActionRow">
+                            <button type="button" class="btn btn-ios-warning w-100 fw-semibold" id="btnRetryFailedTrx"
+                                    onclick="retryFailedFromDetail()">
+                                <i class="fa-solid fa-paper-plane me-1"></i> Kirim Ulang
+                            </button>
+                            <span class="ios-hint d-block mt-1" id="trxRetryHint"></span>
+                        </div>
+                    </div>
+
+                    <div id="trxAttemptHistoryWrap" class="d-none">
+                        <div class="ios-group-title">Riwayat Percobaan Provider</div>
+                        <div class="ios-group" id="trxAttemptHistoryList"></div>
+                    </div>
+                </div>
+
                 <div class="ios-group-title">Riwayat</div>
                 <div class="ios-group">
                     <div class="ios-row">

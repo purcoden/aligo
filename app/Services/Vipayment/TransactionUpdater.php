@@ -118,6 +118,10 @@ class TransactionUpdater
             );
         }
 
+        if ($justFinalized && $transaction->status === VipTransaction::STATUS_SUCCESS) {
+            app(\App\Services\Payment\TransactionRefundService::class)->cancelPendingRefundOnFulfillmentSuccess($transaction);
+        }
+
         if ($justFinalized) {
             $this->notifyFinalStatus($transaction);
         }

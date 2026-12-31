@@ -101,6 +101,7 @@ class VipTransactionController extends Controller
                 'id'           => $t->id,
                 'reference'    => $t->reference,
                 'trx_id'       => $t->trx_id,
+                'provider'     => $t->provider,
                 'kind'         => $t->kind,
                 'service_name' => ServiceLabel::clean($t->service_name),
                 'service_code' => $t->service_code,
@@ -112,6 +113,11 @@ class VipTransactionController extends Controller
                 'status'         => $t->display_status,
                 'fulfillment_status' => $t->status,
                 'is_final'       => $t->is_final,
+                'can_retry_failed' => $t->provider === VipService::PROVIDER_DIGIFLAZZ
+                    && $t->status === VipTransaction::STATUS_ERROR
+                    && $t->payment_status === VipTransaction::PAY_PAID
+                    && !$t->isRefunded()
+                    && !in_array($t->dispatch_state, [VipTransaction::DISPATCH_SENDING, VipTransaction::DISPATCH_AMBIGUOUS], true),
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
                 'payment_status' => $t->payment_status,
@@ -255,6 +261,12 @@ class VipTransactionController extends Controller
                 'id'              => $vipTransaction->id,
                 'reference'       => $vipTransaction->reference,
                 'trx_id'          => $vipTransaction->trx_id,
+                'provider'        => $vipTransaction->provider,
+                'provider_ref_id' => $vipTransaction->provider_ref_id,
+                'provider_rc'     => $vipTransaction->provider_rc,
+                'provider_message' => $vipTransaction->provider_message,
+                'provider_sn'     => $vipTransaction->provider_sn,
+                'retry'           => app(DigiflazzFulfillmentService::class)->retryEligibility($vipTransaction),
                 'kind'            => $vipTransaction->kind,
                 'service_code'    => $vipTransaction->service_code,
                 'service_name'    => ServiceLabel::clean($vipTransaction->service_name),
@@ -722,8 +734,11 @@ class VipTransactionController extends Controller
     }
 
     /**
-     * Kirim/cek ulang pesanan Digiflazz. Aman terhadap transaksi ganda: ref_id dan parameter
-     * order dibekukan; pengiriman ambigu dipulihkan dengan cek status ref_id yang SAMA.
+     * Kirim/cek ulang pesanan Digiflazz.
+     * - Untuk transaksi berstatus `error` (gagal final) yang sudah `paid`: delegasikan ke
+     *   `DigiflazzFulfillmentService::retryFailed()` yang memverifikasi status live ref lama,
+     *   mengarsipkan attempt sebelumnya, membuat ref_id unik baru (-R1, -R2, ...), lalu memanggil `fulfill()`.
+     * - Untuk transaksi non-final yang belum diterima provider: panggil `fulfill()` dengan ref_id yang sama.
      */
     private function retryDigiflazz(VipTransaction $vipTransaction): JsonResponse
     {
@@ -731,18 +746,28 @@ class VipTransactionController extends Controller
             return response()->json(['message' => 'Transaksi yang sudah di-refund tidak boleh dikirim ulang ke provider.'], 422);
         }
 
-        if (!in_array($vipTransaction->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
+        $isFailedRetry = $vipTransaction->status === VipTransaction::STATUS_ERROR;
+
+        if ($isFailedRetry) {
+            if ($vipTransaction->payment_status !== VipTransaction::PAY_PAID) {
+                return response()->json(['message' => 'Tombol Kirim Ulang hanya aktif jika pembayaran sudah lunas (paid).'], 422);
+            }
+        } elseif (!in_array($vipTransaction->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
             return response()->json(['message' => 'Hanya transaksi yang sudah lunas atau input manual yang bisa dikirim ke provider.'], 422);
         }
 
-        $lock = Cache::lock('vip-retry:' . $vipTransaction->id, 15);
+        $lock = Cache::lock('vip-retry:' . $vipTransaction->id, 30);
 
         if (!$lock->get()) {
             return response()->json(['message' => 'Pengiriman ulang sedang diproses. Tunggu sebentar.'], 429);
         }
 
+        $service = app(DigiflazzFulfillmentService::class);
+
         try {
-            $result = app(DigiflazzFulfillmentService::class)->fulfill($vipTransaction);
+            $result = $isFailedRetry
+                ? $service->retryFailed($vipTransaction, auth()->user())
+                : $service->fulfill($vipTransaction);
         } catch (VipaymentDispatchBlockedException $e) {
             return response()->json(['message' => $e->getMessage(), 'needs_resolution' => false], 409);
         } catch (ProviderUnavailableException $e) {
@@ -755,12 +780,36 @@ class VipTransactionController extends Controller
             $lock->release();
         }
 
-        LogHelper::storeLog('Kirim Ulang Transaksi', "Transaksi {$result->reference} diproses ke Digiflazz — status: {$result->status}.");
+        $result->refresh();
+
+        $statusLabel = match ($result->status) {
+            VipTransaction::STATUS_SUCCESS    => 'Berhasil (Success)',
+            VipTransaction::STATUS_PROCESSING => 'Sedang Diproses (Processing)',
+            VipTransaction::STATUS_ERROR      => 'Gagal (Failed)',
+            default                           => ucfirst((string) $result->status),
+        };
+
+        $actorName = auth()->user()?->name ?: 'Admin';
+        LogHelper::storeLog(
+            'Kirim Ulang Transaksi',
+            "Transaksi {$result->reference} dikirim ulang ke Digiflazz oleh {$actorName} (ref: {$result->provider_ref_id}) — status: {$result->status}"
+            . ($result->provider_rc ? " (RC {$result->provider_rc})" : '') . '.'
+        );
+
+        $detailNote = $result->provider_message ?: $result->note;
+        $message = "Kirim ulang selesai ({$result->provider_ref_id}). Status: {$statusLabel}."
+            . ($detailNote ? " Respons: {$detailNote}" : '');
 
         return response()->json([
-            'message' => "Diproses ke Digiflazz. Status: {$result->status}.",
-            'status'  => $result->status,
-            'trx_id'  => $result->trx_id,
+            'message'          => $message,
+            'status'           => $result->status,
+            'display_status'   => $result->display_status,
+            'trx_id'           => $result->trx_id,
+            'provider_ref_id'  => $result->provider_ref_id,
+            'provider_rc'      => $result->provider_rc,
+            'provider_message' => $result->provider_message,
+            'provider_sn'      => $result->provider_sn,
+            'retry'            => $service->retryEligibility($result),
         ]);
     }
 

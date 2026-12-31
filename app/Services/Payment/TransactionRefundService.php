@@ -207,6 +207,8 @@ class TransactionRefundService
                 throw new RuntimeException("Transaksi {$fresh->reference} sudah berstatus refund Berhasil dan tidak dapat diubah lagi.");
             }
 
+            $this->assertNoActiveOrAmbiguousFulfillment($fresh);
+
             if (! in_array($fresh->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
                 throw new InvalidArgumentException("Hanya transaksi yang sudah lunas yang dapat diproses refund (status pembayaran saat ini: {$fresh->payment_status}).");
             }
@@ -377,6 +379,8 @@ class TransactionRefundService
                 return;
             }
 
+            $this->assertNoActiveOrAmbiguousFulfillment($fresh);
+
             if (! in_array($fresh->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
                 throw new InvalidArgumentException("Hanya transaksi yang sudah lunas yang dapat dicatat refund (status pembayaran saat ini: {$fresh->payment_status}).");
             }
@@ -489,5 +493,81 @@ class TransactionRefundService
             'recorded'         => ! $alreadyRefunded,
             'already_refunded' => $alreadyRefunded,
         ];
+    }
+
+    /**
+     * Batalkan antrean refund yang belum dieksekusi (`pending`) apabila transaksi
+     * akhirnya berhasil di provider (baik lewat retry langsung, webhook, maupun cron rekonsiliasi).
+     * Tidak pernah menyentuh transaksi yang sudah berstatus `refunded`.
+     */
+    public function cancelPendingRefundOnFulfillmentSuccess(VipTransaction $transaction): bool
+    {
+        if (! VipTransaction::hasRefundAuditColumns()) {
+            return false;
+        }
+
+        $canceled = false;
+
+        DB::transaction(function () use ($transaction, &$canceled): void {
+            /** @var VipTransaction|null $fresh */
+            $fresh = VipTransaction::whereKey($transaction->id)->lockForUpdate()->first();
+            if (! $fresh || $fresh->status !== VipTransaction::STATUS_SUCCESS) {
+                return;
+            }
+
+            if ($fresh->isRefunded() || $fresh->refund_status !== VipTransaction::REFUND_PENDING) {
+                return;
+            }
+
+            $meta = is_array($fresh->meta) ? $fresh->meta : [];
+            $meta['refund_queue_canceled'] = [
+                'reason'      => 'Fulfillment berhasil di provider setelah retry/rekonsiliasi.',
+                'canceled_at' => Carbon::now()->toIso8601String(),
+                'provider_ref_id' => $fresh->provider_ref_id,
+            ];
+
+            $fresh->forceFill([
+                'refund_status' => VipTransaction::REFUND_NONE,
+                'meta'          => $meta,
+            ])->save();
+
+            if (Schema::hasTable('transaction_refunds')) {
+                TransactionRefund::where('vip_transaction_id', $fresh->id)
+                    ->where('status', TransactionRefund::STATUS_PENDING)
+                    ->delete();
+            }
+
+            $canceled = true;
+        });
+
+        if ($canceled) {
+            Log::info('transaction.refund.pending_canceled_on_success', [
+                'transaction_id'  => $transaction->id,
+                'reference'       => $transaction->reference,
+                'provider_ref_id' => $transaction->provider_ref_id,
+            ]);
+        }
+
+        return $canceled;
+    }
+
+    /**
+     * Tolak pemrosesan refund apabila masih ada attempt provider yang aktif (`pending`/`waiting`/`processing`)
+     * atau status pengiriman belum pasti (`sending`/`ambiguous`).
+     */
+    private function assertNoActiveOrAmbiguousFulfillment(VipTransaction $fresh): void
+    {
+        if (in_array($fresh->status, VipTransaction::OPEN_STATUSES, true)) {
+            throw new RuntimeException(
+                "Transaksi {$fresh->reference} masih memiliki pengiriman aktif di provider (status: {$fresh->status}). Refund hanya dapat diproses jika seluruh attempt sudah gagal final."
+            );
+        }
+
+        $dispatchState = $fresh->dispatch_state;
+        if ($dispatchState !== null && in_array($dispatchState, [VipTransaction::DISPATCH_SENDING, VipTransaction::DISPATCH_AMBIGUOUS], true)) {
+            throw new RuntimeException(
+                "Transaksi {$fresh->reference} memiliki status pengiriman yang belum pasti ({$dispatchState}). Pastikan status provider gagal final sebelum memproses refund."
+            );
+        }
     }
 }
