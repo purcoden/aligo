@@ -30,7 +30,7 @@ class DigiflazzWebhookController extends Controller
 
     public function __invoke(Request $request, DigiflazzFulfillmentService $fulfillment): JsonResponse
     {
-        $secret = (string) config('digiflazz.webhook_secret');
+        $secret = trim((string) config('digiflazz.webhook_secret'));
 
         if ($secret === '') {
             Log::warning('Webhook Digiflazz ditolak: DIGIFLAZZ_WEBHOOK_SECRET belum diisi.');
@@ -44,11 +44,22 @@ class DigiflazzWebhookController extends Controller
             return response()->json(['message' => 'Payload too large.'], 413);
         }
 
-        $header = (string) $request->header('X-Hub-Signature', '');
+        $header = strtolower(trim((string) $request->header('X-Hub-Signature', '')));
         $expected = 'sha1=' . hash_hmac('sha1', $raw, $secret);
 
         if ($header === '' || !hash_equals($expected, $header)) {
-            Log::warning('Webhook Digiflazz ditolak: signature tidak valid.', ['ip' => $request->ip()]);
+            $reason = $header === ''
+                ? 'missing_signature_header'
+                : (!str_starts_with($header, 'sha1=') ? 'missing_sha1_prefix' : 'signature_mismatch');
+
+            Log::warning('Webhook Digiflazz ditolak: signature tidak valid.', [
+                'ip'              => $request->ip(),
+                'reason'          => $reason,
+                'header_present'  => $header !== '',
+                'has_sha1_prefix' => str_starts_with($header, 'sha1='),
+                'event'           => $this->str($request->header('X-Digiflazz-Event')),
+                'body_bytes'      => strlen($raw),
+            ]);
 
             return response()->json(['message' => 'Invalid signature.'], 401);
         }
