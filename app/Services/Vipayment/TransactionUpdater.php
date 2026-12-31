@@ -175,6 +175,13 @@ class TransactionUpdater
             $replacementSource = $transaction;
         }
 
+        // Jangan pernah kirim email gagal/internal untuk transaksi yang tertahan secara internal
+        // (menunggu keputusan harga admin atau saldo supplier kurang).
+        if (in_array($targetTransaction->dispatch_state, [VipTransaction::DISPATCH_PRICE_HOLD, VipTransaction::DISPATCH_BALANCE], true)
+            || $targetTransaction->isAwaitingPriceDecision()) {
+            return;
+        }
+
         if (blank($targetTransaction->customer_email)) {
             return;
         }

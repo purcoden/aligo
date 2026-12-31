@@ -303,10 +303,10 @@ class AdminTransactionRetryTest extends TestCase
         $tx->refresh();
         $this->assertSame(VipTransaction::STATUS_PROCESSING, $tx->status);
 
-        // Retry kedua saat status processing tidak membuat ref baru (-R3)
+        // Retry kedua saat status processing WAJIB ditolak (409) & tidak membuat ref baru (-R3)
         Http::assertSentCount(2);
         $second = $this->actingAs($admin)->postJson(route('transactions.retry', $tx));
-        $second->assertOk();
+        $second->assertStatus(409);
         $tx->refresh();
         $this->assertSame('FVR-ALG261231174121RETRYTEST-R2', $tx->provider_ref_id);
         Http::assertSentCount(2);

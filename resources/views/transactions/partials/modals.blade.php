@@ -149,20 +149,20 @@
                             </div>
                             <div class="mb-2">
                                 <input type="text" maxlength="500" class="form-control form-control-sm" id="pdAdminNote"
-                                       placeholder="Catatan keputusan / alasan pembatalan (wajib jika pilih JANGAN LANJUTKAN)">
+                                       placeholder="Catatan keputusan untuk LANJUTKAN (opsional)">
                             </div>
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-sm btn-warning fw-bold flex-fill" id="btnPriceContinue"
                                         onclick="submitPriceDecision('continue')">
                                     <i class="fa-solid fa-check me-1"></i> LANJUTKAN
                                 </button>
-                                <button type="button" class="btn btn-sm btn-danger fw-bold flex-fill" id="btnPriceCancel"
+                                <button type="button" class="btn btn-sm btn-outline-secondary fw-bold flex-fill" id="btnPriceCancel"
                                         onclick="submitPriceDecision('cancel')">
-                                    <i class="fa-solid fa-ban me-1"></i> JANGAN LANJUTKAN
+                                    <i class="fa-solid fa-clock me-1"></i> JANGAN LANJUTKAN
                                 </button>
                             </div>
                             <span class="ios-hint d-block mt-1">
-                                LANJUTKAN: kirim ke seller/SKU yang sama setelah cek saldo Digiflazz. JANGAN LANJUTKAN: batalkan &amp; antrekan refund manual aman.
+                                LANJUTKAN: kirim ke seller/SKU yang sama setelah cek saldo Digiflazz. JANGAN LANJUTKAN: tanpa efek sistem — transaksi tetap menunggu keputusan admin untuk diputuskan nanti.
                             </span>
                         </div>
 

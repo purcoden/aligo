@@ -73,6 +73,21 @@ class SendTransactionalOrderMailJob implements ShouldQueue
             return;
         }
 
+        // Guard keras: status operasional internal (DISPATCH_PRICE_HOLD / DISPATCH_BALANCE)
+        // tidak pernah boleh mengirim email gagal atau pesan internal kepada pelanggan.
+        if (
+            $this->event === TransactionalMailIdempotency::EVENT_TOPUP_FAILED
+            && (
+                $targetTransaction->isAwaitingPriceDecision()
+                || in_array($targetTransaction->dispatch_state, [
+                    VipTransaction::DISPATCH_PRICE_HOLD,
+                    VipTransaction::DISPATCH_BALANCE,
+                ], true)
+            )
+        ) {
+            return;
+        }
+
         $mailable = match ($this->event) {
             TransactionalMailIdempotency::EVENT_ORDER_CREATED => new OrderInvoiceMail($targetTransaction),
             TransactionalMailIdempotency::EVENT_PAYMENT_PAID => new OrderFulfilledMail($targetTransaction),

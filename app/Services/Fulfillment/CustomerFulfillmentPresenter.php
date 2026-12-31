@@ -5,6 +5,7 @@ namespace App\Services\Fulfillment;
 use App\Enums\FulfillmentResultType;
 use App\Models\CustomerFulfillmentResult;
 use App\Models\VipTransaction;
+use App\Services\Payment\OrderAttention;
 use App\Support\ServiceLabel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -47,7 +48,15 @@ class CustomerFulfillmentPresenter
         $status    = $this->status($transaction);
         $row       = $this->row($transaction);
         $type      = $this->type($transaction, $row);
+        // Status internal operasional (tertahan saldo supplier / menunggu keputusan harga admin)
+        // HANYA untuk admin dan tidak boleh bocor sebagai status eskalasi ke pelanggan.
+        $internalAdminHold = in_array($transaction->dispatch_state, [
+            VipTransaction::DISPATCH_PRICE_HOLD,
+            VipTransaction::DISPATCH_BALANCE,
+        ], true) || in_array($transaction->attention_reason, OrderAttention::INTERNAL_ADMIN_ONLY_REASONS, true);
+
         $escalated = $transaction->needs_attention
+            && !$internalAdminHold
             && !$transaction->isEffectivelySuccess()
             && $transaction->status !== VipTransaction::STATUS_CANCELED;
 

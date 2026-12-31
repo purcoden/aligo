@@ -289,6 +289,8 @@
                             let extra = `<div class="mt-1">${accountTypePill(row.account_type)}`;
                             if (row.awaiting_price_decision) {
                                 extra += ` <span class="stage-pill failed">Keputusan Harga</span>`;
+                            } else if (row.awaiting_balance) {
+                                extra += ` <span class="stage-pill waiting">Tertahan Saldo</span>`;
                             }
                             if (row.is_owner_replacement && row.owner_replacement) {
                                 extra += ` <span class="stage-pill processing">Replacement Internal #${esc(row.owner_replacement.replaces_order_id)}</span>`;
@@ -360,6 +362,11 @@
                     };
                 }
 
+                // Transaksi tertahan saldo internal TIDAK boleh menampilkan tombol Kirim Ulang.
+                if (row.awaiting_balance) {
+                    return null;
+                }
+
                 if (row.can_retry_failed) {
                     return {
                         handler: `openDetail(${row.id})`,
@@ -384,14 +391,7 @@
                         iconTone:'text-success',
                         btnClass:'btn-ios-pink-shadow',
                     }
-                    : {
-                        handler: `retryOrder(${row.id})`,
-                        icon:    'fa-paper-plane',
-                        label:   'Kirim Ulang',
-                        title:   'Kirim Ulang ke Provider',
-                        iconTone:'text-warning',
-                        btnClass:'btn-ios-warning',
-                    };
+                    : null;
             }
 
             function actionsHtml(row) {
@@ -741,6 +741,15 @@
                 const overrideCost = parseInt($('#pdOverrideActualCost').val(), 10) || null;
                 const confirmLoss = $('#pdConfirmLossCheckbox').is(':checked');
 
+                if (action === 'cancel') {
+                    // JANGAN LANJUTKAN adalah tindakan pure no-op tanpa efek sistem apa pun.
+                    $('#trxModal').modal('hide');
+                    if (typeof toastSuccess === 'function') {
+                        toastSuccess(`Tidak ada perubahan dilakukan. Transaksi ${t.reference} tetap menunggu keputusan admin.`);
+                    }
+                    return;
+                }
+
                 if (action === 'continue' && isLoss && !confirmLoss) {
                     Swal.fire({
                         ...iosConfig,
@@ -751,40 +760,22 @@
                     return;
                 }
 
-                if (action === 'cancel' && !note) {
-                    Swal.fire({
-                        ...iosConfig,
-                        icon: 'warning',
-                        title: 'Alasan Wajib Diisi',
-                        text: 'Isi alasan pembatalan sebelum menekan JANGAN LANJUTKAN.',
-                    });
-                    return;
-                }
-
-                const title = action === 'continue'
-                    ? (isLoss ? 'PERINGATAN RUGI — Konfirmasi LANJUTKAN?' : 'Konfirmasi LANJUTKAN Transaksi?')
-                    : 'Konfirmasi JANGAN LANJUTKAN?';
-                const html = action === 'continue'
-                    ? `<div class="text-start small">
+                const title = isLoss ? 'PERINGATAN RUGI — Konfirmasi LANJUTKAN?' : 'Konfirmasi LANJUTKAN Transaksi?';
+                const html = `<div class="text-start small">
                             <div class="mb-1">Order: <strong>${esc(t.reference)}</strong> (${esc(t.buyer || 'Tamu')})</div>
                             <div class="mb-1">Produk: <strong>${esc(t.service_name)}</strong> (${esc(t.service_code)})</div>
                             <div class="mb-1">Modal Aktual: <strong>${rupiah(overrideCost || pd.actual_cost_price || t.cost_price)}</strong></div>
                             <div class="mb-1">Estimasi Profit Bersih: <strong class="${netProfit <= 0 ? 'text-danger' : 'text-warning'}">${rupiahSigned(netProfit)}</strong></div>
                             <div class="text-muted mt-2">Sistem akan memeriksa saldo Digiflazz lalu melanjutkan pengiriman ke seller/SKU yang sama tanpa menagih biaya tambahan ke pelanggan.</div>
-                       </div>`
-                    : `<div class="text-start small">
-                            <div class="mb-1">Order: <strong>${esc(t.reference)}</strong></div>
-                            <div class="mb-1">Alasan: <strong>${esc(note)}</strong></div>
-                            <div class="text-muted mt-2">Transaksi TIDAK akan dikirim ke supplier dan akan masuk antrean refund manual secara aman.</div>
                        </div>`;
 
                 Swal.fire({
                     ...iosConfig,
-                    icon: action === 'continue' && !isLoss ? 'question' : 'warning',
+                    icon: !isLoss ? 'question' : 'warning',
                     title,
                     html,
                     showCancelButton: true,
-                    confirmButtonText: action === 'continue' ? 'Ya, LANJUTKAN' : 'Ya, JANGAN LANJUTKAN',
+                    confirmButtonText: 'Ya, LANJUTKAN',
                     cancelButtonText: 'Batal',
                     reverseButtons: true,
                 }).then((choice) => {
@@ -792,17 +783,16 @@
 
                     isSubmittingPriceDecision = true;
                     $('#btnPriceContinue, #btnPriceCancel').prop('disabled', true);
-                    showLoadingIos(action === 'continue' ? 'Memverifikasi saldo & melanjutkan fulfillment...' : 'Membatalkan & mengantrekan refund aman...');
+                    showLoadingIos('Memverifikasi saldo & melanjutkan fulfillment...');
 
                     $.ajax({
                         url: `${routes.base}/${t.id}/price-decision`,
                         type: 'POST',
                         data: {
                             _token: csrfToken,
-                            action,
+                            action: 'continue',
                             confirm_loss: confirmLoss ? 1 : 0,
-                            reason: action === 'cancel' ? note : '',
-                            note: action === 'continue' ? note : '',
+                            note,
                             actual_cost_price: overrideCost || '',
                         },
                         timeout: 120000,
@@ -811,7 +801,7 @@
                             Swal.fire({
                                 ...iosConfig,
                                 icon: res.awaiting_price_decision ? 'warning' : 'success',
-                                title: action === 'continue' ? 'Keputusan LANJUTKAN Diproses' : 'Transaksi Dibatalkan Aman',
+                                title: 'Keputusan LANJUTKAN Diproses',
                                 text: res.message || 'Keputusan berhasil disimpan.',
                             });
                             reloadTable(true);

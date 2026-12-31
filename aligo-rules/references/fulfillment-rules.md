@@ -89,7 +89,9 @@ Use existing application services and state transitions. Do not create a paralle
   - Seller modal rises with `net_profit < Rp50` (including Rp0 or negative), or in-flight Digiflazz `RC 69`: holds atomically in Admin Decision Queue (`DISPATCH_PRICE_HOLD`, `OrderAttention::PRICE_PROTECTION_HOLD`). Never auto-dispatches, never auto-refunds, never switches sellers automatically, and never bills the customer extra.
 - **Admin actions (`/admin/transactions/{id}/price-decision`):**
   - **LANJUTKAN:** Re-verifies actual modal and live Digiflazz balance (no auto top-up), requires explicit loss confirmation when `net_profit < 0`, dispatches once to the same SKU/seller with `max_price = verified_actual_cost`, and logs full audit trail.
-  - **JANGAN LANJUTKAN:** Never dispatches to supplier; marks failed and safely queues manual WhatsApp refund via `TransactionRefundService::queuePendingRefund()`.
+  - **JANGAN LANJUTKAN:** Strict **pure no-op** — zero Digiflazz call, zero cancellation, zero refund/balance change, zero status/queue/DB mutation, zero email/notification, and zero cron/retry trigger. The transaction stays in the admin decision queue and can be decided later.
+- **Internal vs Customer Isolation:** `DISPATCH_BALANCE` and `DISPATCH_PRICE_HOLD` are strictly admin-only. Never write internal balance/price details into customer-visible fields (`vip_transactions.note`), never flag `escalated = true` on `CustomerFulfillmentPresenter`, and never send failure/internal emails to customers while held.
+- **Kirim Ulang (Retry) Rules:** Only genuinely retryable final failures (`RETRYABLE_FAILURE_RCS`: `01, 02, 55, 56, 58, 62, 66, 70, 83, 85`) on `paid` orders are eligible. Strictly blocked for successful orders, `DISPATCH_PRICE_HOLD`, `DISPATCH_BALANCE`, `OPEN_STATUSES` (`pending`/`waiting`/`processing`), ambiguous states, and permanent non-retryable RCs (`14, 43, 54, 68, 69`, etc.). Every retry enforces latest price protection (`>= Rp50`), supplier balance check, live previous-attempt verification, and strict anti-double-send idempotency.
 
 ## Testing
 

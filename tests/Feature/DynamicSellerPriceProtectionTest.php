@@ -517,7 +517,7 @@ class DynamicSellerPriceProtectionTest extends TestCase
             ])
             ->assertStatus(409);
 
-        // --- 6B: Admin JANGAN LANJUTKAN -> batal aman + antrean refund manual ---
+        // --- 6B: Admin JANGAN LANJUTKAN -> PURE NO-OP (zero side effects!) ---
         $svcB = $this->createService(['price_basic' => 28343, 'code' => 'SKU-ADMIN-CANCEL']);
         $txB = $this->createPaidTransaction($svcB, [
             'cost_price' => 28343, 'sell_price' => 29200, 'payment_fee' => 206, 'payment_amount' => 29406,
@@ -526,30 +526,61 @@ class DynamicSellerPriceProtectionTest extends TestCase
         app(OrderService::class)->fulfill($txB);
         $txB->refresh();
 
+        $snapshotBefore = [
+            'status'         => $txB->status,
+            'payment_status' => $txB->payment_status,
+            'refund_status'  => $txB->refund_status,
+            'dispatch_state' => $txB->dispatch_state,
+            'cost_price'     => $txB->cost_price,
+            'sell_price'     => $txB->sell_price,
+            'trx_id'         => $txB->trx_id,
+            'meta'           => $txB->meta,
+            'updated_at'     => $txB->updated_at?->toIso8601String(),
+        ];
+        $refundCountBefore = TransactionRefund::count();
         $txCountBeforeCancel = count($sentTransactions);
 
         $this->actingAs($admin)
             ->postJson(route('transactions.price-decision', $txB), [
                 'action' => 'cancel',
-                'reason' => 'Harga seller melonjak jauh di atas batas kerugian',
             ])
             ->assertOk()
-            ->assertJsonPath('status', VipTransaction::STATUS_ERROR)
-            ->assertJsonPath('refund_status', VipTransaction::REFUND_PENDING)
-            ->assertJsonPath('awaiting_price_decision', false);
+            ->assertJsonPath('no_op', true)
+            ->assertJsonPath('status', VipTransaction::STATUS_WAITING)
+            ->assertJsonPath('refund_status', VipTransaction::REFUND_NONE)
+            ->assertJsonPath('awaiting_price_decision', true);
 
-        $this->assertCount($txCountBeforeCancel, $sentTransactions); // Tidak ada request ke supplier!
+        // Pastikan ZERO efek sistem: tidak kirim ke Digiflazz, tidak batal, tidak refund,
+        // tidak mengubah status/antrean/data/meta, tidak kirim email untuk txB, tetap bisa diputuskan nanti.
+        $this->assertCount($txCountBeforeCancel, $sentTransactions);
+        $this->assertSame($refundCountBefore, TransactionRefund::count());
+        Mail::assertNotSent(\App\Mail\OrderStatusUpdatedMail::class, fn ($m) => $m->transaction->id === $txB->id);
+        Mail::assertNotSent(\App\Mail\OrderFulfilledMail::class, fn ($m) => $m->transaction->id === $txB->id);
+
         $txB->refresh();
-        $this->assertNull($txB->trx_id);
-        $this->assertSame(VipTransaction::PAY_PAID, $txB->payment_status); // Status bayar tetap terjaga
-        $this->assertSame(VipTransaction::STATUS_ERROR, $txB->status);
-        $this->assertSame(VipTransaction::REFUND_PENDING, $txB->refund_status);
-        $this->assertSame('rejected', data_get($txB->meta, 'price_decision.state'));
-        $this->assertDatabaseHas('transaction_refunds', [
+        $this->assertTrue($txB->isAwaitingPriceDecision());
+        $this->assertSame($snapshotBefore['status'], $txB->status);
+        $this->assertSame($snapshotBefore['payment_status'], $txB->payment_status);
+        $this->assertSame($snapshotBefore['refund_status'], $txB->refund_status);
+        $this->assertSame($snapshotBefore['dispatch_state'], $txB->dispatch_state);
+        $this->assertSame($snapshotBefore['cost_price'], $txB->cost_price);
+        $this->assertSame($snapshotBefore['sell_price'], $txB->sell_price);
+        $this->assertSame($snapshotBefore['trx_id'], $txB->trx_id);
+        $this->assertSame($snapshotBefore['meta'], $txB->meta);
+        $this->assertSame($snapshotBefore['updated_at'], $txB->updated_at?->toIso8601String());
+        $this->assertDatabaseMissing('transaction_refunds', [
             'vip_transaction_id' => $txB->id,
-            'status'             => TransactionRefund::STATUS_PENDING,
-            'amount'             => 29406,
         ]);
+
+        // Dapat tetap diputuskan kemudian menggunakan LANJUTKAN!
+        $this->actingAs($admin)
+            ->postJson(route('transactions.price-decision', $txB), [
+                'action'       => 'continue',
+                'confirm_loss' => true,
+                'note'         => 'Diputuskan belakangan oleh admin',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', VipTransaction::STATUS_SUCCESS);
     }
 
     // =========================================================================
@@ -842,5 +873,187 @@ class DynamicSellerPriceProtectionTest extends TestCase
         $this->assertSame(VipTransaction::DISPATCH_BALANCE, $resBal->dispatch_state);
         $this->assertNull($resBal->trx_id);
         Http::assertNotSent(fn ($req) => str_contains($req->url(), '/v1/transaction'));
+    }
+
+    // =========================================================================
+    // SKENARIO 9 (FINAL HARDENING PART 3): Isolasi DISPATCH_BALANCE & DISPATCH_PRICE_HOLD dari Pelanggan
+    // =========================================================================
+    public function test_internal_balance_and_price_hold_never_leak_to_customer_ui_api_or_email(): void
+    {
+        $presenter = app(\App\Services\Fulfillment\CustomerFulfillmentPresenter::class);
+
+        Http::fake([
+            '*/v1/cek-saldo' => Http::response(['data' => ['deposit' => 5000]]),
+        ]);
+
+        // 9A: DISPATCH_PRICE_HOLD
+        $svcPrice = $this->createService(['price_basic' => 28343, 'code' => 'SKU-ISOL-PRICE']);
+        $txPrice = $this->createPaidTransaction($svcPrice, [
+            'cost_price' => 28343, 'sell_price' => 29200, 'payment_fee' => 206, 'payment_amount' => 29406,
+        ]);
+        $svcPrice->update(['price_basic' => 29300]); // rugi -100
+        $heldPrice = app(OrderService::class)->fulfill($txPrice);
+
+        $this->assertTrue($heldPrice->isAwaitingPriceDecision());
+        $this->assertNull($heldPrice->note); // Tidak boleh bocor ke kolom note
+        Mail::assertNothingSent();
+
+        // Presenter & API status pelanggan harus tetap netral (escalated=false, tanpa bocoran internal)
+        $apiPrice = $presenter->forApi($heldPrice, true);
+        $this->assertSame('processing', $apiPrice['status']);
+        $this->assertFalse($apiPrice['escalated']);
+        $this->assertSame('Pesanan sedang diproses', $apiPrice['title']);
+
+        $statusRespPrice = $this->getJson(route('storefront.payment.status', $heldPrice->reference));
+        $statusRespPrice->assertOk()
+            ->assertJsonPath('data.fulfillment.status', 'processing')
+            ->assertJsonPath('data.fulfillment.escalated', false);
+        $bodyPrice = strtolower($statusRespPrice->getContent());
+        foreach (['price_hold', 'keputusan', 'modal', 'saldo', 'seller', 'rugi'] as $leak) {
+            $this->assertStringNotContainsString($leak, $bodyPrice);
+        }
+
+        // SendTransactionalOrderMailJob EVENT_TOPUP_FAILED wajib memblokir pengiriman email gagal saat price_hold
+        (new \App\Jobs\SendTransactionalOrderMailJob($heldPrice->id, \App\Support\TransactionalMailIdempotency::EVENT_TOPUP_FAILED))->handle();
+        Mail::assertNothingSent();
+
+        // 9B: DISPATCH_BALANCE
+        config(['digiflazz.check_balance_before_dispatch' => true]);
+        $svcBal = $this->createService(['price_basic' => 28000, 'code' => 'SKU-ISOL-BAL']);
+        $txBal = $this->createPaidTransaction($svcBal, ['cost_price' => 28000, 'sell_price' => 29200]);
+
+        $heldBal = app(OrderService::class)->fulfill($txBal);
+        $this->assertSame(VipTransaction::DISPATCH_BALANCE, $heldBal->dispatch_state);
+        $this->assertSame(OrderAttention::BALANCE_SHORTAGE, $heldBal->attention_reason);
+        $this->assertNull($heldBal->note); // Tidak boleh bocor saldo Digiflazz ke kolom note
+        $this->assertSame(VipTransaction::STATUS_PROCESSING, $heldBal->display_status);
+        Mail::assertNothingSent();
+
+        $apiBal = $presenter->forApi($heldBal, true);
+        $this->assertSame('processing', $apiBal['status']);
+        $this->assertFalse($apiBal['escalated']);
+
+        $statusRespBal = $this->getJson(route('storefront.payment.status', $heldBal->reference));
+        $statusRespBal->assertOk()
+            ->assertJsonPath('data.fulfillment.status', 'processing')
+            ->assertJsonPath('data.fulfillment.escalated', false);
+        $bodyBal = strtolower($statusRespBal->getContent());
+        foreach (['balance', 'saldo', 'digiflazz', '5.000', '5000'] as $leak) {
+            $this->assertStringNotContainsString($leak, $bodyBal);
+        }
+
+        // SendTransactionalOrderMailJob EVENT_TOPUP_FAILED wajib memblokir email gagal saat DISPATCH_BALANCE
+        (new \App\Jobs\SendTransactionalOrderMailJob($heldBal->id, \App\Support\TransactionalMailIdempotency::EVENT_TOPUP_FAILED))->handle();
+        Mail::assertNothingSent();
+    }
+
+    // =========================================================================
+    // SKENARIO 10 (FINAL HARDENING PART 4): Klasifikasi Retryable Kirim Ulang + Price/Balance Guards
+    // =========================================================================
+    public function test_retry_blocks_non_retryable_rc_balance_hold_success_and_enforces_price_protection_and_balance(): void
+    {
+        $admin = $this->createAdminUser(true);
+        $svc = $this->createService(['price_basic' => 28343, 'code' => 'SKU-RETRY-RULES']);
+        $fulfillment = app(DigiflazzFulfillmentService::class);
+
+        // 10A: Non-retryable RC (14 salah nomor, 43 SKU nonaktif, 54 salah nomor, 68 stok habis, 69 harga) -> DITOLAK (409)
+        foreach (['14', '43', '54', '68', '69'] as $nonRetryRc) {
+            $txNon = $this->createPaidTransaction($svc, [
+                'status'           => VipTransaction::STATUS_ERROR,
+                'provider_rc'      => $nonRetryRc,
+                'provider_ref_id'  => 'FVR-NON-' . $nonRetryRc,
+                'trx_id'           => 'FVR-NON-' . $nonRetryRc,
+                'meta'             => ['provider_dispatch' => ['state' => VipTransaction::DISPATCH_ACCEPTED, 'rc' => $nonRetryRc]],
+            ]);
+            $elig = $fulfillment->retryEligibility($txNon);
+            $this->assertFalse($elig['eligible'], "RC {$nonRetryRc} tidak boleh retryable");
+            $this->actingAs($admin)->postJson(route('transactions.retry', $txNon))->assertStatus(409);
+        }
+
+        // 10B: Transaksi DISPATCH_BALANCE, STATUS_SUCCESS, dan STATUS_PROCESSING -> DITOLAK (409)
+        $txBalance = $this->createPaidTransaction($svc, [
+            'status'      => VipTransaction::STATUS_PENDING,
+            'provider_rc' => '44',
+            'meta'        => ['provider_dispatch' => ['state' => VipTransaction::DISPATCH_BALANCE, 'rc' => '44']],
+        ]);
+        $this->assertFalse($fulfillment->canRetryFailed($txBalance));
+        $this->actingAs($admin)->postJson(route('transactions.retry', $txBalance))->assertStatus(409);
+
+        $txSuccess = $this->createPaidTransaction($svc, [
+            'status'          => VipTransaction::STATUS_SUCCESS,
+            'provider_rc'     => '00',
+            'provider_ref_id' => 'FVR-OK-1',
+            'trx_id'          => 'FVR-OK-1',
+        ]);
+        $this->assertFalse($fulfillment->canRetryFailed($txSuccess));
+        $this->actingAs($admin)->postJson(route('transactions.retry', $txSuccess))->assertStatus(409);
+
+        // 10C: Retry pada RC 02 (retryable) TIDAK BOLEH melewati proteksi harga Rp50!
+        $txRetryPrice = $this->createPaidTransaction($svc, [
+            'cost_price'      => 28343,
+            'sell_price'      => 29200,
+            'payment_fee'     => 206,
+            'payment_amount'  => 29406,
+            'status'          => VipTransaction::STATUS_ERROR,
+            'provider_rc'     => '02',
+            'provider_ref_id' => 'FVR-RETRY-PRICE-R1',
+            'trx_id'          => 'FVR-RETRY-PRICE-R1',
+            'meta'            => [
+                'provider_request'  => ['ref_id' => 'FVR-RETRY-PRICE-R1', 'buyer_sku_code' => $svc->code, 'customer_no' => '123456781234', 'max_price' => 29150],
+                'provider_dispatch' => ['state' => VipTransaction::DISPATCH_ACCEPTED, 'rc' => '02'],
+            ],
+        ]);
+        // Seller menaikkan harga menjadi 29.260 (rugi -Rp60 < Rp50)
+        $svc->update(['price_basic' => 29260]);
+
+        $sentRefs = [];
+        Http::fake([
+            '*/v1/transaction' => function ($req) use (&$sentRefs) {
+                $sentRefs[] = $req['ref_id'];
+
+                return Http::response([
+                    'data' => [
+                        'ref_id' => $req['ref_id'], 'buyer_sku_code' => $req['buyer_sku_code'], 'customer_no' => $req['customer_no'],
+                        'status' => 'Gagal', 'rc' => '02', 'message' => 'Transaksi Gagal', 'sn' => '',
+                    ],
+                ]);
+            },
+            '*/v1/cek-saldo' => Http::response(['data' => ['deposit' => 5000]]),
+        ]);
+
+        $this->actingAs($admin)->postJson(route('transactions.retry', $txRetryPrice))
+            ->assertOk()
+            ->assertJsonPath('awaiting_price_decision', true);
+
+        // Hanya 1 request ke Digiflazz (live check -R1); ZERO request -R2 karena tertahan proteksi harga Rp50!
+        $this->assertSame(['FVR-RETRY-PRICE-R1'], $sentRefs);
+        $txRetryPrice->refresh();
+        $this->assertTrue($txRetryPrice->isAwaitingPriceDecision());
+        $this->assertSame(-60, (int) data_get($txRetryPrice->meta, 'price_decision.net_profit'));
+
+        // 10D: Retry pada RC 70 (retryable) dengan profit aman tetapi saldo Digiflazz kurang -> DITOLAK (409) tanpa kirim -R2
+        config(['digiflazz.check_balance_on_retry' => true]);
+        $svc->update(['price_basic' => 28343]); // profit aman
+        $txRetryLowBal = $this->createPaidTransaction($svc, [
+            'cost_price'      => 28343,
+            'sell_price'      => 29200,
+            'payment_fee'     => 206,
+            'payment_amount'  => 29406,
+            'status'          => VipTransaction::STATUS_ERROR,
+            'provider_rc'     => '70',
+            'provider_ref_id' => 'FVR-RETRY-LOWBAL-R1',
+            'trx_id'          => 'FVR-RETRY-LOWBAL-R1',
+            'meta'            => [
+                'provider_request'  => ['ref_id' => 'FVR-RETRY-LOWBAL-R1', 'buyer_sku_code' => $svc->code, 'customer_no' => '123456781234', 'max_price' => 29150],
+                'provider_dispatch' => ['state' => VipTransaction::DISPATCH_ACCEPTED, 'rc' => '70'],
+            ],
+        ]);
+
+        $this->actingAs($admin)->postJson(route('transactions.retry', $txRetryLowBal))
+            ->assertStatus(409);
+
+        // Hanya live status check -R1; ZERO -R2 karena saldo 5.000 < modal 28.343
+        $this->assertSame(['FVR-RETRY-PRICE-R1', 'FVR-RETRY-LOWBAL-R1'], $sentRefs);
+        $this->assertSame('FVR-RETRY-LOWBAL-R1', $txRetryLowBal->fresh()->provider_ref_id);
     }
 }

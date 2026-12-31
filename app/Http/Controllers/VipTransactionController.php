@@ -118,14 +118,9 @@ class VipTransactionController extends Controller
                 'is_owner_replacement'      => $t->isOwnerReplacement(),
                 'replacement_order'         => data_get($t->meta, 'replacement_order'),
                 'owner_replacement'         => data_get($t->meta, 'owner_replacement'),
-                'can_retry_failed' => $t->provider === VipService::PROVIDER_DIGIFLAZZ
-                    && $t->status === VipTransaction::STATUS_ERROR
-                    && $t->payment_status === VipTransaction::PAY_PAID
-                    && !$t->isRefunded()
-                    && !$t->hasCompletedReplacement()
-                    && !$t->isAwaitingPriceDecision()
-                    && !in_array($t->dispatch_state, [VipTransaction::DISPATCH_SENDING, VipTransaction::DISPATCH_AMBIGUOUS, VipTransaction::DISPATCH_PRICE_HOLD], true),
+                'can_retry_failed' => app(DigiflazzFulfillmentService::class)->canRetryFailed($t),
                 'awaiting_price_decision' => $t->isAwaitingPriceDecision(),
+                'awaiting_balance' => $t->dispatch_state === VipTransaction::DISPATCH_BALANCE,
                 'price_decision' => $t->priceDecisionSummary(),
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
@@ -282,6 +277,8 @@ class VipTransactionController extends Controller
                 'owner_replacement'         => data_get($vipTransaction->meta, 'owner_replacement'),
                 'retry'           => app(DigiflazzFulfillmentService::class)->retryEligibility($vipTransaction),
                 'awaiting_price_decision' => $vipTransaction->isAwaitingPriceDecision(),
+                'awaiting_balance'        => $vipTransaction->dispatch_state === VipTransaction::DISPATCH_BALANCE,
+                'dispatch_detail'         => data_get($vipTransaction->meta, 'provider_dispatch.detail'),
                 'price_decision'          => $vipTransaction->priceDecisionSummary(),
                 'price_decision_history'  => (array) data_get($vipTransaction->meta, 'price_decision_history', []),
                 'kind'            => $vipTransaction->kind,
@@ -763,18 +760,21 @@ class VipTransactionController extends Controller
             return response()->json(['message' => 'Transaksi yang sudah di-refund tidak boleh dikirim ulang ke provider.'], 422);
         }
 
-        if ($vipTransaction->isAwaitingPriceDecision() || $vipTransaction->dispatch_state === VipTransaction::DISPATCH_PRICE_HOLD) {
-            return response()->json(['message' => 'Transaksi sedang menunggu keputusan harga seller (LANJUTKAN / JANGAN LANJUTKAN). Gunakan panel Keputusan Harga Seller.'], 409);
+        if ($vipTransaction->payment_status !== VipTransaction::PAY_PAID) {
+            return response()->json(['message' => 'Tombol Kirim Ulang hanya aktif jika pembayaran sudah lunas (paid).'], 422);
         }
 
-        $isFailedRetry = $vipTransaction->status === VipTransaction::STATUS_ERROR;
+        $service = app(DigiflazzFulfillmentService::class);
+        $eligibility = $service->retryEligibility($vipTransaction);
 
-        if ($isFailedRetry) {
-            if ($vipTransaction->payment_status !== VipTransaction::PAY_PAID) {
-                return response()->json(['message' => 'Tombol Kirim Ulang hanya aktif jika pembayaran sudah lunas (paid).'], 422);
-            }
-        } elseif (!in_array($vipTransaction->payment_status, [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL], true)) {
-            return response()->json(['message' => 'Hanya transaksi yang sudah lunas atau input manual yang bisa dikirim ke provider.'], 422);
+        // Blokir keras transaksi berhasil, menunggu keputusan harga, tertahan saldo,
+        // sedang diproses, ambigu, atau penyebab kegagalan non-retryable.
+        if (!$eligibility['eligible']) {
+            return response()->json([
+                'message'          => (string) ($eligibility['reason'] ?? 'Transaksi ini tidak memenuhi syarat untuk dikirim ulang.'),
+                'needs_resolution' => false,
+                'retry'            => $eligibility,
+            ], 409);
         }
 
         $lock = Cache::lock('vip-retry:' . $vipTransaction->id, 30);
@@ -783,12 +783,8 @@ class VipTransactionController extends Controller
             return response()->json(['message' => 'Pengiriman ulang sedang diproses. Tunggu sebentar.'], 429);
         }
 
-        $service = app(DigiflazzFulfillmentService::class);
-
         try {
-            $result = $isFailedRetry
-                ? $service->retryFailed($vipTransaction, auth()->user())
-                : $service->fulfill($vipTransaction);
+            $result = $service->retryFailed($vipTransaction, auth()->user());
         } catch (VipaymentDispatchBlockedException $e) {
             return response()->json(['message' => $e->getMessage(), 'needs_resolution' => false], 409);
         } catch (ProviderUnavailableException $e) {
@@ -802,6 +798,25 @@ class VipTransactionController extends Controller
         }
 
         $result->refresh();
+
+        if ($result->isAwaitingPriceDecision()) {
+            $actorName = auth()->user()?->name ?: 'Admin';
+            LogHelper::storeLog(
+                'Kirim Ulang Ditahan Proteksi Harga',
+                "Kirim ulang {$result->reference} oleh {$actorName} ditahan masuk Antrean Keputusan Harga (< Rp50)."
+            );
+
+            return response()->json([
+                'message'                 => "Kirim ulang ditahan oleh proteksi harga: harga modal seller naik sehingga profit bersih < Rp50. Putuskan melalui panel Keputusan Harga Seller.",
+                'status'                  => $result->status,
+                'display_status'          => $result->display_status,
+                'trx_id'                  => $result->trx_id,
+                'provider_ref_id'         => $result->provider_ref_id,
+                'awaiting_price_decision' => true,
+                'price_decision'          => $result->priceDecisionSummary(),
+                'retry'                   => $service->retryEligibility($result),
+            ]);
+        }
 
         $statusLabel = match ($result->status) {
             VipTransaction::STATUS_SUCCESS    => 'Berhasil (Success)',
@@ -919,18 +934,38 @@ class VipTransactionController extends Controller
         $data = $request->validate([
             'action'            => ['required', Rule::in(['continue', 'cancel'])],
             'confirm_loss'      => 'nullable|boolean',
-            'reason'            => 'required_if:action,cancel|nullable|string|max:500',
+            'reason'            => 'nullable|string|max:500',
             'note'              => 'nullable|string|max:500',
             'actual_cost_price' => 'nullable|integer|min:1',
         ], [
-            'action.required'    => 'Pilih keputusan (LANJUTKAN atau JANGAN LANJUTKAN).',
-            'reason.required_if' => 'Alasan pembatalan wajib diisi saat memilih JANGAN LANJUTKAN.',
+            'action.required' => 'Pilih keputusan (LANJUTKAN atau JANGAN LANJUTKAN).',
         ]);
 
         if (!$vipTransaction->isAwaitingPriceDecision()) {
             return response()->json([
                 'message' => 'Transaksi ini tidak sedang menunggu keputusan harga seller atau sudah diproses.',
             ], 409);
+        }
+
+        $action = (string) $data['action'];
+
+        // JANGAN LANJUTKAN adalah pure no-op tanpa efek sistem apa pun:
+        // tidak kirim ke Digiflazz, tidak batalkan order, tidak refund/ubah saldo,
+        // tidak ubah status/antrean/data transaksi, tidak kirim email, tidak picu cron/retry.
+        if ($action === 'cancel') {
+            $fulfillment->rejectPriceDecision($vipTransaction, $request->user());
+
+            return response()->json([
+                'message'                 => "Tidak ada tindakan dijalankan. Transaksi {$vipTransaction->reference} tetap menunggu keputusan admin dan dapat diputuskan kemudian.",
+                'no_op'                   => true,
+                'status'                  => $vipTransaction->status,
+                'display_status'          => $vipTransaction->display_status,
+                'trx_id'                  => $vipTransaction->trx_id,
+                'provider_ref_id'         => $vipTransaction->provider_ref_id,
+                'refund_status'           => $vipTransaction->refund_status,
+                'awaiting_price_decision' => $vipTransaction->isAwaitingPriceDecision(),
+                'price_decision'          => $vipTransaction->priceDecisionSummary(),
+            ]);
         }
 
         $lock = Cache::lock('admin-price-decision:' . $vipTransaction->id, 30);
@@ -941,24 +976,15 @@ class VipTransactionController extends Controller
         }
 
         $admin = $request->user();
-        $action = (string) $data['action'];
 
         try {
-            if ($action === 'continue') {
-                $result = $fulfillment->approvePriceDecision(
-                    $vipTransaction,
-                    $admin,
-                    confirmLoss: (bool) ($data['confirm_loss'] ?? false),
-                    note: isset($data['note']) ? (string) $data['note'] : null,
-                    verifiedActualCostOverride: isset($data['actual_cost_price']) ? (int) $data['actual_cost_price'] : null,
-                );
-            } else {
-                $result = $fulfillment->rejectPriceDecision(
-                    $vipTransaction,
-                    $admin,
-                    (string) $data['reason'],
-                );
-            }
+            $result = $fulfillment->approvePriceDecision(
+                $vipTransaction,
+                $admin,
+                confirmLoss: (bool) ($data['confirm_loss'] ?? false),
+                note: isset($data['note']) ? (string) $data['note'] : null,
+                verifiedActualCostOverride: isset($data['actual_cost_price']) ? (int) $data['actual_cost_price'] : null,
+            );
         } catch (VipaymentDispatchBlockedException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
@@ -979,33 +1005,26 @@ class VipTransactionController extends Controller
         $result->refresh();
         $pd = $result->priceDecisionSummary();
 
-        if ($action === 'continue') {
-            $netProfit = (int) ($pd['estimated_net_profit'] ?? $pd['net_profit'] ?? 0);
-            $profitLabel = $netProfit < 0
-                ? '-Rp' . number_format(abs($netProfit), 0, ',', '.')
-                : 'Rp' . number_format($netProfit, 0, ',', '.');
-            LogHelper::storeLog(
-                'Keputusan Harga Seller (LANJUTKAN)',
-                "Admin {$admin->name} memilih LANJUTKAN untuk {$result->reference} ({$result->service_code}), modal aktual Rp"
-                . number_format((int) ($pd['approved_actual_cost'] ?? $result->cost_price), 0, ',', '.')
-                . ", estimasi profit bersih {$profitLabel}, status: {$result->status}."
-            );
+        $netProfit = (int) ($pd['estimated_net_profit'] ?? $pd['net_profit'] ?? 0);
+        $profitLabel = $netProfit < 0
+            ? '-Rp' . number_format(abs($netProfit), 0, ',', '.')
+            : 'Rp' . number_format($netProfit, 0, ',', '.');
+        LogHelper::storeLog(
+            'Keputusan Harga Seller (LANJUTKAN)',
+            "Admin {$admin->name} memilih LANJUTKAN untuk {$result->reference} ({$result->service_code}), modal aktual Rp"
+            . number_format((int) ($pd['approved_actual_cost'] ?? $result->cost_price), 0, ',', '.')
+            . ", estimasi profit bersih {$profitLabel}, status: {$result->status}."
+        );
 
-            $stillHeld = $result->isAwaitingPriceDecision();
-            $message = $stillHeld
-                ? "Harga seller kembali naik saat pengiriman (RC 69). Transaksi {$result->reference} dikembalikan ke antrean keputusan admin."
-                : "Keputusan LANJUTKAN diproses untuk {$result->reference}. Status provider: {$result->status}"
-                    . ($result->provider_message ? " ({$result->provider_message})" : '') . '.';
-        } else {
-            LogHelper::storeLog(
-                'Keputusan Harga Seller (JANGAN LANJUTKAN)',
-                "Admin {$admin->name} memilih JANGAN LANJUTKAN untuk {$result->reference} ({$result->service_code}). Alasan: {$data['reason']}. Masuk antrean refund manual."
-            );
-            $message = "Transaksi {$result->reference} dibatalkan tanpa dikirim ke supplier dan dimasukkan ke antrean refund manual.";
-        }
+        $stillHeld = $result->isAwaitingPriceDecision();
+        $message = $stillHeld
+            ? "Harga seller kembali naik saat pengiriman (RC 69). Transaksi {$result->reference} dikembalikan ke antrean keputusan admin."
+            : "Keputusan LANJUTKAN diproses untuk {$result->reference}. Status provider: {$result->status}"
+                . ($result->provider_message ? " ({$result->provider_message})" : '') . '.';
 
         return response()->json([
             'message'                 => $message,
+            'no_op'                   => false,
             'status'                  => $result->status,
             'display_status'          => $result->display_status,
             'trx_id'                  => $result->trx_id,

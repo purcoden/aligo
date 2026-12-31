@@ -660,7 +660,10 @@ class VipTransaction extends Model
 
         return match ($trx) {
             self::STATUS_UNPAID     => self::STATUS_UNPAID,
-            self::STATUS_PENDING    => self::PAY_AWAITING_VERIFICATION,
+            // Pesanan yang sudah lunas/settled tetapi masih pending (mis. tertahan saldo internal
+            // atau belum menerima balasan provider) tidak boleh tampil sebagai "Menunggu Konfirmasi"
+            // yang khusus untuk bukti transfer manual.
+            self::STATUS_PENDING    => $this->is_settled ? self::STATUS_PROCESSING : self::PAY_AWAITING_VERIFICATION,
             self::STATUS_WAITING    => self::STATUS_WAITING,
             self::STATUS_PROCESSING => self::STATUS_PROCESSING,
             self::STATUS_SUCCESS    => self::STATUS_SUCCESS,

@@ -51,6 +51,15 @@ class OrderAttention
     /** Kenaikan harga modal seller membuat keuntungan bersih < Rp50; menunggu keputusan admin. */
     public const PRICE_PROTECTION_HOLD = 'price_protection_hold';
 
+    /** Saldo/deposit Digiflazz tidak mencukupi sebelum/saat pengiriman; hanya untuk admin. */
+    public const BALANCE_SHORTAGE = 'balance_shortage';
+
+    /** Alasan perhatian operasional internal yang TIDAK BOLEH memicu status/eskalasi ke pelanggan. */
+    public const INTERNAL_ADMIN_ONLY_REASONS = [
+        self::PRICE_PROTECTION_HOLD,
+        self::BALANCE_SHORTAGE,
+    ];
+
     /** Jeda minimal antar email peringatan untuk transaksi yang sama. */
     public const ALERT_INTERVAL_HOURS = 6;
 
@@ -60,6 +69,7 @@ class OrderAttention
         self::PROVIDER_REJECTED,
         self::PAID_UNFULFILLED,
         self::PRICE_PROTECTION_HOLD,
+        self::BALANCE_SHORTAGE,
     ];
 
     private const LABELS = [
@@ -75,6 +85,7 @@ class OrderAttention
         self::RESULT_UNRECOGNIZED        => 'Pesanan SUKSES di provider tetapi hasilnya tidak dikenali sistem, jadi belum tampil di halaman pelanggan. Ambil dari catatan provider di panel admin lalu kirim ke pelanggan.',
         self::LATE_PAYMENT_VOUCHER_RELEASED => 'Pembayaran terlambat masuk setelah voucher pesanan dilepas (kedaluwarsa/gagal). Pengiriman otomatis ditahan agar kuota voucher tidak terpakai ganda; tinjau untuk proses manual atau refund.',
         self::PRICE_PROTECTION_HOLD      => 'Harga modal seller naik sehingga keuntungan bersih di bawah Rp50. Pengiriman otomatis ditahan untuk keputusan admin (LANJUTKAN / JANGAN LANJUTKAN).',
+        self::BALANCE_SHORTAGE           => 'Saldo/deposit Digiflazz tidak mencukupi untuk memproses pesanan. Pengiriman ditahan secara internal hingga saldo diisi ulang.',
     ];
 
     /**

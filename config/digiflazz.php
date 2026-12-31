@@ -498,4 +498,10 @@ return [
     | Cek saldo live Digiflazz saat admin menekan tombol LANJUTKAN pada Antrean Keputusan Harga.
     */
     'check_balance_on_price_decision' => (bool) env('DIGIFLAZZ_CHECK_BALANCE_ON_PRICE_DECISION', true),
+
+    /*
+    | Cek saldo live Digiflazz sebelum admin mengeksekusi Kirim Ulang (retry).
+    | Pada mode production otomatis aktif; pada mode development dikendalikan env ini.
+    */
+    'check_balance_on_retry' => (bool) env('DIGIFLAZZ_CHECK_BALANCE_ON_RETRY', false),
 ];
