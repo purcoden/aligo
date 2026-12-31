@@ -14,7 +14,7 @@
         {{-- 1. Top Banner Full-Width (340px desktop, 224px tablet/mobile) --}}
         <div class="product-hero__banner">
             <img class="product-hero__banner-img"
-                 src="{{ \App\Support\Media::publicUrl('assets/images/product-hero.webp') . $assetVer('assets/images/product-hero.webp') }}"
+                 src="{{ \App\Support\Media::publicUrl('assets/images/product-hero-rebuild-v2.webp') . $assetVer('assets/images/product-hero-rebuild-v2.webp') }}"
                  width="2880" height="512"
                  alt="Banner Top Up ALIGO"
                  fetchpriority="high" decoding="async">
