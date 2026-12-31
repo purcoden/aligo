@@ -158,6 +158,97 @@ class DigiflazzFulfillmentService
     }
 
     /**
+     * Kirim ulang transaksi dari antrean `waiting_supplier_balance` setelah saldo
+     * Digiflazz terverifikasi cukup dan harga/margin sudah divalidasi ulang.
+     *
+     * Memakai kunci `digi-fulfill:{id}` yang sama dengan fulfill()/checkStatus() agar
+     * tidak pernah terjadi pengiriman ganda meski berjalan bersamaan dengan cron/webhook.
+     *
+     * @param  array<string, mixed>|null  $priceEval
+     * @param  array<string, mixed>|null  $costMeta
+     */
+    public function dispatchFromBalanceRecovery(
+        VipTransaction $transaction,
+        ?array $priceEval = null,
+        ?array $costMeta = null
+    ): VipTransaction {
+        if ($transaction->trx_id !== null) {
+            return $transaction;
+        }
+
+        $lock = Cache::lock('digi-fulfill:' . $transaction->getKey(), 120);
+        if (!$lock->get()) {
+            return $transaction;
+        }
+
+        try {
+            $transaction->refresh();
+
+            if ($transaction->trx_id !== null) {
+                return $transaction;
+            }
+
+            $this->assertAvailable($transaction);
+
+            if ($transaction->isAwaitingPriceDecision() || $transaction->dispatch_state === VipTransaction::DISPATCH_PRICE_HOLD) {
+                return $transaction;
+            }
+
+            if (filled($transaction->provider_ref_id) && $transaction->dispatch_state !== null
+                && !in_array($transaction->dispatch_state, VipTransaction::DISPATCH_ALLOWED_TO_SEND, true)) {
+                return $this->checkStatusLocked($transaction);
+            }
+
+            $maxPriceOverride = ($priceEval !== null && isset($priceEval['safe_auto_max_price']))
+                ? (int) $priceEval['safe_auto_max_price']
+                : null;
+
+            // Karena kegagalan saldo kurang (RC 44/61 atau pre-check) TIDAK membentuk transaksi di Digiflazz,
+            // perbarui max_price pada provider_request (tetap memakai ref_id & customer_no yang sama)
+            // agar proteksi harga Rp50 mencerminkan evaluasi modal terbaru saat recovery.
+            if ($maxPriceOverride !== null && $maxPriceOverride > 0) {
+                DB::transaction(function () use ($transaction, $maxPriceOverride) {
+                    $fresh = VipTransaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+                    if ($fresh !== null && $fresh->trx_id === null) {
+                        $meta = (array) ($fresh->meta ?? []);
+                        if (is_array($meta['provider_request'] ?? null) && ($meta['provider_request']['commands'] ?? null) !== 'pay-pasca') {
+                            $meta['provider_request']['max_price'] = $maxPriceOverride;
+                            $fresh->meta = $meta;
+                            $fresh->save();
+                            $transaction->setRawAttributes($fresh->getAttributes(), true);
+                        }
+                    }
+                });
+            }
+
+            $this->claim($transaction, $maxPriceOverride, $priceEval, $costMeta);
+
+            if ($transaction->trx_id !== null) {
+                return $transaction;
+            }
+
+            return $this->send($transaction);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Eskalasi transaksi dari antrean saldo ke Antrean Keputusan Harga Admin bila
+     * perubahan harga modal selama antrean membuat profit bersih < Rp50.
+     *
+     * @param  array<string, mixed>  $eval
+     * @param  array<string, mixed>  $costMeta
+     */
+    public function holdForPriceDecisionFromRecovery(
+        VipTransaction $transaction,
+        array $eval,
+        array $costMeta
+    ): VipTransaction {
+        return $this->holdForPriceDecision($transaction, $eval, $costMeta, 'balance_recovery_price_check');
+    }
+
+    /**
      * Cek apakah transaksi Digiflazz yang gagal memenuhi syarat untuk dikirim ulang
      * dengan ref_id baru oleh admin.
      */
@@ -1195,6 +1286,18 @@ class DigiflazzFulfillmentService
                 // Hanya untuk admin (OrderAttention::BALANCE_SHORTAGE), tidak pernah dikirim ke pelanggan.
                 $this->flag($transaction, OrderAttention::BALANCE_SHORTAGE, $detail);
 
+                $saldo = isset($data['buyer_last_saldo']) && is_numeric($data['buyer_last_saldo'])
+                    ? max(0, (int) $data['buyer_last_saldo'])
+                    : $transaction->buyer_last_saldo;
+                $reqCost = $price > 0 ? $price : max(0, (int) $transaction->cost_price);
+                app(DigiflazzBalanceRecoveryService::class)->recordWaitingForBalance(
+                    $transaction->refresh(),
+                    $saldo,
+                    $reqCost,
+                    $rc,
+                    $detail
+                );
+
                 return $transaction->refresh();
             }
 
@@ -1283,7 +1386,18 @@ class DigiflazzFulfillmentService
             $fresh->meta = OrderAttention::resolveInMeta((array) $fresh->meta);
         });
 
-        return $transaction->refresh();
+        $refreshed = $transaction->refresh();
+        if (in_array($status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_ERROR], true)
+            && in_array($refreshed->recovery_status, [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING], true)) {
+            app(DigiflazzBalanceRecoveryService::class)->syncTerminalOutcome(
+                $refreshed,
+                $status,
+                $this->nullable($data['rc'] ?? null),
+                $note
+            );
+        }
+
+        return $refreshed;
     }
 
     private function saveProviderFields(VipTransaction $transaction, array $data): void
@@ -1512,6 +1626,13 @@ class DigiflazzFulfillmentService
             }
         });
         $this->flag($transaction, OrderAttention::BALANCE_SHORTAGE, $detail);
+        app(DigiflazzBalanceRecoveryService::class)->recordWaitingForBalance(
+            $transaction->refresh(),
+            $deposit,
+            $actualCost,
+            null,
+            $detail
+        );
 
         return false;
     }

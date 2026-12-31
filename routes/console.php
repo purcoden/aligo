@@ -76,6 +76,13 @@ if (config('digiflazz.fulfillment_enabled')) {
         ->withoutOverlapping(10)
         ->runInBackground();
 
+    if (config('digiflazz.auto_recovery_enabled', true)) {
+        Schedule::command('digiflazz:recover-balance')
+            ->everyTwoMinutes()
+            ->withoutOverlapping(10)
+            ->runInBackground();
+    }
+
     Schedule::command('digiflazz:sync-catalog --apply')
         ->hourly()
         ->withoutOverlapping(15)

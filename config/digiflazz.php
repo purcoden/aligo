@@ -504,4 +504,18 @@ return [
     | Pada mode production otomatis aktif; pada mode development dikendalikan env ini.
     */
     'check_balance_on_retry' => (bool) env('DIGIFLAZZ_CHECK_BALANCE_ON_RETRY', false),
+
+    /*
+    | Auto-recovery transaksi yang tertahan karena saldo Digiflazz kurang
+    | (recovery_status = waiting_supplier_balance).
+    | Scheduler memeriksa saldo berkala; begitu saldo mencukupi, transaksi dilanjutkan
+    | secara otomatis dengan locking, batas retry, interval aman, dan re-validasi
+    | harga/margin ProgressivePricing + DynamicPriceProtectionService.
+    */
+    'auto_recovery_enabled' => (bool) env('DIGIFLAZZ_AUTO_RECOVERY_ENABLED', true),
+    'balance_check_interval_minutes' => max(1, (int) env('DIGIFLAZZ_BALANCE_CHECK_INTERVAL_MINUTES', 2)),
+    'recovery_idle_balance_refresh_minutes' => max(2, (int) env('DIGIFLAZZ_RECOVERY_IDLE_REFRESH_MINUTES', 10)),
+    'recovery_max_attempts' => max(1, (int) env('DIGIFLAZZ_RECOVERY_MAX_ATTEMPTS', 5)),
+    'recovery_retry_cooldown_seconds' => max(10, (int) env('DIGIFLAZZ_RECOVERY_RETRY_COOLDOWN_SECONDS', 120)),
+    'recovery_batch_limit' => max(1, (int) env('DIGIFLAZZ_RECOVERY_BATCH_LIMIT', 25)),
 ];

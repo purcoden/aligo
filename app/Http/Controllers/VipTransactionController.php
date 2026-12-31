@@ -59,8 +59,187 @@ class VipTransactionController extends Controller
                 'registered' => 'Terdaftar',
                 'guest'      => 'Tamu',
             ],
-            'priceDecisionQueue' => VipTransaction::awaitingPriceDecision()->orderBy('created_at')->limit(50)->get(),
+            'transactionIssues' => $this->buildTransactionIssues(),
         ]);
+    }
+
+    /**
+     * Kumpulkan tepat 3 kategori kendala operasional untuk halaman Transaksi:
+     *  1. Margin di bawah Rp50 (`price_hold`) — butuh keputusan admin.
+     *  2. Saldo Digiflazz tidak mencukupi (`waiting_balance`) — antrean otomatis tanpa retry manual.
+     *  3. Kegagalan dari seller/provider (`provider_failure`) — tampilkan alasan sebenarnya & aksi aman.
+     *
+     * @return array{
+     *   total: int,
+     *   auto_recovery_enabled: bool,
+     *   interval_minutes: int,
+     *   max_attempts: int,
+     *   price_hold: array<int, array<string, mixed>>,
+     *   waiting_balance: array<int, array<string, mixed>>,
+     *   provider_failure: array<int, array<string, mixed>>
+     * }
+     */
+    private function buildTransactionIssues(): array
+    {
+        $tz = config('app.timezone', 'Asia/Jakarta');
+        $hasRecoveryCols = VipTransaction::hasRecoveryColumns();
+        $maxAttempts = max(1, (int) config('digiflazz.recovery_max_attempts', 5));
+        $fulfillment = app(DigiflazzFulfillmentService::class);
+
+        $priceHoldItems = [];
+        $priceHoldIds = [];
+        foreach (VipTransaction::awaitingPriceDecision()->orderBy('created_at')->limit(50)->get() as $tx) {
+            $priceHoldIds[] = $tx->id;
+            $pd = $tx->priceDecisionSummary() ?? [];
+            $np = (int) ($pd['net_profit'] ?? 0);
+            $npText = $np < 0
+                ? '-Rp' . number_format(abs($np), 0, ',', '.')
+                : 'Rp' . number_format($np, 0, ',', '.');
+            $origCost = (int) ($pd['original_cost_price'] ?? $tx->cost_price);
+            $actCost = (int) ($pd['actual_cost_price'] ?? $tx->cost_price);
+            $detectedAt = !empty($pd['detected_at'])
+                ? \Illuminate\Support\Carbon::parse($pd['detected_at'])->timezone($tz)->format('d/m/Y H:i') . ' WIB'
+                : $tx->updated_at->timezone($tz)->format('d/m/Y H:i') . ' WIB';
+
+            $priceHoldItems[] = [
+                'id'              => $tx->id,
+                'reference'       => $tx->reference,
+                'service_name'    => ServiceLabel::clean($tx->service_name ?: $tx->service_code),
+                'sell_price'      => (int) $tx->sell_price,
+                'issue_at'        => $detectedAt,
+                'reason'          => 'Modal naik Rp' . number_format($origCost, 0, ',', '.') . ' → Rp' . number_format($actCost, 0, ',', '.') . " (profit bersih {$npText} < Rp50)",
+                'handling_status' => 'Menunggu Keputusan Admin',
+                'action_type'     => 'price_decision',
+                'action_label'    => 'Putuskan Harga',
+                'is_loss'         => $np < 0,
+            ];
+        }
+
+        $waitingBalanceItems = [];
+        $waitingBalanceIds = [];
+        $balanceQuery = VipTransaction::query()
+            ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+            ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL])
+            ->whereNotIn('status', [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_CANCELED])
+            ->when($priceHoldIds !== [], fn ($q) => $q->whereNotIn('id', $priceHoldIds))
+            ->where(function ($q) use ($hasRecoveryCols) {
+                if ($hasRecoveryCols) {
+                    $q->where('recovery_status', VipTransaction::RECOVERY_WAITING_BALANCE)
+                        ->orWhere('meta->provider_dispatch->state', VipTransaction::DISPATCH_BALANCE);
+                } else {
+                    $q->where('meta->provider_dispatch->state', VipTransaction::DISPATCH_BALANCE);
+                }
+            })
+            ->orderBy('created_at')
+            ->limit(50)
+            ->get();
+
+        foreach ($balanceQuery as $tx) {
+            if ($tx->isRefunded() || $tx->isAwaitingPriceDecision() || $tx->hasCompletedReplacement()) {
+                continue;
+            }
+            $waitingBalanceIds[] = $tx->id;
+            $failedAt = $hasRecoveryCols && $tx->recovery_failed_at
+                ? $tx->recovery_failed_at->timezone($tz)->format('d/m/Y H:i') . ' WIB'
+                : (data_get($tx->meta, 'provider_dispatch.at')
+                    ? \Illuminate\Support\Carbon::parse((string) data_get($tx->meta, 'provider_dispatch.at'))->timezone($tz)->format('d/m/Y H:i') . ' WIB'
+                    : $tx->updated_at->timezone($tz)->format('d/m/Y H:i') . ' WIB');
+
+            $reason = ($hasRecoveryCols ? $tx->recovery_last_error : null)
+                ?: data_get($tx->meta, 'provider_dispatch.detail')
+                ?: 'Saldo Digiflazz belum mencukupi (antrean otomatis).';
+
+            $waitingBalanceItems[] = [
+                'id'              => $tx->id,
+                'reference'       => $tx->reference,
+                'service_name'    => ServiceLabel::clean($tx->service_name ?: $tx->service_code),
+                'sell_price'      => (int) $tx->sell_price,
+                'issue_at'        => $failedAt,
+                'reason'          => (string) $reason,
+                'handling_status' => 'Antrean Otomatis (Menunggu Deposit)',
+                'action_type'     => 'auto_queue',
+                'action_label'    => 'Detail',
+                'attempts'        => $hasRecoveryCols ? (int) $tx->recovery_attempts : 0,
+                'max_attempts'    => $maxAttempts,
+            ];
+        }
+
+        $excludeIds = array_merge($priceHoldIds, $waitingBalanceIds);
+        $providerFailureItems = [];
+
+        $providerQuery = VipTransaction::query()
+            ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+            ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL])
+            ->when($excludeIds !== [], fn ($q) => $q->whereNotIn('id', $excludeIds))
+            ->where(function ($q) use ($hasRecoveryCols) {
+                $q->where('status', VipTransaction::STATUS_ERROR)
+                    ->orWhere('meta->provider_dispatch->state', VipTransaction::DISPATCH_AMBIGUOUS);
+                if ($hasRecoveryCols) {
+                    $q->orWhere('recovery_status', VipTransaction::RECOVERY_NEEDS_REVIEW);
+                }
+            })
+            ->orderByDesc('updated_at')
+            ->limit(50)
+            ->get();
+
+        foreach ($providerQuery as $tx) {
+            if ($tx->isRefunded() || $tx->hasCompletedReplacement() || $tx->isAwaitingPriceDecision() || $tx->isEffectivelySuccess()) {
+                continue;
+            }
+
+            $isAmbiguous = $tx->dispatch_state === VipTransaction::DISPATCH_AMBIGUOUS;
+            $canRetry = !$isAmbiguous && $fulfillment->canRetryFailed($tx);
+
+            $rcPrefix = filled($tx->provider_rc) ? "RC {$tx->provider_rc}" : null;
+            $rawMsg = ($hasRecoveryCols ? $tx->recovery_last_error : null)
+                ?: $tx->provider_message
+                ?: data_get($tx->meta, 'provider_dispatch.reason')
+                ?: $tx->note
+                ?: 'Kegagalan dari seller/provider.';
+            $reason = ($rcPrefix && !str_contains((string) $rawMsg, $rcPrefix))
+                ? "{$rcPrefix} · {$rawMsg}"
+                : (string) $rawMsg;
+
+            $issueAt = ($tx->last_status_at ?: $tx->updated_at)->timezone($tz)->format('d/m/Y H:i') . ' WIB';
+
+            if ($isAmbiguous) {
+                $handlingStatus = 'Status Ambigu (Cek Ref Sama)';
+                $actionType = 'check_status';
+                $actionLabel = 'Cek Status';
+            } elseif ($canRetry) {
+                $handlingStatus = 'Gagal Provider (Siap Kirim Ulang)';
+                $actionType = 'retry_failed';
+                $actionLabel = 'Kirim Ulang';
+            } else {
+                $handlingStatus = 'Gagal Provider (Perlu Pemeriksaan)';
+                $actionType = 'review';
+                $actionLabel = 'Tinjau';
+            }
+
+            $providerFailureItems[] = [
+                'id'              => $tx->id,
+                'reference'       => $tx->reference,
+                'service_name'    => ServiceLabel::clean($tx->service_name ?: $tx->service_code),
+                'sell_price'      => (int) $tx->sell_price,
+                'issue_at'        => $issueAt,
+                'reason'          => $reason,
+                'handling_status' => $handlingStatus,
+                'action_type'     => $actionType,
+                'action_label'    => $actionLabel,
+                'provider_rc'     => $tx->provider_rc,
+            ];
+        }
+
+        return [
+            'total'                 => count($priceHoldItems) + count($waitingBalanceItems) + count($providerFailureItems),
+            'auto_recovery_enabled' => (bool) config('digiflazz.fulfillment_enabled', false)
+                && (bool) config('digiflazz.auto_recovery_enabled', true),
+            'interval_minutes'      => max(1, (int) config('digiflazz.balance_check_interval_minutes', 2)),
+            'max_attempts'          => $maxAttempts,
+            'price_hold'            => $priceHoldItems,
+            'waiting_balance'       => $waitingBalanceItems,
+            'provider_failure'      => $providerFailureItems,
+        ];
     }
 
     private function datatable(Request $request): JsonResponse
@@ -120,7 +299,9 @@ class VipTransactionController extends Controller
                 'owner_replacement'         => data_get($t->meta, 'owner_replacement'),
                 'can_retry_failed' => app(DigiflazzFulfillmentService::class)->canRetryFailed($t),
                 'awaiting_price_decision' => $t->isAwaitingPriceDecision(),
-                'awaiting_balance' => $t->dispatch_state === VipTransaction::DISPATCH_BALANCE,
+                'awaiting_balance' => $t->isWaitingSupplierBalance(),
+                'dispatch_state' => $t->dispatch_state,
+                'recovery_status' => VipTransaction::hasRecoveryColumns() ? $t->recovery_status : null,
                 'price_decision' => $t->priceDecisionSummary(),
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
@@ -277,8 +458,26 @@ class VipTransactionController extends Controller
                 'owner_replacement'         => data_get($vipTransaction->meta, 'owner_replacement'),
                 'retry'           => app(DigiflazzFulfillmentService::class)->retryEligibility($vipTransaction),
                 'awaiting_price_decision' => $vipTransaction->isAwaitingPriceDecision(),
-                'awaiting_balance'        => $vipTransaction->dispatch_state === VipTransaction::DISPATCH_BALANCE,
+                'awaiting_balance'        => $vipTransaction->isWaitingSupplierBalance(),
                 'dispatch_detail'         => data_get($vipTransaction->meta, 'provider_dispatch.detail'),
+                'recovery'                => [
+                    'status'                => VipTransaction::hasRecoveryColumns() ? $vipTransaction->recovery_status : null,
+                    'status_label'          => VipTransaction::hasRecoveryColumns() && $vipTransaction->recovery_status
+                        ? (VipTransaction::RECOVERY_STATUSES[$vipTransaction->recovery_status] ?? $vipTransaction->recovery_status)
+                        : null,
+                    'attempts'              => VipTransaction::hasRecoveryColumns() ? (int) $vipTransaction->recovery_attempts : 0,
+                    'max_attempts'          => max(1, (int) config('digiflazz.recovery_max_attempts', 5)),
+                    'failed_at'             => VipTransaction::hasRecoveryColumns() && $vipTransaction->recovery_failed_at
+                        ? $vipTransaction->recovery_failed_at->timezone(config('app.timezone'))->format('d/m/Y H:i:s') . ' WIB'
+                        : null,
+                    'last_error'            => VipTransaction::hasRecoveryColumns() ? $vipTransaction->recovery_last_error : null,
+                    'recovered_at'          => VipTransaction::hasRecoveryColumns() && $vipTransaction->recovered_at
+                        ? $vipTransaction->recovered_at->timezone(config('app.timezone'))->format('d/m/Y H:i:s') . ' WIB'
+                        : null,
+                    'auto_recovery_enabled' => (bool) config('digiflazz.fulfillment_enabled', false)
+                        && (bool) config('digiflazz.auto_recovery_enabled', true),
+                    'interval_minutes'      => max(1, (int) config('digiflazz.balance_check_interval_minutes', 2)),
+                ],
                 'price_decision'          => $vipTransaction->priceDecisionSummary(),
                 'price_decision_history'  => (array) data_get($vipTransaction->meta, 'price_decision_history', []),
                 'kind'            => $vipTransaction->kind,

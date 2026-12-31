@@ -53,7 +53,12 @@ class CustomerFulfillmentPresenter
         $internalAdminHold = in_array($transaction->dispatch_state, [
             VipTransaction::DISPATCH_PRICE_HOLD,
             VipTransaction::DISPATCH_BALANCE,
-        ], true) || in_array($transaction->attention_reason, OrderAttention::INTERNAL_ADMIN_ONLY_REASONS, true);
+        ], true)
+            || in_array($transaction->recovery_status, [
+                VipTransaction::RECOVERY_WAITING_BALANCE,
+                VipTransaction::RECOVERY_RECOVERING,
+            ], true)
+            || in_array($transaction->attention_reason, OrderAttention::INTERNAL_ADMIN_ONLY_REASONS, true);
 
         $escalated = $transaction->needs_attention
             && !$internalAdminHold

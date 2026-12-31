@@ -62,6 +62,22 @@ class VipTransaction extends Model
     public const REFUND_MODE_MANUAL    = 'manual';
     public const REFUND_MODE_AUTOMATIC = 'automatic';
 
+    /** Status recovery khusus untuk transaksi yang tertahan karena saldo supplier (Digiflazz) kurang. */
+    public const RECOVERY_WAITING_BALANCE = 'waiting_supplier_balance';
+    public const RECOVERY_RECOVERING      = 'recovering';
+    public const RECOVERY_RECOVERED       = 'recovered';
+    public const RECOVERY_NEEDS_REVIEW    = 'needs_admin_review';
+
+    /** @var array<string, string> */
+    public const RECOVERY_STATUSES = [
+        self::RECOVERY_WAITING_BALANCE => 'Menunggu Saldo',
+        self::RECOVERY_RECOVERING      => 'Sedang Diproses',
+        self::RECOVERY_RECOVERED       => 'Berhasil Dipulihkan',
+        self::RECOVERY_NEEDS_REVIEW    => 'Membutuhkan Pemeriksaan',
+    ];
+
+    private static ?bool $cachedHasRecoveryColumns = null;
+
     /**
      * Tepat 8 status tampilan & filter final di seluruh sistem ALIGO.
      * Status fulfillment asli (`error`) tetap disimpan di kolom `status` sebagai histori internal;
@@ -201,6 +217,12 @@ class VipTransaction extends Model
         'refunded_by',
         'refund_actor_name',
         'refund_reason',
+        'recovery_status',
+        'recovery_attempts',
+        'recovery_failed_at',
+        'recovery_last_attempt_at',
+        'recovery_last_error',
+        'recovered_at',
     ];
 
     protected $casts = [
@@ -224,7 +246,40 @@ class VipTransaction extends Model
         'buyer_last_saldo'          => 'integer',
         'refund_amount'             => 'integer',
         'refunded_at'               => 'datetime',
+        'recovery_attempts'         => 'integer',
+        'recovery_failed_at'        => 'datetime',
+        'recovery_last_attempt_at'  => 'datetime',
+        'recovered_at'              => 'datetime',
     ];
+
+    public static function hasRecoveryColumns(): bool
+    {
+        if (self::$cachedHasRecoveryColumns !== null) {
+            return self::$cachedHasRecoveryColumns;
+        }
+
+        try {
+            return self::$cachedHasRecoveryColumns = \Illuminate\Support\Facades\Schema::hasColumn('vip_transactions', 'recovery_status');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    public static function resetRecoveryColumnCache(): void
+    {
+        self::$cachedHasRecoveryColumns = null;
+    }
+
+    public function recoveryLogs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DigiflazzRecoveryLog::class, 'vip_transaction_id')->latest('id');
+    }
+
+    public function isWaitingSupplierBalance(): bool
+    {
+        return $this->recovery_status === self::RECOVERY_WAITING_BALANCE
+            || $this->dispatch_state === self::DISPATCH_BALANCE;
+    }
 
     public static function hasRefundAuditColumns(): bool
     {

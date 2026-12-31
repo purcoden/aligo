@@ -170,6 +170,31 @@
                     </div>
                 </div>
 
+                {{-- Status Antrean Saldo Digiflazz (otomatis lanjut setelah deposit) --}}
+                <div id="trxBalanceQueueWrap" class="d-none">
+                    <div class="ios-group-title text-warning-emphasis">
+                        <i class="fa-solid fa-hourglass-half me-1"></i> Antrean Saldo Digiflazz
+                    </div>
+                    <div class="ios-group" style="border:1.5px solid #f59e0b;">
+                        <div class="ios-row">
+                            <span class="label">Status Penanganan</span>
+                            <span class="value" id="bqStatusBadge">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Waktu Kendala</span>
+                            <span class="value" id="bqFailedAt">-</span>
+                        </div>
+                        <div class="ios-row">
+                            <span class="label">Percobaan Otomatis</span>
+                            <span class="value" id="bqAttempts">-</span>
+                        </div>
+                        <div class="ios-item">
+                            <div class="small text-secondary mb-1" id="bqReason">-</div>
+                            <span class="ios-hint d-block" id="bqAutoHint"></span>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Pengiriman Provider, Tombol Kirim Ulang & Riwayat Percobaan --}}
                 <div id="trxProviderRetryWrap" class="d-none">
                     <div class="ios-group-title">Pengiriman Provider &amp; Kirim Ulang</div>
@@ -194,6 +219,10 @@
                             <button type="button" class="btn btn-ios-warning w-100 fw-semibold" id="btnRetryFailedTrx"
                                     onclick="retryFailedFromDetail()">
                                 <i class="fa-solid fa-paper-plane me-1"></i> Kirim Ulang
+                            </button>
+                            <button type="button" class="btn btn-ios-secondary w-100 fw-semibold d-none" id="btnCheckAmbiguousTrx"
+                                    onclick="refreshStatus(currentTrxId)">
+                                <i class="fa-solid fa-rotate me-1"></i> Cek Status Provider (Ref Sama)
                             </button>
                             <span class="ios-hint d-block mt-1" id="trxRetryHint"></span>
                         </div>

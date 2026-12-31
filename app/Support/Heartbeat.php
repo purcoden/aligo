@@ -18,6 +18,7 @@ class Heartbeat
     public const VIP_PAID         = 'vipayment-paid';
     public const VIP_STATUS       = 'vipayment-status';
     public const DIGIFLAZZ_RECONCILE = 'digiflazz-reconcile';
+    public const DIGIFLAZZ_RECOVERY  = 'digiflazz-recovery';
     public const QUEUE_WORKER     = 'queue-worker';
 
     public static function beat(string $name): void

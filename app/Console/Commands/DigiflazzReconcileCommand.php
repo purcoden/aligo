@@ -64,9 +64,10 @@ class DigiflazzReconcileCommand extends Command
                         return;
                     }
 
-                    // Saldo kurang: coba lagi berjeda 10 menit.
+                    // Saldo kurang ditangani secara khusus oleh `digiflazz:recover-balance`
+                    // (dilengkapi cek saldo live, batas retry, re-validasi harga/margin & locking).
                     if ($state === VipTransaction::DISPATCH_BALANCE
-                        && Carbon::parse((string) data_get($t->meta, 'provider_dispatch.at'))->gt(Carbon::now()->subMinutes(10))) {
+                        || $t->recovery_status === VipTransaction::RECOVERY_WAITING_BALANCE) {
                         return;
                     }
 

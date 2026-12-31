@@ -26,29 +26,140 @@
             </div>
         </div>
 
-        @if (isset($priceDecisionQueue) && $priceDecisionQueue->isNotEmpty())
-            <div class="alert alert-danger border-0 shadow-sm mb-4" style="border-radius:12px;">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
-                    <div class="fw-bold">
-                        <i class="fa-solid fa-shield-halved me-2"></i>
-                        {{ $priceDecisionQueue->count() }} Transaksi Menunggu Keputusan Harga Seller (Profit Bersih &lt; Rp50)
+        @if (isset($transactionIssues) && ($transactionIssues['total'] ?? 0) > 0)
+            <div class="card border-0 shadow-sm mb-4" id="transactionIssuesPanel" style="border-radius:12px; overflow:hidden; border-left:4px solid #dc3545 !important;">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                        <div class="fw-bold text-dark">
+                            <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>
+                            Kendala Transaksi ({{ $transactionIssues['total'] }})
+                        </div>
+                        <span class="small text-muted">
+                            Fokus 3 kategori: Margin &lt; Rp50 · Antrean Saldo Digiflazz Otomatis · Kendala Seller/Provider
+                        </span>
                     </div>
-                    <span class="small">Tidak dikirim otomatis &amp; tidak di-refund otomatis sampai admin memutuskan.</span>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach ($priceDecisionQueue as $pq)
-                        @php
-                            $pdItem = $pq->priceDecisionSummary() ?? [];
-                            $np = (int) ($pdItem['net_profit'] ?? 0);
-                            $npText = $np < 0 ? '-Rp' . number_format(abs($np), 0, ',', '.') : 'Rp' . number_format($np, 0, ',', '.');
-                        @endphp
-                        <button type="button" class="btn btn-sm btn-light border text-start" style="border-radius:8px;"
-                            onclick="openDetail({{ $pq->id }})">
-                            <strong class="text-danger">{{ $pq->reference }}</strong>
-                            · {{ \App\Support\ServiceLabel::clean($pq->service_name) }}
-                            · <span class="badge {{ $np <= 0 ? 'bg-danger' : 'bg-warning text-dark' }}">{{ $npText }}</span>
-                        </button>
-                    @endforeach
+
+                    <div class="d-flex flex-column gap-3">
+                        {{-- 1. Margin di bawah Rp50 --}}
+                        @if (!empty($transactionIssues['price_hold']))
+                            <div class="p-3 rounded-3" style="background:#fff5f5; border:1px solid #f5c2c7;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="fw-bold text-danger small">
+                                        <i class="fa-solid fa-shield-halved me-1"></i>
+                                        Margin &lt; Rp50 — Membutuhkan Keputusan Admin ({{ count($transactionIssues['price_hold']) }})
+                                    </div>
+                                    <span class="text-muted" style="font-size:11.5px;">Ditahan &amp; tidak dikirim otomatis sampai keputusan harga aman.</span>
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach ($transactionIssues['price_hold'] as $item)
+                                        <div class="bg-white rounded-2 border p-2 px-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                                            <div class="min-w-0">
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <span class="fw-bold service-code text-danger">{{ $item['reference'] }}</span>
+                                                    <span class="fw-semibold text-dark small">{{ $item['service_name'] }}</span>
+                                                    <span class="fw-bold small text-dark">Rp{{ number_format($item['sell_price'], 0, ',', '.') }}</span>
+                                                    <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle" style="font-size:11px;">{{ $item['handling_status'] }}</span>
+                                                </div>
+                                                <div class="small text-muted mt-1">
+                                                    <span>{{ $item['issue_at'] }}</span> · <span>{{ $item['reason'] }}</span>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-danger flex-shrink-0" style="border-radius:8px;"
+                                                    onclick="openDetail({{ $item['id'] }})">
+                                                <i class="fa-solid fa-shield-halved me-1"></i> {{ $item['action_label'] }}
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- 2. Saldo Digiflazz tidak mencukupi --}}
+                        @if (!empty($transactionIssues['waiting_balance']))
+                            <div class="p-3 rounded-3" style="background:#fffbeb; border:1px solid #fde68a;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="fw-bold text-warning-emphasis small">
+                                        <i class="fa-solid fa-hourglass-half me-1"></i>
+                                        Saldo Digiflazz Tidak Mencukupi — Antrean Otomatis ({{ count($transactionIssues['waiting_balance']) }})
+                                    </div>
+                                    <span class="text-muted" style="font-size:11.5px;">
+                                        @if ($transactionIssues['auto_recovery_enabled'])
+                                            Lanjut otomatis tiap {{ $transactionIssues['interval_minutes'] }} menit setelah deposit mencukupi (tanpa retry manual).
+                                        @else
+                                            Auto-recovery sedang nonaktif.
+                                        @endif
+                                    </span>
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach ($transactionIssues['waiting_balance'] as $item)
+                                        <div class="bg-white rounded-2 border p-2 px-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                                            <div class="min-w-0">
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <span class="fw-bold service-code text-dark">{{ $item['reference'] }}</span>
+                                                    <span class="fw-semibold text-dark small">{{ $item['service_name'] }}</span>
+                                                    <span class="fw-bold small text-dark">Rp{{ number_format($item['sell_price'], 0, ',', '.') }}</span>
+                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:11px;">{{ $item['handling_status'] }}</span>
+                                                </div>
+                                                <div class="small text-muted mt-1">
+                                                    <span>{{ $item['issue_at'] }}</span> · <span>{{ $item['reason'] }}</span>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" style="border-radius:8px;"
+                                                    onclick="openDetail({{ $item['id'] }})">
+                                                <i class="fa-solid fa-eye me-1"></i> {{ $item['action_label'] }}
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- 3. Kegagalan dari seller/provider --}}
+                        @if (!empty($transactionIssues['provider_failure']))
+                            <div class="p-3 rounded-3" style="background:#f8fafc; border:1px solid #cbd5e1;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="fw-bold text-dark small">
+                                        <i class="fa-solid fa-circle-exclamation text-secondary me-1"></i>
+                                        Kegagalan Seller / Provider ({{ count($transactionIssues['provider_failure']) }})
+                                    </div>
+                                    <span class="text-muted" style="font-size:11.5px;">Tindakan pemulihan aman sesuai status &amp; RC provider.</span>
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach ($transactionIssues['provider_failure'] as $item)
+                                        <div class="bg-white rounded-2 border p-2 px-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                                            <div class="min-w-0">
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <span class="fw-bold service-code text-dark">{{ $item['reference'] }}</span>
+                                                    <span class="fw-semibold text-dark small">{{ $item['service_name'] }}</span>
+                                                    <span class="fw-bold small text-dark">Rp{{ number_format($item['sell_price'], 0, ',', '.') }}</span>
+                                                    <span class="badge bg-secondary-subtle text-dark border" style="font-size:11px;">{{ $item['handling_status'] }}</span>
+                                                </div>
+                                                <div class="small text-muted mt-1">
+                                                    <span>{{ $item['issue_at'] }}</span> · <span>{{ $item['reason'] }}</span>
+                                                </div>
+                                            </div>
+                                            @if ($item['action_type'] === 'check_status')
+                                                <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" style="border-radius:8px;"
+                                                        onclick="refreshStatus({{ $item['id'] }})">
+                                                    <i class="fa-solid fa-rotate me-1"></i> {{ $item['action_label'] }}
+                                                </button>
+                                            @elseif ($item['action_type'] === 'retry_failed')
+                                                <button type="button" class="btn btn-sm btn-warning fw-semibold flex-shrink-0" style="border-radius:8px;"
+                                                        onclick="openDetail({{ $item['id'] }})">
+                                                    <i class="fa-solid fa-paper-plane me-1"></i> {{ $item['action_label'] }}
+                                                </button>
+                                            @else
+                                                <button type="button" class="btn btn-sm btn-outline-dark flex-shrink-0" style="border-radius:8px;"
+                                                        onclick="openDetail({{ $item['id'] }})">
+                                                    <i class="fa-solid fa-eye me-1"></i> {{ $item['action_label'] }}
+                                                </button>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </div>
         @endif
@@ -288,9 +399,11 @@
                         { data: 'reference', className: 'service-code text-pink-brand', render: (d, t, row) => {
                             let extra = `<div class="mt-1">${accountTypePill(row.account_type)}`;
                             if (row.awaiting_price_decision) {
-                                extra += ` <span class="stage-pill failed">Keputusan Harga</span>`;
+                                extra += ` <span class="stage-pill failed">Margin &lt; Rp50</span>`;
                             } else if (row.awaiting_balance) {
-                                extra += ` <span class="stage-pill waiting">Tertahan Saldo</span>`;
+                                extra += ` <span class="stage-pill waiting">Antrean Saldo</span>`;
+                            } else if (row.dispatch_state === 'ambiguous' || row.recovery_status === 'needs_admin_review') {
+                                extra += ` <span class="stage-pill failed">Perlu Pemeriksaan</span>`;
                             }
                             if (row.is_owner_replacement && row.owner_replacement) {
                                 extra += ` <span class="stage-pill processing">Replacement Internal #${esc(row.owner_replacement.replaces_order_id)}</span>`;
@@ -354,6 +467,7 @@
                 if (row.awaiting_price_decision) {
                     return {
                         handler: `openDetail(${row.id})`,
+                        opensDetail: true,
                         icon:    'fa-shield-halved',
                         label:   'Putuskan Harga',
                         title:   'Keputusan Kenaikan Harga Seller',
@@ -362,14 +476,28 @@
                     };
                 }
 
-                // Transaksi tertahan saldo internal TIDAK boleh menampilkan tombol Kirim Ulang.
+                // Transaksi tertahan saldo internal dilanjutkan otomatis oleh scheduler (tanpa retry manual).
                 if (row.awaiting_balance) {
                     return null;
+                }
+
+                // Transaksi ambigu: hanya cek status dengan ref_id yang sama.
+                if (row.dispatch_state === 'ambiguous') {
+                    return {
+                        handler: `refreshStatus(${row.id})`,
+                        opensDetail: false,
+                        icon:    'fa-rotate',
+                        label:   'Cek Status',
+                        title:   'Cek Status Provider (Ref Sama)',
+                        iconTone:'text-primary',
+                        btnClass:'btn-ios-secondary',
+                    };
                 }
 
                 if (row.can_retry_failed) {
                     return {
                         handler: `openDetail(${row.id})`,
+                        opensDetail: true,
                         icon:    'fa-paper-plane',
                         label:   'Kirim Ulang',
                         title:   'Kirim Ulang Transaksi Gagal',
@@ -385,6 +513,7 @@
                 return row.trx_id
                     ? {
                         handler: `refreshStatus(${row.id})`,
+                        opensDetail: false,
                         icon:    'fa-rotate',
                         label:   'Status',
                         title:   'Tarik Status',
@@ -396,6 +525,13 @@
 
             function actionsHtml(row) {
                 const act = primaryAction(row);
+
+                // Hindari tombol duplikat: jika aksi utama juga membuka modal detail (Putuskan Harga / Kirim Ulang),
+                // tampilkan 1 tombol spesifik saja tanpa tombol Detail ganda di sebelahnya.
+                if (act && act.opensDetail) {
+                    return `<button type="button" class="icon-action ${act.iconTone}" title="${act.title}"
+                        onclick="${act.handler}"><i class="fa-solid ${act.icon}"></i></button>`;
+                }
 
                 const action = act
                     ? `<button type="button" class="icon-action ${act.iconTone}" title="${act.title}"
@@ -418,31 +554,44 @@
 
                 data.each(function(r) {
                     const act = primaryAction(r);
-                    const actionBtn = act
-                        ? `<button type="button" class="btn ${act.btnClass}" onclick="${act.handler}">
+                    let mobileActions = '';
+                    if (act && act.opensDetail) {
+                        mobileActions = `<button type="button" class="btn ${act.btnClass}" onclick="${act.handler}">
                                <i class="fa-solid ${act.icon} me-1"></i> ${act.label}
-                           </button>`
-                        : '';
+                           </button>`;
+                    } else {
+                        const actionBtn = act
+                            ? `<button type="button" class="btn ${act.btnClass}" onclick="${act.handler}">
+                                   <i class="fa-solid ${act.icon} me-1"></i> ${act.label}
+                               </button>`
+                            : '';
+                        mobileActions = `<button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
+                                <i class="fa-solid fa-eye me-1"></i> Detail
+                            </button>${actionBtn}`;
+                    }
+
+                    const issueBadge = r.awaiting_price_decision
+                        ? '<span class="stage-pill failed">Margin &lt; Rp50</span>'
+                        : (r.awaiting_balance
+                            ? '<span class="stage-pill waiting">Antrean Saldo</span>'
+                            : ((r.dispatch_state === 'ambiguous' || r.recovery_status === 'needs_admin_review')
+                                ? '<span class="stage-pill failed">Perlu Pemeriksaan</span>'
+                                : ''));
 
                     container.append(`
                         <div class="col-12">
                             <div class="card mobile-task-card">
                                 <div class="card-body p-3">
-                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
-                                        <span class="service-code text-pink-brand">${esc(r.reference)}</span>
-                                        ${statusPill(r.status)}
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+                                        <span class="service-code text-pink-brand text-truncate">${esc(r.reference)}</span>
+                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">${issueBadge}${statusPill(r.status)}</div>
                                     </div>
                                     <div class="mtc-row"><span class="mtc-key">Waktu</span><span class="mtc-val">${esc(r.created_at)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Jenis Akun</span><span class="mtc-val">${accountTypePill(r.account_type)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Layanan</span><span class="mtc-val">${esc(r.service_name)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Tujuan</span><span class="mtc-val">${esc(r.target)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Harga Jual</span><span class="mtc-val text-pink-brand">${rupiah(r.sell_price)}</span></div>
-                                    <div class="mtc-actions">
-                                        <button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
-                                            <i class="fa-solid fa-eye me-1"></i> Detail
-                                        </button>
-                                        ${actionBtn}
-                                    </div>
+                                    <div class="mtc-actions">${mobileActions}</div>
                                 </div>
                             </div>
                         </div>`);
@@ -537,6 +686,7 @@
                 // ---- Pengiriman Provider, Kirim Ulang & Riwayat Percobaan ----
                 currentTrxDetail = t;
                 renderPriceDecisionSection(t);
+                renderBalanceQueueSection(t);
                 renderProviderRetrySection(t);
 
                 // ---- Pembayaran ----
@@ -835,6 +985,39 @@
                 return `<span class="stage-pill ${item.tone}">${esc(item.label)}</span>`;
             }
 
+            function renderBalanceQueueSection(t) {
+                const rec = t.recovery || {};
+                const show = (!!t.awaiting_balance || !!rec.status) && !t.awaiting_price_decision;
+                $('#trxBalanceQueueWrap').toggleClass('d-none', !show);
+                if (!show) return;
+
+                const statusLabel = rec.status_label || (t.awaiting_balance ? 'Menunggu Saldo' : '-');
+                const pillTone = {
+                    waiting_supplier_balance: 'waiting',
+                    recovering: 'processing',
+                    recovered: 'available',
+                    needs_admin_review: 'failed',
+                }[rec.status] || 'waiting';
+
+                $('#bqStatusBadge').html(`<span class="stage-pill ${pillTone}">${esc(statusLabel)}</span>`);
+                $('#bqFailedAt').text(rec.failed_at || t.last_status_at || '-');
+                $('#bqAttempts').text(`${Number(rec.attempts || 0)} / ${Number(rec.max_attempts || 5)}`);
+                $('#bqReason').text(rec.last_error || t.dispatch_detail || 'Saldo Digiflazz belum mencukupi.');
+
+                if (rec.status === 'recovered') {
+                    $('#bqAutoHint').text(`Berhasil dipulihkan otomatis${rec.recovered_at ? ' pada ' + rec.recovered_at : ''}.`);
+                } else if (rec.status === 'needs_admin_review') {
+                    $('#bqAutoHint').text('Recovery otomatis dihentikan demi keamanan. Periksa status provider sebelum mengambil tindakan.');
+                } else {
+                    const interval = Number(rec.interval_minutes || 2);
+                    $('#bqAutoHint').text(
+                        rec.auto_recovery_enabled
+                            ? `Setelah deposit Digiflazz mencukupi, scheduler otomatis melanjutkan transaksi ini tiap ${interval} menit tanpa retry manual.`
+                            : 'Auto-recovery sedang nonaktif.'
+                    );
+                }
+            }
+
             function renderProviderRetrySection(t) {
                 const retry = t.retry || { eligible: false, reason: null, next_ref_id: null, attempts: [] };
                 const attempts = Array.isArray(retry.attempts) ? retry.attempts : [];
@@ -858,8 +1041,10 @@
 
                 renderReplacementSection(t);
 
-                const showRetryControls = canRefresh && (
-                    t.fulfillment_status === 'error'
+                const isAmbiguous = t.dispatch_state === 'ambiguous';
+                const showRetryControls = canRefresh && !t.awaiting_price_decision && !t.awaiting_balance && (
+                    isAmbiguous
+                    || t.fulfillment_status === 'error'
                     || t.fulfillment_status === 'processing'
                     || t.fulfillment_status === 'pending'
                     || t.fulfillment_status === 'waiting'
@@ -868,15 +1053,25 @@
 
                 if (showRetryControls) {
                     const $btn = $('#btnRetryFailedTrx');
-                    $btn.prop('disabled', !retry.eligible || isRetryingFailed);
-                    $btn.html('<i class="fa-solid fa-paper-plane me-1"></i> Kirim Ulang');
+                    const $btnCheck = $('#btnCheckAmbiguousTrx');
 
-                    if (retry.eligible) {
-                        $('#trxRetryHint').html(
-                            `Akan mengirim ulang pada order yang sama dengan ref baru <span class="service-code">${esc(retry.next_ref_id || '-')}</span>.`
-                        );
+                    if (isAmbiguous) {
+                        $btn.addClass('d-none');
+                        $btnCheck.removeClass('d-none');
+                        $('#trxRetryHint').text('Status pengiriman sebelumnya ambigu (timeout/jaringan). Gunakan Cek Status agar Digiflazz dicek ulang dengan ref_id yang sama tanpa membuat order baru.');
                     } else {
-                        $('#trxRetryHint').text(retry.reason || 'Tombol Kirim Ulang dinonaktifkan untuk status transaksi ini.');
+                        $btnCheck.addClass('d-none');
+                        $btn.removeClass('d-none');
+                        $btn.prop('disabled', !retry.eligible || isRetryingFailed);
+                        $btn.html('<i class="fa-solid fa-paper-plane me-1"></i> Kirim Ulang');
+
+                        if (retry.eligible) {
+                            $('#trxRetryHint').html(
+                                `Akan mengirim ulang pada order yang sama dengan ref baru <span class="service-code">${esc(retry.next_ref_id || '-')}</span>.`
+                            );
+                        } else {
+                            $('#trxRetryHint').text(retry.reason || 'Tombol Kirim Ulang dinonaktifkan untuk status transaksi ini.');
+                        }
                     }
                 }
 
