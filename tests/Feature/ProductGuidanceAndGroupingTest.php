@@ -119,8 +119,8 @@ class ProductGuidanceAndGroupingTest extends TestCase
 
     public function test_delta_force_garena_malaysia_catalog_artwork_meets_aligo_webp_dimensions(): void
     {
-        $master = public_path('assets/images/catalog/delta-force-garena-malaysia.webp');
-        $thumb = public_path('assets/images/catalog/thumbs/delta-force-garena-malaysia.webp');
+        $master = public_path('assets/images/catalog/delta-force-garena-malaysia-v2.webp');
+        $thumb = public_path('assets/images/catalog/thumbs/delta-force-garena-malaysia-v2.webp');
 
         $this->assertFileExists($master);
         $this->assertFileExists($thumb);
