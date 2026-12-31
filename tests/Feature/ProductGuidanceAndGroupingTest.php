@@ -95,4 +95,45 @@ class ProductGuidanceAndGroupingTest extends TestCase
         $labels = array_column($detail['categories'], 'label');
         $this->assertSame(['Pulsa Reguler', 'Paket Data', 'Paket Telepon & SMS'], $labels);
     }
+
+    public function test_account_guide_help_button_is_compact_minimalist_question_icon_across_desktop_and_mobile(): void
+    {
+        $js = file_get_contents(public_path('assets/js/purchase-panel.js'));
+        $this->assertIsString($js);
+        $this->assertStringContainsString('pp-guide-trigger pp-guide-trigger--icon', $js);
+        $this->assertStringContainsString('pp-guide-trigger__icon', $js);
+        $this->assertStringContainsString('data-role="pp-guide-open"', $js);
+        $this->assertStringContainsString('openAccountGuideModal(guide)', $js);
+
+        $css = file_get_contents(public_path('assets/css/storefront.css'));
+        $this->assertIsString($css);
+        $this->assertStringContainsString('.pp-guide-trigger--icon', $css);
+        $this->assertStringContainsString('.pp-guide-trigger--icon::after', $css);
+        $this->assertStringContainsString('.ag-scope .pp-guide-trigger--icon', $css);
+        $this->assertStringNotContainsString(".ag-scope .pp-guide-trigger {\n        min-width: 36px;", $css);
+
+        $minCss = file_get_contents(public_path('assets/dist/storefront.min.css'));
+        $this->assertIsString($minCss);
+        $this->assertStringContainsString('.pp-guide-trigger--icon', $minCss);
+    }
+
+    public function test_delta_force_garena_malaysia_catalog_artwork_meets_aligo_webp_dimensions(): void
+    {
+        $master = public_path('assets/images/catalog/delta-force-garena-malaysia.webp');
+        $thumb = public_path('assets/images/catalog/thumbs/delta-force-garena-malaysia.webp');
+
+        $this->assertFileExists($master);
+        $this->assertFileExists($thumb);
+
+        $masterInfo = getimagesize($master);
+        $thumbInfo = getimagesize($thumb);
+
+        $this->assertSame(1005, $masterInfo[0]);
+        $this->assertSame(1350, $masterInfo[1]);
+        $this->assertSame('image/webp', $masterInfo['mime']);
+
+        $this->assertSame(320, $thumbInfo[0]);
+        $this->assertSame(430, $thumbInfo[1]);
+        $this->assertSame('image/webp', $thumbInfo['mime']);
+    }
 }

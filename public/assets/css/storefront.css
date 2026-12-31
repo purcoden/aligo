@@ -211,6 +211,106 @@ dialog::backdrop {
     cursor: help;
 }
 
+/* Tombol bantuan (?) pada form isi data game: kecil, minimalis, proporsional
+   di desktop & mobile; area sentuh tetap nyaman via ::after tanpa membesarkan
+   lingkaran visual tombol. */
+.pp-field__label--with-guide {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.pp-guide-trigger--icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0;
+    margin: 0;
+    border-radius: 9999px;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    background: rgba(56, 189, 248, 0.12);
+    color: #38BDF8;
+    line-height: 1;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.pp-guide-trigger--icon::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    border-radius: 9999px;
+}
+
+.pp-guide-trigger--icon:hover,
+.pp-guide-trigger--icon:focus-visible {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38BDF8;
+    color: #E0F2FE;
+    outline: none;
+}
+
+.pp-guide-trigger--icon:focus-visible {
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+}
+
+.pp-guide-trigger__icon {
+    width: 12px;
+    height: 12px;
+    display: block;
+    pointer-events: none;
+}
+
+.pp-guide-pill-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pp-guide-trigger--pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.1);
+    color: #38BDF8;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.pp-guide-trigger--pill:hover,
+.pp-guide-trigger--pill:focus-visible {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38BDF8;
+    color: #E0F2FE;
+    outline: none;
+}
+
+.pp-guide-trigger__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: 1px solid currentColor;
+}
+
 /* --- Nominal terkunci -----------------------------------------------------
 /* Kode layanan pembeda region (MLBR, MLPH, ...) untuk nominal bernama sama. */
 .pp-nominal-btn__variant {
@@ -1614,14 +1714,19 @@ html {
         max-width: none;
         width: auto;
     }
-    .ag-scope .pp-guide-trigger {
-        min-width: 36px;
+    /* Pertahankan ukuran visual tombol bantuan (?) tetap kecil & proporsional
+       di mobile; area tap 36x36px sudah ditangani oleh ::after di atas. */
+    .ag-scope .pp-guide-trigger--icon {
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        min-height: 18px;
+        padding: 0;
+        margin: 0;
+    }
+    .ag-scope .pp-guide-trigger--pill {
         min-height: 36px;
-        padding: 8px;
-        margin: -8px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        padding: 7px 13px;
     }
     .ag-scope .pp-price-filter__chip {
         min-height: 40px;

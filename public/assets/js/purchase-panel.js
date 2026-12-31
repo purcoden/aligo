@@ -840,29 +840,31 @@
         : '';
 
       var guide = detail.accountGuide && typeof detail.accountGuide === 'object' ? detail.accountGuide : null;
+      var guideQuestionSvg =
+        '<svg class="pp-guide-trigger__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M6.1 6.1a2.1 2.1 0 0 1 3.9 1c0 1.3-2 1.7-2 2.9"/>' +
+        '<circle cx="8" cy="12.6" r="0.6" fill="currentColor" stroke="none"/>' +
+        '</svg>';
       var guideIconBtn = guide
-        ? '<button type="button" class="pp-guide-trigger" data-role="pp-guide-open" ' +
-            'aria-label="Panduan pengisian data akun" title="Panduan" ' +
-            'style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;' +
-            'border-radius:9999px;border:1px solid rgba(56,189,248,0.6);background:rgba(56,189,248,0.12);color:#38BDF8;' +
-            'font-size:11px;font-weight:700;line-height:1;cursor:pointer;vertical-align:middle;padding:0;">i</button>'
+        ? '<button type="button" class="pp-guide-trigger pp-guide-trigger--icon" data-role="pp-guide-open" ' +
+            'aria-label="Panduan pengisian data akun" title="Panduan pengisian data akun">' +
+            guideQuestionSvg +
+          '</button>'
         : '';
 
       // Voucher/kode: tidak ada field yang perlu diisi; panduan hanya melalui tombol modal Panduan.
       var fieldsHtml = noTarget
         ? (guide
-            ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
-                '<button type="button" class="pp-guide-trigger" data-role="pp-guide-open" ' +
-                  'style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;' +
-                  'border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.1);color:#38BDF8;' +
-                  'font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;">' +
-                  '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:9999px;border:1px solid currentColor;font-size:10px;font-weight:700;">i</span>' +
-                  'Panduan</button>' +
+            ? '<div class="pp-guide-pill-wrap">' +
+                '<button type="button" class="pp-guide-trigger pp-guide-trigger--pill" data-role="pp-guide-open">' +
+                  '<span class="pp-guide-trigger__badge" aria-hidden="true">' + guideQuestionSvg + '</span>' +
+                  '<span>Panduan</span></button>' +
               '</div>'
             : '')
         : '<div class="pp-field-grid">' +
             '<div>' +
-            '<label for="ppTarget" class="pp-field__label" style="display:inline-flex;align-items:center;">' +
+            '<label for="ppTarget" class="pp-field__label pp-field__label--with-guide">' +
               '<span>' + escapeHtml(detail.idLabel) + '</span>' + guideIconBtn +
             '</label>' +
             (isPlnInquiry
