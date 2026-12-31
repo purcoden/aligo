@@ -316,7 +316,7 @@ class H2hPricelistResolver
             $apiError = 'Data terbaru dari sistem katalog belum berhasil diperbarui saat ini. Menampilkan data sinkronisasi terakhir.';
             $lastSync = CatalogSyncRun::query()
                 ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
-                ->where('status', 'ok')
+                ->where('status', 'success')
                 ->latest('finished_at')
                 ->value('finished_at')
                 ?? VipService::query()->where('provider', VipService::PROVIDER_DIGIFLAZZ)->max('updated_at');
