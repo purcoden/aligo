@@ -257,7 +257,16 @@
                         { data: null, className: 'text-center', orderable: false,
                           render: (d, t, r, m) => (m.settings._iDisplayStart || 0) + m.row + 1 },
                         { data: 'created_at' },
-                        { data: 'reference', className: 'service-code text-pink-brand', render: (d, t, row) => `${esc(d)}<div class="mt-1">${accountTypePill(row.account_type)}</div>` },
+                        { data: 'reference', className: 'service-code text-pink-brand', render: (d, t, row) => {
+                            let extra = `<div class="mt-1">${accountTypePill(row.account_type)}`;
+                            if (row.is_owner_replacement && row.owner_replacement) {
+                                extra += ` <span class="stage-pill processing">Replacement Internal #${esc(row.owner_replacement.replaces_order_id)}</span>`;
+                            } else if (row.has_completed_replacement && row.replacement_order) {
+                                extra += ` <span class="stage-pill available">Via Replacement #${esc(row.replacement_order.id)}</span>`;
+                            }
+                            extra += '</div>';
+                            return `${esc(d)}${extra}`;
+                        } },
                         { data: 'kind', className: 'text-center', orderable: false,
                           render: (d) => esc(kindLabels[d] || d) },
                         { data: 'service_name', className: 'col-name', render: (d) => esc(d) },
@@ -561,6 +570,8 @@
                 const canManualRefund = canRefresh
                     && ['paid', 'manual'].includes(t.payment_status)
                     && !isRefunded
+                    && !t.has_completed_replacement
+                    && !t.is_owner_replacement
                     && !hasActiveOrAmbiguousAttempt;
                 $('#trxManualRefundFormWrap').toggleClass('d-none', !canManualRefund);
                 if (canManualRefund) {
@@ -637,8 +648,10 @@
                 $('#trxProviderApiRespRow').toggleClass('d-none', !respText);
                 $('#trxProviderApiResp').text(respText || '-');
 
-                $('#trxProviderSnRow').toggleClass('d-none', !t.provider_sn);
-                $('#trxProviderSn').text(t.provider_sn || '-');
+                $('#trxProviderSnRow').toggleClass('d-none', !(t.effective_provider_sn || t.provider_sn));
+                $('#trxProviderSn').text(t.effective_provider_sn || t.provider_sn || '-');
+
+                renderReplacementSection(t);
 
                 const showRetryControls = canRefresh && (
                     t.fulfillment_status === 'error'
@@ -685,6 +698,44 @@
                         </div>
                     `);
                 });
+            }
+
+            function renderReplacementSection(t) {
+                const $wrap = $('#trxReplacementWrap');
+                const $body = $('#trxReplacementBody').empty();
+
+                if (t.has_completed_replacement && t.replacement_order) {
+                    const r = t.replacement_order;
+                    const opCost = Number(r.owner_operational_cost_idr || 0);
+                    $('#trxReplacementTitle').text('Fulfillment Replacement (Selesai — Internal ALIGO)');
+                    $body.html(`
+                        <div class="ios-row"><span class="label">Order Pengganti</span><span class="value service-code">#${esc(r.id)} · ${esc(r.reference || '-')}</span></div>
+                        <div class="ios-row"><span class="label">Seller Pengganti</span><span class="value">${esc(r.seller_name || '-')}</span></div>
+                        <div class="ios-row"><span class="label">Ref. Digiflazz</span><span class="value service-code">${esc(r.provider_ref_id || '-')}</span></div>
+                        <div class="ios-row"><span class="label">Status / RC</span><span class="value"><span class="stage-pill available">Berhasil (RC ${esc(r.provider_rc || '00')})</span></span></div>
+                        <div class="ios-row"><span class="label">SN Pengiriman</span><span class="value service-code text-break">${esc(r.provider_sn || '-')}</span></div>
+                        <div class="ios-row"><span class="label">Modal Replacement</span><span class="value">${rupiah(r.replacement_cost || 0)}</span></div>
+                        <div class="ios-row"><span class="label">Biaya Operasional Internal</span><span class="value text-muted">${rupiah(opCost)} <small>(ditanggung ALIGO, bukan pelanggan)</small></span></div>
+                    `);
+                    $wrap.removeClass('d-none');
+                    return;
+                }
+
+                if (t.is_owner_replacement && t.owner_replacement) {
+                    const o = t.owner_replacement;
+                    $('#trxReplacementTitle').text('Fulfillment Pengganti Internal (Owner Replacement)');
+                    $body.html(`
+                        <div class="ios-row"><span class="label">Order Pelanggan Asal</span><span class="value service-code">#${esc(o.replaces_order_id)} · ${esc(o.replaces_order_reference || '-')}</span></div>
+                        <div class="ios-row"><span class="label">Seller Pengganti</span><span class="value">${esc(o.seller_name || '-')}</span></div>
+                        <div class="ios-row"><span class="label">Modal Replacement</span><span class="value">${rupiah(o.replacement_modal_idr || 0)}</span></div>
+                        <div class="ios-row"><span class="label">Biaya Operasional Internal</span><span class="value text-muted">${rupiah(o.owner_net_subsidy_vs_sell || 0)} <small>(selisih ditanggung owner)</small></span></div>
+                        <div class="ios-row"><span class="label">Otorisasi</span><span class="value">${esc(o.authorized_by || '-')}</span></div>
+                    `);
+                    $wrap.removeClass('d-none');
+                    return;
+                }
+
+                $wrap.addClass('d-none');
             }
 
             function retryFailedFromDetail() {

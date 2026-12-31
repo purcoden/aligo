@@ -114,6 +114,11 @@
                         <div class="ios-group-title">Riwayat Percobaan Provider</div>
                         <div class="ios-group" id="trxAttemptHistoryList"></div>
                     </div>
+
+                    <div id="trxReplacementWrap" class="d-none">
+                        <div class="ios-group-title" id="trxReplacementTitle">Fulfillment Replacement (Internal ALIGO)</div>
+                        <div class="ios-group" id="trxReplacementBody"></div>
+                    </div>
                 </div>
 
                 <div class="ios-group-title">Riwayat</div>

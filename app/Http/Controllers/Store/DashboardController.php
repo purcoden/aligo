@@ -45,11 +45,11 @@ class DashboardController extends StorefrontController
     {
         $customer = $this->customer();
 
-        $base = VipTransaction::where('customer_id', $customer->id);
+        $base = VipTransaction::where('customer_id', $customer->id)->excludeOwnerReplacements();
 
         $kpi = [
             'total_transactions' => (clone $base)->count(),
-            'success_count'      => (clone $base)->where('status', VipTransaction::STATUS_SUCCESS)->count(),
+            'success_count'      => (clone $base)->whereEffectivelySuccess()->count(),
             'processing_count'   => (clone $base)->whereIn('status', VipTransaction::OPEN_STATUSES)->count(),
             'total_spend'        => (int) (clone $base)->where('payment_status', VipTransaction::PAY_PAID)->sum('sell_price'),
         ];
@@ -92,6 +92,7 @@ class DashboardController extends StorefrontController
         $perPage = (int) ($filters['per_page'] ?? 10);
 
         $transactions = VipTransaction::where('customer_id', $customer->id)
+            ->excludeOwnerReplacements()
             ->when($filters['category'] ?? null, fn ($q, string $cat) => $q->where('kind', $cat))
             ->when($filters['status'] ?? null, fn ($q, string $s) => $q->filterStatus($s))
             ->when($filters['payment_status'] ?? null, fn ($q, $v) => $q->where('payment_status', $v))
@@ -205,12 +206,13 @@ class DashboardController extends StorefrontController
         $to   = isset($filters['to']) ? Carbon::parse($filters['to']) : Carbon::today();
 
         $baseQuery = VipTransaction::where('customer_id', $customer->id)
+            ->excludeOwnerReplacements()
             ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()]);
 
         $summary = [
             'total'       => (clone $baseQuery)->count(),
-            'success'     => (clone $baseQuery)->whereNotRefunded()->where('status', VipTransaction::STATUS_SUCCESS)->count(),
-            'failed'      => (clone $baseQuery)->whereNotRefunded()->whereIn('status', [VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED])->count(),
+            'success'     => (clone $baseQuery)->whereEffectivelySuccess()->count(),
+            'failed'      => (clone $baseQuery)->whereNotRefunded()->whereNotCompletedReplacement()->whereIn('status', [VipTransaction::STATUS_ERROR, VipTransaction::STATUS_CANCELED])->count(),
             'refund'      => (clone $baseQuery)->whereRefunded()->count(),
             'processing'  => (clone $baseQuery)->whereNotRefunded()->whereIn('status', VipTransaction::OPEN_STATUSES)->count(),
             'total_spend' => (int) (clone $baseQuery)->where('payment_status', VipTransaction::PAY_PAID)->whereNotRefunded()->sum('sell_price'),

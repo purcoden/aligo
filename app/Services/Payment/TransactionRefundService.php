@@ -534,7 +534,11 @@ class TransactionRefundService
             if (Schema::hasTable('transaction_refunds')) {
                 TransactionRefund::where('vip_transaction_id', $fresh->id)
                     ->where('status', TransactionRefund::STATUS_PENDING)
-                    ->delete();
+                    ->update([
+                        'status'     => TransactionRefund::STATUS_CANCELED,
+                        'reason'     => 'Dibatalkan otomatis: fulfillment berhasil di provider (' . ($fresh->provider_ref_id ?: '-') . ').',
+                        'updated_at' => Carbon::now(),
+                    ]);
             }
 
             $canceled = true;
@@ -552,11 +556,96 @@ class TransactionRefundService
     }
 
     /**
-     * Tolak pemrosesan refund apabila masih ada attempt provider yang aktif (`pending`/`waiting`/`processing`)
-     * atau status pengiriman belum pasti (`sending`/`ambiguous`).
+     * Batalkan antrean refund yang belum dieksekusi (`pending`) secara audit-safe
+     * (mengubah status menjadi `canceled`, TIDAK menghapus record) ketika layanan
+     * pelanggan telah diselesaikan melalui pesanan pengganti (owner replacement) yang sukses.
+     */
+    public function cancelPendingRefundForReplacement(VipTransaction $transaction, VipTransaction $replacement, ?User $actor = null): bool
+    {
+        if (! VipTransaction::hasRefundAuditColumns()) {
+            return false;
+        }
+
+        if ($replacement->status !== VipTransaction::STATUS_SUCCESS || blank($replacement->provider_sn)) {
+            throw new RuntimeException("Pesanan pengganti #{$replacement->id} belum berstatus sukses dengan SN valid.");
+        }
+
+        $canceled = false;
+        $actorName = $actor?->name ?: 'Sistem Rekonsiliasi Replacement';
+        $reason = "Dibatalkan: layanan selesai melalui pesanan pengganti #{$replacement->id} ({$replacement->reference}, SN: {$replacement->provider_sn}). Tidak ada refund aktual.";
+
+        DB::transaction(function () use ($transaction, $replacement, $actor, $actorName, $reason, &$canceled): void {
+            /** @var VipTransaction|null $fresh */
+            $fresh = VipTransaction::whereKey($transaction->id)->lockForUpdate()->first();
+            if (! $fresh || $fresh->isRefunded()) {
+                return;
+            }
+
+            $now = Carbon::now();
+            $meta = is_array($fresh->meta) ? $fresh->meta : [];
+            $meta['refund_queue_canceled'] = [
+                'reason'                => $reason,
+                'canceled_at'           => $now->toIso8601String(),
+                'replacement_order_id'  => $replacement->id,
+                'replacement_reference' => $replacement->reference,
+                'provider_ref_id'       => $replacement->provider_ref_id,
+                'provider_sn'           => $replacement->provider_sn,
+                'actor_id'              => $actor?->id,
+                'actor_name'            => $actorName,
+            ];
+
+            $changed = false;
+            if ($fresh->refund_status === VipTransaction::REFUND_PENDING) {
+                $fresh->refund_status = VipTransaction::REFUND_NONE;
+                $changed = true;
+            }
+            $fresh->meta = $meta;
+            $fresh->save();
+
+            if (Schema::hasTable('transaction_refunds')) {
+                $updatedRows = TransactionRefund::where('vip_transaction_id', $fresh->id)
+                    ->where('status', TransactionRefund::STATUS_PENDING)
+                    ->update([
+                        'status'        => TransactionRefund::STATUS_CANCELED,
+                        'actor_user_id' => $actor?->id,
+                        'actor_name'    => $actorName,
+                        'reason'        => mb_substr($reason, 0, 500),
+                        'updated_at'    => $now,
+                    ]);
+                if ($updatedRows > 0) {
+                    $changed = true;
+                }
+            }
+
+            $canceled = $changed;
+        });
+
+        if ($canceled) {
+            Log::info('transaction.refund.pending_canceled_by_replacement', [
+                'transaction_id'        => $transaction->id,
+                'reference'             => $transaction->reference,
+                'replacement_order_id'  => $replacement->id,
+                'replacement_reference' => $replacement->reference,
+            ]);
+        }
+
+        return $canceled;
+    }
+
+    /**
+     * Tolak pemrosesan refund apabila masih ada attempt provider yang aktif (`pending`/`waiting`/`processing`),
+     * status pengiriman belum pasti (`sending`/`ambiguous`), atau layanan sudah diselesaikan lewat replacement sukses.
      */
     private function assertNoActiveOrAmbiguousFulfillment(VipTransaction $fresh): void
     {
+        if ($fresh->hasCompletedReplacement()) {
+            $repId = data_get($fresh->meta, 'replacement_order.id');
+            $repRef = data_get($fresh->meta, 'replacement_order.reference');
+            throw new RuntimeException(
+                "Transaksi {$fresh->reference} sudah diselesaikan melalui pesanan pengganti #{$repId} ({$repRef}). Refund ditolak."
+            );
+        }
+
         if (in_array($fresh->status, VipTransaction::OPEN_STATUSES, true)) {
             throw new RuntimeException(
                 "Transaksi {$fresh->reference} masih memiliki pengiriman aktif di provider (status: {$fresh->status}). Refund hanya dapat diproses jika seluruh attempt sudah gagal final."

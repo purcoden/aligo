@@ -44,6 +44,7 @@ class CustomerOrderSummary
 
         $row = VipTransaction::query()
             ->where('customer_id', $customer->id)
+            ->excludeOwnerReplacements()
             ->selectRaw(
                 'COALESCE(SUM(CASE WHEN status = ? AND (payment_status IS NULL OR payment_status = ?) '
                 . 'AND (payment_expired_at IS NULL OR payment_expired_at > ?) THEN 1 ELSE 0 END), 0) AS awaiting_payment',
@@ -63,6 +64,7 @@ class CustomerOrderSummary
 
         $spentQuery = VipTransaction::query()
             ->where('customer_id', $customer->id)
+            ->excludeOwnerReplacements()
             ->where('payment_status', VipTransaction::PAY_PAID)   // order manual admin bukan belanja pelanggan
             ->where('created_at', '>=', $spentFrom);
 

@@ -31,7 +31,7 @@ class DashboardController extends Controller
         $stats = [
             'can_view_transactions' => $canViewTransactions,
             'can_view_customers' => $canViewCustomers,
-            'total_transaksi' => $canViewTransactions ? VipTransaction::count() : null,
+            'total_transaksi' => $canViewTransactions ? VipTransaction::excludeOwnerReplacements()->count() : null,
             'total_pendapatan' => $canViewTransactions
                 ? (int) VipTransaction::where('payment_status', VipTransaction::PAY_PAID)->whereNotRefunded()->sum('sell_price')
                 : null,

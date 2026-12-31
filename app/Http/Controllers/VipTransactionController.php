@@ -113,10 +113,15 @@ class VipTransactionController extends Controller
                 'status'         => $t->display_status,
                 'fulfillment_status' => $t->status,
                 'is_final'       => $t->is_final,
+                'has_completed_replacement' => $t->hasCompletedReplacement(),
+                'is_owner_replacement'      => $t->isOwnerReplacement(),
+                'replacement_order'         => data_get($t->meta, 'replacement_order'),
+                'owner_replacement'         => data_get($t->meta, 'owner_replacement'),
                 'can_retry_failed' => $t->provider === VipService::PROVIDER_DIGIFLAZZ
                     && $t->status === VipTransaction::STATUS_ERROR
                     && $t->payment_status === VipTransaction::PAY_PAID
                     && !$t->isRefunded()
+                    && !$t->hasCompletedReplacement()
                     && !in_array($t->dispatch_state, [VipTransaction::DISPATCH_SENDING, VipTransaction::DISPATCH_AMBIGUOUS], true),
                 'needs_attention' => $t->needs_attention,
                 'attention_reason' => $t->attention_reason,
@@ -266,6 +271,11 @@ class VipTransactionController extends Controller
                 'provider_rc'     => $vipTransaction->provider_rc,
                 'provider_message' => $vipTransaction->provider_message,
                 'provider_sn'     => $vipTransaction->provider_sn,
+                'effective_provider_sn' => $vipTransaction->effectiveProviderSn(),
+                'has_completed_replacement' => $vipTransaction->hasCompletedReplacement(),
+                'is_owner_replacement'      => $vipTransaction->isOwnerReplacement(),
+                'replacement_order'         => data_get($vipTransaction->meta, 'replacement_order'),
+                'owner_replacement'         => data_get($vipTransaction->meta, 'owner_replacement'),
                 'retry'           => app(DigiflazzFulfillmentService::class)->retryEligibility($vipTransaction),
                 'kind'            => $vipTransaction->kind,
                 'service_code'    => $vipTransaction->service_code,

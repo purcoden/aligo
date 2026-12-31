@@ -146,8 +146,9 @@ class InvoiceController extends Controller
 
         return VipTransaction::query()
             ->where('customer_id', $customer->id)
+            ->excludeOwnerReplacements()
             ->latest('id')
-            ->paginate(10, ['id', 'reference', 'kind', 'service_name', 'sell_price', 'payment_amount', 'payment_group', 'payment_channel_code', 'status', 'payment_status', 'refund_status', 'created_at'])
+            ->paginate(10, ['id', 'reference', 'kind', 'service_name', 'sell_price', 'payment_amount', 'payment_group', 'payment_channel_code', 'status', 'payment_status', 'refund_status', 'meta', 'created_at'])
             ->withQueryString();
     }
 

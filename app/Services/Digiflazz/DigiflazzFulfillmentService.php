@@ -141,6 +141,18 @@ class DigiflazzFulfillmentService
             ];
         }
 
+        if ($transaction->hasCompletedReplacement()) {
+            $repId = data_get($transaction->meta, 'replacement_order.id');
+            $repRef = data_get($transaction->meta, 'replacement_order.reference');
+
+            return [
+                'eligible'    => false,
+                'reason'      => "Layanan sudah diselesaikan melalui pesanan pengganti #{$repId} ({$repRef}). Tombol Kirim Ulang dinonaktifkan.",
+                'next_ref_id' => null,
+                'attempts'    => $attempts,
+            ];
+        }
+
         if ($transaction->payment_status !== VipTransaction::PAY_PAID) {
             return [
                 'eligible'    => false,

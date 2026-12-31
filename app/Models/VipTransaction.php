@@ -440,6 +440,63 @@ class VipTransaction extends Model
         return $this->is_joki ? null : ($this->zone ?: null);
     }
 
+    public function isOwnerReplacement(): bool
+    {
+        return data_get($this->meta, 'owner_replacement.replaces_order_id') !== null;
+    }
+
+    public function hasCompletedReplacement(): bool
+    {
+        return strtolower(trim((string) data_get($this->meta, 'replacement_order.status'))) === self::STATUS_SUCCESS
+            && filled(data_get($this->meta, 'replacement_order.provider_sn'));
+    }
+
+    public function effectiveProviderSn(): ?string
+    {
+        if (filled($this->provider_sn)) {
+            return (string) $this->provider_sn;
+        }
+
+        return $this->hasCompletedReplacement()
+            ? (string) data_get($this->meta, 'replacement_order.provider_sn')
+            : null;
+    }
+
+    public function scopeExcludeOwnerReplacements(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->whereNull('meta')
+                ->orWhereNull('meta->owner_replacement->replaces_order_id');
+        });
+    }
+
+    public function scopeWhereCompletedReplacement(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_ERROR)
+            ->where('meta->replacement_order->status', self::STATUS_SUCCESS)
+            ->whereNotNull('meta->replacement_order->provider_sn')
+            ->where('meta->replacement_order->provider_sn', '!=', '');
+    }
+
+    public function scopeWhereNotCompletedReplacement(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->whereNull('meta')
+                ->orWhereNull('meta->replacement_order->status')
+                ->orWhere('meta->replacement_order->status', '!=', self::STATUS_SUCCESS)
+                ->orWhereNull('meta->replacement_order->provider_sn')
+                ->orWhere('meta->replacement_order->provider_sn', '');
+        });
+    }
+
+    public function scopeWhereEffectivelySuccess(Builder $query): Builder
+    {
+        return $query->whereNotRefunded()->where(function (Builder $q): void {
+            $q->where('status', self::STATUS_SUCCESS)
+                ->orWhere(fn (Builder $r) => $r->whereCompletedReplacement());
+        });
+    }
+
     public function getIsFinalAttribute(): bool
     {
         return in_array($this->status, self::FINAL_STATUSES, true);
@@ -475,6 +532,10 @@ class VipTransaction extends Model
         }
 
         if ($pay === self::PAY_FAILED || $trx === self::STATUS_ERROR) {
+            if ($trx === self::STATUS_ERROR && $pay === self::PAY_PAID && $this->hasCompletedReplacement()) {
+                return self::STATUS_SUCCESS;
+            }
+
             return self::STATUS_ERROR;
         }
 
@@ -519,11 +580,13 @@ class VipTransaction extends Model
     {
         return match ($status) {
             self::PAY_REFUND => $query->whereRefunded(),
-            self::STATUS_ERROR => $query->whereNotRefunded()->where(function (Builder $q): void {
-                $q->where('status', self::STATUS_ERROR)
-                    ->orWhere('payment_status', self::PAY_FAILED);
-            }),
-            self::STATUS_SUCCESS => $query->whereNotRefunded()->where('status', self::STATUS_SUCCESS),
+            self::STATUS_ERROR => $query->whereNotRefunded()
+                ->whereNotCompletedReplacement()
+                ->where(function (Builder $q): void {
+                    $q->where('status', self::STATUS_ERROR)
+                        ->orWhere('payment_status', self::PAY_FAILED);
+                }),
+            self::STATUS_SUCCESS => $query->whereEffectivelySuccess(),
             self::STATUS_CANCELED => $query->whereNotRefunded()->where(function (Builder $q): void {
                 $q->where('status', self::STATUS_CANCELED)
                     ->orWhere('payment_status', self::PAY_EXPIRED);

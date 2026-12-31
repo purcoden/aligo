@@ -13,6 +13,7 @@ class TransactionRefund extends Model
     public const STATUS_PROCESSING = 'processing';
     public const STATUS_REFUNDED   = 'refunded';
     public const STATUS_FAILED     = 'failed';
+    public const STATUS_CANCELED   = 'canceled';
 
     public const MODE_MANUAL = 'manual';
 
