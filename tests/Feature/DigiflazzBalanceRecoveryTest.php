@@ -506,12 +506,20 @@ class DigiflazzBalanceRecoveryTest extends TestCase
         $this->assertNotNull($tx->recovered_at);
     }
 
-    public function test_admin_transactions_page_integrates_three_issue_categories_and_removes_standalone_recovery_route(): void
+    public function test_admin_transactions_page_uses_minimalist_labels_single_retry_popup_and_clean_detail_modal(): void
     {
         $admin = $this->createAdminUser(true);
         $viewer = $this->createAdminUser(false);
 
         $svc = $this->createService('ml_ui', 20000, 20500);
+
+        DigiflazzBalanceCheck::create([
+            'checked_at'    => now()->subMinutes(2),
+            'balance'       => 12500,
+            'status'        => DigiflazzBalanceCheck::STATUS_OK,
+            'trigger'       => DigiflazzBalanceCheck::TRIGGER_SCHEDULER,
+            'waiting_count' => 1,
+        ]);
 
         // 1. Kategori 1: Margin < Rp50 (DISPATCH_PRICE_HOLD)
         $txPrice = $this->createPaidTransaction($svc, [
@@ -535,7 +543,7 @@ class DigiflazzBalanceRecoveryTest extends TestCase
         $txBal->forceFill([
             'meta' => array_merge((array) $txBal->meta, ['provider_dispatch' => ['state' => VipTransaction::DISPATCH_BALANCE, 'at' => now()->subMinutes(10)->toIso8601String()]]),
         ])->save();
-        app(DigiflazzBalanceRecoveryService::class)->recordWaitingForBalance($txBal, 5000, 20000, '44', 'Saldo Digiflazz belum mencukupi (RC 44).');
+        app(DigiflazzBalanceRecoveryService::class)->recordWaitingForBalance($txBal, 12500, 20000, '44', 'Saldo Digiflazz belum mencukupi (RC 44).');
 
         // 3. Kategori 3: Kegagalan seller/provider (RC 02 retryable)
         $txProv = $this->createPaidTransaction($svc, [
@@ -547,28 +555,60 @@ class DigiflazzBalanceRecoveryTest extends TestCase
             'meta'             => ['provider_dispatch' => ['state' => VipTransaction::DISPATCH_ACCEPTED, 'rc' => '02']],
         ]);
 
-        // Route halaman khusus /admin/digiflazz-recovery WAJIB sudah dihapus (404)
+        // 4. Transaksi normal sukses (tanpa kendala)
+        $txOk = $this->createPaidTransaction($svc, [
+            'reference' => 'ALG-ISSUE-OK',
+            'trx_id'    => 'FVR-ALG-ISSUE-OK',
+            'status'    => VipTransaction::STATUS_SUCCESS,
+        ]);
+
+        // Route halaman khusus /admin/digiflazz-recovery tetap 404
         $this->actingAs($admin)->get('/admin/digiflazz-recovery')->assertNotFound();
 
-        // Halaman Transaksi menampilkan tepat 3 kategori kendala tanpa menu sidebar recovery terpisah
+        // Halaman Transaksi bersih: TIDAK ada panel "Kendala Transaksi" maupun blok provider/retry/antrean di Detail Transaksi
         $this->actingAs($admin)
             ->get(route('transactions.index'))
             ->assertOk()
             ->assertDontSee('Recovery Digiflazz')
-            ->assertSee('Kendala Transaksi (3)')
-            ->assertSee('ALG-ISSUE-PRICE')
-            ->assertSee('ALG-ISSUE-BAL')
-            ->assertSee('ALG-ISSUE-PROV')
-            ->assertSee('Putuskan Harga')
-            ->assertSee('Antrean Otomatis (Menunggu Deposit)')
-            ->assertSee('Transaksi Gagal oleh seller');
+            ->assertDontSee('Kendala Transaksi (')
+            ->assertDontSee('trxBalanceQueueWrap')
+            ->assertDontSee('trxProviderRetryWrap')
+            ->assertDontSee('trxAttemptHistoryWrap')
+            ->assertDontSee('trxPriceDecisionWrap')
+            ->assertSee('openIssuePopup');
 
-        // Detail JSON transaksi antrean saldo menyertakan metadata recovery ringkas
+        // DataTable JSON mengembalikan label kendala tepat untuk 3 kategori dan null untuk transaksi normal
+        $rows = collect($this->actingAs($admin)->getJson(route('transactions.index'))->assertOk()->json('data'))
+            ->keyBy('reference');
+        $this->assertSame('price_hold', $rows['ALG-ISSUE-PRICE']['issue_category']);
+        $this->assertSame('Margin < Rp50', $rows['ALG-ISSUE-PRICE']['issue_label']);
+        $this->assertSame('waiting_balance', $rows['ALG-ISSUE-BAL']['issue_category']);
+        $this->assertSame('Saldo Kurang', $rows['ALG-ISSUE-BAL']['issue_label']);
+        $this->assertSame('provider_failure', $rows['ALG-ISSUE-PROV']['issue_category']);
+        $this->assertSame('Gagal Provider', $rows['ALG-ISSUE-PROV']['issue_label']);
+        $this->assertNull($rows['ALG-ISSUE-OK']['issue_category']);
+
+        // Endpoint show() untuk popup dinamis mengembalikan data aktual (saldo live, kekurangan, profit, alasan)
         $this->actingAs($admin)
             ->getJson(route('transactions.show', $txBal))
             ->assertOk()
-            ->assertJsonPath('data.awaiting_balance', true)
-            ->assertJsonPath('data.recovery.status', VipTransaction::RECOVERY_WAITING_BALANCE);
+            ->assertJsonPath('data.issue_category', 'waiting_balance')
+            ->assertJsonPath('data.recovery.status', VipTransaction::RECOVERY_WAITING_BALANCE)
+            ->assertJsonPath('data.recovery.latest_balance', 12500)
+            ->assertJsonPath('data.recovery.required_cost', 20000)
+            ->assertJsonPath('data.recovery.shortfall', 7500);
+
+        $this->actingAs($admin)
+            ->getJson(route('transactions.show', $txPrice))
+            ->assertOk()
+            ->assertJsonPath('data.issue_category', 'price_hold')
+            ->assertJsonPath('data.price_decision.net_profit', -300);
+
+        $this->actingAs($admin)
+            ->getJson(route('transactions.show', $txProv))
+            ->assertOk()
+            ->assertJsonPath('data.issue_category', 'provider_failure')
+            ->assertJsonPath('data.retry.eligible', true);
 
         // Viewer tidak dapat mengeksekusi aksi edit (retry / price-decision)
         $viewerRetry = $this->actingAs($viewer)->postJson(route('transactions.retry', $txProv));
@@ -631,5 +671,180 @@ class DigiflazzBalanceRecoveryTest extends TestCase
             'vip_transaction_id' => $tx->id,
             'event'              => 'already_succeeded',
         ]);
+    }
+
+    public function test_crash_recovery_heals_stale_recovering_rows_safely_without_duplicate_order(): void
+    {
+        $svc = $this->createService('ml_crash', 20000, 20500);
+
+        // Kasus A: Crash sebelum request keluar (dispatch_state = balance, recovery_status = recovering > 5 menit)
+        $txPreSendCrash = $this->createPaidTransaction($svc, [
+            'reference'                => 'ALG-CRASH-PRE',
+            'status'                   => VipTransaction::STATUS_PENDING,
+            'recovery_status'          => VipTransaction::RECOVERY_RECOVERING,
+            'recovery_attempts'        => 1,
+            'recovery_failed_at'       => now()->subMinutes(15),
+            'recovery_last_attempt_at' => now()->subMinutes(7),
+            'meta'                     => [
+                'duitku_actual_fee' => 150,
+                'provider_dispatch' => ['state' => VipTransaction::DISPATCH_BALANCE, 'at' => now()->subMinutes(15)->toIso8601String()],
+            ],
+        ]);
+
+        // Kasus B: Crash saat request mungkin sudah keluar (dispatch_state = sending, recovery_status = recovering > 5 menit)
+        $sameRef = 'FVR-ALG-CRASH-SEND';
+        $txMidSendCrash = $this->createPaidTransaction($svc, [
+            'reference'                => 'ALG-CRASH-SEND',
+            'provider_ref_id'          => $sameRef,
+            'status'                   => VipTransaction::STATUS_PENDING,
+            'recovery_status'          => VipTransaction::RECOVERY_RECOVERING,
+            'recovery_attempts'        => 1,
+            'recovery_failed_at'       => now()->subMinutes(15),
+            'recovery_last_attempt_at' => now()->subMinutes(7),
+            'meta'                     => [
+                'duitku_actual_fee' => 150,
+                'provider_request'  => ['ref_id' => $sameRef, 'buyer_sku_code' => 'ml_crash', 'customer_no' => '123456781234', 'max_price' => 20450],
+                'provider_dispatch' => ['state' => VipTransaction::DISPATCH_SENDING, 'at' => now()->subMinutes(7)->toIso8601String()],
+            ],
+        ]);
+
+        $sentRefs = [];
+        Http::fake([
+            '*/v1/cek-saldo' => Http::response(['data' => ['deposit' => 500000]], 200),
+            '*/v1/price-list' => Http::response([
+                'data' => [['buyer_sku_code' => 'ml_crash', 'price' => 20000, 'seller_name' => 'Gameland', 'buyer_product_status' => true, 'seller_product_status' => true]],
+            ], 200),
+            '*/v1/transaction' => function ($req) use (&$sentRefs) {
+                $ref = $req->data()['ref_id'];
+                $sentRefs[] = $ref;
+
+                return Http::response([
+                    'data' => ['ref_id' => $ref, 'status' => 'Sukses', 'rc' => '00', 'sn' => 'SN-' . $ref, 'price' => 20000],
+                ], 200);
+            },
+        ]);
+
+        app(DigiflazzBalanceRecoveryService::class)->runAutoRecovery(DigiflazzBalanceCheck::TRIGGER_SCHEDULER);
+
+        $txPreSendCrash->refresh();
+        $txMidSendCrash->refresh();
+
+        $this->assertSame(VipTransaction::RECOVERY_RECOVERED, $txPreSendCrash->recovery_status);
+        $this->assertSame(VipTransaction::STATUS_SUCCESS, $txPreSendCrash->status);
+        $this->assertSame(VipTransaction::RECOVERY_RECOVERED, $txMidSendCrash->recovery_status);
+        $this->assertSame(VipTransaction::STATUS_SUCCESS, $txMidSendCrash->status);
+        $this->assertContains($sameRef, $sentRefs, 'Crash saat sending wajib cek status dengan ref_id YANG SAMA!');
+        $this->assertDatabaseHas('digiflazz_recovery_logs', [
+            'vip_transaction_id' => $txPreSendCrash->id,
+            'event'              => 'crash_recovered_to_queue',
+        ]);
+    }
+
+    public function test_busy_fulfill_lock_does_not_waste_retry_attempt_or_log_false_balance_error(): void
+    {
+        $svc = $this->createService('ml_busy', 20000, 20500);
+        $tx = $this->createPaidTransaction($svc, ['reference' => 'ALG-LOCK-BUSY']);
+        $tx->forceFill([
+            'meta' => array_merge((array) $tx->meta, ['provider_dispatch' => ['state' => VipTransaction::DISPATCH_BALANCE, 'at' => now()->subMinutes(10)->toIso8601String()]]),
+        ])->save();
+
+        $recovery = app(DigiflazzBalanceRecoveryService::class);
+        $recovery->recordWaitingForBalance($tx, 5000, 20000, '44', 'Saldo kurang');
+
+        Http::fake([
+            '*/v1/cek-saldo' => Http::response(['data' => ['deposit' => 500000]], 200),
+            '*/v1/price-list' => Http::response([
+                'data' => [['buyer_sku_code' => 'ml_busy', 'price' => 20000, 'seller_name' => 'Gameland', 'buyer_product_status' => true, 'seller_product_status' => true]],
+            ], 200),
+        ]);
+
+        // Simulasikan kunci digi-fulfill:{id} sedang dipegang worker lain
+        $fulfillLock = Cache::lock('digi-fulfill:' . $tx->id, 60);
+        $this->assertTrue($fulfillLock->get());
+        try {
+            $res = $recovery->runAutoRecovery(DigiflazzBalanceCheck::TRIGGER_SCHEDULER);
+        } finally {
+            $fulfillLock->release();
+        }
+
+        $tx->refresh();
+        $this->assertSame(1, $res['still_waiting']);
+        $this->assertSame(VipTransaction::RECOVERY_WAITING_BALANCE, $tx->recovery_status);
+        $this->assertSame(0, (int) $tx->recovery_attempts, 'Kunci sibuk tidak boleh menghanguskan jatah recovery_attempts!');
+    }
+
+    public function test_legacy_dispatch_balance_row_recovery_and_balance_insufficient_log_deduplication(): void
+    {
+        $svc = $this->createService('ml_leg', 20000, 20500);
+        // Row legacy: dispatch_state = balance, recovery_status = null
+        $tx = $this->createPaidTransaction($svc, [
+            'reference'       => 'ALG-LEGACY-BAL',
+            'recovery_status' => null,
+            'meta'            => [
+                'duitku_actual_fee' => 150,
+                'provider_dispatch' => ['state' => VipTransaction::DISPATCH_BALANCE, 'at' => now()->subMinutes(10)->toIso8601String()],
+            ],
+        ]);
+
+        Http::fake([
+            '*/v1/cek-saldo' => Http::response(['data' => ['deposit' => 5000]], 200),
+            '*/v1/price-list' => Http::response([
+                'data' => [['buyer_sku_code' => 'ml_leg', 'price' => 20000, 'seller_name' => 'Gameland', 'buyer_product_status' => true, 'seller_product_status' => true]],
+            ], 200),
+        ]);
+
+        $recovery = app(DigiflazzBalanceRecoveryService::class);
+        $recovery->runAutoRecovery(DigiflazzBalanceCheck::TRIGGER_SCHEDULER);
+        $recovery->runAutoRecovery(DigiflazzBalanceCheck::TRIGGER_SCHEDULER);
+
+        $tx->refresh();
+        $this->assertSame(VipTransaction::RECOVERY_WAITING_BALANCE, $tx->recovery_status);
+        // Deduplikasi log: 2 siklus identik dalam 30 menit hanya menulis 1 baris balance_insufficient
+        $this->assertSame(
+            1,
+            DigiflazzRecoveryLog::where('vip_transaction_id', $tx->id)->where('event', 'balance_insufficient')->count()
+        );
+    }
+
+    public function test_needs_admin_review_price_hold_transitions_to_recovered_when_admin_approves_and_succeeds(): void
+    {
+        $admin = $this->createAdminUser(true);
+        $svc = $this->createService('ml_appr', 20000, 20500);
+        $tx = $this->createPaidTransaction($svc, ['reference' => 'ALG-APPR-REC']);
+        $tx->forceFill([
+            'meta' => array_merge((array) $tx->meta, ['provider_dispatch' => ['state' => VipTransaction::DISPATCH_BALANCE, 'at' => now()->subMinutes(10)->toIso8601String()]]),
+        ])->save();
+
+        $recovery = app(DigiflazzBalanceRecoveryService::class);
+        $recovery->recordWaitingForBalance($tx, 5000, 20000, '44', 'Saldo kurang');
+
+        Http::fake([
+            '*/v1/cek-saldo' => Http::response(['data' => ['deposit' => 500000]], 200),
+            '*/v1/price-list' => Http::response([
+                'data' => [['buyer_sku_code' => 'ml_appr', 'price' => 20700, 'seller_name' => 'Gameland', 'buyer_product_status' => true, 'seller_product_status' => true]],
+            ], 200),
+            '*/v1/transaction' => Http::response([
+                'data' => ['ref_id' => 'FVR-' . $tx->reference, 'status' => 'Sukses', 'rc' => '00', 'sn' => 'SN-APPR-OK', 'price' => 20700],
+            ], 200),
+        ]);
+
+        // 1. Auto-recovery menahan karena harga naik (rugi -Rp200) -> needs_admin_review + DISPATCH_PRICE_HOLD
+        $recovery->runAutoRecovery(DigiflazzBalanceCheck::TRIGGER_SCHEDULER);
+        $tx->refresh();
+        $this->assertSame(VipTransaction::RECOVERY_NEEDS_REVIEW, $tx->recovery_status);
+        $this->assertTrue($tx->isAwaitingPriceDecision());
+
+        // 2. Admin menyetujui LANJUTKAN dengan konfirmasi kerugian -> sukses & recovery_status otomatis jadi recovered!
+        $this->actingAs($admin)
+            ->postJson(route('transactions.price-decision', $tx), [
+                'action'       => 'continue',
+                'confirm_loss' => true,
+            ])
+            ->assertOk();
+
+        $tx->refresh();
+        $this->assertSame(VipTransaction::STATUS_SUCCESS, $tx->status);
+        $this->assertSame(VipTransaction::RECOVERY_RECOVERED, $tx->recovery_status);
+        $this->assertNotNull($tx->recovered_at);
     }
 }

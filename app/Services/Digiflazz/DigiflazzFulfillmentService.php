@@ -170,14 +170,19 @@ class DigiflazzFulfillmentService
     public function dispatchFromBalanceRecovery(
         VipTransaction $transaction,
         ?array $priceEval = null,
-        ?array $costMeta = null
+        ?array $costMeta = null,
+        bool &$lockBusy = false
     ): VipTransaction {
+        $lockBusy = false;
+
         if ($transaction->trx_id !== null) {
             return $transaction;
         }
 
         $lock = Cache::lock('digi-fulfill:' . $transaction->getKey(), 120);
         if (!$lock->get()) {
+            $lockBusy = true;
+
             return $transaction;
         }
 
@@ -1387,8 +1392,11 @@ class DigiflazzFulfillmentService
         });
 
         $refreshed = $transaction->refresh();
+        $syncableRecoveryStates = $status === VipTransaction::STATUS_SUCCESS
+            ? [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING, VipTransaction::RECOVERY_NEEDS_REVIEW]
+            : [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING];
         if (in_array($status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_ERROR], true)
-            && in_array($refreshed->recovery_status, [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING], true)) {
+            && in_array($refreshed->recovery_status, $syncableRecoveryStates, true)) {
             app(DigiflazzBalanceRecoveryService::class)->syncTerminalOutcome(
                 $refreshed,
                 $status,

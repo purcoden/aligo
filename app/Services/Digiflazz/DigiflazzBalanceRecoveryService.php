@@ -139,7 +139,10 @@ class DigiflazzBalanceRecoveryService
         }
 
         $current = $transaction->recovery_status;
-        if (!in_array($current, [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING], true)) {
+        $allowedCurrent = $status === VipTransaction::STATUS_SUCCESS
+            ? [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING, VipTransaction::RECOVERY_NEEDS_REVIEW]
+            : [VipTransaction::RECOVERY_WAITING_BALANCE, VipTransaction::RECOVERY_RECOVERING];
+        if (!in_array($current, $allowedCurrent, true)) {
             return;
         }
 
@@ -306,6 +309,10 @@ class DigiflazzBalanceRecoveryService
         }
 
         try {
+            // Pulihkan transaksi `recovering` yang menggantung akibat crash worker (> 5 menit, trx_id masih null)
+            // sebelum membaca antrean `waiting_supplier_balance` agar tidak ada transaksi stuck permanen.
+            $this->recoverStaleRecoveringTransactions($actor);
+
             $waitingQuery = $this->waitingQueueQuery();
             $waitingBefore = (clone $waitingQuery)->count();
             $result['waiting_before'] = $waitingBefore;
@@ -706,7 +713,27 @@ class DigiflazzBalanceRecoveryService
             );
 
             try {
-                $after = $this->fulfillment->dispatchFromBalanceRecovery($fresh, $priceEval, $costMeta);
+                $lockBusy = false;
+                $after = $this->fulfillment->dispatchFromBalanceRecovery($fresh, $priceEval, $costMeta, $lockBusy);
+
+                if ($lockBusy) {
+                    // Worker lain sedang memegang kunci digi-fulfill:{id}: JANGAN hanguskan kuota retry
+                    // dan JANGAN catat error palsu; kembalikan ke waiting_supplier_balance dengan bersih.
+                    DB::transaction(function () use ($fresh, $attemptNo) {
+                        $row = VipTransaction::whereKey($fresh->getKey())->lockForUpdate()->first();
+                        if ($row && $row->trx_id === null && $row->recovery_status === VipTransaction::RECOVERY_RECOVERING) {
+                            $row->recovery_status = VipTransaction::RECOVERY_WAITING_BALANCE;
+                            $row->recovery_attempts = max(0, $attemptNo - 1);
+                            $row->save();
+                        }
+                    });
+
+                    return [
+                        'result'            => 'still_waiting',
+                        'message'           => 'Transaksi sedang diproses oleh kunci fulfillment lain; percobaan tidak dihitung.',
+                        'remaining_balance' => $remainingBalance,
+                    ];
+                }
             } catch (VipaymentDispatchBlockedException $e) {
                 $fresh->refresh();
                 $msg = 'Timeout/respons ambigu dari Digiflazz saat recovery: ' . $e->getMessage();
@@ -990,12 +1017,89 @@ class DigiflazzBalanceRecoveryService
         });
     }
 
+    /**
+     * Crash-recovery: tangani transaksi yang tertinggal di `recovery_status = recovering`
+     * dengan `trx_id = null` melewati jendela aman (SENDING_WINDOW_SECONDS = 300 dtk).
+     *  - Bila dispatch_state `sending`/`ambiguous` -> request mungkin sudah keluar: cek status
+     *    pakai ref_id YANG SAMA (tidak pernah membuat order baru).
+     *  - Bila dispatch_state `balance`/null -> request pasti belum keluar: kembalikan ke
+     *    `waiting_supplier_balance` agar dilanjutkan otomatis oleh siklus ini.
+     */
+    private function recoverStaleRecoveringTransactions(?User $actor = null): void
+    {
+        $staleCutoff = Carbon::now()->subSeconds(DigiflazzFulfillmentService::SENDING_WINDOW_SECONDS);
+
+        $staleRows = VipTransaction::query()
+            ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
+            ->where('recovery_status', VipTransaction::RECOVERY_RECOVERING)
+            ->whereNull('trx_id')
+            ->whereNotIn('status', [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_CANCELED, VipTransaction::STATUS_ERROR])
+            ->where(function ($q) use ($staleCutoff) {
+                $q->whereNull('recovery_last_attempt_at')
+                    ->orWhere('recovery_last_attempt_at', '<=', $staleCutoff);
+            })
+            ->orderBy('id')
+            ->limit(25)
+            ->get();
+
+        foreach ($staleRows as $stale) {
+            $txLock = Cache::lock('digiflazz:balance-recovery:tx:' . $stale->getKey(), 60);
+            if (!$txLock->get()) {
+                continue;
+            }
+
+            try {
+                $fresh = VipTransaction::find($stale->getKey());
+                if ($fresh === null || $fresh->trx_id !== null || $fresh->recovery_status !== VipTransaction::RECOVERY_RECOVERING) {
+                    continue;
+                }
+
+                if (in_array($fresh->dispatch_state, [VipTransaction::DISPATCH_SENDING, VipTransaction::DISPATCH_AMBIGUOUS], true)
+                    && filled($fresh->provider_ref_id)) {
+                    $this->recheckExistingAttempt($fresh, (int) ($fresh->buyer_last_saldo ?? 0), $actor);
+                    continue;
+                }
+
+                DB::transaction(function () use ($fresh) {
+                    $row = VipTransaction::whereKey($fresh->getKey())->lockForUpdate()->first();
+                    if ($row && $row->trx_id === null && $row->recovery_status === VipTransaction::RECOVERY_RECOVERING) {
+                        $row->recovery_status = VipTransaction::RECOVERY_WAITING_BALANCE;
+                        $row->recovery_last_error = 'Dipulihkan ke antrean setelah proses sebelumnya terhenti sebelum pengiriman.';
+                        $row->save();
+                        $fresh->setRawAttributes($row->getAttributes(), true);
+                    }
+                });
+
+                $this->logEvent(
+                    $fresh,
+                    'crash_recovered_to_queue',
+                    VipTransaction::RECOVERY_WAITING_BALANCE,
+                    (int) $fresh->recovery_attempts,
+                    $fresh->buyer_last_saldo,
+                    (int) $fresh->cost_price,
+                    $fresh->provider_rc,
+                    'Transaksi dikembalikan aman ke antrean waiting_supplier_balance setelah proses sebelumnya terhenti sebelum pengiriman.',
+                    $actor
+                );
+            } finally {
+                $txLock->release();
+            }
+        }
+    }
+
     private function waitingQueueQuery()
     {
         return VipTransaction::query()
             ->where('provider', VipService::PROVIDER_DIGIFLAZZ)
-            ->where('recovery_status', VipTransaction::RECOVERY_WAITING_BALANCE)
             ->whereIn('payment_status', [VipTransaction::PAY_PAID, VipTransaction::PAY_MANUAL])
+            ->whereNotIn('status', [VipTransaction::STATUS_CANCELED])
+            ->where(function ($q) {
+                $q->where('recovery_status', VipTransaction::RECOVERY_WAITING_BALANCE)
+                    ->orWhere(function ($legacy) {
+                        $legacy->whereNull('recovery_status')
+                            ->where('meta->provider_dispatch->state', VipTransaction::DISPATCH_BALANCE);
+                    });
+            })
             ->orderByRaw('COALESCE(recovery_failed_at, created_at) ASC')
             ->orderBy('id');
     }
@@ -1049,6 +1153,22 @@ class DigiflazzBalanceRecoveryService
         }
 
         try {
+            // Hindari spam log `balance_insufficient` berulang tiap 2 menit dengan saldo & modal identik dalam 30 menit.
+            if ($event === 'balance_insufficient') {
+                $lastLog = DigiflazzRecoveryLog::query()
+                    ->where('vip_transaction_id', $tx->getKey())
+                    ->latest('id')
+                    ->first();
+                if ($lastLog !== null
+                    && $lastLog->event === 'balance_insufficient'
+                    && $lastLog->supplier_balance === ($supplierBalance !== null ? max(0, $supplierBalance) : null)
+                    && $lastLog->required_cost === ($requiredCost !== null ? max(0, $requiredCost) : null)
+                    && $lastLog->created_at !== null
+                    && $lastLog->created_at->gt(Carbon::now()->subMinutes(30))) {
+                    return;
+                }
+            }
+
             DigiflazzRecoveryLog::create([
                 'vip_transaction_id' => $tx->getKey(),
                 'reference'          => (string) $tx->reference,

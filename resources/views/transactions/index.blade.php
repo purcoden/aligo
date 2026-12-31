@@ -12,6 +12,213 @@
             ->first();
     @endphp
 
+    <style>
+        .btn-kirim-ulang {
+            background: #f59e0b !important;
+            border: 1px solid #d97706 !important;
+            color: #111827 !important;
+            border-radius: 3px !important;
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            padding: 5px 11px !important;
+            line-height: 1.25 !important;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background 0.15s ease;
+        }
+        .btn-kirim-ulang:hover,
+        .btn-kirim-ulang:focus {
+            background: #d97706 !important;
+            color: #ffffff !important;
+        }
+        #trxTable th,
+        #trxTable td {
+            padding: 9px 7px !important;
+            font-size: 12.5px;
+        }
+        #trxTable th:last-child,
+        #trxTable td:last-child {
+            white-space: nowrap;
+        }
+        .trx-popup-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .trx-popup-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .trx-popup-badge--warn { background: #fef3c7; color: #b45309; }
+        .trx-popup-badge--info { background: #e0f2fe; color: #0369a1; }
+        .trx-popup-badge--err  { background: #fee2e2; color: #b91c1c; }
+        .trx-popup-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.25;
+            margin: 0;
+        }
+        .trx-popup-sub {
+            font-size: 12.5px;
+            color: #64748b;
+            margin: 2px 0 0;
+            line-height: 1.35;
+        }
+        .trx-popup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 12px;
+            text-align: left;
+        }
+        .trx-popup-col {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 12.5px;
+            color: #1e293b;
+        }
+        .trx-popup-col-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+        .trx-popup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 4px 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .trx-popup-row:last-child {
+            border-bottom: 0;
+        }
+        .trx-popup-label {
+            color: #64748b;
+            flex-shrink: 0;
+        }
+        .trx-popup-val {
+            font-weight: 600;
+            text-align: right;
+            word-break: break-word;
+            color: #0f172a;
+        }
+        .trx-popup-alert {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 9px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 12.5px;
+            text-align: left;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 16px;
+        }
+        .swal2-popup.swal-trx-wide,
+        .swal2-popup.ios-alert-popup.swal-trx-wide {
+            width: min(680px, 94vw) !important;
+            max-width: 94vw !important;
+            padding: 0 !important;
+            border-radius: 14px !important;
+            background: #ffffff !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2) !important;
+            overflow: hidden;
+        }
+        .swal2-popup.swal-trx-wide .swal2-html-container {
+            margin: 0 !important;
+            padding: 20px 22px 16px !important;
+            text-align: left !important;
+            overflow: visible !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-validation-message {
+            margin: 0 22px 12px !important;
+            border-radius: 8px !important;
+            font-size: 12.5px !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-actions {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 12px 22px 16px !important;
+            border-top: 1px solid #e2e8f0 !important;
+            background: #f8fafc !important;
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+            gap: 10px !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-actions button {
+            margin: 0 !important;
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: 120px !important;
+            padding: 8px 18px !important;
+            border-radius: 8px !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            border: 0 !important;
+            line-height: 1.3 !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-confirm {
+            background: #f59e0b !important;
+            color: #111827 !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-confirm:hover {
+            background: #d97706 !important;
+            color: #ffffff !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-cancel {
+            background: #ffffff !important;
+            color: #475569 !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        .swal2-popup.swal-trx-wide .swal2-cancel:hover {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        @media (max-width: 575.98px) {
+            .trx-popup-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .swal2-popup.swal-trx-wide .swal2-html-container {
+                padding: 16px 16px 12px !important;
+            }
+            .swal2-popup.swal-trx-wide .swal2-actions {
+                padding: 12px 16px !important;
+                justify-content: stretch !important;
+            }
+            .swal2-popup.swal-trx-wide .swal2-actions button {
+                flex: 1 1 0% !important;
+                min-width: 0 !important;
+                padding: 9px 10px !important;
+                font-size: 12.5px !important;
+            }
+        }
+    </style>
+
     <div class="container-fluid">
         <div class="header-box d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
             <div>
@@ -25,144 +232,6 @@
                 </button>
             </div>
         </div>
-
-        @if (isset($transactionIssues) && ($transactionIssues['total'] ?? 0) > 0)
-            <div class="card border-0 shadow-sm mb-4" id="transactionIssuesPanel" style="border-radius:12px; overflow:hidden; border-left:4px solid #dc3545 !important;">
-                <div class="card-body p-3 p-md-4">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
-                        <div class="fw-bold text-dark">
-                            <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>
-                            Kendala Transaksi ({{ $transactionIssues['total'] }})
-                        </div>
-                        <span class="small text-muted">
-                            Fokus 3 kategori: Margin &lt; Rp50 · Antrean Saldo Digiflazz Otomatis · Kendala Seller/Provider
-                        </span>
-                    </div>
-
-                    <div class="d-flex flex-column gap-3">
-                        {{-- 1. Margin di bawah Rp50 --}}
-                        @if (!empty($transactionIssues['price_hold']))
-                            <div class="p-3 rounded-3" style="background:#fff5f5; border:1px solid #f5c2c7;">
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                    <div class="fw-bold text-danger small">
-                                        <i class="fa-solid fa-shield-halved me-1"></i>
-                                        Margin &lt; Rp50 — Membutuhkan Keputusan Admin ({{ count($transactionIssues['price_hold']) }})
-                                    </div>
-                                    <span class="text-muted" style="font-size:11.5px;">Ditahan &amp; tidak dikirim otomatis sampai keputusan harga aman.</span>
-                                </div>
-                                <div class="d-flex flex-column gap-2">
-                                    @foreach ($transactionIssues['price_hold'] as $item)
-                                        <div class="bg-white rounded-2 border p-2 px-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-                                            <div class="min-w-0">
-                                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                                    <span class="fw-bold service-code text-danger">{{ $item['reference'] }}</span>
-                                                    <span class="fw-semibold text-dark small">{{ $item['service_name'] }}</span>
-                                                    <span class="fw-bold small text-dark">Rp{{ number_format($item['sell_price'], 0, ',', '.') }}</span>
-                                                    <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle" style="font-size:11px;">{{ $item['handling_status'] }}</span>
-                                                </div>
-                                                <div class="small text-muted mt-1">
-                                                    <span>{{ $item['issue_at'] }}</span> · <span>{{ $item['reason'] }}</span>
-                                                </div>
-                                            </div>
-                                            <button type="button" class="btn btn-sm btn-danger flex-shrink-0" style="border-radius:8px;"
-                                                    onclick="openDetail({{ $item['id'] }})">
-                                                <i class="fa-solid fa-shield-halved me-1"></i> {{ $item['action_label'] }}
-                                            </button>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-
-                        {{-- 2. Saldo Digiflazz tidak mencukupi --}}
-                        @if (!empty($transactionIssues['waiting_balance']))
-                            <div class="p-3 rounded-3" style="background:#fffbeb; border:1px solid #fde68a;">
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                    <div class="fw-bold text-warning-emphasis small">
-                                        <i class="fa-solid fa-hourglass-half me-1"></i>
-                                        Saldo Digiflazz Tidak Mencukupi — Antrean Otomatis ({{ count($transactionIssues['waiting_balance']) }})
-                                    </div>
-                                    <span class="text-muted" style="font-size:11.5px;">
-                                        @if ($transactionIssues['auto_recovery_enabled'])
-                                            Lanjut otomatis tiap {{ $transactionIssues['interval_minutes'] }} menit setelah deposit mencukupi (tanpa retry manual).
-                                        @else
-                                            Auto-recovery sedang nonaktif.
-                                        @endif
-                                    </span>
-                                </div>
-                                <div class="d-flex flex-column gap-2">
-                                    @foreach ($transactionIssues['waiting_balance'] as $item)
-                                        <div class="bg-white rounded-2 border p-2 px-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-                                            <div class="min-w-0">
-                                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                                    <span class="fw-bold service-code text-dark">{{ $item['reference'] }}</span>
-                                                    <span class="fw-semibold text-dark small">{{ $item['service_name'] }}</span>
-                                                    <span class="fw-bold small text-dark">Rp{{ number_format($item['sell_price'], 0, ',', '.') }}</span>
-                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:11px;">{{ $item['handling_status'] }}</span>
-                                                </div>
-                                                <div class="small text-muted mt-1">
-                                                    <span>{{ $item['issue_at'] }}</span> · <span>{{ $item['reason'] }}</span>
-                                                </div>
-                                            </div>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" style="border-radius:8px;"
-                                                    onclick="openDetail({{ $item['id'] }})">
-                                                <i class="fa-solid fa-eye me-1"></i> {{ $item['action_label'] }}
-                                            </button>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-
-                        {{-- 3. Kegagalan dari seller/provider --}}
-                        @if (!empty($transactionIssues['provider_failure']))
-                            <div class="p-3 rounded-3" style="background:#f8fafc; border:1px solid #cbd5e1;">
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                    <div class="fw-bold text-dark small">
-                                        <i class="fa-solid fa-circle-exclamation text-secondary me-1"></i>
-                                        Kegagalan Seller / Provider ({{ count($transactionIssues['provider_failure']) }})
-                                    </div>
-                                    <span class="text-muted" style="font-size:11.5px;">Tindakan pemulihan aman sesuai status &amp; RC provider.</span>
-                                </div>
-                                <div class="d-flex flex-column gap-2">
-                                    @foreach ($transactionIssues['provider_failure'] as $item)
-                                        <div class="bg-white rounded-2 border p-2 px-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-                                            <div class="min-w-0">
-                                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                                    <span class="fw-bold service-code text-dark">{{ $item['reference'] }}</span>
-                                                    <span class="fw-semibold text-dark small">{{ $item['service_name'] }}</span>
-                                                    <span class="fw-bold small text-dark">Rp{{ number_format($item['sell_price'], 0, ',', '.') }}</span>
-                                                    <span class="badge bg-secondary-subtle text-dark border" style="font-size:11px;">{{ $item['handling_status'] }}</span>
-                                                </div>
-                                                <div class="small text-muted mt-1">
-                                                    <span>{{ $item['issue_at'] }}</span> · <span>{{ $item['reason'] }}</span>
-                                                </div>
-                                            </div>
-                                            @if ($item['action_type'] === 'check_status')
-                                                <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" style="border-radius:8px;"
-                                                        onclick="refreshStatus({{ $item['id'] }})">
-                                                    <i class="fa-solid fa-rotate me-1"></i> {{ $item['action_label'] }}
-                                                </button>
-                                            @elseif ($item['action_type'] === 'retry_failed')
-                                                <button type="button" class="btn btn-sm btn-warning fw-semibold flex-shrink-0" style="border-radius:8px;"
-                                                        onclick="openDetail({{ $item['id'] }})">
-                                                    <i class="fa-solid fa-paper-plane me-1"></i> {{ $item['action_label'] }}
-                                                </button>
-                                            @else
-                                                <button type="button" class="btn btn-sm btn-outline-dark flex-shrink-0" style="border-radius:8px;"
-                                                        onclick="openDetail({{ $item['id'] }})">
-                                                    <i class="fa-solid fa-eye me-1"></i> {{ $item['action_label'] }}
-                                                </button>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-        @endif
 
         <div class="accordion border-0 mb-4" id="accordionFilter">
             <div class="accordion-item border-0 shadow-sm" style="border-radius:12px; overflow:hidden;">
@@ -398,12 +467,9 @@
                         { data: 'created_at' },
                         { data: 'reference', className: 'service-code text-pink-brand', render: (d, t, row) => {
                             let extra = `<div class="mt-1">${accountTypePill(row.account_type)}`;
-                            if (row.awaiting_price_decision) {
-                                extra += ` <span class="stage-pill failed">Margin &lt; Rp50</span>`;
-                            } else if (row.awaiting_balance) {
-                                extra += ` <span class="stage-pill waiting">Antrean Saldo</span>`;
-                            } else if (row.dispatch_state === 'ambiguous' || row.recovery_status === 'needs_admin_review') {
-                                extra += ` <span class="stage-pill failed">Perlu Pemeriksaan</span>`;
+                            if (row.issue_category && row.issue_label) {
+                                const tone = row.issue_category === 'waiting_balance' ? 'waiting' : 'failed';
+                                extra += ` <span class="stage-pill ${tone}">${esc(row.issue_label)}</span>`;
                             }
                             if (row.is_owner_replacement && row.owner_replacement) {
                                 extra += ` <span class="stage-pill processing">Replacement Internal #${esc(row.owner_replacement.replaces_order_id)}</span>`;
@@ -440,106 +506,27 @@
                 });
             }
 
-            /**
-             * Aksi utama untuk satu baris, dipakai BERSAMA oleh tabel desktop
-             * dan kartu mobile.
-             *
-             * Sebelumnya percabangannya hanya ada di actionsHtml(), sementara
-             * renderMobileCards() menulis tombolnya sendiri dan selalu
-             * memanggil refreshStatus(). Akibatnya di layar kecil transaksi
-             * yang belum punya trx_id — justru yang paling butuh campur tangan
-             * admin — tidak punya tombol "Kirim Ulang" sama sekali, dan tombol
-             * "Status" yang muncul selalu dibalas "Transaksi belum punya ID
-             * dari provider". Satu sumber di sini supaya keduanya tidak bisa
-             * berbeda lagi.
-             *
-             * - trx_id KOSONG -> pesanan belum pernah sampai ke provider
-             *   (paling sering: saldo VIP Reseller habis saat pembayaran
-             *   lunas). Aksinya kirim ulang (POST .../retry).
-             * - trx_id TERISI -> pesanan sudah ada di provider, tinggal
-             *   ditanya statusnya (POST .../refresh).
-             */
-            function primaryAction(row) {
-                if (!canRefresh) {
-                    return null;
-                }
-
-                if (row.awaiting_price_decision) {
-                    return {
-                        handler: `openDetail(${row.id})`,
-                        opensDetail: true,
-                        icon:    'fa-shield-halved',
-                        label:   'Putuskan Harga',
-                        title:   'Keputusan Kenaikan Harga Seller',
-                        iconTone:'text-danger',
-                        btnClass:'btn-ios-danger',
-                    };
-                }
-
-                // Transaksi tertahan saldo internal dilanjutkan otomatis oleh scheduler (tanpa retry manual).
-                if (row.awaiting_balance) {
-                    return null;
-                }
-
-                // Transaksi ambigu: hanya cek status dengan ref_id yang sama.
-                if (row.dispatch_state === 'ambiguous') {
-                    return {
-                        handler: `refreshStatus(${row.id})`,
-                        opensDetail: false,
-                        icon:    'fa-rotate',
-                        label:   'Cek Status',
-                        title:   'Cek Status Provider (Ref Sama)',
-                        iconTone:'text-primary',
-                        btnClass:'btn-ios-secondary',
-                    };
-                }
-
-                if (row.can_retry_failed) {
-                    return {
-                        handler: `openDetail(${row.id})`,
-                        opensDetail: true,
-                        icon:    'fa-paper-plane',
-                        label:   'Kirim Ulang',
-                        title:   'Kirim Ulang Transaksi Gagal',
-                        iconTone:'text-warning',
-                        btnClass:'btn-ios-warning',
-                    };
-                }
-
-                if (row.is_final) {
-                    return null;
-                }
-
-                return row.trx_id
-                    ? {
-                        handler: `refreshStatus(${row.id})`,
-                        opensDetail: false,
-                        icon:    'fa-rotate',
-                        label:   'Status',
-                        title:   'Tarik Status',
-                        iconTone:'text-success',
-                        btnClass:'btn-ios-pink-shadow',
-                    }
-                    : null;
+            function issuePill(row) {
+                if (!row.issue_category || !row.issue_label) return '';
+                const tone = row.issue_category === 'waiting_balance' ? 'waiting' : 'failed';
+                return `<span class="stage-pill ${tone}">${esc(row.issue_label)}</span>`;
             }
 
+            /**
+             * Tombol aksi minimalis di daftar transaksi:
+             * - Seluruh 3 kategori kendala ditangani lewat SATU tombol kuning lancip "Kirim Ulang"
+             *   yang membuka popup konfirmasi dinamis sesuai kondisi aktual transaksi.
+             * - Tidak ada tombol khusus terpisah per jenis kendala.
+             */
             function actionsHtml(row) {
-                const act = primaryAction(row);
-
-                // Hindari tombol duplikat: jika aksi utama juga membuka modal detail (Putuskan Harga / Kirim Ulang),
-                // tampilkan 1 tombol spesifik saja tanpa tombol Detail ganda di sebelahnya.
-                if (act && act.opensDetail) {
-                    return `<button type="button" class="icon-action ${act.iconTone}" title="${act.title}"
-                        onclick="${act.handler}"><i class="fa-solid ${act.icon}"></i></button>`;
-                }
-
-                const action = act
-                    ? `<button type="button" class="icon-action ${act.iconTone}" title="${act.title}"
-                        onclick="${act.handler}"><i class="fa-solid ${act.icon}"></i></button>`
+                const retryBtn = (canRefresh && row.issue_category)
+                    ? `<button type="button" class="btn btn-kirim-ulang ms-1" onclick="openIssuePopup(${row.id})">Kirim Ulang</button>`
                     : '';
 
-                return `<button type="button" class="icon-action text-primary" title="Detail"
-                            onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${action}`;
+                return `<div class="d-inline-flex align-items-center justify-content-center gap-1">
+                    <button type="button" class="icon-action text-primary" title="Detail"
+                            onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${retryBtn}
+                </div>`;
             }
 
             function renderMobileCards(api) {
@@ -553,30 +540,12 @@
                 }
 
                 data.each(function(r) {
-                    const act = primaryAction(r);
-                    let mobileActions = '';
-                    if (act && act.opensDetail) {
-                        mobileActions = `<button type="button" class="btn ${act.btnClass}" onclick="${act.handler}">
-                               <i class="fa-solid ${act.icon} me-1"></i> ${act.label}
-                           </button>`;
-                    } else {
-                        const actionBtn = act
-                            ? `<button type="button" class="btn ${act.btnClass}" onclick="${act.handler}">
-                                   <i class="fa-solid ${act.icon} me-1"></i> ${act.label}
-                               </button>`
-                            : '';
-                        mobileActions = `<button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
-                                <i class="fa-solid fa-eye me-1"></i> Detail
-                            </button>${actionBtn}`;
-                    }
-
-                    const issueBadge = r.awaiting_price_decision
-                        ? '<span class="stage-pill failed">Margin &lt; Rp50</span>'
-                        : (r.awaiting_balance
-                            ? '<span class="stage-pill waiting">Antrean Saldo</span>'
-                            : ((r.dispatch_state === 'ambiguous' || r.recovery_status === 'needs_admin_review')
-                                ? '<span class="stage-pill failed">Perlu Pemeriksaan</span>'
-                                : ''));
+                    const retryBtn = (canRefresh && r.issue_category)
+                        ? `<button type="button" class="btn btn-kirim-ulang flex-fill" onclick="openIssuePopup(${r.id})">Kirim Ulang</button>`
+                        : '';
+                    const mobileActions = `<button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
+                            <i class="fa-solid fa-eye me-1"></i> Detail
+                        </button>${retryBtn}`;
 
                     container.append(`
                         <div class="col-12">
@@ -584,7 +553,7 @@
                                 <div class="card-body p-3">
                                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
                                         <span class="service-code text-pink-brand text-truncate">${esc(r.reference)}</span>
-                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">${issueBadge}${statusPill(r.status)}</div>
+                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">${issuePill(r)}${statusPill(r.status)}</div>
                                     </div>
                                     <div class="mtc-row"><span class="mtc-key">Waktu</span><span class="mtc-val">${esc(r.created_at)}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Jenis Akun</span><span class="mtc-val">${accountTypePill(r.account_type)}</span></div>
@@ -683,11 +652,7 @@
                 $('#trxNote').text(t.note || '');
                 noteWrap.toggleClass('d-none', !t.note);
 
-                // ---- Pengiriman Provider, Kirim Ulang & Riwayat Percobaan ----
                 currentTrxDetail = t;
-                renderPriceDecisionSection(t);
-                renderBalanceQueueSection(t);
-                renderProviderRetrySection(t);
 
                 // ---- Pembayaran ----
                 currentTrxId = t.id;
@@ -815,125 +780,136 @@
                 return n < 0 ? ('-Rp' + Math.abs(n).toLocaleString('id-ID')) : ('Rp' + n.toLocaleString('id-ID'));
             }
 
-            function renderPriceDecisionSection(t) {
-                const pd = t.price_decision || null;
-                const $wrap = $('#trxPriceDecisionWrap');
+            /**
+             * Popup dinamis untuk tombol kuning lancip "Kirim Ulang".
+             * Selalu membaca kondisi aktual transaksi dari server sebelum menampilkan
+             * konfirmasi dan tidak pernah menjalankan proses tanpa persetujuan admin.
+             */
+            function openIssuePopup(id) {
+                if (!canRefresh || isRetryingFailed || isSubmittingPriceDecision) return;
 
-                if (!pd || !pd.state) {
-                    $wrap.addClass('d-none');
-                    return;
-                }
+                showLoadingIos('Memuat kondisi transaksi...');
 
-                $wrap.removeClass('d-none');
+                $.ajax({
+                    url: `${routes.base}/${id}`,
+                    type: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    success: function(res) {
+                        Swal.close();
+                        const t = res.data;
+                        if (!t) return;
 
-                const stateBadge = pd.is_pending
-                    ? '<span class="stage-pill failed">Menunggu Keputusan Admin</span>'
-                    : (pd.state === 'approved'
-                        ? '<span class="stage-pill available">Disetujui (LANJUTKAN)</span>'
-                        : '<span class="stage-pill empty">Dibatalkan (JANGAN LANJUTKAN)</span>');
-                $('#pdStateBadge').html(stateBadge);
-
-                const sellerPart = pd.seller_name ? `${pd.seller_name} · ` : '';
-                $('#pdSellerSku').text(`${sellerPart}${t.service_code || '-'}`);
-                $('#pdSellPrice').text(rupiah(pd.sell_price ?? t.sell_price));
-                $('#pdOriginalCost').text(rupiah(pd.original_cost_price ?? t.cost_price));
-                $('#pdActualCost').text(rupiah(pd.approved_actual_cost ?? pd.actual_cost_price ?? t.cost_price));
-                $('#pdGatewayFee').text(rupiah(pd.gateway_fee ?? 0));
-                $('#pdOtherCosts').text(rupiah(pd.other_variable_costs ?? 0));
-                $('#pdNetRevenue').text(rupiah(pd.net_revenue ?? t.sell_price));
-
-                const netProfit = Number(pd.estimated_net_profit ?? pd.net_profit ?? 0);
-                const profitClass = netProfit <= 0 ? 'text-danger' : 'text-warning';
-                $('#pdNetProfit')
-                    .removeClass('text-danger text-warning text-success')
-                    .addClass(profitClass)
-                    .text(netProfit < 0 ? `RUGI ${rupiahSigned(netProfit)}` : rupiahSigned(netProfit));
-
-                const isPending = !!pd.is_pending && canRefresh;
-                const isLoss = netProfit < 0;
-
-                $('#pdLossAlert').toggleClass('d-none', !isLoss);
-                if (isLoss) {
-                    $('#pdLossAmount').text(rupiah(Math.abs(netProfit)));
-                }
-
-                $('#pdEstimatedNotice').toggleClass('d-none', !(isPending && pd.actual_cost_estimated));
-                $('#pdOverrideActualCost').val('');
-
-                $('#pdActionControls').toggleClass('d-none', !isPending);
-                $('#pdConfirmLossWrap').toggleClass('d-none', !(isPending && isLoss));
-                $('#pdConfirmLossCheckbox').prop('checked', false);
-                $('#pdAdminNote').val('');
-                $('#btnPriceContinue, #btnPriceCancel').prop('disabled', false);
-
-                if (!isPending && pd.decided_by_name) {
-                    const noteText = pd.admin_reason || pd.admin_note || '-';
-                    $('#pdAuditTrail')
-                        .removeClass('d-none')
-                        .html(`
-                            <div><strong>Keputusan:</strong> ${esc(pd.decision === 'continue' ? 'LANJUTKAN' : 'JANGAN LANJUTKAN')}</div>
-                            <div><strong>Admin:</strong> ${esc(pd.decided_by_name)} · <strong>Waktu:</strong> ${esc(pd.decided_at || '-')}</div>
-                            <div><strong>Estimasi Profit/Rugi:</strong> ${esc(rupiahSigned(netProfit))}</div>
-                            <div><strong>Catatan/Alasan:</strong> ${esc(noteText)}</div>
-                        `);
-                } else {
-                    $('#pdAuditTrail').addClass('d-none').empty();
-                }
+                        if (t.issue_category === 'price_hold' || t.awaiting_price_decision) {
+                            showPriceHoldPopup(t);
+                        } else if (t.issue_category === 'waiting_balance' || t.awaiting_balance) {
+                            showBalanceWaitingPopup(t);
+                        } else if (t.issue_category === 'provider_failure') {
+                            showProviderFailurePopup(t);
+                        } else {
+                            Swal.fire({
+                                ...iosConfig,
+                                icon: 'info',
+                                title: 'Tidak Ada Kendala Aktif',
+                                text: `Transaksi ${t.reference} saat ini tidak memiliki kendala aktif yang perlu ditangani.`,
+                                confirmButtonText: 'Tutup',
+                            });
+                            reloadTable(true);
+                        }
+                    },
+                    error: function(xhr) {
+                        Swal.close();
+                        swalError(xhr);
+                    }
+                });
             }
 
-            function submitPriceDecision(action) {
-                if (!currentTrxDetail || !currentTrxId || isSubmittingPriceDecision) return;
-                const t = currentTrxDetail;
+            function issueSwalBase() {
+                return {
+                    width: 'min(680px, 94vw)',
+                    buttonsStyling: false,
+                    reverseButtons: true,
+                    customClass: {
+                        popup: 'swal-trx-wide',
+                    },
+                };
+            }
+
+            function popupHead(tone, icon, title, subtitle) {
+                return `<div class="trx-popup-head">
+                    <span class="trx-popup-badge trx-popup-badge--${tone}"><i class="fa-solid ${icon}"></i></span>
+                    <div class="min-w-0">
+                        <h6 class="trx-popup-title">${esc(title)}</h6>
+                        <p class="trx-popup-sub">${subtitle}</p>
+                    </div>
+                </div>`;
+            }
+
+            // 1. Popup Margin di bawah Rp50 (layout lebar 2 kolom)
+            function showPriceHoldPopup(t) {
                 const pd = t.price_decision || {};
+                const origCost = Number(pd.original_cost_price ?? t.cost_price ?? 0);
+                const actCost = Number(pd.actual_cost_price ?? t.cost_price ?? 0);
                 const netProfit = Number(pd.net_profit ?? 0);
                 const isLoss = netProfit < 0;
-                const note = ($('#pdAdminNote').val() || '').trim();
-                const overrideCost = parseInt($('#pdOverrideActualCost').val(), 10) || null;
-                const confirmLoss = $('#pdConfirmLossCheckbox').is(':checked');
+                const profitColor = netProfit <= 0 ? '#dc2626' : '#d97706';
+                const profitText = isLoss ? `RUGI ${rupiahSigned(netProfit)}` : rupiahSigned(netProfit);
 
-                if (action === 'cancel') {
-                    // JANGAN LANJUTKAN adalah tindakan pure no-op tanpa efek sistem apa pun.
-                    $('#trxModal').modal('hide');
-                    if (typeof toastSuccess === 'function') {
-                        toastSuccess(`Tidak ada perubahan dilakukan. Transaksi ${t.reference} tetap menunggu keputusan admin.`);
-                    }
-                    return;
-                }
+                const lossWarningHtml = isLoss
+                    ? `<div class="trx-popup-alert">
+                           <span class="fw-semibold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Rugi ${rupiah(Math.abs(netProfit))} ditanggung ALIGO (tanpa tagihan tambahan ke pelanggan).</span>
+                           <label class="form-check mb-0 d-inline-flex align-items-center gap-2" style="cursor:pointer;">
+                               <input class="form-check-input mt-0" type="checkbox" id="swalConfirmLoss">
+                               <span class="fw-bold">Setujui selisih rugi</span>
+                           </label>
+                       </div>`
+                    : '';
 
-                if (action === 'continue' && isLoss && !confirmLoss) {
-                    Swal.fire({
-                        ...iosConfig,
-                        icon: 'warning',
-                        title: 'Konfirmasi Kerugian Wajib',
-                        text: `Transaksi ini berpotensi rugi ${rupiah(Math.abs(netProfit))}. Centang konfirmasi kerugian terlebih dahulu sebelum menekan LANJUTKAN.`,
-                    });
-                    return;
-                }
-
-                const title = isLoss ? 'PERINGATAN RUGI — Konfirmasi LANJUTKAN?' : 'Konfirmasi LANJUTKAN Transaksi?';
-                const html = `<div class="text-start small">
-                            <div class="mb-1">Order: <strong>${esc(t.reference)}</strong> (${esc(t.buyer || 'Tamu')})</div>
-                            <div class="mb-1">Produk: <strong>${esc(t.service_name)}</strong> (${esc(t.service_code)})</div>
-                            <div class="mb-1">Modal Aktual: <strong>${rupiah(overrideCost || pd.actual_cost_price || t.cost_price)}</strong></div>
-                            <div class="mb-1">Estimasi Profit Bersih: <strong class="${netProfit <= 0 ? 'text-danger' : 'text-warning'}">${rupiahSigned(netProfit)}</strong></div>
-                            <div class="text-muted mt-2">Sistem akan memeriksa saldo Digiflazz lalu melanjutkan pengiriman ke seller/SKU yang sama tanpa menagih biaya tambahan ke pelanggan.</div>
-                       </div>`;
+                const overrideCostHtml = pd.actual_cost_estimated
+                    ? `<div class="mt-2">
+                           <input type="number" min="1" id="swalOverrideCost" class="form-control form-control-sm"
+                                  placeholder="Modal aktual terverifikasi di Digiflazz (opsional)">
+                       </div>`
+                    : '';
 
                 Swal.fire({
-                    ...iosConfig,
-                    icon: !isLoss ? 'question' : 'warning',
-                    title,
-                    html,
+                    ...issueSwalBase(),
+                    html: `
+                        ${popupHead('warn', 'fa-shield-halved', 'Margin di Bawah Rp50', 'Margin tidak memenuhi batas minimum <strong>Rp50</strong>; butuh keputusan admin sebelum diproses.')}
+                        <div class="trx-popup-grid">
+                            <div class="trx-popup-col">
+                                <div class="trx-popup-col-title">Transaksi</div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Order</span><span class="trx-popup-val service-code">${esc(t.reference)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Produk</span><span class="trx-popup-val">${esc(t.service_name)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Harga Jual</span><span class="trx-popup-val">${rupiah(pd.sell_price ?? t.sell_price)}</span></div>
+                            </div>
+                            <div class="trx-popup-col">
+                                <div class="trx-popup-col-title">Detail Margin Aktual</div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Modal Lama</span><span class="trx-popup-val text-muted">${rupiah(origCost)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Modal Aktual</span><span class="trx-popup-val" style="color:#dc2626;">${rupiah(actCost)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Estimasi Profit</span><span class="trx-popup-val" style="color:${profitColor};">${esc(profitText)}</span></div>
+                            </div>
+                        </div>
+                        ${lossWarningHtml}
+                        ${overrideCostHtml}
+                    `,
                     showCancelButton: true,
-                    confirmButtonText: 'Ya, LANJUTKAN',
-                    cancelButtonText: 'Batal',
-                    reverseButtons: true,
+                    confirmButtonText: 'Lanjutkan Transaksi',
+                    cancelButtonText: 'Jangan Lanjutkan',
+                    preConfirm: () => {
+                        if (isLoss && !document.getElementById('swalConfirmLoss')?.checked) {
+                            Swal.showValidationMessage('Centang persetujuan selisih rugi terlebih dahulu untuk melanjutkan.');
+                            return false;
+                        }
+                        const rawOverride = document.getElementById('swalOverrideCost')?.value;
+                        const overrideCost = rawOverride ? (parseInt(rawOverride, 10) || '') : '';
+                        return { confirmLoss: isLoss ? 1 : 0, overrideCost };
+                    }
                 }).then((choice) => {
+                    // Jangan Lanjutkan = pure no-op (tidak memanggil API, status tetap menunggu keputusan)
                     if (!choice.isConfirmed || isSubmittingPriceDecision) return;
 
                     isSubmittingPriceDecision = true;
-                    $('#btnPriceContinue, #btnPriceCancel').prop('disabled', true);
-                    showLoadingIos('Memverifikasi saldo & melanjutkan fulfillment...');
+                    showLoadingIos('Memverifikasi saldo & melanjutkan transaksi...');
 
                     $.ajax({
                         url: `${routes.base}/${t.id}/price-decision`,
@@ -941,9 +917,8 @@
                         data: {
                             _token: csrfToken,
                             action: 'continue',
-                            confirm_loss: confirmLoss ? 1 : 0,
-                            note,
-                            actual_cost_price: overrideCost || '',
+                            confirm_loss: choice.value.confirmLoss,
+                            actual_cost_price: choice.value.overrideCost,
                         },
                         timeout: 120000,
                         success: function(res) {
@@ -951,265 +926,185 @@
                             Swal.fire({
                                 ...iosConfig,
                                 icon: res.awaiting_price_decision ? 'warning' : 'success',
-                                title: 'Keputusan LANJUTKAN Diproses',
-                                text: res.message || 'Keputusan berhasil disimpan.',
+                                title: 'Keputusan Diproses',
+                                text: res.message || 'Transaksi berhasil dilanjutkan.',
                             });
                             reloadTable(true);
-                            openDetail(t.id);
                         },
                         error: function(xhr) {
                             Swal.close();
                             swalError(xhr);
                             reloadTable(true);
-                            openDetail(t.id);
                         },
                         complete: function() {
                             isSubmittingPriceDecision = false;
-                            $('#btnPriceContinue, #btnPriceCancel').prop('disabled', false);
-                        },
-                    });
-                });
-            }
-
-            function providerOutcomePill(fulfillmentStatus) {
-                const map = {
-                    success:    { tone: 'available',  label: 'Success (Berhasil)' },
-                    processing: { tone: 'processing', label: 'Processing (Diproses)' },
-                    pending:    { tone: 'waiting',    label: 'Pending (Menunggu)' },
-                    waiting:    { tone: 'waiting',    label: 'Pending (Antri)' },
-                    error:      { tone: 'failed',     label: 'Failed (Gagal)' },
-                    unpaid:     { tone: 'empty',      label: 'Belum Dikirim' },
-                    canceled:   { tone: 'empty',      label: 'Batal' },
-                };
-                const item = map[fulfillmentStatus] || { tone: 'empty', label: fulfillmentStatus || '-' };
-                return `<span class="stage-pill ${item.tone}">${esc(item.label)}</span>`;
-            }
-
-            function renderBalanceQueueSection(t) {
-                const rec = t.recovery || {};
-                const show = (!!t.awaiting_balance || !!rec.status) && !t.awaiting_price_decision;
-                $('#trxBalanceQueueWrap').toggleClass('d-none', !show);
-                if (!show) return;
-
-                const statusLabel = rec.status_label || (t.awaiting_balance ? 'Menunggu Saldo' : '-');
-                const pillTone = {
-                    waiting_supplier_balance: 'waiting',
-                    recovering: 'processing',
-                    recovered: 'available',
-                    needs_admin_review: 'failed',
-                }[rec.status] || 'waiting';
-
-                $('#bqStatusBadge').html(`<span class="stage-pill ${pillTone}">${esc(statusLabel)}</span>`);
-                $('#bqFailedAt').text(rec.failed_at || t.last_status_at || '-');
-                $('#bqAttempts').text(`${Number(rec.attempts || 0)} / ${Number(rec.max_attempts || 5)}`);
-                $('#bqReason').text(rec.last_error || t.dispatch_detail || 'Saldo Digiflazz belum mencukupi.');
-
-                if (rec.status === 'recovered') {
-                    $('#bqAutoHint').text(`Berhasil dipulihkan otomatis${rec.recovered_at ? ' pada ' + rec.recovered_at : ''}.`);
-                } else if (rec.status === 'needs_admin_review') {
-                    $('#bqAutoHint').text('Recovery otomatis dihentikan demi keamanan. Periksa status provider sebelum mengambil tindakan.');
-                } else {
-                    const interval = Number(rec.interval_minutes || 2);
-                    $('#bqAutoHint').text(
-                        rec.auto_recovery_enabled
-                            ? `Setelah deposit Digiflazz mencukupi, scheduler otomatis melanjutkan transaksi ini tiap ${interval} menit tanpa retry manual.`
-                            : 'Auto-recovery sedang nonaktif.'
-                    );
-                }
-            }
-
-            function renderProviderRetrySection(t) {
-                const retry = t.retry || { eligible: false, reason: null, next_ref_id: null, attempts: [] };
-                const attempts = Array.isArray(retry.attempts) ? retry.attempts : [];
-                const showSection = t.provider === 'digiflazz' || attempts.length > 0 || !!t.provider_ref_id;
-
-                $('#trxProviderRetryWrap').toggleClass('d-none', !showSection);
-                if (!showSection) return;
-
-                $('#trxProviderRef').text(t.provider_ref_id || t.trx_id || 'Belum ada');
-                $('#trxProviderOutcome').html(providerOutcomePill(t.fulfillment_status));
-
-                const respParts = [];
-                if (t.provider_rc) respParts.push(`RC ${t.provider_rc}`);
-                if (t.provider_message) respParts.push(t.provider_message);
-                const respText = respParts.join(' · ');
-                $('#trxProviderApiRespRow').toggleClass('d-none', !respText);
-                $('#trxProviderApiResp').text(respText || '-');
-
-                $('#trxProviderSnRow').toggleClass('d-none', !(t.effective_provider_sn || t.provider_sn));
-                $('#trxProviderSn').text(t.effective_provider_sn || t.provider_sn || '-');
-
-                renderReplacementSection(t);
-
-                const isAmbiguous = t.dispatch_state === 'ambiguous';
-                const showRetryControls = canRefresh && !t.awaiting_price_decision && !t.awaiting_balance && (
-                    isAmbiguous
-                    || t.fulfillment_status === 'error'
-                    || t.fulfillment_status === 'processing'
-                    || t.fulfillment_status === 'pending'
-                    || t.fulfillment_status === 'waiting'
-                );
-                $('#trxRetryActionRow').toggleClass('d-none', !showRetryControls);
-
-                if (showRetryControls) {
-                    const $btn = $('#btnRetryFailedTrx');
-                    const $btnCheck = $('#btnCheckAmbiguousTrx');
-
-                    if (isAmbiguous) {
-                        $btn.addClass('d-none');
-                        $btnCheck.removeClass('d-none');
-                        $('#trxRetryHint').text('Status pengiriman sebelumnya ambigu (timeout/jaringan). Gunakan Cek Status agar Digiflazz dicek ulang dengan ref_id yang sama tanpa membuat order baru.');
-                    } else {
-                        $btnCheck.addClass('d-none');
-                        $btn.removeClass('d-none');
-                        $btn.prop('disabled', !retry.eligible || isRetryingFailed);
-                        $btn.html('<i class="fa-solid fa-paper-plane me-1"></i> Kirim Ulang');
-
-                        if (retry.eligible) {
-                            $('#trxRetryHint').html(
-                                `Akan mengirim ulang pada order yang sama dengan ref baru <span class="service-code">${esc(retry.next_ref_id || '-')}</span>.`
-                            );
-                        } else {
-                            $('#trxRetryHint').text(retry.reason || 'Tombol Kirim Ulang dinonaktifkan untuk status transaksi ini.');
                         }
-                    }
-                }
-
-                $('#trxAttemptHistoryWrap').toggleClass('d-none', attempts.length === 0);
-                const $list = $('#trxAttemptHistoryList').empty();
-                attempts.forEach(function(a) {
-                    const rcPart = a.provider_rc ? `RC ${esc(a.provider_rc)}` : '';
-                    const msgPart = a.provider_message ? esc(a.provider_message) : '';
-                    const respLine = [rcPart, msgPart].filter(Boolean).join(' · ') || '-';
-                    const snLine = a.provider_sn ? `<div class="small text-muted mt-1">SN: <span class="service-code">${esc(a.provider_sn)}</span></div>` : '';
-                    const actorLine = a.retried_by_name ? `<div class="small text-muted">Oleh: ${esc(a.retried_by_name)}</div>` : '';
-                    const currentBadge = a.is_current ? '<span class="badge bg-light text-dark border ms-1">Terbaru</span>' : '';
-
-                    $list.append(`
-                        <div class="ios-item" style="font-size:12.5px;">
-                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                                <span class="fw-semibold service-code">#${esc(a.attempt)} · ${esc(a.provider_ref_id || '-')}${currentBadge}</span>
-                                ${providerOutcomePill(a.status)}
-                            </div>
-                            <div class="small text-muted">Waktu: ${esc(a.at || '-')}</div>
-                            <div class="small text-break">Respons: ${respLine}</div>
-                            ${snLine}
-                            ${actorLine}
-                        </div>
-                    `);
+                    });
                 });
             }
 
-            function renderReplacementSection(t) {
-                const $wrap = $('#trxReplacementWrap');
-                const $body = $('#trxReplacementBody').empty();
+            // 2. Popup Saldo Digiflazz Tidak Cukup (layout lebar 2 kolom, tanpa aksi paksa)
+            function showBalanceWaitingPopup(t) {
+                const rec = t.recovery || {};
+                const hasBalance = rec.latest_balance !== null && rec.latest_balance !== undefined;
+                const requiredCost = Number(rec.required_cost ?? t.cost_price ?? 0);
+                const shortfall = Number(rec.shortfall ?? 0);
+                const interval = Number(rec.interval_minutes || 2);
 
-                if (t.has_completed_replacement && t.replacement_order) {
-                    const r = t.replacement_order;
-                    const opCost = Number(r.owner_operational_cost_idr || 0);
-                    $('#trxReplacementTitle').text('Fulfillment Replacement (Selesai — Internal ALIGO)');
-                    $body.html(`
-                        <div class="ios-row"><span class="label">Order Pengganti</span><span class="value service-code">#${esc(r.id)} · ${esc(r.reference || '-')}</span></div>
-                        <div class="ios-row"><span class="label">Seller Pengganti</span><span class="value">${esc(r.seller_name || '-')}</span></div>
-                        <div class="ios-row"><span class="label">Ref. Digiflazz</span><span class="value service-code">${esc(r.provider_ref_id || '-')}</span></div>
-                        <div class="ios-row"><span class="label">Status / RC</span><span class="value"><span class="stage-pill available">Berhasil (RC ${esc(r.provider_rc || '00')})</span></span></div>
-                        <div class="ios-row"><span class="label">SN Pengiriman</span><span class="value service-code text-break">${esc(r.provider_sn || '-')}</span></div>
-                        <div class="ios-row"><span class="label">Modal Replacement</span><span class="value">${rupiah(r.replacement_cost || 0)}</span></div>
-                        <div class="ios-row"><span class="label">Biaya Operasional Internal</span><span class="value text-muted">${rupiah(opCost)} <small>(ditanggung ALIGO, bukan pelanggan)</small></span></div>
-                    `);
-                    $wrap.removeClass('d-none');
-                    return;
-                }
-
-                if (t.is_owner_replacement && t.owner_replacement) {
-                    const o = t.owner_replacement;
-                    $('#trxReplacementTitle').text('Fulfillment Pengganti Internal (Owner Replacement)');
-                    $body.html(`
-                        <div class="ios-row"><span class="label">Order Pelanggan Asal</span><span class="value service-code">#${esc(o.replaces_order_id)} · ${esc(o.replaces_order_reference || '-')}</span></div>
-                        <div class="ios-row"><span class="label">Seller Pengganti</span><span class="value">${esc(o.seller_name || '-')}</span></div>
-                        <div class="ios-row"><span class="label">Modal Replacement</span><span class="value">${rupiah(o.replacement_modal_idr || 0)}</span></div>
-                        <div class="ios-row"><span class="label">Biaya Operasional Internal</span><span class="value text-muted">${rupiah(o.owner_net_subsidy_vs_sell || 0)} <small>(selisih ditanggung owner)</small></span></div>
-                        <div class="ios-row"><span class="label">Otorisasi</span><span class="value">${esc(o.authorized_by || '-')}</span></div>
-                    `);
-                    $wrap.removeClass('d-none');
-                    return;
-                }
-
-                $wrap.addClass('d-none');
-            }
-
-            function retryFailedFromDetail() {
-                if (!currentTrxDetail || !currentTrxId || isRetryingFailed) return;
-                const t = currentTrxDetail;
-                const retry = t.retry || {};
-                if (!retry.eligible) {
-                    Swal.fire({
-                        ...iosConfig,
-                        icon: 'warning',
-                        title: 'Tidak Dapat Dikirim Ulang',
-                        text: retry.reason || 'Transaksi ini tidak memenuhi syarat untuk dikirim ulang.'
-                    });
-                    return;
-                }
-
-                const targetDisplay = t.zone ? `${t.target} (${t.zone})` : (t.target || '-');
+                const balanceRow = hasBalance
+                    ? `<div class="trx-popup-row"><span class="trx-popup-label">Saldo Terkini</span><span class="trx-popup-val">${rupiah(rec.latest_balance)}${rec.latest_balance_at ? ` <small class="text-muted fw-normal">(${esc(rec.latest_balance_at)})</small>` : ''}</span></div>`
+                    : '';
+                const shortfallRow = (hasBalance && shortfall > 0)
+                    ? `<div class="trx-popup-row"><span class="trx-popup-label">Kekurangan</span><span class="trx-popup-val" style="color:#d97706;">${rupiah(shortfall)}</span></div>`
+                    : '';
 
                 Swal.fire({
-                    ...iosConfig,
-                    icon: 'warning',
-                    title: 'Konfirmasi Kirim Ulang',
+                    ...issueSwalBase(),
                     html: `
-                        <div class="text-start small" style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:12px;">
-                            <div class="mb-1"><span class="text-muted">Referensi Order:</span> <strong class="service-code">${esc(t.reference)}</strong></div>
-                            <div class="mb-1"><span class="text-muted">Produk:</span> <strong>${esc(t.service_name)}</strong> (${esc(t.service_code)})</div>
-                            <div class="mb-1"><span class="text-muted">Nomor Tujuan:</span> <strong>${esc(targetDisplay)}</strong></div>
-                            <div class="mb-1"><span class="text-muted">Nominal:</span> <strong class="text-pink-brand">${rupiah(t.sell_price)}</strong></div>
-                            <div><span class="text-muted">Ref Provider Baru:</span> <strong class="service-code">${esc(retry.next_ref_id || '-')}</strong></div>
+                        ${popupHead('info', 'fa-wallet', 'Saldo Digiflazz Tidak Cukup', `Menunggu deposit — sistem otomatis melanjutkan tiap <strong>${interval} menit</strong> saat saldo mencukupi.`)}
+                        <div class="trx-popup-grid">
+                            <div class="trx-popup-col">
+                                <div class="trx-popup-col-title">Transaksi</div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Order</span><span class="trx-popup-val service-code">${esc(t.reference)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Produk</span><span class="trx-popup-val">${esc(t.service_name)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Percobaan</span><span class="trx-popup-val">${Number(rec.attempts || 0)} / ${Number(rec.max_attempts || 5)} otomatis</span></div>
+                            </div>
+                            <div class="trx-popup-col">
+                                <div class="trx-popup-col-title">Kebutuhan Dana</div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Modal Order</span><span class="trx-popup-val">${rupiah(requiredCost)}</span></div>
+                                ${balanceRow}
+                                ${shortfallRow}
+                            </div>
                         </div>
-                        <div class="small text-muted mt-2">Sistem akan memeriksa status transaksi sebelumnya di Digiflazz terlebih dahulu sebelum mengirim ulang pada order yang sama.</div>
                     `,
+                    showConfirmButton: false,
                     showCancelButton: true,
-                    confirmButtonText: 'Ya, Kirim Ulang',
-                    cancelButtonText: 'Batal',
-                    reverseButtons: true,
-                }).then((choice) => {
-                    if (!choice.isConfirmed || isRetryingFailed) return;
+                    cancelButtonText: 'Tutup',
+                });
+            }
 
-                    isRetryingFailed = true;
-                    const $btn = $('#btnRetryFailedTrx');
-                    $btn.prop('disabled', true).html('<i class="fa-solid fa-circle-notch fa-spin me-1"></i> Memproses...');
-                    showLoadingIos('Memverifikasi & mengirim ulang ke Digiflazz...');
+            // 3. Popup Kegagalan Seller / Provider (layout lebar 2 kolom: Ambigu vs Retryable vs Non-Retryable)
+            function showProviderFailurePopup(t) {
+                const retry = t.retry || { eligible: false, reason: null, next_ref_id: null };
+                const isAmbiguous = t.dispatch_state === 'ambiguous';
+                const targetDisplay = t.zone ? `${t.target} (${t.zone})` : (t.target || '-');
+                const actualReason = t.issue_reason || t.provider_message || 'Kegagalan dari seller/provider.';
 
-                    $.ajax({
-                        url: `${routes.base}/${t.id}/retry`,
-                        type: 'POST',
-                        data: { _token: csrfToken },
-                        timeout: 120000,
-                        success: function(res) {
-                            Swal.close();
-                            const icon = res.status === 'success' ? 'success' : (res.status === 'processing' ? 'info' : 'warning');
-                            const title = res.status === 'success'
-                                ? 'Kirim Ulang Berhasil'
-                                : (res.status === 'processing' ? 'Sedang Diproses Provider' : 'Kirim Ulang Gagal');
-                            Swal.fire({
-                                ...iosConfig,
-                                icon,
-                                title,
-                                text: res.message || 'Kirim ulang diproses.',
-                            });
-                            reloadTable(true);
-                            openDetail(t.id);
-                        },
-                        error: function(xhr) {
-                            Swal.close();
-                            swalError(xhr);
-                            reloadTable(true);
-                            openDetail(t.id);
-                        },
-                        complete: function() {
-                            isRetryingFailed = false;
-                        }
+                // 3A. Status Ambigu -> hanya Cek Status menggunakan ref_id yang sama
+                if (isAmbiguous) {
+                    Swal.fire({
+                        ...issueSwalBase(),
+                        html: `
+                            ${popupHead('warn', 'fa-circle-question', 'Status Provider Belum Pasti', 'Cek ulang menggunakan <strong>referensi yang sama</strong> agar tidak terjadi transaksi ganda.')}
+                            <div class="trx-popup-grid">
+                                <div class="trx-popup-col">
+                                    <div class="trx-popup-col-title">Transaksi</div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Order</span><span class="trx-popup-val service-code">${esc(t.reference)}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Produk</span><span class="trx-popup-val">${esc(t.service_name)}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Nominal</span><span class="trx-popup-val">${rupiah(t.sell_price)}</span></div>
+                                </div>
+                                <div class="trx-popup-col">
+                                    <div class="trx-popup-col-title">Kendala Provider</div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Ref. Sama</span><span class="trx-popup-val service-code">${esc(t.provider_ref_id || '-')}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Alasan</span><span class="trx-popup-val text-danger">${esc(actualReason)}</span></div>
+                                </div>
+                            </div>
+                        `,
+                        showCancelButton: true,
+                        confirmButtonText: 'Cek Status Provider',
+                        cancelButtonText: 'Batal',
+                    }).then((choice) => {
+                        if (!choice.isConfirmed) return;
+                        refreshStatus(t.id);
                     });
+                    return;
+                }
+
+                // 3B. Kegagalan final yang aman untuk dikirim ulang (retryable RC)
+                if (retry.eligible) {
+                    Swal.fire({
+                        ...issueSwalBase(),
+                        html: `
+                            ${popupHead('warn', 'fa-paper-plane', 'Kegagalan Seller / Provider', 'Aman dikirim ulang pada order yang sama (cek status lama, saldo, dan margin ≥ Rp50).')}
+                            <div class="trx-popup-grid">
+                                <div class="trx-popup-col">
+                                    <div class="trx-popup-col-title">Transaksi</div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Order</span><span class="trx-popup-val service-code">${esc(t.reference)}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Produk</span><span class="trx-popup-val">${esc(t.service_name)}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Tujuan</span><span class="trx-popup-val">${esc(targetDisplay)}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Nominal</span><span class="trx-popup-val text-pink-brand">${rupiah(t.sell_price)}</span></div>
+                                </div>
+                                <div class="trx-popup-col">
+                                    <div class="trx-popup-col-title">Alasan &amp; Pemulihan</div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Alasan Gagal</span><span class="trx-popup-val text-danger">${esc(actualReason)}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Ref. Baru</span><span class="trx-popup-val service-code">${esc(retry.next_ref_id || '-')}</span></div>
+                                    <div class="trx-popup-row"><span class="trx-popup-label">Pengamanan</span><span class="trx-popup-val text-success">Anti-ganda · Min Rp50</span></div>
+                                </div>
+                            </div>
+                        `,
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Kirim Ulang',
+                        cancelButtonText: 'Batal',
+                    }).then((choice) => {
+                        if (!choice.isConfirmed || isRetryingFailed) return;
+
+                        isRetryingFailed = true;
+                        showLoadingIos('Memverifikasi & mengirim ulang ke Digiflazz...');
+
+                        $.ajax({
+                            url: `${routes.base}/${t.id}/retry`,
+                            type: 'POST',
+                            data: { _token: csrfToken },
+                            timeout: 120000,
+                            success: function(res) {
+                                Swal.close();
+                                const icon = res.status === 'success' ? 'success' : (res.status === 'processing' ? 'info' : 'warning');
+                                const title = res.status === 'success'
+                                    ? 'Kirim Ulang Berhasil'
+                                    : (res.status === 'processing' ? 'Sedang Diproses Provider' : 'Kirim Ulang Ditahan / Gagal');
+                                Swal.fire({
+                                    ...iosConfig,
+                                    icon,
+                                    title,
+                                    text: res.message || 'Kirim ulang diproses.',
+                                });
+                                reloadTable(true);
+                            },
+                            error: function(xhr) {
+                                Swal.close();
+                                swalError(xhr);
+                                reloadTable(true);
+                            },
+                            complete: function() {
+                                isRetryingFailed = false;
+                            }
+                        });
+                    });
+                    return;
+                }
+
+                // 3C. Kegagalan permanen / non-retryable -> tanpa tombol aksi yang tidak relevan
+                Swal.fire({
+                    ...issueSwalBase(),
+                    html: `
+                        ${popupHead('err', 'fa-circle-xmark', 'Kegagalan Seller / Provider', 'Tidak dapat dikirim ulang otomatis demi keamanan transaksi.')}
+                        <div class="trx-popup-grid">
+                            <div class="trx-popup-col">
+                                <div class="trx-popup-col-title">Transaksi</div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Order</span><span class="trx-popup-val service-code">${esc(t.reference)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Produk</span><span class="trx-popup-val">${esc(t.service_name)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Nominal</span><span class="trx-popup-val">${rupiah(t.sell_price)}</span></div>
+                            </div>
+                            <div class="trx-popup-col">
+                                <div class="trx-popup-col-title">Detail Penolakan</div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Alasan Gagal</span><span class="trx-popup-val text-danger">${esc(actualReason)}</span></div>
+                                <div class="trx-popup-row"><span class="trx-popup-label">Status</span><span class="trx-popup-val">${esc(retry.reason || 'Tidak memenuhi syarat kirim ulang.')}</span></div>
+                            </div>
+                        </div>
+                    `,
+                    showConfirmButton: false,
+                    showCancelButton: true,
+                    cancelButtonText: 'Tutup',
                 });
             }
 
@@ -1273,8 +1168,9 @@
                 });
             }
 
+            // Tarik status provider dengan ref_id yang sama (dipanggil dari popup konfirmasi status ambigu).
             function refreshStatus(id) {
-                showLoadingIos('Menarik status...');
+                showLoadingIos('Mengecek status di provider...');
 
                 $.ajax({
                     url: `${routes.base}/${id}/refresh`,
@@ -1289,87 +1185,6 @@
                         Swal.close();
                         swalError(xhr);
                     }
-                });
-            }
-
-            // Untuk baris yang trx_id-nya masih kosong: pesanan sudah lunas
-            // tapi belum diterima provider (paling sering saldo VIP Reseller
-            // habis saat percobaan pertama). Dikonfirmasi dulu karena aksi ini
-            // benar-benar mengirim order ke provider, bukan cuma menarik
-            // status seperti refreshStatus().
-            function retryOrder(id) {
-                confirmAction({
-                    title: 'Kirim Ulang ke Provider?',
-                    text: 'Pastikan saldo provider (Digiflazz) sudah cukup. Pembayaran pelanggan sudah diverifikasi — ini mencoba lagi mengirim pesanannya dengan ref_id yang sama.',
-                    confirmText: 'Ya, Kirim Ulang'
-                }, () => {
-                    showLoadingIos('Mengirim ulang ke provider...');
-
-                    $.ajax({
-                        url: `${routes.base}/${id}/retry`,
-                        type: 'POST',
-                        data: { _token: csrfToken },
-                        timeout: 120000,
-                        success: function(res) {
-                            Swal.close();
-                            if (typeof toastSuccess === 'function') toastSuccess(res.message);
-                            reloadTable(true);
-                        },
-                        error: function(xhr) {
-                            Swal.close();
-
-                            // Hasil pengiriman sebelumnya belum pasti (timeout dsb):
-                            // TIDAK dikirim ulang. Operator memeriksa dashboard
-                            // provider lalu menandai hasilnya.
-                            if (xhr.status === 409 && xhr.responseJSON && xhr.responseJSON.needs_resolution) {
-                                resolveDispatchDialog(id, xhr.responseJSON.message);
-                                return;
-                            }
-
-                            swalError(xhr);
-                        }
-                    });
-                });
-            }
-
-            // Tandai hasil pengiriman ke provider yang ambigu. Dua pilihan,
-            // keduanya dicatat ke log aktivitas (OrderService::resolveDispatch).
-            function resolveDispatchDialog(id, message) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Hasil pengiriman belum pasti',
-                    text: message,
-                    input: 'text',
-                    inputPlaceholder: 'ID transaksi provider (isi bila SUDAH diterima)',
-                    showDenyButton: true,
-                    showCancelButton: true,
-                    confirmButtonText: 'Sudah diterima provider',
-                    denyButtonText: 'Belum diterima',
-                    cancelButtonText: 'Tutup',
-                    preConfirm: (value) => {
-                        if (!value || !value.trim()) {
-                            Swal.showValidationMessage('Isi ID transaksi provider dari dashboard provider (Digiflazz).');
-                            return false;
-                        }
-                        return value.trim();
-                    }
-                }).then((result) => {
-                    if (!result.isConfirmed && !result.isDenied) return;
-
-                    $.ajax({
-                        url: `${routes.base}/${id}/resolve-dispatch`,
-                        type: 'POST',
-                        data: {
-                            _token: csrfToken,
-                            outcome: result.isConfirmed ? 'received' : 'not_received',
-                            trx_id: result.isConfirmed ? result.value : ''
-                        },
-                        success: function(res) {
-                            if (typeof toastSuccess === 'function') toastSuccess(res.message);
-                            reloadTable(true);
-                        },
-                        error: function(xhr) { swalError(xhr); }
-                    });
                 });
             }
 
@@ -1444,7 +1259,7 @@
 
                 const urlOpenId = new URLSearchParams(window.location.search).get('open');
                 if (urlOpenId && /^\d+$/.test(urlOpenId)) {
-                    setTimeout(() => openDetail(Number(urlOpenId)), 350);
+                    setTimeout(() => openIssuePopup(Number(urlOpenId)), 350);
                 }
 
                 $('#btnVerifyPayment').on('click', verifyPayment);

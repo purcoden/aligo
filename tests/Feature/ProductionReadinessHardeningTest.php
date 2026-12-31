@@ -306,10 +306,14 @@ class ProductionReadinessHardeningTest extends TestCase
         $digi->refresh();
         $legacy->refresh();
 
-        $this->assertEquals(15.0, (float) $digi->margin_value);
-        $this->assertSame(11500, $digi->sell_price);
+        // Kebijakan aktif: seluruh SKU Digiflazz selalu dinormalisasi ke AUTO ProgressivePricing
+        // sehingga permintaan margin manual pada bulkMargin tidak menimpa harga jual otomatis.
+        $expectedSell = \App\Support\ProgressivePricing::calculateSellPrice(10000);
+        $this->assertSame('flat', $digi->margin_type);
+        $this->assertEquals((float) ($expectedSell - 10000), (float) $digi->margin_value);
+        $this->assertSame($expectedSell, $digi->sell_price);
         $this->assertEquals(5.0, (float) $legacy->margin_value); // legacy tidak tersentuh
-        $this->assertSame(1, ServicePriceHistory::where('vip_service_id', $digi->id)->count());
+        $this->assertSame(0, ServicePriceHistory::where('vip_service_id', $digi->id)->count());
 
         $this->actingAs($admin)
             ->getJson(route('services.show', $digi))
