@@ -142,8 +142,11 @@
                 <div><dt>Produk</dt><dd>{{ $f['summary']['product'] }}</dd></div>
                 <div><dt>Tujuan</dt><dd class="ag-mono">{{ $f['summary']['target'] }}</dd></div>
                 <div><dt>Status</dt><dd>Berhasil</dd></div>
+                @if (!empty($f['summary']['sn']))
+                    <div><dt>Serial Number (SN)</dt><dd class="ag-mono">{{ $f['summary']['sn'] }}</dd></div>
+                @endif
                 @if ($f['summary']['finished_at'])
-                    <div><dt>Selesai</dt><dd>{{ $f['summary']['finished_at']->translatedFormat('d F Y, H:i') }} WIB</dd></div>
+                    <div><dt>Selesai</dt><dd>{{ $f['summary']['finished_at']->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB</dd></div>
                 @endif
             </dl>
         @endif

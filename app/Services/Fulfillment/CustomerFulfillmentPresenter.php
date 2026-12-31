@@ -48,7 +48,8 @@ class CustomerFulfillmentPresenter
         $row       = $this->row($transaction);
         $type      = $this->type($transaction, $row);
         $escalated = $transaction->needs_attention
-            && !in_array($transaction->status, [VipTransaction::STATUS_SUCCESS, VipTransaction::STATUS_CANCELED], true);
+            && !$transaction->isEffectivelySuccess()
+            && $transaction->status !== VipTransaction::STATUS_CANCELED;
 
         $view = [
             'status'    => $status,
@@ -105,7 +106,15 @@ class CustomerFulfillmentPresenter
     private function row(VipTransaction $transaction): ?CustomerFulfillmentResult
     {
         try {
-            return $transaction->fulfillmentResult;
+            if ($transaction->fulfillmentResult !== null) {
+                return $transaction->fulfillmentResult;
+            }
+
+            if ($transaction->hasCompletedReplacement()) {
+                return $transaction->completedReplacementTransaction()?->fulfillmentResult;
+            }
+
+            return null;
         } catch (Throwable $e) {
             Log::error('Hasil pesanan tidak terbaca untuk ' . $transaction->reference . ': ' . class_basename($e));
 
@@ -115,7 +124,7 @@ class CustomerFulfillmentPresenter
 
     public function status(VipTransaction $transaction): string
     {
-        if ($transaction->status === VipTransaction::STATUS_SUCCESS) {
+        if ($transaction->isEffectivelySuccess()) {
             return self::STATUS_SUCCESS;
         }
 
@@ -376,7 +385,8 @@ class CustomerFulfillmentPresenter
             'reference'   => $transaction->reference,
             'product'     => ServiceLabel::clean($transaction->service_name),
             'target'      => $target,
-            'finished_at' => $transaction->status === VipTransaction::STATUS_SUCCESS ? $transaction->last_status_at : null,
+            'sn'          => $transaction->isEffectivelySuccess() ? $transaction->effectiveProviderSn() : null,
+            'finished_at' => $transaction->isEffectivelySuccess() ? $transaction->effectiveFinishedAt() : null,
         ];
     }
 

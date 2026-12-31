@@ -39,11 +39,38 @@ class OrderStatusUpdatedMail extends Mailable
     /** @var array<int, int> */
     public array $backoff = [30, 120, 300];
 
-    public function __construct(public readonly VipTransaction $transaction) {}
+    public function __construct(
+        public readonly VipTransaction $transaction,
+        public readonly ?VipTransaction $replacementTransaction = null,
+        public readonly bool $isCorrection = false,
+    ) {}
+
+    private function isEffectivelySuccess(): bool
+    {
+        return $this->transaction->isEffectivelySuccess()
+            || ($this->replacementTransaction !== null && $this->replacementTransaction->status === VipTransaction::STATUS_SUCCESS);
+    }
+
+    private function resolvedProviderSn(): ?string
+    {
+        $sn = $this->transaction->effectiveProviderSn();
+        if (filled($sn)) {
+            return $sn;
+        }
+
+        if ($this->replacementTransaction !== null) {
+            $repSn = $this->replacementTransaction->effectiveProviderSn() ?: $this->replacementTransaction->note;
+            if (filled($repSn)) {
+                return (string) $repSn;
+            }
+        }
+
+        return null;
+    }
 
     public function envelope(): Envelope
     {
-        $isSuccess = $this->transaction->status === VipTransaction::STATUS_SUCCESS;
+        $isSuccess = $this->isEffectivelySuccess();
         $isPlnPrepaid = PlnTokenExtractor::isPlnPrepaid($this->transaction);
         $isPlnPostpaid = !empty(data_get($this->transaction->meta, 'pln_postpaid'));
 
@@ -51,6 +78,8 @@ class OrderStatusUpdatedMail extends Mailable
             $subject = "Token Listrik PLN Anda — {$this->transaction->reference} | ALIGO";
         } elseif ($isSuccess && $isPlnPostpaid) {
             $subject = "Tagihan Listrik PLN Lunas — {$this->transaction->reference} | ALIGO";
+        } elseif ($isSuccess && $this->isCorrection) {
+            $subject = "Konfirmasi Pembelian Berhasil (Pembaruan Detail) — {$this->transaction->reference} | ALIGO";
         } elseif ($isSuccess) {
             $subject = "Pembelian Berhasil — {$this->transaction->reference} | ALIGO";
         } else {
@@ -69,17 +98,24 @@ class OrderStatusUpdatedMail extends Mailable
 
     public function content(): Content
     {
-        $isSuccess = $this->transaction->status === VipTransaction::STATUS_SUCCESS;
+        $isSuccess = $this->isEffectivelySuccess();
         $isPlnPrepaid = PlnTokenExtractor::isPlnPrepaid($this->transaction);
+        $providerSn = $isSuccess ? $this->resolvedProviderSn() : null;
         $plnToken = ($isSuccess && $isPlnPrepaid)
-            ? PlnTokenExtractor::extract($this->transaction->note)
+            ? PlnTokenExtractor::extract($providerSn ?: $this->transaction->note)
             : null;
         $plnPostpaid = data_get($this->transaction->meta, 'pln_postpaid');
+        $completedAt = $this->transaction->effectiveFinishedAt()
+            ?? $this->replacementTransaction?->effectiveFinishedAt();
 
         return new Content(
             view: 'emails.order-status-updated',
             with: [
                 'transaction'     => $this->transaction,
+                'isSuccess'       => $isSuccess,
+                'isCorrection'    => $this->isCorrection,
+                'providerSn'      => $providerSn,
+                'completedAt'     => $completedAt,
                 'invoiceUrl'      => route('storefront.invoices.search', ['reference' => $this->transaction->reference]),
                 'refundPolicyUrl' => url('/refund-policy'),
                 'result'          => $this->result(),

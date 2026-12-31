@@ -141,10 +141,6 @@ class TransactionUpdater
      */
     public function notifyFinalStatus(VipTransaction $transaction): void
     {
-        if (blank($transaction->customer_email)) {
-            return;
-        }
-
         // STATUS_CANCELED ikut FINAL_STATUSES, tapi itu pembatalan di sisi
         // kita (bayar gagal/kedaluwarsa) yang sudah punya emailnya sendiri —
         // bukan jawaban provider, jadi tidak dikabari dari sini.
@@ -152,14 +148,45 @@ class TransactionUpdater
             return;
         }
 
-        $isSuccess = $transaction->status === VipTransaction::STATUS_SUCCESS;
+        $targetTransaction = $transaction;
+        $replacementSource = null;
+
+        // Transaksi replacement internal TIDAK PERNAH boleh mengirim email
+        // atas namanya sendiri (nominal Rp0 / referensi baru). Jika sukses,
+        // alihkan notifikasi ke order asli dengan kunci idempotensi order asli.
+        if ($transaction->isOwnerReplacement()) {
+            if ($transaction->status !== VipTransaction::STATUS_SUCCESS) {
+                return;
+            }
+
+            $original = $transaction->replacesOriginalTransaction();
+            if ($original === null || blank($original->customer_email)) {
+                \Illuminate\Support\Facades\Log::warning('mail.transaction.replacement_original_missing', [
+                    'replacement_id'        => $transaction->id,
+                    'replacement_reference' => $transaction->reference,
+                    'replaces_order_id'     => data_get($transaction->meta, 'owner_replacement.replaces_order_id'),
+                ]);
+
+                return;
+            }
+
+            $targetTransaction = $original;
+            $replacementSource = $transaction;
+        }
+
+        if (blank($targetTransaction->customer_email)) {
+            return;
+        }
+
+        $isSuccess = $replacementSource !== null
+            || $targetTransaction->isEffectivelySuccess();
         $event = $isSuccess
             ? TransactionalMailIdempotency::EVENT_TOPUP_SUCCESS
             : TransactionalMailIdempotency::EVENT_TOPUP_FAILED;
 
         $claimedOutcome = false;
         if ($isSuccess) {
-            if (!app(FulfillmentOutcome::class)->claimNotification($transaction)) {
+            if (!app(FulfillmentOutcome::class)->claimNotification($targetTransaction)) {
                 return;
             }
             $claimedOutcome = true;
@@ -167,14 +194,16 @@ class TransactionUpdater
 
         // Khusus Token Listrik PLN Prabayar yang sukses: wajib ekstrak 20 digit token dari SN.
         // Jangan pernah kirim email token kosong; catat sebagai anomali untuk diperiksa admin.
-        if ($isSuccess && PlnTokenExtractor::isPlnPrepaid($transaction)) {
-            $extractedToken = PlnTokenExtractor::extract($transaction->note);
+        if ($isSuccess && PlnTokenExtractor::isPlnPrepaid($targetTransaction)) {
+            $tokenSource = $targetTransaction->effectiveProviderSn()
+                ?: ($replacementSource?->effectiveProviderSn() ?: ($replacementSource?->note ?: $targetTransaction->note));
+            $extractedToken = PlnTokenExtractor::extract($tokenSource);
             if ($extractedToken === null) {
                 if ($claimedOutcome) {
-                    app(FulfillmentOutcome::class)->releaseNotification($transaction);
+                    app(FulfillmentOutcome::class)->releaseNotification($targetTransaction);
                 }
                 app(OrderAttention::class)->flag(
-                    $transaction,
+                    $targetTransaction,
                     OrderAttention::PROVIDER_ERROR_AFTER_PAID,
                     'Transaksi Token PLN sukses tetapi nomor token 20 digit tidak ditemukan pada SN Digiflazz.'
                 );
@@ -186,19 +215,19 @@ class TransactionUpdater
         try {
             $sent = TransactionalMailIdempotency::sendOnce(
                 $event,
-                $transaction,
-                fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)
-                    ->send(new OrderStatusUpdatedMail($transaction)),
+                $targetTransaction,
+                fn () => Mail::to($targetTransaction->customer_email, $targetTransaction->buyer_name)
+                    ->send(new OrderStatusUpdatedMail($targetTransaction, $replacementSource)),
             );
 
             if (! $sent && $claimedOutcome) {
-                app(FulfillmentOutcome::class)->releaseNotification($transaction);
+                app(FulfillmentOutcome::class)->releaseNotification($targetTransaction);
             }
         } catch (Throwable $e) {
             if ($claimedOutcome) {
-                app(FulfillmentOutcome::class)->releaseNotification($transaction);
+                app(FulfillmentOutcome::class)->releaseNotification($targetTransaction);
             }
-            SafeMailLog::error('mail.transaction.final_status_failed', $e, ['reference' => $transaction->reference]);
+            SafeMailLog::error('mail.transaction.final_status_failed', $e, ['reference' => $targetTransaction->reference]);
         }
     }
 

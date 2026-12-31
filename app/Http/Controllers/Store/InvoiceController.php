@@ -92,6 +92,16 @@ class InvoiceController extends Controller
             ]);
         }
 
+        if ($transaction->isOwnerReplacement()) {
+            $original = $transaction->replacesOriginalTransaction();
+            if ($original !== null) {
+                return redirect()->route('storefront.invoices.search', array_filter([
+                    'reference' => $original->reference,
+                    'email'     => $inputEmail,
+                ], static fn ($v) => $v !== null && $v !== ''));
+            }
+        }
+
         $trxEmail = mb_strtolower(trim((string) ($transaction->customer_email ?? $transaction->customer?->email ?? '')));
         if ($inputEmail !== null && ($trxEmail === '' || ! hash_equals($trxEmail, $inputEmail))) {
             // Jangan bocorkan bahwa referensi ada untuk email lain.

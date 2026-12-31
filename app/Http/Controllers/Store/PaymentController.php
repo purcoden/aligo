@@ -37,7 +37,14 @@ class PaymentController extends Controller
         VipTransaction $transaction,
         CustomerFulfillmentPresenter $presenter,
         OrderAccess $access,
-    ): View|Response {
+    ): View|Response|RedirectResponse {
+        if ($transaction->isOwnerReplacement()) {
+            $original = $transaction->replacesOriginalTransaction();
+            if ($original !== null) {
+                return redirect()->route('storefront.payment.show', $original->reference);
+            }
+        }
+
         $transaction->load('manualTransferAccount', 'fulfillmentResult', 'service');
 
         // Hasil pesanan (token/kode/akun/link) hanya dirender untuk pemilik
@@ -116,9 +123,17 @@ class PaymentController extends Controller
     /** Tujuan tautan bertanda tangan di email: catat kepemilikan lalu buka halaman pesanan. */
     public function access(Request $request, VipTransaction $transaction, OrderAccess $access): RedirectResponse
     {
-        $access->grant($request, $transaction);
+        $target = $transaction;
+        if ($transaction->isOwnerReplacement()) {
+            $original = $transaction->replacesOriginalTransaction();
+            if ($original !== null) {
+                $target = $original;
+            }
+        }
 
-        return redirect()->route('storefront.payment.show', $transaction->reference);
+        $access->grant($request, $target);
+
+        return redirect()->route('storefront.payment.show', $target->reference);
     }
 
     /**

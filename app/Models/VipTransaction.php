@@ -451,6 +451,87 @@ class VipTransaction extends Model
             && filled(data_get($this->meta, 'replacement_order.provider_sn'));
     }
 
+    public function isEffectivelySuccess(): bool
+    {
+        if ($this->isRefunded()) {
+            return false;
+        }
+
+        if ($this->status === self::STATUS_SUCCESS) {
+            return true;
+        }
+
+        return $this->status === self::STATUS_ERROR
+            && $this->payment_status === self::PAY_PAID
+            && $this->hasCompletedReplacement();
+    }
+
+    public function replacesOriginalTransaction(): ?self
+    {
+        if (! $this->isOwnerReplacement()) {
+            return null;
+        }
+
+        $originalId = data_get($this->meta, 'owner_replacement.replaces_order_id');
+        if (is_numeric($originalId) && (int) $originalId > 0) {
+            $found = static::find((int) $originalId);
+            if ($found !== null && (int) $found->getKey() !== (int) $this->getKey()) {
+                return $found;
+            }
+        }
+
+        $originalRef = trim((string) data_get($this->meta, 'owner_replacement.replaces_order_reference', ''));
+        if ($originalRef !== '') {
+            $found = static::where('reference', $originalRef)->first();
+            if ($found !== null && (int) $found->getKey() !== (int) $this->getKey()) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    public function completedReplacementTransaction(): ?self
+    {
+        if (! $this->hasCompletedReplacement()) {
+            return null;
+        }
+
+        $repId = data_get($this->meta, 'replacement_order.id');
+        if (is_numeric($repId) && (int) $repId > 0) {
+            $found = static::find((int) $repId);
+            if ($found !== null && (int) $found->getKey() !== (int) $this->getKey()) {
+                return $found;
+            }
+        }
+
+        $repRef = trim((string) data_get($this->meta, 'replacement_order.reference', ''));
+        if ($repRef !== '') {
+            $found = static::where('reference', $repRef)->first();
+            if ($found !== null && (int) $found->getKey() !== (int) $this->getKey()) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    public function effectiveFinishedAt(): ?\Carbon\CarbonInterface
+    {
+        if ($this->hasCompletedReplacement()) {
+            $completedAt = data_get($this->meta, 'replacement_order.completed_at');
+            if (is_string($completedAt) && trim($completedAt) !== '') {
+                try {
+                    return \Illuminate\Support\Carbon::parse($completedAt);
+                } catch (\Throwable) {
+                    // Fallback ke last_status_at
+                }
+            }
+        }
+
+        return $this->last_status_at;
+    }
+
     public function effectiveProviderSn(): ?string
     {
         if (filled($this->provider_sn)) {

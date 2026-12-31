@@ -1,8 +1,14 @@
 @php
     $brandName     = config('storefront.brand', 'ALIGO');
-    $isSuccess     = $transaction->status === \App\Models\VipTransaction::STATUS_SUCCESS;
+    $isSuccess     = isset($isSuccess) ? (bool) $isSuccess : $transaction->isEffectivelySuccess();
+    $isCorrection  = (bool) ($isCorrection ?? false);
     $wasPaid       = $transaction->payment_status === \App\Models\VipTransaction::PAY_PAID;
-    $displayAmount = $transaction->payment_amount > 0 ? $transaction->payment_amount : $transaction->sell_price;
+    $productPrice  = (int) $transaction->sell_price;
+    $serviceFee    = (int) $transaction->payment_fee;
+    $displayAmount = $transaction->payment_amount > 0 ? (int) $transaction->payment_amount : $productPrice;
+    $completedAt   = $completedAt ?? $transaction->effectiveFinishedAt();
+    $providerSn    = $providerSn ?? ($isSuccess ? $transaction->effectiveProviderSn() : null);
+    $showSnRow     = $isSuccess && empty($plnToken['formatted']) && filled($providerSn) && (($result['type'] ?? 'STATUS_ONLY') === 'STATUS_ONLY');
     $refundUrl     = $refundPolicyUrl ?? url('/refund-policy');
     $hasPlnToken   = $isSuccess && !empty($plnToken['formatted']);
     $hasPlnPostpaid = $isSuccess && !empty($plnPostpaid);
@@ -54,9 +60,15 @@
             </ol>
         </div>
     @elseif ($isSuccess)
-        <p style="margin:10px 0 0 0;color:#B7B4B4;">
-            Pembelian kamu berhasil. Berikut informasi produk yang kamu terima untuk pesanan <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong>.
-        </p>
+        @if ($isCorrection)
+            <p style="margin:10px 0 0 0;color:#B7B4B4;">
+                Mohon maaf atas ketidaksesuaian nomor referensi dan nominal pada email pemberitahuan sebelumnya. Berikut adalah bukti konfirmasi resmi yang benar untuk pesanan asli kamu <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong>. Tidak ada transaksi atau tagihan tambahan — pesanan kamu sudah berhasil diproses.
+            </p>
+        @else
+            <p style="margin:10px 0 0 0;color:#B7B4B4;">
+                Pembelian kamu berhasil. Berikut informasi produk yang kamu terima untuk pesanan <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong>.
+            </p>
+        @endif
     @else
         <p style="margin:10px 0 0 0;color:#B7B4B4;">
             Pesanan kamu dengan nomor referensi <strong style="color:#F5F5F5;">{{ $transaction->reference }}</strong> belum berhasil diproses. Periksa detail transaksi berikut untuk mengetahui langkah selanjutnya.
@@ -95,10 +107,10 @@
                 <td class="stack stack-val v">{{ $plnPostpaid['period'] }}</td>
             </tr>
         @endif
-        @if ($transaction->last_status_at)
+        @if ($completedAt)
             <tr>
                 <td class="stack k">Tanggal Transaksi</td>
-                <td class="stack stack-val v">{{ $transaction->last_status_at->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB</td>
+                <td class="stack stack-val v">{{ $completedAt->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB</td>
             </tr>
         @endif
         <tr>
@@ -106,6 +118,20 @@
             <td class="stack stack-val v">
                 <span class="badge {{ $isSuccess ? 'badge-success' : 'badge-error' }}">{{ $isSuccess ? 'Berhasil' : 'Belum Berhasil' }}</span>
             </td>
+        </tr>
+        @if ($showSnRow)
+            <tr>
+                <td class="stack k">Serial Number (SN)</td>
+                <td class="stack stack-val v" style="font-family:'Courier New',Courier,monospace;word-break:break-word;">{{ $providerSn }}</td>
+            </tr>
+        @endif
+        <tr>
+            <td class="stack k">Harga Produk</td>
+            <td class="stack stack-val v">Rp{{ number_format($productPrice, 0, ',', '.') }}</td>
+        </tr>
+        <tr>
+            <td class="stack k">Biaya Layanan</td>
+            <td class="stack stack-val v">Rp{{ number_format($serviceFee, 0, ',', '.') }}</td>
         </tr>
         <tr class="total">
             <td class="stack k" style="color:#F5F5F5;">Total Pembayaran</td>

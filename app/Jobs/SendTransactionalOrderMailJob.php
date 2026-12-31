@@ -45,15 +45,39 @@ class SendTransactionalOrderMailJob implements ShouldQueue
     {
         $transaction = VipTransaction::find($this->transactionId);
 
-        if ($transaction === null || blank($transaction->customer_email)) {
+        if ($transaction === null) {
+            return;
+        }
+
+        $targetTransaction = $transaction;
+        $replacementSource = null;
+
+        if ($transaction->isOwnerReplacement()) {
+            if (
+                $this->event !== TransactionalMailIdempotency::EVENT_TOPUP_SUCCESS
+                || $transaction->status !== VipTransaction::STATUS_SUCCESS
+            ) {
+                return;
+            }
+
+            $original = $transaction->replacesOriginalTransaction();
+            if ($original === null) {
+                return;
+            }
+
+            $targetTransaction = $original;
+            $replacementSource = $transaction;
+        }
+
+        if (blank($targetTransaction->customer_email)) {
             return;
         }
 
         $mailable = match ($this->event) {
-            TransactionalMailIdempotency::EVENT_ORDER_CREATED => new OrderInvoiceMail($transaction),
-            TransactionalMailIdempotency::EVENT_PAYMENT_PAID => new OrderFulfilledMail($transaction),
+            TransactionalMailIdempotency::EVENT_ORDER_CREATED => new OrderInvoiceMail($targetTransaction),
+            TransactionalMailIdempotency::EVENT_PAYMENT_PAID => new OrderFulfilledMail($targetTransaction),
             TransactionalMailIdempotency::EVENT_TOPUP_SUCCESS,
-            TransactionalMailIdempotency::EVENT_TOPUP_FAILED => new OrderStatusUpdatedMail($transaction),
+            TransactionalMailIdempotency::EVENT_TOPUP_FAILED => new OrderStatusUpdatedMail($targetTransaction, $replacementSource),
             default => null,
         };
 
@@ -64,12 +88,12 @@ class SendTransactionalOrderMailJob implements ShouldQueue
         try {
             TransactionalMailIdempotency::sendOnce(
                 $this->event,
-                $transaction,
-                fn () => Mail::to($transaction->customer_email, $transaction->buyer_name)->send($mailable),
+                $targetTransaction,
+                fn () => Mail::to($targetTransaction->customer_email, $targetTransaction->buyer_name)->send($mailable),
             );
         } catch (Throwable $e) {
             SafeMailLog::error('mail.job.'.$this->event.'_failed', $e, [
-                'reference' => $transaction->reference,
+                'reference' => $targetTransaction->reference,
             ]);
 
             // Biarkan queue worker mencoba ulang pada koneksi non-sync; pada sync

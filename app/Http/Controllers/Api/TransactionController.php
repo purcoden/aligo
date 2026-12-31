@@ -17,6 +17,7 @@ class TransactionController extends Controller
     public function index(Request $request): JsonResponse
     {
         $transactions = VipTransaction::where('customer_id', $request->user()->id)
+            ->excludeOwnerReplacements()
             ->latest('id')
             ->paginate(min(50, (int) $request->integer('per_page', 15)));
 
@@ -50,6 +51,13 @@ class TransactionController extends Controller
             return response()->json([
                 'message' => 'Sertakan email atau nomor WhatsApp yang dipakai saat checkout.',
             ], 403);
+        }
+
+        if ($transaction->isOwnerReplacement()) {
+            $original = $transaction->replacesOriginalTransaction();
+            if ($original !== null) {
+                $transaction = $original;
+            }
         }
 
         // Detail memuat hasil pesanan (token/kode/akun): jangan pernah di-cache.
