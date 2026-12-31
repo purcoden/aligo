@@ -7,12 +7,12 @@ namespace App\Support;
  * arithmetic, tanpa floating-point error):
  *
  * 1. Modal <= Rp25.000 (SEMUA kategori, termasuk pengecualian E-Wallet & PLN):
- *    - Rp0–5.000      : target Rp100
+ *    - Rp0–5.000      : target Rp70
  *    - Rp5.001–10.000 : target Rp200
  *    - Rp10.001–15.000: target Rp350
  *    - Rp15.001–20.000: target Rp500
  *    - Rp20.001–25.000: target Rp800
- *    - Min Rp100, max Rp800.
+ *    - Min Rp70, max Rp800.
  *
  * 2. Khusus E-Wallet (dana, ovo, go-pay, shopee-pay, linkaja), modal > Rp25.000:
  *    - 25k–50k: Rp2.000 | 50k–100k: Rp2.500 | 100k–200k: Rp3.000 | 200k–300k: Rp4.000
@@ -40,7 +40,7 @@ class ProgressivePricing
     public const GROUP_PLN     = 'pln';
 
     public const SMALL_MAX_COST   = 25000;
-    public const SMALL_MIN_MARGIN = 100;
+    public const SMALL_MIN_MARGIN = 70;
     public const SMALL_MAX_MARGIN = 800;
 
     public const EWALLET_MIN_MARGIN = 2000;
@@ -108,7 +108,7 @@ class ProgressivePricing
     public static function calculateSmallNominal(int $cost): int
     {
         $target = match (true) {
-            $cost <= 5000  => 100,
+            $cost <= 5000  => 70,
             $cost <= 10000 => 200,
             $cost <= 15000 => 350,
             $cost <= 20000 => 500,

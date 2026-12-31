@@ -20,10 +20,45 @@ class ProgressivePricingTest extends TestCase
         $this->assertSame(1000, ProgressivePricing::roundingStepForCost(500001));
 
         // Contoh resmi:
-        $this->assertSame(1680, ProgressivePricing::calculateSellPrice(1575, 'mobile-legends'));  // 1575+100=1675 -> 1680
-        $this->assertSame(4940, ProgressivePricing::calculateSellPrice(4840, 'free-fire'));       // 4840+100=4940 -> 4940
+        $this->assertSame(1650, ProgressivePricing::calculateSellPrice(1575, 'mobile-legends'));  // 1575+70=1645 -> 1650
+        $this->assertSame(4910, ProgressivePricing::calculateSellPrice(4840, 'free-fire'));       // 4840+70=4910 -> 4910
         $this->assertSame(5750, ProgressivePricing::calculateSellPrice(5525, 'mobile-legends'));  // 5525+200=5725 -> 5750
         $this->assertSame(51900, ProgressivePricing::calculateSellPrice(50388, 'valorant'));      // 50388+1500=51888 -> 51900
+    }
+
+    public function test_small_nominal_rp70_tier_and_ml5_ga_simulation(): void
+    {
+        // Kasus wajib: ml5 seller Ga*** (modal Rp1.616 -> Rp1.686 -> Rp1.690, margin efektif Rp74)
+        $this->assertSame(1690, ProgressivePricing::calculateSellPrice(1616, 'mobile-legends'));
+        // Kasus wajib: modal Rp1.600 -> Rp1.670 (margin efektif Rp70)
+        $this->assertSame(1670, ProgressivePricing::calculateSellPrice(1600, 'mobile-legends'));
+
+        // Berbagai nominal dalam tier Rp0-Rp5.000 (pembulatan ke atas kelipatan Rp10, margin >= Rp70)
+        $cases = [
+            [1000, 1070],
+            [1361, 1440],
+            [1490, 1560],
+            [1575, 1650],
+            [1635, 1710],
+            [3149, 3220],
+            [4840, 4910],
+            [4995, 5070],
+            [5000, 5070],
+        ];
+
+        foreach ($cases as [$cost, $expectedSell]) {
+            $sell = ProgressivePricing::calculateSellPrice($cost, 'mobile-legends');
+            $this->assertSame($expectedSell, $sell, "Mismatch untuk modal Rp{$cost}");
+            $this->assertSame(0, $sell % 10);
+            $this->assertGreaterThanOrEqual(70, $sell - $cost);
+        }
+
+        // Produk di luar tier <= Rp5.000 tetap menggunakan aturan sebelumnya (tidak terdampak)
+        $this->assertSame(5250, ProgressivePricing::calculateSellPrice(5001, 'mobile-legends'));   // 5001+200=5201 -> step 50 -> 5250
+        $this->assertSame(5750, ProgressivePricing::calculateSellPrice(5525, 'mobile-legends'));   // 5525+200=5725 -> step 50 -> 5750
+        $this->assertSame(10500, ProgressivePricing::calculateSellPrice(10065, 'mobile-legends')); // 10065+350=10415 -> step 100 -> 10500
+        $this->assertSame(15600, ProgressivePricing::calculateSellPrice(15050, 'mobile-legends')); // 15050+500=15550 -> step 100 -> 15600
+        $this->assertSame(20800, ProgressivePricing::calculateSellPrice(20070, 'mobile-legends')); // 20070+800=20870 -> max margin 800 -> 20800
     }
 
     public function test_ewallet_small_nominal_exception_and_gt_25k_tiers(): void

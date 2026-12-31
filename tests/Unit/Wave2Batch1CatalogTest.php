@@ -104,7 +104,7 @@ class Wave2Batch1CatalogTest extends TestCase
     public function test_wave2_batch1_pricing_and_status_only_fulfillment(): void
     {
         $samples = [
-            ['brand' => 'Crossfire', 'modal' => 2308, 'expected_sell' => 2410],
+            ['brand' => 'Crossfire', 'modal' => 2308, 'expected_sell' => 2380],
             ['brand' => 'Crossfire', 'modal' => 1458793, 'expected_sell' => 1474000],
             ['brand' => 'Heartopia', 'modal' => 7985, 'expected_sell' => 8200],
             ['brand' => 'Heartopia', 'modal' => 1702297, 'expected_sell' => 1720000],
