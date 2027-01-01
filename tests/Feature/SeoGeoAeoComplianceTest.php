@@ -33,7 +33,7 @@ class SeoGeoAeoComplianceTest extends TestCase
         $res->assertOk();
         $res->assertSee('content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', false);
         $res->assertSee('"@type":"Organization"', false);
-        $res->assertSee('"areaServed":"ID"', false);
+        $res->assertSee('"areaServed":{"@type":"Country","name":"Indonesia"}', false);
         $res->assertSee('"knowsAbout":[', false);
         $res->assertSee('"@type":"WebSite"', false);
     }
@@ -87,7 +87,7 @@ class SeoGeoAeoComplianceTest extends TestCase
         $res->assertOk();
         $res->assertSee('"@type":"Product"', false);
         $res->assertSee('"@type":"Brand","name":"Garena"', false);
-        $res->assertSee('"areaServed":{"@type":"Country","name":"ID"}', false);
+        $res->assertSee('"areaServed":{"@type":"Country","name":"Indonesia"}', false);
         $res->assertSee('"@type":"FAQPage"', false);
         $res->assertSee('Apakah halaman ini cocok untuk akun Delta Force Bind Garena Indonesia?', false);
         $res->assertSee('"@type":"BreadcrumbList"', false);
@@ -116,5 +116,13 @@ class SeoGeoAeoComplianceTest extends TestCase
         $login->assertOk();
         $login->assertSee('content="noindex,nofollow"', false);
         $login->assertDontSee('max-image-preview:large', false);
+
+        // Pastikan llms.txt tidak mencantumkan produk discontinued dan mencantumkan Delta Force ID & Global
+        $llms = (string) file_get_contents(public_path('llms.txt'));
+        $this->assertStringNotContainsString('UniPin', $llms);
+        $this->assertStringNotContainsString('Spotify', $llms);
+        $this->assertStringNotContainsString('Pertamina Gas', $llms);
+        $this->assertStringContainsString('https://aligo.id/produk/delta-force-indonesia', $llms);
+        $this->assertStringContainsString('https://aligo.id/produk/delta-force', $llms);
     }
 }

@@ -42,9 +42,26 @@
     $seoBrandName = $seoCleanBrand === mb_strtoupper($seoCleanBrand, 'UTF-8') && mb_strlen($seoCleanBrand) > 4
         ? mb_convert_case(mb_strtolower($seoCleanBrand, 'UTF-8'), MB_CASE_TITLE, 'UTF-8')
         : $seoCleanBrand;
-    $seoAreaServed = $category->country_code === 'GLOBAL'
+    $seoCountryNames = [
+        'ID' => 'Indonesia',
+        'MY' => 'Malaysia',
+        'SG' => 'Singapore',
+        'TH' => 'Thailand',
+        'JP' => 'Japan',
+        'KR' => 'South Korea',
+        'PH' => 'Philippines',
+        'VN' => 'Vietnam',
+        'BR' => 'Brazil',
+        'US' => 'United States',
+        'TR' => 'Turkey',
+        'CN' => 'China',
+        'HK' => 'Hong Kong',
+        'TW' => 'Taiwan',
+    ];
+    $seoCode = strtoupper((string) ($category->country_code ?: 'ID'));
+    $seoAreaServed = $seoCode === 'GLOBAL'
         ? 'Global'
-        : ['@type' => 'Country', 'name' => $category->country_code ?: 'ID'];
+        : ['@type' => 'Country', 'name' => $seoCountryNames[$seoCode] ?? $seoCode];
 @endphp
 
 @push('head')

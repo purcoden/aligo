@@ -56,7 +56,7 @@
                     'serviceType' => 'API Top Up Host to Host (H2H) Game dan Produk Digital',
                     'description' => $h2hDescription,
                     'url' => $h2hCanonical,
-                    'areaServed' => 'ID',
+                    'areaServed' => ['@type' => 'Country', 'name' => 'Indonesia'],
                     'provider' => [
                         '@type' => 'Organization',
                         '@id' => route('storefront.home') . '#organization',

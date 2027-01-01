@@ -10,11 +10,12 @@ Katalog, ketersediaan stok, nominal, dan harga bersifat dinamis mengikuti data s
 
 Struktur katalog storefront ALIGO terdiri dari:
 
-- **Top Up Game:** Mobile Legends (Diamond & Weekly Diamond Pass), Free Fire, PUBG Mobile, Valorant, Honor of Kings, Genshin Impact, Honkai: Star Rail, Magic Chess, Call of Duty Mobile, Arena of Valor, Zenless Zone Zero, Blood Strike, FC Mobile, Delta Force, Eggy Party, Super Sus, Stumble Guys, dan game lainnya yang aktif di katalog.
+- **Top Up Game:** Mobile Legends (Diamond & Weekly Diamond Pass), Free Fire, PUBG Mobile, Valorant, Honor of Kings, Genshin Impact, Honkai: Star Rail, Magic Chess, Call of Duty Mobile, Arena of Valor, Zenless Zone Zero, Blood Strike, FC Mobile, Delta Force (Garena Indonesia & Global), Eggy Party, Super Sus, Stumble Guys, dan game lainnya yang aktif di katalog.
+- **Katalog Global & Regional:** Game yang memiliki pembatasan region top up dipisahkan secara eksplisit — produk berikon bola dunia (**Mobile Legends Global**, **PUBG Mobile Global**, **Free Fire Global**, dan **Delta Force Global**) untuk akun jalur Global, produk berbendera negara (MY, SG, TH, JP, dll.) untuk region negara terkait, dan produk tanpa ikon globe/bendera untuk akun Indonesia atau game lintas region tanpa region-lock.
 - **Internet & Pulsa:** Satu halaman per operator seluler (**Telkomsel**, **Indosat**, **XL**, **AXIS**, **TRI**, **Smartfren**, dan **by.U**) yang memisahkan tab **Pulsa** (isi ulang pulsa reguler) dan tab **Paket Data** (kuota internet).
 - **Token Listrik PLN Prabayar:** Pengisian token listrik prabayar 20 digit untuk meteran kWh prabayar.
 - **E-Wallet:** Isi saldo DANA, OVO, GoPay, ShopeePay, dan LinkAja.
-- **Voucher & Layanan Digital:** Steam Wallet (IDR), Razer Gold, Garena, Google Play Indonesia, UniPin Voucher, Alfamart Voucher, Indomaret, Vidio, Spotify, K-Vision & GOL, dan Pertamina Gas.
+- **Voucher & Layanan Digital:** Steam Wallet (IDR), Razer Gold, Google Play Indonesia, Alfamart Voucher, Indomaret, Vidio, K-Vision & GOL, serta voucher digital lain yang aktif di katalog.
 
 Hanya produk yang tampil aktif di katalog https://aligo.id/ yang ditawarkan.
 
@@ -57,8 +58,11 @@ Biaya layanan metode pembayaran ditampilkan secara terpisah dan transparan pada 
 
 ### Halaman Produk Utama
 - [Top Up Mobile Legends](https://aligo.id/produk/mobile-legends)
+- [Top Up Mobile Legends Global](https://aligo.id/produk/mobile-legends-global)
 - [Top Up Free Fire](https://aligo.id/produk/free-fire)
 - [Top Up PUBG Mobile](https://aligo.id/produk/pubg-mobile)
+- [Top Up Delta Force (Garena Indonesia)](https://aligo.id/produk/delta-force-indonesia)
+- [Top Up Delta Force Global](https://aligo.id/produk/delta-force)
 - [Top Up Valorant](https://aligo.id/produk/valorant)
 - [Top Up Honor of Kings](https://aligo.id/produk/honor-of-kings)
 - [Beli Token Listrik PLN Prabayar](https://aligo.id/produk/pln)
