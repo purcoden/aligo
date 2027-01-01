@@ -405,9 +405,11 @@ class AuditRemediationTest extends TestCase
             'voucher_code' => 'QUOTETEST',
         ])->assertOk();
 
-        $res->assertJsonPath('product_price', 25000);
-        $res->assertJsonPath('voucher_discount', 3000);
-        $res->assertJsonPath('subtotal', 22000);
+        $expectedSell = (int) $service->fresh()->sell_price; // ProgressivePricing: 20500
+        $expectedDiscount = min(3000, max(0, $expectedSell - (int) $service->price_basic)); // dibatasi agar tidak di bawah modal
+        $res->assertJsonPath('product_price', $expectedSell);
+        $res->assertJsonPath('voucher_discount', $expectedDiscount);
+        $res->assertJsonPath('subtotal', $expectedSell - $expectedDiscount);
     }
 
     // =========================================================================

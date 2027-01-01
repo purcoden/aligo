@@ -76,7 +76,7 @@ class DigiflazzClient
         $filters = array_filter(array_intersect_key($filters, array_flip(['category', 'brand', 'type', 'code'])), fn ($v) => $v !== null && $v !== '');
         ksort($filters);
 
-        $cache = Cache::store('file');
+        $cache = Cache::store();
         $set = $this->pricelistCredentialSet();
         $key = 'digiflazz:pricelist:' . $set . ':' . md5($this->credentials($set)['username'] . json_encode($filters));
         $configuredTtl = max(0, (int) config('digiflazz.pricelist_cache_seconds', 300));
@@ -307,7 +307,7 @@ class DigiflazzClient
     {
         $set = $this->pricelistCredentialSet();
         $key = 'digiflazz:pricelist:' . $set . ':' . md5($this->credentials($set)['username'] . json_encode([]));
-        $hit = Cache::store('file')->get($key);
+        $hit = Cache::store()->get($key);
 
         return is_array($hit) && isset($hit['at']) ? (int) $hit['at'] : null;
     }
@@ -326,7 +326,7 @@ class DigiflazzClient
 
         $set = $this->pricelistCredentialSet();
         $key = 'digiflazz:pricelist:' . $set . ':' . md5($this->credentials($set)['username'] . json_encode([]));
-        $hit = Cache::store('file')->get($key);
+        $hit = Cache::store()->get($key);
 
         if (!is_array($hit)) {
             return null;

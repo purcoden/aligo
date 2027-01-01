@@ -36,6 +36,7 @@ class PromotionalDiscountDisplayTest extends TestCase
         foreach ($prices as $idx => $sell) {
             $svc = new VipService();
             $svc->id = $idx + 100;
+            $svc->status = 'available';
             $svc->sell_price = $sell;
 
             $promo = PromotionalDiscountDisplay::forService($svc);
@@ -56,6 +57,7 @@ class PromotionalDiscountDisplayTest extends TestCase
         // Simulasi modal naik & turun melintasi batas tier Rp5.000 (step Rp10 <-> Rp50)
         $svc = new VipService();
         $svc->id = 42;
+        $svc->status = 'available';
 
         $svc->sell_price = ProgressivePricing::calculateSellPrice(4840, 'free-fire'); // 4.940 (step 10)
         $promoLow = PromotionalDiscountDisplay::forService($svc);

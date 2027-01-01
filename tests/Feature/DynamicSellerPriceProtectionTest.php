@@ -52,7 +52,7 @@ class DynamicSellerPriceProtectionTest extends TestCase
             'cache.stores.file.path' => sys_get_temp_dir() . '/aligo-price-prot-test-' . static::class,
         ]);
 
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Cache::flush();
         Mail::fake();
 
@@ -691,7 +691,7 @@ class DynamicSellerPriceProtectionTest extends TestCase
         $this->assertSame(1, $txCalls);
 
         // 3. Harga naik KEDUA KALINYA saat admin klik LANJUTKAN (92.470 -> 92.600, RC 69 lagi!)
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         $stage = 2;
         $livePricelistPrice = 92470;
 
@@ -707,7 +707,7 @@ class DynamicSellerPriceProtectionTest extends TestCase
         $this->assertGreaterThanOrEqual(3, count((array) data_get($held->meta, 'price_decision_history', [])));
 
         // 4. Admin menyetujui harga baru 92.600 dengan confirm_loss=true -> Pending -> Webhook Sukses + Webhook Ganda idempoten!
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         $stage = 3;
         $livePricelistPrice = 92600;
 

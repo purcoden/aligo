@@ -27,7 +27,7 @@ class DigiflazzClientTest extends TestCase
             'digiflazz.retry_sleep_ms' => 0,
         ]);
         config(['cache.stores.file.path' => sys_get_temp_dir() . '/favor-test-cache-' . static::class]);
-        Cache::store('file')->flush();
+        Cache::store()->flush();
     }
 
     public function test_balance_sends_documented_signature_and_parses_data(): void

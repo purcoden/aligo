@@ -32,14 +32,14 @@ class DigiflazzSyncRunner
     /** @return array{attempts: int, retry_after: int, reason: string, scheduled_at: int}|null */
     public function pendingRetry(): ?array
     {
-        $state = Cache::store('file')->get(self::RETRY_CACHE_KEY);
+        $state = Cache::store()->get(self::RETRY_CACHE_KEY);
 
         return is_array($state) ? $state : null;
     }
 
     public function clearPendingRetry(): void
     {
-        Cache::store('file')->forget(self::RETRY_CACHE_KEY);
+        Cache::store()->forget(self::RETRY_CACHE_KEY);
     }
 
     /**
@@ -70,7 +70,7 @@ class DigiflazzSyncRunner
 
     private function scheduleRetry(string $reason, int $delaySeconds): void
     {
-        $cache = Cache::store('file');
+        $cache = Cache::store();
         $existing = $this->pendingRetry();
         $attempts = (int) ($existing['attempts'] ?? 0) + 1;
 

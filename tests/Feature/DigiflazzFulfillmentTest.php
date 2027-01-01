@@ -43,7 +43,7 @@ class DigiflazzFulfillmentTest extends TestCase
             'vipayment.enabled' => false,
             'cache.stores.file.path' => sys_get_temp_dir() . '/favor-test-cache-' . static::class,
         ]);
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Cache::flush();
     }
 

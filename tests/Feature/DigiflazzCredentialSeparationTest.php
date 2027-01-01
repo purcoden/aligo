@@ -22,7 +22,7 @@ class DigiflazzCredentialSeparationTest extends TestCase
             'digiflazz.pricelist_credentials' => 'production',
         ]);
         config(['cache.stores.file.path' => sys_get_temp_dir() . '/favor-test-cache-' . static::class]);
-        Cache::store('file')->flush();
+        Cache::store()->flush();
     }
 
     public function test_pricelist_uses_production_credentials_while_balance_uses_development(): void

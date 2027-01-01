@@ -52,6 +52,7 @@
     };
 
     $meta = $transaction->meta ?? [];
+    $fmtPay = static fn (int $amount): string => 'Rp ' . number_format($amount, 0, ',', '.');
 @endphp
 
 @section('content')

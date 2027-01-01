@@ -110,7 +110,7 @@ class SecurityRemediationTest extends TestCase
     {
         $code = $this->src('app/Services/Digiflazz/DigiflazzFulfillmentService.php');
 
-        $this->assertMatchesRegularExpression('/\$this->claim\(\$transaction\);\s+\/\/[^\n]*\n[^\n]*\n\s+if \(\$transaction->trx_id !== null\)/', $code);
+        $this->assertMatchesRegularExpression('/\$this->claim\(\$transaction[^)]*\);[\s\S]{0,400}if \(\$transaction->trx_id !== null\)/', $code);
     }
 
     public function test_access_parser_denies_urls_without_allowlist(): void

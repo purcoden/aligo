@@ -28,7 +28,6 @@ class DigiflazzPriceSyncAndRetryTest extends TestCase
             'digiflazz.credentials.development.api_key' => 'dev-key',
             'digiflazz.pricelist_cache_seconds' => 300,
         ]);
-        Cache::store('file')->flush();
         Cache::flush();
     }
 
@@ -161,13 +160,13 @@ class DigiflazzPriceSyncAndRetryTest extends TestCase
         $this->assertNull($runner->runIfRetryDue());
 
         // 3. Simulasikan waktu cooldown sudah lewat & API Digiflazz kembali normal
-        Cache::store('file')->put(DigiflazzSyncRunner::RETRY_CACHE_KEY, [
+        Cache::store()->put(DigiflazzSyncRunner::RETRY_CACHE_KEY, [
             'attempts' => 1,
             'retry_after' => time() - 5,
             'reason' => 'rc_83',
             'scheduled_at' => time() - 320,
         ], 3600);
-        Cache::store('file')->forget('digiflazz:pricelist:failed:development');
+        Cache::store()->forget('digiflazz:pricelist:failed:development');
 
         $exit = Artisan::call('digiflazz:sync-catalog', ['--apply' => true, '--if-retry-due' => true]);
         $this->assertSame(0, $exit);

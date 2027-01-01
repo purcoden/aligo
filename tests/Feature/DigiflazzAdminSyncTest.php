@@ -32,7 +32,7 @@ class DigiflazzAdminSyncTest extends TestCase
             'cache.stores.file.path' => sys_get_temp_dir() . '/favor-test-cache-' . static::class,
             'vipayment.not_sellable' => [],
         ]);
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Cache::flush();
     }
 
@@ -48,7 +48,7 @@ class DigiflazzAdminSyncTest extends TestCase
 
     private function fakeCatalog(array $items): void
     {
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['api.digiflazz.com/v1/price-list' => Http::response(['data' => $items])]);
     }
@@ -198,7 +198,7 @@ class DigiflazzAdminSyncTest extends TestCase
 
     public function test_provider_error_is_recorded_safely_without_credentials(): void
     {
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['*' => Http::response(['data' => ['rc' => '83', 'message' => 'limit']], 200)]);
 
@@ -325,7 +325,7 @@ class DigiflazzAdminSyncTest extends TestCase
     public function test_sync_failure_is_shown_to_admin_without_leaking_anything(): void
     {
         $admin = $this->admin(['can_view' => 1, 'can_create' => 1, 'can_edit' => 1, 'can_delete' => 1]);
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['*' => Http::response(['data' => ['rc' => '41', 'message' => 'Signature salah']], 400)]);
 

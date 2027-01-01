@@ -126,7 +126,8 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame(VipTransaction::PAY_UNPAID, $t->payment_status);
         $this->assertNotSame('success', $t->status);
-        $this->assertGreaterThanOrEqual(20000, (int) $t->sell_price);
+        $this->assertSame((int) $this->service->fresh()->sell_price, (int) $t->sell_price);
+        $this->assertGreaterThan((int) $this->service->price_basic, (int) $t->sell_price);
         $this->assertNull($t->trx_id);
         $this->assertNull($t->paid_at);
     }

@@ -39,7 +39,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
             'vipayment.not_sellable' => [],
         ]);
 
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Cache::flush();
     }
 
@@ -68,7 +68,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
     /** @param array<int, array<string, mixed>> $items */
     private function fakeDigiflazzCatalog(array $items): void
     {
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Http::swap(new Factory);
         Http::fake([
             'api.digiflazz.com/v1/price-list' => Http::response(['data' => $items], 200),
@@ -253,7 +253,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
             ->assertJsonPath('summary.unchanged', 2);
 
         // Kegagalan API Digiflazz tidak merusak katalog lama
-        Cache::store('file')->flush();
+        Cache::store()->flush();
         Http::swap(new Factory);
         Http::fake([
             'api.digiflazz.com/v1/price-list' => Http::response(['data' => ['rc' => '99', 'message' => 'Gangguan server']], 503),
