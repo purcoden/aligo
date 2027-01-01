@@ -189,7 +189,7 @@
         .ag-art-figure {
             margin: 0;
             width: 100%;
-            aspect-ratio: 16 / 9;
+            max-width: 100%;
             border-radius: 12px;
             overflow: hidden;
             background: #121721;
@@ -197,14 +197,52 @@
         }
         .ag-art-figure img {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
+            height: auto;
+            max-width: 100%;
             display: block;
         }
         .ag-art-body {
             font-size: 16px;
             line-height: 1.8;
             color: #E2E8F0;
+            overflow-wrap: break-word;
+        }
+        .ag-art-body img {
+            width: 100%;
+            height: auto;
+            max-width: 100%;
+            object-fit: contain;
+            border-radius: 10px;
+            display: block;
+            margin: 16px 0;
+        }
+        .ag-art-body figure {
+            margin: 16px 0;
+            max-width: 100%;
+        }
+        .ag-art-body table {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-collapse: collapse;
+            margin: 16px 0 22px;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+        .ag-art-body th,
+        .ag-art-body td {
+            padding: 10px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            text-align: left;
+            vertical-align: top;
+        }
+        .ag-art-body th {
+            background: rgba(198, 198, 42, 0.12);
+            color: #FFFFFF;
+            font-weight: 700;
+            white-space: nowrap;
         }
         .ag-art-body p { margin: 0 0 20px; }
         .ag-art-body h2 {
@@ -293,7 +331,7 @@
         .ag-art-pop-card__media {
             flex: 0 0 40%;
             width: 40%;
-            aspect-ratio: 14 / 9;
+            aspect-ratio: 16 / 10;
             border-radius: 8px;
             overflow: hidden;
             background: #0F141C;
@@ -301,7 +339,7 @@
         .ag-art-pop-card__thumb {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
             display: block;
         }
         .ag-art-pop-card__meta {
@@ -414,7 +452,7 @@
         }
         .ag-art-rel-card__thumb {
             width: 100%;
-            aspect-ratio: 16 / 9;
+            aspect-ratio: 16 / 10;
             border-radius: 10px;
             overflow: hidden;
             margin-bottom: 12px;
@@ -423,7 +461,7 @@
         .ag-art-rel-card__thumb img {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
             display: block;
         }
         .ag-art-rel-card__cat {
