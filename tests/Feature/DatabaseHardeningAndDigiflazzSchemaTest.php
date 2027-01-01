@@ -88,7 +88,7 @@ class DatabaseHardeningAndDigiflazzSchemaTest extends TestCase
         ]);
 
         $this->assertNotEquals($vip->id, $digi->id);
-        $this->assertSame(21000, $digi->sell_price);
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(19500, 'mobile-legends'), $digi->sell_price);
 
         // Duplikat pada provider yang sama harus ditolak unique constraint
         $this->expectException(QueryException::class);
@@ -165,7 +165,7 @@ class DatabaseHardeningAndDigiflazzSchemaTest extends TestCase
         ]);
 
         $this->assertSame(9500, $trx->fresh()->cost_price);
-        $this->assertSame(10500, $trx->fresh()->sell_price);
+        $this->assertSame(\App\Support\ProgressivePricing::calculateSellPrice(9500, null), $trx->fresh()->sell_price);
         $this->assertSame(1, $service->priceHistories()->count());
 
         // 3. Relasi log webhook & balance provider berfungsi

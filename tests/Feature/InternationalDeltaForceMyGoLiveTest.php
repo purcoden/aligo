@@ -174,7 +174,7 @@ class InternationalDeltaForceMyGoLiveTest extends TestCase
         $tx = VipTransaction::latest('id')->first();
         $this->assertNotNull($tx);
         $this->assertSame('MY', data_get($tx->meta, 'currency_snapshot.country_code'));
-        $this->assertSame(5030, (int) $tx->sell_price);
+        $this->assertSame(5000, (int) $tx->sell_price); // 4926 + Rp70 = 4996 -> ceil10 = 5000
         $this->assertSame((int) $tx->payment_amount, $capturedAmount);
 
         $snapshot = $tx->meta['currency_snapshot'] ?? null;
@@ -182,10 +182,11 @@ class InternationalDeltaForceMyGoLiveTest extends TestCase
         $this->assertSame('MYR', $snapshot['currency_code']);
         $this->assertSame((int) $tx->payment_amount, (int) $snapshot['idr_total_amount']);
 
-        // Payment page shows RM and hides IDR gateway billing box for international customer
+        // Payment page shows official IDR total + MYR informational estimate
         $payPage = $this->get(route('storefront.payment.show', ['transaction' => $tx->reference]));
         $payPage->assertStatus(200);
-        $payPage->assertSee('RM ');
+        $payPage->assertSee('data-estimate-currency="MYR"', false);
+        $payPage->assertSee('RM');
         $payPage->assertDontSee('Tagihan Gateway (IDR)');
 
         // Signed Duitku callback (HMAC-SHA256 v2) marks payment paid without altering currency_snapshot

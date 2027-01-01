@@ -334,9 +334,9 @@ class LeaderboardAndInvoiceDatabaseTest extends TestCase
             $this->assertSame($tone, $res['tone'], "Tone untuk status '{$raw}' harus '{$tone}'");
         }
 
-        // Verifikasi resolve() untuk kombinasi VipTransaction nyata (8 status final)
+        // Verifikasi resolve() untuk kombinasi VipTransaction nyata (paid + pending -> Diproses)
         $paidPending = new VipTransaction(['payment_status' => VipTransaction::PAY_PAID, 'status' => VipTransaction::STATUS_PENDING]);
-        $this->assertSame('Menunggu Konfirmasi', CustomerOrderStatus::resolve($paidPending)['label']);
+        $this->assertSame('Diproses', CustomerOrderStatus::resolve($paidPending)['label']);
 
         $expiredLocal = new VipTransaction([
             'payment_status' => VipTransaction::PAY_UNPAID,

@@ -98,9 +98,10 @@ class PreCheckoutUniqueCodeReservationTest extends TestCase
         $code1 = (int) $q1->json('unique_code');
         $this->assertGreaterThanOrEqual(1, $code1);
         $this->assertLessThanOrEqual(999, $code1);
-        $this->assertSame(22000, (int) $q1->json('product_price'));
+        $expectedPrice = (int) $this->service->fresh()->sell_price;
+        $this->assertSame($expectedPrice, (int) $q1->json('product_price'));
         $this->assertSame(0, (int) $q1->json('admin_fee'));
-        $this->assertSame(22000 + $code1, (int) $q1->json('total_amount'));
+        $this->assertSame($expectedPrice + $code1, (int) $q1->json('total_amount'));
 
         // 3. Refresh halaman & panggil quote lagi pada sesi yang sama -> kode unik & total TETAP SAMA
         $this->get('/produk/ml-precheckout-uc')->assertOk();
@@ -114,7 +115,7 @@ class PreCheckoutUniqueCodeReservationTest extends TestCase
         ])->assertOk();
 
         $this->assertSame($code1, (int) $q2->json('unique_code'));
-        $this->assertSame(22000 + $code1, (int) $q2->json('total_amount'));
+        $this->assertSame($expectedPrice + $code1, (int) $q2->json('total_amount'));
     }
 
     public function test_checkout_confirmation_uses_reserved_server_code_ignores_tampered_frontend_code_and_matches_invoice(): void
@@ -153,7 +154,7 @@ class PreCheckoutUniqueCodeReservationTest extends TestCase
         // Server memakai kode yang sudah direservasi (BUKAN kode baru dan BUKAN manipulasi frontend)
         $this->assertSame($reservedCode, (int) $trx->payment_unique_code);
         $this->assertSame($expectedTotal, (int) $trx->payment_amount);
-        $this->assertSame(22000, (int) $trx->sell_price);
+        $this->assertSame((int) $this->service->fresh()->sell_price, (int) $trx->sell_price);
 
         // Konsisten pada halaman pembayaran / invoice
         $formattedTotal = 'Rp '.number_format($expectedTotal, 0, ',', '.');

@@ -79,7 +79,8 @@ class VoucherSystemTest extends TestCase
     {
         $this->voucher();
 
-        $this->check()->assertOk()->assertJson(['valid' => true, 'code' => 'HEMAT10', 'discount' => 1200, 'price_before' => 12000, 'price_after' => 10800]);
+        // Modal 10.000 -> ProgressivePricing 10.200; diskon 10% (1.020) dibatasi margin Rp200 -> 10.000
+        $this->check()->assertOk()->assertJson(['valid' => true, 'code' => 'HEMAT10', 'discount' => 200, 'price_before' => 10200, 'price_after' => 10000]);
         $this->assertSame(0, VoucherRedemption::count());   // pratinjau tidak memakai voucher
     }
 
@@ -106,13 +107,16 @@ class VoucherSystemTest extends TestCase
 
     public function test_max_discount_cap_and_never_below_cost(): void
     {
+        // Gunakan modal 50.000 -> ProgressivePricing 51.500 (ruang margin 1.500) untuk uji cap 500 & batas modal
+        $this->service->update(['price_basic' => 50000]);
+
         $this->voucher(['code' => 'CAP', 'value' => 50, 'max_discount' => 500]);
-        $this->check(['code' => 'CAP'])->assertJson(['valid' => true, 'discount' => 500, 'price_after' => 11500]);
+        $this->check(['code' => 'CAP'])->assertJson(['valid' => true, 'discount' => 500, 'price_after' => 51000]);
 
-        $this->voucher(['code' => 'BIG', 'type' => 'fixed', 'value' => 9000]);   // jual 12.000, modal 10.000
-        $this->check(['code' => 'BIG'])->assertJson(['valid' => true, 'discount' => 2000, 'price_after' => 10000]);   // dibatasi sampai modal
+        $this->voucher(['code' => 'BIG', 'type' => 'fixed', 'value' => 9000]);   // jual 51.500, modal 50.000
+        $this->check(['code' => 'BIG'])->assertJson(['valid' => true, 'discount' => 1500, 'price_after' => 50000]);   // dibatasi sampai modal
 
-        $this->service->update(['margin_value' => 0]);   // jual = modal: tidak ada ruang
+        DB::table('vip_services')->where('id', $this->service->id)->update(['sell_price' => 50000, 'margin_value' => 0]);   // jual = modal: tidak ada ruang
         $this->check(['code' => 'BIG'])->assertJson(['valid' => false]);
     }
 
@@ -125,19 +129,19 @@ class VoucherSystemTest extends TestCase
         $res = $this->checkout()->assertStatus(201);
         $t = VipTransaction::where('reference', $res->json('data.reference'))->firstOrFail();
 
-        $this->assertSame(10800, $t->sell_price);                          // harga tersimpan SESUDAH potongan
-        $this->assertSame(10800, $res->json('data.amount'));
-        $this->assertSame(10800 + (int) $t->payment_fee, (int) $t->payment_amount - (int) ($t->payment_unique_code ?? 0));
+        $this->assertSame(10000, $t->sell_price);                          // harga tersimpan SESUDAH potongan (dibatasi modal)
+        $this->assertSame(10000, $res->json('data.amount'));
+        $this->assertSame(10000 + (int) $t->payment_fee, (int) $t->payment_amount - (int) ($t->payment_unique_code ?? 0));
         $this->assertSame('HEMAT10', data_get($t->meta, 'voucher.code'));
-        $this->assertSame(12000, data_get($t->meta, 'voucher.original_price'));
+        $this->assertSame(10200, data_get($t->meta, 'voucher.original_price'));
 
         $r = VoucherRedemption::firstOrFail();
         $this->assertSame($t->id, $r->vip_transaction_id);
-        $this->assertSame([1200, 12000, 10800], [$r->discount_amount, $r->original_amount, $r->final_amount]);
+        $this->assertSame([200, 10200, 10000], [$r->discount_amount, $r->original_amount, $r->final_amount]);
 
         // Perubahan katalog sesudahnya tidak mengubah pesanan yang sudah ada.
-        $this->service->update(['margin_value' => 50]);
-        $this->assertSame(10800, $t->fresh()->sell_price);
+        $this->service->update(['price_basic' => 15000]);
+        $this->assertSame(10000, $t->fresh()->sell_price);
     }
 
     public function test_one_use_per_email_even_with_gmail_dot_and_plus_tricks(): void
@@ -199,21 +203,21 @@ class VoucherSystemTest extends TestCase
 
         $this->voucher();
         $res = $this->checkout(['discount' => 99999, 'sell_price' => 1, 'amount' => 1])->assertStatus(201);
-        $this->assertSame(10800, VipTransaction::where('reference', $res->json('data.reference'))->value('sell_price'));
+        $this->assertSame(10000, VipTransaction::where('reference', $res->json('data.reference'))->value('sell_price'));
     }
 
     public function test_voucher_applies_on_the_server_price_and_keeps_the_price_guard(): void
     {
         $this->voucher(['type' => 'fixed', 'value' => 500]);
 
-        $this->check()->assertJson(['valid' => true, 'price_before' => 12000, 'price_after' => 11500]);
+        $this->check()->assertJson(['valid' => true, 'price_before' => 10200, 'price_after' => 10000]);
 
-        $res = $this->checkout(['expected_price' => 12000])->assertStatus(201);
+        $res = $this->checkout(['expected_price' => 10200])->assertStatus(201);
         $t = VipTransaction::where('reference', $res->json('data.reference'))->firstOrFail();
-        $this->assertSame(11500, $t->sell_price);
+        $this->assertSame(10000, $t->sell_price);
 
         // Harga yang dilihat pembeli sudah tidak sama dengan harga server: pesanan ditolak.
-        $this->checkout(['expected_price' => 10000])->assertStatus(422);
+        $this->checkout(['expected_price' => 9500])->assertStatus(422);
     }
 
     // ------------------------------------------------------------ database constraint, pelepasan, privasi

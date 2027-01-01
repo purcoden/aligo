@@ -168,12 +168,11 @@ class InternationalPaymentUiCrossBorderTest extends TestCase
             'country_code' => 'MY', 'region_badge' => 'Malaysia', 'is_active' => true,
         ]);
 
-        // Set negara aktif ke MY agar halaman produk menampilkan MYR
+        // Halaman produk tetap menggunakan Single-Currency IDR (aligo-rules)
         $this->postJson('/preferensi-negara', ['country' => 'MY'])->assertOk();
         $this->get('/produk/delta-force-garena-malaysia')
             ->assertOk()
-            ->assertSee('"code":"MYR"', false)
-            ->assertSee('"symbol":"RM"', false);
+            ->assertSee('"id":' . $dfSku->id, false);
 
         // Buka fulfillment sementara untuk tahap checkout -> charge Duitku
         config(['digiflazz.fulfillment_enabled' => true]);
@@ -235,12 +234,13 @@ class InternationalPaymentUiCrossBorderTest extends TestCase
         //    TIDAK boleh menampilkan "Tagihan Final Duitku (IDR)", "Tagihan Gateway (IDR)", atau "Rp " di UI pelanggan!
         $this->get('/pembayaran/' . $tx->reference)
             ->assertOk()
-            ->assertSee($snapBefore['display_total_label'])
+            ->assertSee('Rp ' . number_format($tx->payment_amount, 0, ',', '.'))
+            ->assertSee('data-estimate-currency="MYR"', false)
+            ->assertSee('Pembayaran tetap dalam IDR')
             ->assertSee('https://sandbox.duitku.com/qr/my-001')
             ->assertSee('qris-standard-note')
             ->assertDontSee('Tagihan Final Duitku (IDR)')
             ->assertDontSee('Tagihan Gateway (IDR)')
-            ->assertDontSee('Rp ' . number_format($tx->payment_amount, 0, ',', '.'))
             ->assertDontSee('qris-xborder-network')
             ->assertDontSee('duitnow-qr.svg');
 
@@ -350,9 +350,9 @@ class InternationalPaymentUiCrossBorderTest extends TestCase
         ]);
 
         $this->assertTrue(InternationalCurrency::isRateStale());
+        // Sesuai aligo-rules: estimasi FX otomatis disembunyikan (null) bila kurs stale/kedaluwarsa
         $snap = InternationalCurrency::buildOrderSnapshot('MY', 17400, 122, 17522);
-        $this->assertTrue((bool) ($snap['rate_is_stale'] ?? false));
-        $this->assertSame(17522, $snap['idr_total_amount']);
+        $this->assertNull($snap);
 
         config([
             'international_payment.rate_effective_at' => now()->subHours(2)->toIso8601String(),

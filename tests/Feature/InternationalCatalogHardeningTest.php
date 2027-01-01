@@ -116,18 +116,18 @@ class InternationalCatalogHardeningTest extends TestCase
             'country_code' => 'SG', 'region_badge' => 'Singapore', 'is_active' => true,
         ]);
 
-        // Kedua negara tampil dan menampilkan SKU Global, tanpa SKU ID
-        $this->get('/produk/pubg-mobile-malaysia')->assertOk()->assertSee('PUBG 60 UC Global')->assertDontSee('PUBG 60 UC Indonesia');
-        $this->get('/produk/pubg-mobile-singapore')->assertOk()->assertSee('PUBG 60 UC Global')->assertDontSee('PUBG 60 UC Indonesia');
+        // Kedua negara tampil dan menampilkan SKU Global (id = $gblSku->id), tanpa SKU ID ($idSku->id)
+        $this->get('/produk/pubg-mobile-malaysia')->assertOk()->assertSee('"id":' . $gblSku->id, false)->assertDontSee('"id":' . $idSku->id, false);
+        $this->get('/produk/pubg-mobile-singapore')->assertOk()->assertSee('"id":' . $gblSku->id, false)->assertDontSee('"id":' . $idSku->id, false);
         // Indonesia tidak bocor SKU Global
-        $this->get('/produk/pubg-mobile')->assertOk()->assertSee('PUBG 60 UC Indonesia')->assertDontSee('PUBG 60 UC Global');
+        $this->get('/produk/pubg-mobile')->assertOk()->assertSee('"id":' . $idSku->id, false)->assertDontSee('"id":' . $gblSku->id, false);
 
         // Jika mapping MY dinonaktifkan, kategori MY TIDAK boleh fallback ke services() meskipun service_category_id menunjuk ke MY!
         $mapMy->update(['is_active' => false]);
         $this->get('/produk/pubg-mobile-malaysia')->assertNotFound();
         $this->assertFalse(ServiceCategory::query()->storefront()->whereKey($pubgMy->id)->exists());
         // SG tetap hidup dan tidak terpengaruh!
-        $this->get('/produk/pubg-mobile-singapore')->assertOk()->assertSee('PUBG 60 UC Global');
+        $this->get('/produk/pubg-mobile-singapore')->assertOk()->assertSee('"id":' . $gblSku->id, false);
         $this->assertTrue(ServiceCategory::query()->storefront()->whereKey($pubgSg->id)->exists());
 
         // Coba injeksi SKU ID ke mapping SG: tidak boleh bocor karena country_scope != INTL
@@ -135,7 +135,7 @@ class InternationalCatalogHardeningTest extends TestCase
             'service_category_id' => $pubgSg->id, 'vip_service_id' => $idSku->id,
             'country_code' => 'SG', 'region_badge' => 'Singapore', 'is_active' => true,
         ]);
-        $this->get('/produk/pubg-mobile-singapore')->assertOk()->assertDontSee('PUBG 60 UC Indonesia');
+        $this->get('/produk/pubg-mobile-singapore')->assertOk()->assertDontSee('"id":' . $idSku->id, false);
     }
 
     public function test_digiflazz_sync_is_idempotent_preserves_country_mappings_and_isolates_off_and_unwhitelisted_intl_skus(): void
@@ -375,7 +375,7 @@ class InternationalCatalogHardeningTest extends TestCase
         ]);
         $resDf->assertCreated();
         $txDf = VipTransaction::where('reference', $resDf->json('data.reference'))->firstOrFail();
-        $this->assertSame(5030, $txDf->sell_price);
+        $this->assertSame(5000, $txDf->sell_price); // 4926 + Rp70 = 4996 -> ceil10 = 5000
         $this->assertSame('MY', data_get($txDf->meta, 'catalog_country_code'));
         $this->assertSame('delta-force-garena-malaysia', data_get($txDf->meta, 'catalog_category_slug'));
         $this->assertSame('9876543210', CustomerNoFormatter::format($txDf));

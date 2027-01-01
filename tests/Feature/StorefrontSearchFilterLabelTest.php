@@ -174,7 +174,7 @@ class StorefrontSearchFilterLabelTest extends TestCase
         $this->assertNotNull($item);
         $this->assertContains('mlbb', $item['keywords']);
         $this->assertContains('diamond ml', $item['keywords']);
-        $this->assertSame(['name', 'slug', 'kind', 'image', 'url', 'min_price', 'keywords'], array_keys($item));
+        $this->assertSame(['name', 'slug', 'kind', 'country_code', 'country_badge', 'image', 'url', 'min_price', 'keywords'], array_keys($item));
     }
 
     public function test_aliases_never_make_ineligible_categories_searchable_or_purchasable(): void

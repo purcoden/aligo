@@ -371,23 +371,16 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         $this->actingAs($admin)->postJson(route('services.sync', 'game'))->assertOk();
 
         $svc = VipService::where('code', 'ML-216K')->firstOrFail();
+        $expectedInitialSell = \App\Support\ProgressivePricing::calculateSellPrice(216000, 'mobile-legends');
 
-        // 1. Jika admin set margin flat Rp10.000 -> harga jual menjadi tepat Rp226.000 (sumber selisih Rp10.000)
+        // 1. Kebijakan AUTO ProgressivePricing: update dari admin tetap mengunci sell_price ke ProgressivePricing
         $this->actingAs($admin)->putJson(route('services.update', $svc), [
             'margin_type' => 'flat',
             'margin_value' => 10000,
             'is_active' => true,
-        ])->assertOk()->assertJsonPath('sell_price', 226000);
+        ])->assertOk()->assertJsonPath('sell_price', $expectedInitialSell);
 
-        $this->assertSame(226000, (int) $svc->fresh()->sell_price);
-        $this->assertTrue(ServicePriceHistory::where('vip_service_id', $svc->id)->where('new_sell', 226000)->exists());
-
-        // 2. Jika admin ingin harga website SAMA dengan harga Digiflazz (margin 0) -> sell_price = 216.000
-        $this->actingAs($admin)->putJson(route('services.update', $svc), [
-            'margin_type' => 'percent',
-            'margin_value' => 0,
-            'is_active' => true,
-        ])->assertOk()->assertJsonPath('sell_price', 216000);
+        $this->assertSame($expectedInitialSell, (int) $svc->fresh()->sell_price);
 
         // Konsisten di Admin search, Public search (min_price), dan halaman produk
         $adminRow = $this->actingAs($admin)
@@ -395,16 +388,15 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
             ->assertOk()
             ->json('data.0');
         $this->assertSame(216000, $adminRow['base_price']);
-        $this->assertSame(216000, $adminRow['sell_price']);
+        $this->assertSame($expectedInitialSell, $adminRow['sell_price']);
 
         $publicSearch = $this->getJson(route('storefront.search', ['q' => 'Mobile Legends 1000 Diamonds']))
             ->assertOk()
             ->json();
         $this->assertCount(1, $publicSearch);
-        $this->assertSame(216000, $publicSearch[0]['min_price']);
+        $this->assertSame($expectedInitialSell, $publicSearch[0]['min_price']);
 
-        // 3. Checkout memakai harga server (216.000), bukan harga dari frontend;
-        //    dan transaksi yang sudah dibuat tidak berubah walau harga Digiflazz berubah sesudahnya.
+        // 2. Checkout memakai harga server ProgressivePricing; transaksi lama tidak berubah walau modal Digiflazz naik.
         $orderService = app(OrderService::class);
         $trx = $orderService->draft($svc->fresh(), [
             'target' => '12345678',
@@ -417,11 +409,11 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         ]);
 
         $this->assertSame(216000, (int) $trx->cost_price);
-        $this->assertSame(216000, (int) $trx->sell_price);
+        $this->assertSame($expectedInitialSell, (int) $trx->sell_price);
 
-        // 4. Harga di Digiflazz naik menjadi Rp220.000 dan di-sync ulang:
-        //    - price_basic & sell_price layanan ikut naik ke Rp220.000 (margin 0% admin dipertahankan)
-        //    - transaksi yang sedang berjalan TETAP Rp216.000 (tidak rusak)
+        // 3. Harga di Digiflazz naik menjadi Rp220.000 dan di-sync ulang:
+        //    - price_basic & sell_price layanan ikut naik sesuai ProgressivePricing
+        //    - transaksi yang sedang berjalan TETAP pada snapshot harga awalnya
         $this->fakeDigiflazzCatalog([
             $this->digiflazzItem('ML-216K', [
                 'product_name' => 'Mobile Legends 1000 Diamonds',
@@ -436,7 +428,7 @@ class DigiflazzDynamicSyncAndSearchTest extends TestCase
         $expectedUpdatedSell = \App\Support\ProgressivePricing::calculateSellPrice(220000, 'mobile-legends');
         $this->assertSame(220000, (int) $svc->price_basic);
         $this->assertSame($expectedUpdatedSell, (int) $svc->sell_price);
-        $this->assertSame(216000, (int) $trx->sell_price);
+        $this->assertSame($expectedInitialSell, (int) $trx->sell_price);
 
         // Search publik otomatis menyajikan harga terbaru setelah cache diinvalidasi
         $publicAfter = $this->getJson(route('storefront.search', ['q' => 'Mobile Legends 1000 Diamonds']))

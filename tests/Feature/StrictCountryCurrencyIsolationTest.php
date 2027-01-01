@@ -65,14 +65,9 @@ class StrictCountryCurrencyIsolationTest extends TestCase
             $this->assertNotEmpty($m[1] ?? '', "product-data hilang untuk {$country}");
             $detail = json_decode($m[1], true);
 
-            if ($country === 'ID') {
-                $this->assertNull($detail['currency'], 'ID harus memiliki currency=null (IDR penuh)');
-                $this->assertNull($detail['paymentDisclaimer']);
-            } else {
-                $this->assertSame($spec['code'], $detail['currency']['code']);
-                $this->assertSame($spec['symbol'], $detail['currency']['symbol']);
-                $this->assertNull($detail['paymentDisclaimer']);
-            }
+            // Kebijakan Single-Currency IDR (aligo-rules): halaman produk selalu memakai IDR resmi (currency = null)
+            $this->assertNull($detail['currency'], 'Katalog produk selalu single-currency IDR (currency=null)');
+            $this->assertNull($detail['paymentDisclaimer']);
 
             // 3) Buat transaksi dengan snapshot terkunci untuk negara ini (backend tetap IDR 20650)
             $snap = $country === 'ID' ? null : InternationalCurrency::buildOrderSnapshot($country, 20500, 150, 20650);
@@ -118,36 +113,33 @@ class StrictCountryCurrencyIsolationTest extends TestCase
             $payMain = (string) ($mainMatch[1] ?? '');
             $this->assertNotSame('', $payMain);
 
-            // Verifikasi simbol mata uang aktif tampil & simbol negara lain TIDAK bocor
-            $expectedLabel = $country === 'ID' ? 'Rp 20.650' : $snap['display_total_label'];
-            $this->assertStringContainsString($expectedLabel, $payMain, "Label total {$country} tidak tampil di halaman pembayaran");
+            // Verifikasi tagihan resmi IDR selalu tampil & estimasi FX sesuai negara terkunci tanpa bocor mata uang asing lain
+            $this->assertStringContainsString('Rp 20.650', $payMain, 'Tagihan resmi IDR harus selalu tampil');
             $this->assertStringContainsString("https://sandbox.duitku.com/qr/iso-{$country}", $payMain, 'QRIS Duitku asli harus tetap utuh');
 
+            if ($country !== 'ID') {
+                $this->assertStringContainsString('data-estimate-currency="' . $spec['code'] . '"', $payMain);
+                $this->assertStringContainsString('Pembayaran tetap dalam IDR', $payMain);
+            } else {
+                $this->assertStringNotContainsString('data-role="pay-fx-estimate"', $payMain);
+            }
+
             foreach (self::COUNTRY_CURRENCIES as $otherCountry => $otherSpec) {
-                if ($otherCountry === $country) {
+                if ($otherCountry === $country || $otherCountry === 'ID') {
                     continue;
                 }
                 $this->assertStringNotContainsString(
-                    $otherSpec['symbol'] . ' ',
+                    'data-estimate-currency="' . $otherSpec['code'] . '"',
                     $payMain,
-                    "Kebocoran simbol {$otherSpec['symbol']} ({$otherCountry}) pada halaman pembayaran negara {$country}!"
+                    "Kebocoran estimasi {$otherSpec['code']} ({$otherCountry}) pada halaman pembayaran negara {$country}!"
                 );
             }
 
-            if ($country !== 'ID') {
-                $this->assertStringNotContainsString('Tagihan Final Duitku (IDR)', $payMain);
-                $this->assertStringNotContainsString('Tagihan Gateway (IDR)', $payMain);
-                $this->assertStringNotContainsString('Rupiah', $payMain);
-            }
-
-            // 5) Verifikasi halaman invoice publik (/invoices/cari) juga mematuhi isolasi mata uang terkunci
+            // 5) Verifikasi halaman invoice publik (/invoices/cari) tetap menampilkan nominal resmi IDR
             $invHtml = $this->get('/invoices/cari?reference=' . $tx->reference)->assertOk()->getContent();
             preg_match('/<main\b[^>]*>(.*?)<\/main>/s', $invHtml, $invMainMatch);
             $invMain = (string) ($invMainMatch[1] ?? $invHtml);
-            $this->assertStringContainsString($expectedLabel, $invMain, "Invoice {$country} harus menampilkan {$expectedLabel}");
-            if ($country !== 'ID') {
-                $this->assertStringNotContainsString('Rp 20.650', $invMain, "Invoice {$country} membocorkan Rp 20.650!");
-            }
+            $this->assertStringContainsString('Rp 20.650', $invMain, "Invoice {$country} harus menampilkan nominal resmi IDR");
         }
     }
 
@@ -208,10 +200,10 @@ class StrictCountryCurrencyIsolationTest extends TestCase
             preg_match('/<main\b[^>]*>(.*?)<\/main>/s', $payHtml, $m);
             $payMain = (string) ($m[1] ?? '');
 
-            $this->assertStringContainsString($snapMy['display_total_label'], $payMain);
-            $this->assertStringNotContainsString('¥ ', $payMain);
-            $this->assertStringNotContainsString('₩ ', $payMain);
-            $this->assertStringNotContainsString('Rp ', $payMain);
+            $this->assertStringContainsString('Rp 17.522', $payMain);
+            $this->assertStringContainsString('data-estimate-currency="MYR"', $payMain);
+            $this->assertStringNotContainsString('data-estimate-currency="JPY"', $payMain);
+            $this->assertStringNotContainsString('data-estimate-currency="KRW"', $payMain);
         }
     }
 }

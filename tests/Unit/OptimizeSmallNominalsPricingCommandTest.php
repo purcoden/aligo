@@ -10,10 +10,10 @@ class OptimizeSmallNominalsPricingCommandTest extends TestCase
 {
     public function test_progressive_tiers_and_rounding_match_spec(): void
     {
-        // <= 5.000: target Rp100, step Rp10
-        $this->assertSame(1500, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(1395)); // 1495 -> 1500
-        $this->assertSame(1680, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(1575)); // 1675 -> 1680
-        $this->assertSame(4940, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(4840)); // 4940 -> 4940
+        // <= 5.000: target Rp70 (aturan aktif SMALL_MIN_MARGIN=70), step Rp10
+        $this->assertSame(1470, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(1395)); // 1465 -> 1470
+        $this->assertSame(1650, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(1575)); // 1645 -> 1650
+        $this->assertSame(4910, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(4840)); // 4910 -> 4910
 
         // 5.001-10.000: target Rp200, step Rp50
         $this->assertSame(5750, OptimizeSmallNominalsPricingCommand::calculateTargetPrice(5525));  // 5725 -> 5750
@@ -62,10 +62,11 @@ class OptimizeSmallNominalsPricingCommandTest extends TestCase
                 $netReceived = $grossPaid - $duitkuCut;
                 $netProfit = $netReceived - $cost;
 
+                $minExpectedProfit = $cost <= 5000 ? 70 : 100;
                 $this->assertGreaterThanOrEqual(
-                    100,
+                    $minExpectedProfit,
                     $netProfit,
-                    "Net profit < Rp100 pada {$group}/{$method} untuk cost={$cost}, sell={$sellPrice}"
+                    "Net profit < Rp{$minExpectedProfit} pada {$group}/{$method} untuk cost={$cost}, sell={$sellPrice}"
                 );
             }
         }

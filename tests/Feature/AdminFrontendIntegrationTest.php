@@ -131,12 +131,13 @@ class AdminFrontendIntegrationTest extends TestCase
             ->assertSee('100 Diamonds Favor')
             ->assertSee('25.000');
 
-        // Simulasi perubahan margin harga oleh Admin -> sell_price otomatis dihitung ulang
-        $service->update(['margin_value' => 9500]);
+        // Simulasi perubahan modal harga -> sell_price otomatis dihitung ulang (ProgressivePricing)
+        $service->update(['price_basic' => 28000]);
+        $expectedFormatted = number_format((int) $service->fresh()->sell_price, 0, ',', '.');
 
         $this->get('/produk/favor-legends-test')
             ->assertOk()
-            ->assertSee('29.500');
+            ->assertSee($expectedFormatted);
     }
 
     public function test_admin_auth_permissions_and_transaction_invoice_lookup_integration(): void

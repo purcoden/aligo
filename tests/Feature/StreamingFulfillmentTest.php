@@ -44,7 +44,7 @@ class StreamingFulfillmentTest extends TestCase
         $hokSvc = new VipService(['service_category_id' => 22, 'code' => 'hok16', 'name' => 'Honor of Kings 16 Tokens', 'kind' => VipService::KIND_GAME]);
 
         $this->assertSame(FulfillmentResultType::TOKEN, $mapping->resolve($plnSvc)->type);
-        $this->assertSame(FulfillmentResultType::ASSISTED, $mapping->resolve($tapcashSvc)->type);
+        $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($tapcashSvc)->type); // TAPCASH #65 sudah dihapus dari config aktif
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($ffSvc)->type);
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($isakuSvc)->type);
         $this->assertSame(FulfillmentResultType::STATUS_ONLY, $mapping->resolve($hokSvc)->type);
@@ -127,7 +127,7 @@ class StreamingFulfillmentTest extends TestCase
         $wetvSell = ProgressivePricing::calculateSellPrice(3877, 'wetv');
 
         $this->assertSame(12900, $vidioSell);
-        $this->assertSame(3980, $wetvSell);
+        $this->assertSame(3950, $wetvSell); // 3877 + Rp70 = 3947 -> ceil10 = 3950
         $this->assertGreaterThan(12510, $vidioSell);
         $this->assertGreaterThan(3877, $wetvSell);
     }

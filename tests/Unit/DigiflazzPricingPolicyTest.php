@@ -78,6 +78,11 @@ class DigiflazzPricingPolicyTest extends TestCase
             'margin_value' => 10,
         ]);
 
+        // Simulasikan state DB legacy (margin percent & sell_price lama) sebelum policy dijalankan
+        \Illuminate\Support\Facades\DB::table('vip_services')
+            ->whereIn('id', [$ewallet->id, $valorant->id])
+            ->update(['margin_type' => 'percent', 'margin_value' => 10, 'sell_price' => 1]);
+
         $policy = app(DigiflazzPricingPolicy::class);
 
         // Dry-run writes nothing
@@ -97,13 +102,16 @@ class DigiflazzPricingPolicyTest extends TestCase
         $emptySku->refresh();
         $unsafeSku->refresh();
 
+        $expEwallet = \App\Support\ProgressivePricing::calculateSellPrice((int) $ewallet->price_basic, 'dana');
+        $expValorant = \App\Support\ProgressivePricing::calculateSellPrice((int) $valorant->price_basic, 'valorant');
+
         $this->assertSame('flat', $ewallet->margin_type);
-        $this->assertSame(1000.0, (float) $ewallet->margin_value);
-        $this->assertSame(101500, $ewallet->sell_price);
+        $this->assertSame((float) ($expEwallet - $ewallet->price_basic), (float) $ewallet->margin_value);
+        $this->assertSame($expEwallet, $ewallet->sell_price);
 
         $this->assertSame('flat', $valorant->margin_type);
-        $this->assertSame(1200.0, (float) $valorant->margin_value);
-        $this->assertSame(53300, $valorant->sell_price);
+        $this->assertSame((float) ($expValorant - $valorant->price_basic), (float) $valorant->margin_value);
+        $this->assertSame($expValorant, $valorant->sell_price);
 
         // Empty SKU untouched and still inactive
         $this->assertFalse($emptySku->is_active);

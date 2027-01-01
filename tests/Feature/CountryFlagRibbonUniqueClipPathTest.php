@@ -22,14 +22,12 @@ class CountryFlagRibbonUniqueClipPathTest extends TestCase
             . View::make('store.partials.country-flag-badge', ['category' => $jp])->render()
             . View::make('store.partials.country-flag-badge', ['category' => $jp])->render();
 
-        preg_match_all('/<clipPath\s+id="([^"]+)"/', $html, $matches);
-        $ids = $matches[1] ?? [];
+        $this->assertSame(3, substr_count($html, 'aligo-flag-circle--jp'));
+        $this->assertSame(3, substr_count($html, 'data-country-code="JP"'));
+        $this->assertSame(3, substr_count($html, 'aligo-flag-circle__svg'));
+        $this->assertStringNotContainsString('<clipPath', $html, 'Circular flag badge must not rely on conflicting SVG clipPath IDs.');
 
-        $this->assertCount(3, $ids);
-        $this->assertCount(3, array_unique($ids), 'Every rendered ribbon must have a unique SVG clipPath ID.');
-        $this->assertStringContainsString('clip-path: polygon(0 0, 100% 0, 0 100%)', $html);
-
-        // Indonesia category must never render a flag ribbon
+        // Indonesia category must never render a flag badge
         $idCat = new ServiceCategory([
             'country_code' => null,
             'name'         => 'MOBILE LEGENDS',

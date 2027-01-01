@@ -41,9 +41,8 @@ class FulfillmentMappingTest extends TestCase
     public static function cases(): array
     {
         return [
-            // Katalog ALIGO aktual (config/fulfillment_results.php & fulfillment-rules.md)
+            // Katalog ALIGO aktual (config/fulfillment_results.php & fulfillment-rules.md; TAPCASH BNI #65 sudah dihapus)
             'PLN prabayar (cat 27)'  => [27, 'PLN100', 'PLN 100.000', 'prepaid', T::TOKEN],
-            'TAPCASH BNI (cat 65)'   => [65, 'TAPCASH100', 'TAPCASH BNI 100.000', 'prepaid', T::ASSISTED],
             'Vidio S01 (ACCESS)'     => [67, 'pre37481333', 'Vidio Platinum 30 Hari', 'prepaid', T::ACCESS],
             'WeTV 3B S02 (CODE)'     => [68, 'pre37481359', 'WeTV VIP 3 Bulan', 'prepaid', T::CODE],
             'WeTV 12B S02 (CODE)'    => [68, 'pre37481360', 'WeTV VIP 12 Bulan', 'prepaid', T::CODE],
@@ -93,10 +92,6 @@ class FulfillmentMappingTest extends TestCase
         $vidio = (new FulfillmentMapping())->resolve($this->service(67, 'pre37481333', 'Vidio Platinum 30 Hari', 'prepaid'));
         $this->assertSame(T::ACCESS, $vidio->type);
         $this->assertSame(['vidio.com'], $vidio->hostAllow);
-
-        $tapcash = (new FulfillmentMapping())->resolve($this->service(65, 'TAPCASH100', 'TAPCASH BNI 100.000', 'prepaid'));
-        $this->assertSame(T::ASSISTED, $tapcash->type);
-        $this->assertNotEmpty($tapcash->steps());
 
         // Default-deny LINK: URL tanpa host_allow ditolak extractor.
         $linkDecision = new \App\Services\Fulfillment\MappingDecision(T::LINK, 'TEST-LINK', null, []);
@@ -163,7 +158,8 @@ class FulfillmentMappingTest extends TestCase
         $this->assertSame('ready', $token['state']);
         $this->assertSame('1234-5678-9012-3456-7890', $token['payload']['token']);
 
-        $assisted = $x->extract($m->resolve($this->service(65, 'TAPCASH100', 'TAPCASH BNI 100.000', 'prepaid')), 'apa pun dari provider');
+        $assistedDecision = new \App\Services\Fulfillment\MappingDecision(T::ASSISTED, 'TEST-ASSISTED', null, [], ['Langkah uji']);
+        $assisted = $x->extract($assistedDecision, 'apa pun dari provider');
         $this->assertSame('ready', $assisted['state']);
         $this->assertSame([], $assisted['payload'], 'ASSISTED tanpa extract tidak membawa isi note');
     }

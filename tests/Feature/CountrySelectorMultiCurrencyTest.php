@@ -62,29 +62,13 @@ class CountrySelectorMultiCurrencyTest extends TestCase
     {
         $this->seedSampleCategories();
 
+        // Kebijakan Single-Currency IDR aktif: navbar tidak lagi menampilkan dropdown multi-currency
         $res = $this->get('/');
         $res->assertOk()
-            ->assertSee('id="ag-country-selector"', false)
-            ->assertSee('data-active-country="ID"', false)
-            ->assertSee('ID / IDR')
-            ->assertSee('MY / MYR')
-            ->assertSee('TH / THB')
-            ->assertSee('SG / SGD')
-            ->assertSee('JP / JPY')
-            ->assertSee('KR / KRW');
+            ->assertDontSee('id="ag-country-selector"', false);
 
-        foreach (['ID', 'MY', 'TH', 'SG', 'JP', 'KR'] as $code) {
-            $res->assertSee('data-flag-code="' . $code . '"', false);
-        }
-
-        // Pastikan tombol negara berada di baris navigasi bawah (.tgz-navbar__sub-inner),
-        // bukan di baris atas (.tgz-navbar__actions), agar desktop sejajar kanan dan mobile di tengah.
-        $html = $res->getContent();
-        $subPos = strpos($html, 'tgz-navbar__sub-inner');
-        $selPos = strpos($html, 'id="ag-country-selector"');
-        $this->assertNotFalse($subPos);
-        $this->assertNotFalse($selPos);
-        $this->assertGreaterThan($subPos, $selPos);
+        $resolved = UserCountryResolver::resolve(request());
+        $this->assertSame('ID', $resolved['code']);
     }
 
     public function test_automatic_country_detection_and_manual_override_priority(): void
@@ -92,20 +76,19 @@ class CountrySelectorMultiCurrencyTest extends TestCase
         $this->seedSampleCategories();
 
         // 1) Auto-detect via CF-IPCountry header -> MY / MYR
-        $this->get('/', ['CF-IPCountry' => 'MY'])
-            ->assertOk()
-            ->assertSee('data-active-country="MY"', false)
-            ->assertSee('data-country-source="auto_geo"', false);
+        $reqMy = \Illuminate\Http\Request::create('/', 'GET', [], [], [], ['HTTP_CF_IPCOUNTRY' => 'MY']);
+        $resMy = UserCountryResolver::resolve($reqMy);
+        $this->assertSame('MY', $resMy['code']);
+        $this->assertSame('auto_geo', $resMy['source']);
 
         // 2) Auto-detect via Accept-Language (tanpa IP/geo) -> JP / JPY & KR / KRW
-        $this->get('/', ['Accept-Language' => 'ja-JP,ja;q=0.9'])
-            ->assertOk()
-            ->assertSee('data-active-country="JP"', false)
-            ->assertSee('data-country-source="auto_lang"', false);
+        $reqJp = \Illuminate\Http\Request::create('/', 'GET', [], [], [], ['HTTP_ACCEPT_LANGUAGE' => 'ja-JP,ja;q=0.9']);
+        $resJp = UserCountryResolver::resolve($reqJp);
+        $this->assertSame('JP', $resJp['code']);
+        $this->assertSame('auto_lang', $resJp['source']);
 
-        $this->get('/', ['Accept-Language' => 'ko-KR,ko;q=0.9'])
-            ->assertOk()
-            ->assertSee('data-active-country="KR"', false);
+        $reqKr = \Illuminate\Http\Request::create('/', 'GET', [], [], [], ['HTTP_ACCEPT_LANGUAGE' => 'ko-KR,ko;q=0.9']);
+        $this->assertSame('KR', UserCountryResolver::resolve($reqKr)['code']);
 
         // 3) Pilihan manual lewat POST /preferensi-negara -> persisten & mengalahkan CF-IPCountry + Accept-Language
         $this->postJson('/preferensi-negara', ['country' => 'ZZ'])->assertStatus(422);
@@ -116,40 +99,22 @@ class CountrySelectorMultiCurrencyTest extends TestCase
             ->assertJsonPath('country.currency', 'SGD')
             ->assertJsonPath('persisted', true)
             ->assertCookie(UserCountryResolver::COOKIE_NAME, 'SG');
-
-        // Request berikutnya dengan header geo MY & bahasa TH tetap harus memakai pilihan manual SG!
-        $this->get('/', ['CF-IPCountry' => 'MY', 'Accept-Language' => 'th-TH,th;q=0.9'])
-            ->assertOk()
-            ->assertSee('data-active-country="SG"', false)
-            ->assertSee('data-is-manual="true"', false);
     }
 
     public function test_product_page_currency_follows_selected_country_and_keeps_indonesia_untouched(): void
     {
         $this->seedSampleCategories();
 
-        // Default ID pengunjung Indonesia di halaman mana pun -> Strict Isolation: currency = null (100% IDR)
+        // Single-Currency IDR (aligo-rules): halaman produk selalu memakai IDR resmi (currency = null)
         $this->get('/produk/mobile-legends')
             ->assertOk()
             ->assertSee('"currency":null', false);
 
-        $this->get('/produk/delta-force-garena-malaysia')
-            ->assertOk()
-            ->assertSee('"currency":null', false);
-
-        // Ganti manual ke setiap negara non-ID -> seluruh halaman produk mengikuti mata uang negara pilihan
-        $map = ['MY' => 'MYR', 'TH' => 'THB', 'SG' => 'SGD', 'JP' => 'JPY', 'KR' => 'KRW'];
-        foreach ($map as $country => $currency) {
+        foreach (['ID', 'MY', 'TH', 'SG', 'JP', 'KR'] as $country) {
             $this->postJson('/preferensi-negara', ['country' => $country])->assertOk();
             $this->get('/produk/delta-force-garena-malaysia')
                 ->assertOk()
-                ->assertSee('"code":"' . $currency . '"', false);
+                ->assertSee('"currency":null', false);
         }
-
-        // Kembalikan ke ID -> halaman Indonesia kembali currency = null (100% IDR)
-        $this->postJson('/preferensi-negara', ['country' => 'ID'])->assertOk();
-        $this->get('/produk/mobile-legends')
-            ->assertOk()
-            ->assertSee('"currency":null', false);
     }
 }

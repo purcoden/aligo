@@ -171,7 +171,7 @@ class TransactionReadinessAuditTest extends TestCase
                     'statusCode'      => '00',
                     'merchantOrderId' => $req['merchantOrderId'],
                     'reference'       => 'DUITKU-REF-1001',
-                    'amount'          => '23800',
+                    'amount'          => '22500',
                 ], 200);
             }
 
@@ -208,9 +208,9 @@ class TransactionReadinessAuditTest extends TestCase
             'payment_channel' => 'bca',
         ])->assertOk()->json();
 
-        $this->assertSame(19800, $quote['product_price']);
+        $this->assertSame(18500, $quote['product_price']);
         $this->assertSame(4000, $quote['admin_fee']);
-        $this->assertSame(23800, $quote['total_amount']);
+        $this->assertSame(22500, $quote['total_amount']);
 
         // 3. Guest checkout
         $checkoutRes = $this->postJson('/checkout', [
@@ -222,7 +222,7 @@ class TransactionReadinessAuditTest extends TestCase
             'phone'           => '081234567890',
             'payment_group'   => VipTransaction::GROUP_VIRTUAL_ACCOUNT,
             'payment_channel' => 'bca',
-            'expected_price'  => 19800,
+            'expected_price'  => 18500,
             'idempotency_key' => 'e2e_readiness_key_0001',
         ])->assertStatus(201)->json();
 
@@ -231,20 +231,20 @@ class TransactionReadinessAuditTest extends TestCase
 
         $this->assertSame(VipTransaction::PAY_UNPAID, $trx->payment_status);
         $this->assertSame(VipTransaction::STATUS_UNPAID, $trx->status);
-        $this->assertSame(23800, (int) $trx->payment_amount);
+        $this->assertSame(22500, (int) $trx->payment_amount);
         $this->assertSame('DUITKU-REF-1001', data_get($trx->meta, 'duitku_reference'));
         $this->assertNull($trx->trx_id);
 
         // 4. Duitku callback marks paid & fulfills via Digiflazz
         $cbPayload = [
             'merchantCode'     => $this->merchantCode,
-            'amount'           => '23800',
+            'amount'           => '22500',
             'merchantOrderId'  => $trx->payment_reference,
             'reference'        => 'DUITKU-REF-1001',
             'paymentCode'      => 'BC',
             'resultCode'       => '00',
             'publisherOrderId' => 'PUB-1001',
-            'signature'        => $this->duitkuCallbackSignature('23800', $trx->payment_reference, 'DUITKU-REF-1001', 'BC', '00', 'PUB-1001'),
+            'signature'        => $this->duitkuCallbackSignature('22500', $trx->payment_reference, 'DUITKU-REF-1001', 'BC', '00', 'PUB-1001'),
         ];
 
         $this->post('/webhooks/duitku', $cbPayload)->assertOk()->assertJson(['success' => true]);
@@ -262,7 +262,7 @@ class TransactionReadinessAuditTest extends TestCase
         // 6. Late failed Duitku callback must NOT revert PAID status
         $lateFail = $cbPayload;
         $lateFail['resultCode'] = '01';
-        $lateFail['signature'] = $this->duitkuCallbackSignature('23800', $trx->payment_reference, 'DUITKU-REF-1001', 'BC', '01', 'PUB-1001');
+        $lateFail['signature'] = $this->duitkuCallbackSignature('22500', $trx->payment_reference, 'DUITKU-REF-1001', 'BC', '01', 'PUB-1001');
         $this->post('/webhooks/duitku', $lateFail)->assertOk();
         $this->assertSame(VipTransaction::PAY_PAID, $trx->fresh()->payment_status);
         $this->assertSame(VipTransaction::STATUS_SUCCESS, $trx->fresh()->status);
@@ -681,7 +681,7 @@ class TransactionReadinessAuditTest extends TestCase
             'phone'           => '081234567896',
             'payment_group'   => VipTransaction::GROUP_VIRTUAL_ACCOUNT,
             'payment_channel' => 'bca',
-            'expected_price'  => 19800,
+            'expected_price'  => 18500,
             'idempotency_key' => 'e2e_concurrent_idem_1',
         ];
 
