@@ -87,6 +87,13 @@ if (config('digiflazz.fulfillment_enabled')) {
         ->hourly()
         ->withoutOverlapping(15)
         ->runInBackground();
+
+    // Retry otomatis aman bila sync jam sebelumnya gagal (RC 83/cooldown/overlap/jaringan).
+    // Saat normal tanpa kegagalan, perintah ini hanya mengecek 1 cache key lalu exit <5ms.
+    Schedule::command('digiflazz:sync-catalog --apply --if-retry-due')
+        ->everyFiveMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground();
 }
 
 // Jaring pengaman STATUS PEMBAYARAN Duitku: callback yang hilang dipulihkan

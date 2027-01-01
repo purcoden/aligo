@@ -245,7 +245,20 @@ class DigiflazzCatalogSync
 
         $now = Carbon::now();
         $defaultMargin = config('digiflazz.default_margin');
-        $stats = ['created' => 0, 'updated' => 0, 'retired' => 0, 'categories' => 0, 'categories_activated' => 0, 'linked' => 0, 'price_history' => 0, 'reactivated' => 0];
+        $stats = [
+            'created' => 0,
+            'updated' => 0,
+            'retired' => 0,
+            'categories' => 0,
+            'categories_activated' => 0,
+            'linked' => 0,
+            'price_history' => 0,
+            'reactivated' => 0,
+            'price_up' => 0,
+            'price_down' => 0,
+            'sell_changed' => 0,
+            'sell_unchanged_rounding' => 0,
+        ];
         $this->newCategoryIds = [];
 
         VipService::$suppressCacheFlush = true;
@@ -316,10 +329,15 @@ class DigiflazzCatalogSync
                     }
 
                     // Terapkan sistem AUTO Progressive Pricing terpusat (Global, E-Wallet, Token PLN,
-                    // Indonesia & Internasional) agar perubahan modal otomatis mengikuti tier.
+                    // Indonesia & Internasional) untuk SETIAP perubahan modal (NAIK maupun TURUN).
                     if ((int) $svc->price_basic > 0) {
                         $progressiveSell = $svc->calculateProgressiveSellPrice();
-                        $progressiveMargin = max(0, $progressiveSell - (int) $svc->price_basic);
+                        if ($progressiveSell < (int) $svc->price_basic) {
+                            throw new \RuntimeException(
+                                "ProgressivePricing invariant violation pada SKU [{$sku}]: sell ({$progressiveSell}) < cost ({$svc->price_basic})."
+                            );
+                        }
+                        $progressiveMargin = $progressiveSell - (int) $svc->price_basic;
 
                         if ($svc->margin_type !== 'flat') {
                             $svc->margin_type = 'flat';
@@ -339,20 +357,37 @@ class DigiflazzCatalogSync
                         $svc->save();
                     }
 
+                    $newCost = (int) $svc->price_basic;
+                    $newSell = (int) $svc->sell_price;
+
                     if ($isNew) {
                         $stats['created']++;
-                    } elseif ($dirty || $oldSell !== (int) $svc->sell_price) {
+                    } elseif ($dirty || $oldSell !== $newSell) {
                         $stats['updated']++;
                     }
 
-                    if ($isNew || $oldCost !== (int) $svc->price_basic || $oldSell !== (int) $svc->sell_price) {
+                    if (!$isNew && $oldCost > 0 && $oldCost !== $newCost) {
+                        if ($newCost > $oldCost) {
+                            $stats['price_up']++;
+                        } else {
+                            $stats['price_down']++;
+                        }
+
+                        if ($oldSell !== $newSell) {
+                            $stats['sell_changed']++;
+                        } else {
+                            $stats['sell_unchanged_rounding']++;
+                        }
+                    }
+
+                    if ($isNew || $oldCost !== $newCost || $oldSell !== $newSell) {
                         ServicePriceHistory::create([
                             'vip_service_id' => $svc->id,
                             'provider' => VipService::PROVIDER_DIGIFLAZZ,
                             'old_cost' => $oldCost,
-                            'new_cost' => (int) $svc->price_basic,
+                            'new_cost' => $newCost,
                             'old_sell' => $oldSell,
-                            'new_sell' => (int) $svc->sell_price,
+                            'new_sell' => $newSell,
                             'synced_at' => $now,
                         ]);
                         $stats['price_history']++;

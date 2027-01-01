@@ -21,10 +21,81 @@ use Throwable;
  */
 class DigiflazzSyncRunner
 {
+    public const RETRY_CACHE_KEY = 'digiflazz:catalog_sync:retry_pending';
+    public const MAX_RETRY_ATTEMPTS = 3;
+
     public function __construct(
         private readonly DigiflazzCatalogSync $sync,
         private readonly DigiflazzClient $client,
     ) {}
+
+    /** @return array{attempts: int, retry_after: int, reason: string, scheduled_at: int}|null */
+    public function pendingRetry(): ?array
+    {
+        $state = Cache::store('file')->get(self::RETRY_CACHE_KEY);
+
+        return is_array($state) ? $state : null;
+    }
+
+    public function clearPendingRetry(): void
+    {
+        Cache::store('file')->forget(self::RETRY_CACHE_KEY);
+    }
+
+    /**
+     * Jalankan retry otomatis HANYA jika ada sinkronisasi apply sebelumnya yang gagal/skipped
+     * (mis. RC 83, cooldown, mutex overlap, atau gangguan jaringan) dan waktu cooldown sudah lewat.
+     * Saat normal tanpa kegagalan: return null dalam <5ms tanpa memanggil API/DB.
+     */
+    public function runIfRetryDue(): ?CatalogSyncRun
+    {
+        $pending = $this->pendingRetry();
+        if ($pending === null) {
+            return null;
+        }
+
+        if ((int) ($pending['retry_after'] ?? 0) > time()) {
+            return null;
+        }
+
+        if ((int) ($pending['attempts'] ?? 0) >= self::MAX_RETRY_ATTEMPTS) {
+            Log::warning('digiflazz.sync.retry_exhausted', $pending);
+            $this->clearPendingRetry();
+
+            return null;
+        }
+
+        return $this->run(false, null, 'cli_retry', false);
+    }
+
+    private function scheduleRetry(string $reason, int $delaySeconds): void
+    {
+        $cache = Cache::store('file');
+        $existing = $this->pendingRetry();
+        $attempts = (int) ($existing['attempts'] ?? 0) + 1;
+
+        if ($attempts > self::MAX_RETRY_ATTEMPTS) {
+            Log::warning('digiflazz.sync.retry_exhausted', [
+                'attempts' => $attempts - 1,
+                'reason' => $reason,
+            ]);
+            $this->clearPendingRetry();
+
+            return;
+        }
+
+        $now = time();
+        $state = [
+            'attempts' => $attempts,
+            'retry_after' => $now + max(60, $delaySeconds),
+            'reason' => mb_substr($reason, 0, 200),
+            'scheduled_at' => $now,
+        ];
+
+        $cache->put(self::RETRY_CACHE_KEY, $state, 3600);
+
+        Log::info('digiflazz.sync.retry_scheduled', $state);
+    }
 
     /** @return array{fetched_at: ?int, age_seconds: ?int, fresh_at: ?int, can_fetch_now: bool} */
     public function cooldown(): array
@@ -49,7 +120,12 @@ class DigiflazzSyncRunner
         $lock = Cache::lock('digiflazz-catalog-sync', 300);
 
         if (!$lock->get()) {
-            return CatalogSyncRun::create($base + ['status' => 'skipped', 'error' => 'Sinkronisasi lain sedang berjalan. Coba lagi sebentar lagi.', 'finished_at' => Carbon::now()]);
+            $run = CatalogSyncRun::create($base + ['status' => 'skipped', 'error' => 'Sinkronisasi lain sedang berjalan. Coba lagi sebentar lagi.', 'finished_at' => Carbon::now()]);
+            if (!$dryRun) {
+                $this->scheduleRetry('mutex_overlap', 120);
+            }
+
+            return $run;
         }
 
         try {
@@ -70,6 +146,10 @@ class DigiflazzSyncRunner
                 'finished_at' => Carbon::now(),
             ]);
 
+            if (!$dryRun) {
+                $this->clearPendingRetry();
+            }
+
             Log::info('digiflazz.sync.completed', [
                 'run_id' => $run->id,
                 'mode' => $run->mode,
@@ -78,6 +158,10 @@ class DigiflazzSyncRunner
                 'fetched' => $run->fetched,
                 'created' => $run->created,
                 'updated' => $run->updated,
+                'price_up' => $summary['price_up'] ?? 0,
+                'price_down' => $summary['price_down'] ?? 0,
+                'sell_changed' => $summary['sell_changed'] ?? 0,
+                'sell_unchanged_rounding' => $summary['sell_unchanged_rounding'] ?? 0,
                 'retired' => $summary['retired_missing'] ?? 0,
                 'failed_rows' => $run->failed_rows,
                 'categories_created' => $summary['categories_created'] ?? 0,
@@ -86,6 +170,12 @@ class DigiflazzSyncRunner
         } catch (DigiflazzException $e) {
             // Pesan DigiflazzException sudah bersih dari kredensial/signature.
             $run = CatalogSyncRun::create($base + ['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 300), 'finished_at' => Carbon::now()]);
+
+            if (!$dryRun) {
+                $ttl = max(300, (int) config('digiflazz.pricelist_cache_seconds', 300));
+                $isRateLimit = $e->rc === '83' || str_contains(mb_strtolower($e->getMessage()), 'cooldown') || str_contains(mb_strtolower($e->getMessage()), 'rc 83');
+                $this->scheduleRetry($e->rc ? "rc_{$e->rc}" : 'digiflazz_exception', $isRateLimit ? $ttl + 10 : 120);
+            }
 
             Log::warning('digiflazz.sync.failed', [
                 'run_id' => $run->id,
@@ -97,6 +187,9 @@ class DigiflazzSyncRunner
         } catch (Throwable $e) {
             report($e);
             $run = CatalogSyncRun::create($base + ['status' => 'failed', 'error' => 'Sinkronisasi gagal karena kesalahan internal. Lihat log aplikasi.', 'finished_at' => Carbon::now()]);
+            if (!$dryRun) {
+                $this->scheduleRetry('internal_error', 120);
+            }
         } finally {
             $lock->release();
         }
@@ -140,6 +233,10 @@ class DigiflazzSyncRunner
             'updated' => $dryRun ? $plan['update'] : $stats['updated'],
             'unchanged' => $plan['unchanged'],
             'price_changes' => count($plan['price_changes']),
+            'price_up' => $stats['price_up'] ?? null,
+            'price_down' => $stats['price_down'] ?? null,
+            'sell_changed' => $stats['sell_changed'] ?? null,
+            'sell_unchanged_rounding' => $stats['sell_unchanged_rounding'] ?? null,
             'price_change_examples' => array_slice($plan['price_changes'], 0, 10),
             'became_available' => $plan['became_available'],
             'became_unavailable' => $plan['became_unavailable'],

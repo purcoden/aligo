@@ -9,13 +9,21 @@ class DigiflazzSyncCatalogCommand extends Command
 {
     protected $signature = 'digiflazz:sync-catalog
         {--apply : Tulis ke database (tanpa opsi ini = dry-run, tidak menulis apa pun)}
-        {--fresh : Abaikan cache lokal price-list (tetap dibatasi 1x/5 menit oleh Digiflazz)}';
+        {--fresh : Abaikan cache lokal price-list (tetap dibatasi 1x/5 menit oleh Digiflazz)}
+        {--if-retry-due : Hanya jalankan jika ada jadwal retry otomatis akibat kegagalan/overlap sync sebelumnya}';
 
     protected $description = 'Sinkronisasi katalog prepaid Digiflazz ke vip_services (dry-run secara default; tercatat di log audit)';
 
     public function handle(DigiflazzSyncRunner $runner): int
     {
-        $run = $runner->run(!$this->option('apply'), null, 'cli', (bool) $this->option('fresh'));
+        if ($this->option('if-retry-due')) {
+            $run = $runner->runIfRetryDue();
+            if ($run === null) {
+                return self::SUCCESS;
+            }
+        } else {
+            $run = $runner->run(!$this->option('apply'), null, 'cli', (bool) $this->option('fresh'));
+        }
 
         if ($run->status !== 'success') {
             $this->error('[' . strtoupper($run->status) . '] ' . $run->error);
