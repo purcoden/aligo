@@ -231,6 +231,7 @@
                                         <div class="form-check form-switch m-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 name="{{ $enabledField }}" id="{{ $enabledField }}" value="1"
+                                                aria-label="Aktifkan {{ $label }}"
                                                 {{ old($enabledField, $setting->{$enabledField}) ? 'checked' : '' }}>
                                         </div>
                                     </div>
@@ -258,6 +259,7 @@
                                         <div class="form-check form-switch m-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 name="{{ $enabledField }}" id="{{ $enabledField }}" value="1"
+                                                aria-label="Aktifkan {{ $label }}"
                                                 {{ old($enabledField, $setting->{$enabledField}) ? 'checked' : '' }}>
                                         </div>
                                     </div>
@@ -369,6 +371,7 @@
                                         <div class="form-check form-switch m-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 name="{{ $enabledField }}" id="{{ $enabledField }}" value="1"
+                                                aria-label="Aktifkan {{ $label }}"
                                                 {{ old($enabledField, $setting->{$enabledField}) ? 'checked' : '' }}>
                                         </div>
                                     </div>
