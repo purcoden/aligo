@@ -17,6 +17,7 @@ These rules are the persistent source of truth for ALIGO work. Apply them to eve
    - Order processing, delivery, callbacks, or product mechanics: `fulfillment-rules.md`
    - Product import, categories, groups, storefront, or Digiflazz sync: `catalog-rules.md`
    - Catalog artwork creation, revision, or QC: `catalog-image-rules.md` and `catalog-image-anomaly-prevention.md`
+   - Blog/news article writing, editorial revision, CTA, FAQ policy, SEO/GEO/AEO, images, and publishing: `ALIGO-ARTICLE-WRITING-SKILL.md`
 3. If a task spans multiple areas, read every relevant file. Do not assume one rule file overrides another.
 4. Inspect the existing implementation and production state before changing anything. Do not infer unseen code, data, or provider behavior.
 5. If a user instruction conflicts with a safety-critical rule or would cause irreversible effects, stop and explain the conflict. Obtain explicit approval before proceeding.
