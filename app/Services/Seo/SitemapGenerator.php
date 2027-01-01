@@ -189,6 +189,7 @@ class SitemapGenerator
         'OAI-SearchBot',
         'ChatGPT-User',
         'PerplexityBot',
+        'Claude-SearchBot',
     ];
 
     public function robots(): string

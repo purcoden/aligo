@@ -17,7 +17,7 @@ class SeoGeoAeoComplianceTest extends TestCase
     {
         $robots = (new SitemapGenerator('https://aligo.id'))->robots();
 
-        foreach (['User-agent: *', 'User-agent: OAI-SearchBot', 'User-agent: ChatGPT-User', 'User-agent: PerplexityBot'] as $agent) {
+        foreach (['User-agent: *', 'User-agent: OAI-SearchBot', 'User-agent: ChatGPT-User', 'User-agent: PerplexityBot', 'User-agent: Claude-SearchBot'] as $agent) {
             $this->assertStringContainsString($agent, $robots);
         }
 
@@ -87,7 +87,7 @@ class SeoGeoAeoComplianceTest extends TestCase
         $res->assertOk();
         $res->assertSee('"@type":"Product"', false);
         $res->assertSee('"@type":"Brand","name":"Garena"', false);
-        $res->assertSee('"areaServed":"ID"', false);
+        $res->assertSee('"areaServed":{"@type":"Country","name":"ID"}', false);
         $res->assertSee('"@type":"FAQPage"', false);
         $res->assertSee('Apakah halaman ini cocok untuk akun Delta Force Bind Garena Indonesia?', false);
         $res->assertSee('"@type":"BreadcrumbList"', false);
@@ -103,6 +103,7 @@ class SeoGeoAeoComplianceTest extends TestCase
 
         $h2h = $this->get('/h2h');
         $h2h->assertOk();
+        $h2h->assertSee('content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', false);
         $h2h->assertSee('"@type":"Service"', false);
         $h2h->assertSee('API Top Up Host to Host (H2H)', false);
 

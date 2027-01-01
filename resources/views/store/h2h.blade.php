@@ -18,6 +18,7 @@
     @endphp
     <title>{{ $h2hTitle }}</title>
     <meta name="description" content="{{ $h2hDescription }}">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <link rel="canonical" href="{{ $h2hCanonical }}">
     <meta property="og:site_name" content="{{ $brand }}">
     <meta property="og:locale" content="id_ID">

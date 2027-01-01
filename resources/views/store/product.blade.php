@@ -37,10 +37,14 @@
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
     $seoProductCopy = \App\Support\ProductCopy::forSlug((string) $category->slug);
     $seoProductFaqs = is_array($seoProductCopy['faq'] ?? null) ? $seoProductCopy['faq'] : [];
-    $seoBrandName = trim((string) ($category->publisher ?: $category->label ?: $category->name));
+    $seoRawBrand = trim((string) ($category->publisher ?: $category->label ?: $category->name));
+    $seoCleanBrand = \App\Support\ServiceLabel::cleanInternationalDisplayName($seoRawBrand, true);
+    $seoBrandName = $seoCleanBrand === mb_strtoupper($seoCleanBrand, 'UTF-8') && mb_strlen($seoCleanBrand) > 4
+        ? mb_convert_case(mb_strtolower($seoCleanBrand, 'UTF-8'), MB_CASE_TITLE, 'UTF-8')
+        : $seoCleanBrand;
     $seoAreaServed = $category->country_code === 'GLOBAL'
         ? 'Global'
-        : ($category->country_code ?: 'ID');
+        : ['@type' => 'Country', 'name' => $category->country_code ?: 'ID'];
 @endphp
 
 @push('head')
