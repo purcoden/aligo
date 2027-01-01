@@ -40,9 +40,6 @@ return [
 
         // ---- TOKEN ----
         27  => ['name' => 'PLN',         'type' => 'TOKEN'],
-
-        // ---- ASSISTED: kartu NFC e-money (wajib update saldo setelah top-up) ----
-        65  => ['name' => 'TAPCASH BNI', 'type' => 'ASSISTED', 'guide' => 'emoney_update'],
     ],
 
     /*

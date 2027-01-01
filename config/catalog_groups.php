@@ -343,7 +343,6 @@ return [
         'maxim'                   => 'ewallet',
         'bri brizzi'              => 'ewallet',
         'mandiri e-toll'          => 'ewallet',
-        'tapcash bni'             => 'ewallet',
         'wifi id'                 => 'pulsa',
         'pln'                     => 'pln',
         'pln promo'               => 'pln',

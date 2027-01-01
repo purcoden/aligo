@@ -45,7 +45,7 @@ return [
     'brand_fallback' => [
         'internet-pulsa' => ['TELKOMSEL', 'XL', 'AXIS', 'INDOSAT', 'TRI', '3', 'SMARTFREN', 'BY.U', 'BYU', 'TELKOMSEL DATA', 'XL DATA', 'AXIS DATA', 'INDOSAT DATA', 'THREE DATA', 'SMARTFREN DATA', 'BY.U DATA'],
         'telpon-sms'     => ['TELKOMSEL TELPON & SMS', 'XL TELPON & SMS', 'INDOSAT TELPON & SMS', 'TRI TELPON & SMS', 'BY.U TELPON & SMS', 'AXIS TELPON & SMS'],
-        'e-wallet'       => ['DANA', 'OVO', 'GO PAY', 'GOPAY', 'SHOPEE PAY', 'SHOPEEPAY', 'LINKAJA', 'LINK AJA', 'ISAKU', 'I.SAKU'],
+        'e-wallet'       => ['DANA', 'OVO', 'GO PAY', 'GOPAY', 'SHOPEE PAY', 'SHOPEEPAY', 'LINKAJA', 'LINK AJA'],
         'pln-streaming'  => ['TELEGRAM', 'VIDIO', 'WETV', 'PLN', 'PLN PASCABAYAR'],
     ],
 ];
