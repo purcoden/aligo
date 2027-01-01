@@ -3,8 +3,9 @@
 @section('title', 'Konfirmasi Pembayaran — ALIGO')
 @section('description', 'Konfirmasikan pembayaran transfer manual atau QRIS ALIGO dengan nomor referensi pesanan.')
 
+@section('robots', 'noindex,nofollow')
+
 @push('head')
-    <meta name="robots" content="noindex">
     @include('store.partials.payment-confirm-styles')
 @endpush
 

@@ -3,8 +3,9 @@
 @section('title', 'Verifikasi Email — ALIGO')
 @section('description', 'Masukkan kode verifikasi yang dikirim ke emailmu.')
 
+@section('robots', 'noindex,nofollow')
+
 @push('head')
-    <meta name="robots" content="noindex,nofollow">
     @include('store.partials.auth-brand-styles')
     <link rel="stylesheet" href="{{ asset('assets/css/otp.css') }}?v={{ @filemtime(public_path('assets/css/otp.css')) ?: 1 }}">
 @endpush

@@ -38,6 +38,16 @@
                 '@id' => $seoHomeUrl . '#organization',
                 'name' => $seoBrand,
                 'url' => $seoHomeUrl,
+                'description' => 'Platform top up game, voucher digital, pulsa, paket data, saldo e-wallet, token listrik PLN, dan layanan API H2H otomatis 24 jam di Indonesia.',
+                'areaServed' => 'ID',
+                'knowsAbout' => [
+                    'Top Up Game',
+                    'Voucher Digital',
+                    'Pulsa dan Paket Data',
+                    'Saldo E-Wallet',
+                    'Token Listrik PLN',
+                    'API Top Up H2H',
+                ],
                 'logo' => [
                     '@type' => 'ImageObject',
                     'url' => $seoLogoUrl,

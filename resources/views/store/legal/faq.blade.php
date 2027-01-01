@@ -18,6 +18,8 @@
             ['Saya sudah bayar tapi pesanan belum masuk, apa yang harus dilakukan?', 'Pantau status pesananmu di halaman Cek Transaksi. Jika status masih menunggu setelah pembayaran berhasil, kamu bisa mengonfirmasi pembayaran lewat halaman Konfirmasi Pembayaran atau langsung menghubungi admin lewat WhatsApp.'],
             ['Berapa lama proses pesanan sampai ke akun saya?', 'Pesanan diproses otomatis begitu pembayaran kami terima dan terkonfirmasi. Dalam kondisi tertentu — misalnya volume transaksi tinggi pada penyedia layanan — proses dapat memakan waktu lebih lama dari biasanya.'],
             ['Bagaimana cara mengecek status pesanan saya?', 'Buka halaman Cek Transaksi dan masukkan nomor referensi atau data pesananmu. Kamu juga bisa melihat seluruh riwayat pesanan lewat dashboard akun bila sudah login.'],
+            ['Apa perbedaan katalog Global dan Indonesia atau Regional di ALIGO?', 'Produk dengan ikon bola dunia (Global) seperti Mobile Legends Global, PUBG Mobile Global, Free Fire Global, dan Delta Force Global ditujukan untuk akun server Global yang memiliki pembatasan region top up. Produk dengan bendera negara ditujukan untuk region negara tersebut, sedangkan produk tanpa ikon bola dunia maupun bendera ditujukan untuk pengguna Indonesia atau game lintas region tanpa region-lock top up.'],
+            ['Apakah ALIGO menyediakan layanan API H2H untuk reseller?', 'Ya. ALIGO menyediakan layanan Mitra H2H (Host to Host) bagi pemilik website, aplikasi, maupun server top up yang ingin mengintegrasikan katalog game, pulsa, data, e-wallet, dan PLN melalui API. Informasi lengkap dan daftar harga tersedia di halaman Mitra H2H.'],
         ];
     @endphp
     <script type="application/ld+json">
@@ -48,7 +50,7 @@
         <div class="ag-shell">
             <div class="ag-legal">
                 <h1>Pertanyaan yang Sering Diajukan</h1>
-                <p class="ag-legal__updated">Terakhir diperbarui: 22 September 2026</p>
+                <p class="ag-legal__updated">Terakhir diperbarui: 1 Januari 2027</p>
 
                 <p>
                     Kumpulan jawaban untuk pertanyaan yang paling sering ditanyakan pelanggan ALIGO. Layanan
@@ -160,6 +162,29 @@
                             Buka halaman <a href="{{ route('storefront.invoices') }}">Cek Transaksi</a> dan
                             masukkan nomor referensi atau data pesananmu. Kamu juga bisa melihat seluruh riwayat
                             pesanan lewat dashboard akun bila sudah login.
+                        </p>
+                    </details>
+                </div>
+
+                <h2>Katalog Global, Regional &amp; Mitra H2H</h2>
+                <div class="ag-faq">
+                    <details class="ag-faq__item">
+                        <summary>Apa perbedaan katalog Global dan Indonesia atau Regional di ALIGO?</summary>
+                        <p>
+                            Produk dengan ikon bola dunia (Global) seperti Mobile Legends Global, PUBG Mobile Global,
+                            Free Fire Global, dan Delta Force Global ditujukan untuk akun server Global yang memiliki
+                            pembatasan region top up. Produk dengan bendera negara ditujukan untuk region negara
+                            tersebut, sedangkan produk tanpa ikon bola dunia maupun bendera ditujukan untuk pengguna
+                            Indonesia atau game lintas region tanpa region-lock top up.
+                        </p>
+                    </details>
+                    <details class="ag-faq__item">
+                        <summary>Apakah ALIGO menyediakan layanan API H2H untuk reseller?</summary>
+                        <p>
+                            Ya. ALIGO menyediakan layanan <a href="{{ route('storefront.h2h') }}">Mitra H2H (Host to Host)</a>
+                            bagi pemilik website, aplikasi, maupun server top up yang ingin mengintegrasikan katalog
+                            game, pulsa, data, e-wallet, dan PLN melalui API. Informasi lengkap dan daftar harga
+                            tersedia di halaman <a href="{{ route('storefront.h2h') }}">Mitra H2H</a>.
                         </p>
                     </details>
                 </div>

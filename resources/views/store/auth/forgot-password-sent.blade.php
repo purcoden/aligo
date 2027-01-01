@@ -3,9 +3,7 @@
 @section('title', 'Cek Email Kamu — ALIGO')
 @section('description', 'Tautan reset kata sandi sudah dikirim bila email kamu terdaftar.')
 
-@push('head')
-    <meta name="robots" content="noindex,nofollow">
-@endpush
+@section('robots', 'noindex,nofollow')
 
 @section('content')
     <main class="ag-auth">

@@ -20,6 +20,8 @@
 @endphp
 @hasSection('robots')
     <meta name="robots" content="@yield('robots')">
+@else
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 @endif
 
 <meta property="og:site_name" content="{{ config('storefront.brand') }}">

@@ -178,11 +178,32 @@ class SitemapGenerator
         return $changed;
     }
 
+    /**
+     * AI search crawlers yang diizinkan secara eksplisit untuk indeks & sitasi pencarian AI
+     * (acuan: OpenAI Crawlers / OAI-SearchBot & Bing/AI Search Guidelines), tetap tunduk
+     * pada batas area privat DISALLOW yang sama dengan User-agent: *.
+     *
+     * @var array<int, string>
+     */
+    private const AI_SEARCH_CRAWLERS = [
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'PerplexityBot',
+    ];
+
     public function robots(): string
     {
-        return "User-agent: *\nAllow: /\n"
-            .collect(self::DISALLOW)->map(fn ($p) => "Disallow: {$p}")->implode("\n")
-            ."\n\nSitemap: {$this->base}/sitemap.xml\n";
+        $disallowBlock = collect(self::DISALLOW)->map(fn ($p) => "Disallow: {$p}")->implode("\n");
+
+        $blocks = [
+            "User-agent: *\nAllow: /\n{$disallowBlock}",
+        ];
+
+        foreach (self::AI_SEARCH_CRAWLERS as $bot) {
+            $blocks[] = "User-agent: {$bot}\nAllow: /\n{$disallowBlock}";
+        }
+
+        return implode("\n\n", $blocks)."\n\nSitemap: {$this->base}/sitemap.xml\n";
     }
 
     private function urls(): Collection

@@ -29,12 +29,18 @@
 @endphp
 
 @section('title', $seoTitle)
-@section('description', Str::limit($seoDescription, 155))
+@section('description', Str::limit($seoDescription, 150))
 @section('canonical', route('storefront.product', $category->slug))
 @section('og_image', $detail['image'])
 
 @php
     $assetVer = static fn (string $path) => is_file($p = public_path($path)) ? '?v=' . filemtime($p) : '';
+    $seoProductCopy = \App\Support\ProductCopy::forSlug((string) $category->slug);
+    $seoProductFaqs = is_array($seoProductCopy['faq'] ?? null) ? $seoProductCopy['faq'] : [];
+    $seoBrandName = trim((string) ($category->publisher ?: $category->label ?: $category->name));
+    $seoAreaServed = $category->country_code === 'GLOBAL'
+        ? 'Global'
+        : ($category->country_code ?: 'ID');
 @endphp
 
 @push('head')
@@ -52,6 +58,7 @@
                 'image' => $detail['image'],
                 'url' => route('storefront.product', $category->slug),
                 'category' => $detail['kindLabel'],
+                'brand' => $seoBrandName !== '' ? ['@type' => 'Brand', 'name' => $seoBrandName] : null,
                 'offers' => [
                     '@type' => 'AggregateOffer',
                     'priceCurrency' => 'IDR',
@@ -59,9 +66,23 @@
                     'highPrice' => (string) (int) $seoMax,
                     'offerCount' => $seoItems->count(),
                     'availability' => 'https://schema.org/InStock',
+                    'areaServed' => $seoAreaServed,
                     'seller' => ['@type' => 'Organization', '@id' => route('storefront.home') . '#organization', 'name' => config('storefront.brand')],
                 ],
             ]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        </script>
+    @endif
+    @if ($seoProductFaqs !== [])
+        <script type="application/ld+json">
+            {!! json_encode([
+                '@@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(fn ($qa) => [
+                    '@type' => 'Question',
+                    'name' => $qa[0],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
+                ], $seoProductFaqs),
+            ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
         </script>
     @endif
     <script type="application/ld+json">

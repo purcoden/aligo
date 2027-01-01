@@ -3,8 +3,9 @@
 @section('title', 'Daftar — ALIGO')
 @section('description', 'Daftar akun ALIGO untuk mulai top up game favoritmu.')
 
+@section('robots', 'noindex,nofollow')
+
 @push('head')
-    <meta name="robots" content="noindex,nofollow">
     @include('store.partials.auth-brand-styles')
 @endpush
 

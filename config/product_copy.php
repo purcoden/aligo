@@ -299,4 +299,83 @@ return [
         ],
     ],
 
+    'delta-force-indonesia' => [
+        'heading'          => 'Top Up Delta Coins Delta Force Garena Indonesia Otomatis 24 Jam',
+        'body'             => [
+            ['p' => 'Halaman ini khusus untuk top up Delta Coins pada akun Delta Force Garena Indonesia (akun yang sudah terhubung/bind Garena). Masukkan User ID akun Delta Force Garena, pilih nominal Delta Coins, lalu selesaikan pembayaran melalui QRIS, e-wallet, atau virtual account.'],
+            ['p' => 'Jika akun Delta Force Anda menggunakan server Global (Level Infinite / Steam / non-Garena), gunakan halaman Delta Force Global agar pengiriman sesuai region akun.'],
+        ],
+        'faq' => [
+            ['Apakah halaman ini cocok untuk akun Delta Force Bind Garena Indonesia?', 'Ya. Seluruh nominal pada halaman Delta Force ini khusus untuk akun Delta Force Garena Indonesia (Bind Garena).'],
+            ['Apa perbedaan Delta Force ini dengan Delta Force Global?', 'Halaman Delta Force (/produk/delta-force-indonesia) khusus untuk akun Garena Indonesia, sedangkan Delta Force Global (/produk/delta-force) untuk akun server Global (Level Infinite / Steam non-Garena).'],
+            ['Apakah top up Delta Force di ALIGO membutuhkan password akun?', 'Tidak. Anda hanya perlu memasukkan User ID akun Delta Force Garena tanpa login dan tanpa membagikan password.'],
+            ['Berapa lama Delta Coins masuk setelah pembayaran berhasil?', 'Pesanan diproses otomatis segera setelah pembayaran terkonfirmasi oleh sistem 24 jam.'],
+        ],
+        'links' => [
+            ['Top Up Delta Force Global (Level Infinite / Steam)', '/produk/delta-force'],
+            ['Top Up Delta Force Garena Malaysia (MY)', '/produk/delta-force-garena-malaysia'],
+        ],
+    ],
+
+    'delta-force' => [
+        'heading'          => 'Top Up Delta Coins Delta Force Global (Level Infinite / Steam)',
+        'body'             => [
+            ['p' => 'Halaman ini khusus untuk top up Delta Coins pada akun Delta Force server Global (Level Infinite / Steam, non-Garena). Masukkan ID Akun, pilih nominal Delta Coins, dan bayar secara otomatis 24 jam.'],
+            ['p' => 'Untuk akun Delta Force versi Garena Indonesia, gunakan halaman khusus Delta Force Indonesia agar pesanan diproses pada server Garena yang tepat.'],
+        ],
+        'faq' => [
+            ['Apakah Delta Force Global bisa dipakai untuk akun Garena Indonesia?', 'Tidak. Delta Force Global (/produk/delta-force) khusus untuk akun server Global (Level Infinite / Steam). Untuk akun Garena Indonesia, silakan pesan di halaman Delta Force Indonesia (/produk/delta-force-indonesia).'],
+            ['Apakah top up Delta Force Global membutuhkan login akun?', 'Tidak. Cukup masukkan ID Akun sesuai instruksi pada halaman produk tanpa memberikan password.'],
+            ['Metode pembayaran apa saja yang didukung?', 'QRIS, e-wallet, virtual account bank, serta gerai retail yang aktif saat checkout.'],
+        ],
+        'links' => [
+            ['Top Up Delta Force Garena Indonesia', '/produk/delta-force-indonesia'],
+            ['Top Up Delta Force Garena Malaysia (MY)', '/produk/delta-force-garena-malaysia'],
+        ],
+    ],
+
+    'mobile-legends-global' => [
+        'heading'          => 'Top Up Diamond Mobile Legends Global — Akun Non-Indonesia',
+        'body'             => [
+            ['p' => 'Katalog Mobile Legends Global ditujukan bagi akun Mobile Legends: Bang Bang lintas region yang mendukung top up jalur Global. Masukkan User ID dan Zone ID dengan benar sebelum menyelesaikan pembayaran.'],
+        ],
+        'faq' => [
+            ['Apa bedanya Mobile Legends Global dengan Mobile Legends Indonesia?', 'Mobile Legends Global (/produk/mobile-legends-global) ditujukan untuk akun lintas region Global, sedangkan untuk akun server Indonesia Anda dapat langsung menggunakan halaman Mobile Legends Indonesia (/produk/mobile-legends).'],
+            ['Data apa yang dibutuhkan untuk top up Mobile Legends Global?', 'Cukup masukkan User ID dan Zone ID akun MLBB Anda tanpa perlu login atau membagikan password.'],
+            ['Apakah pesanan diproses otomatis 24 jam?', 'Ya. Pesanan diproses otomatis oleh sistem segera setelah pembayaran terkonfirmasi.'],
+        ],
+        'links' => [
+            ['Top Up Mobile Legends Indonesia', '/produk/mobile-legends'],
+            ['Kalkulator Win Rate MLBB', '/calculator/winrate'],
+        ],
+    ],
+
+    'pubg-mobile-global' => [
+        'heading'          => 'Top Up UC PUBG Mobile Global Otomatis 24 Jam',
+        'body'             => [
+            ['p' => 'Halaman PUBG Mobile Global menyediakan pilihan UC untuk akun PUBG Mobile jalur Global. Cukup masukkan Character ID yang valid tanpa perlu login akun.'],
+        ],
+        'faq' => [
+            ['Apa perbedaan PUBG Mobile Global dan PUBG Mobile Indonesia?', 'PUBG Mobile Global (/produk/pubg-mobile-global) ditujukan untuk akun region Global, sedangkan akun region Indonesia dapat menggunakan halaman PUBG Mobile (/produk/pubg-mobile).'],
+            ['Apakah top up UC PUBG Mobile Global memerlukan password?', 'Tidak. Cukup masukkan Character ID akun PUBG Mobile Anda.'],
+        ],
+        'links' => [
+            ['Top Up PUBG Mobile Indonesia', '/produk/pubg-mobile'],
+        ],
+    ],
+
+    'free-fire-global' => [
+        'heading'          => 'Top Up Diamond Free Fire Global Otomatis 24 Jam',
+        'body'             => [
+            ['p' => 'Halaman Free Fire Global menyediakan pilihan diamond untuk akun Free Fire jalur Global. Masukkan Player ID dengan tepat dan selesaikan pembayaran secara otomatis.'],
+        ],
+        'faq' => [
+            ['Apa perbedaan Free Fire Global dengan Free Fire Indonesia?', 'Free Fire Global (/produk/free-fire-global) ditujukan untuk akun region Global, sedangkan akun server Indonesia menggunakan halaman Free Fire (/produk/free-fire).'],
+            ['Apakah perlu memberikan password akun Free Fire?', 'Tidak. Top up hanya membutuhkan Player ID akun Free Fire Anda.'],
+        ],
+        'links' => [
+            ['Top Up Free Fire Indonesia', '/produk/free-fire'],
+        ],
+    ],
+
 ];

@@ -49,6 +49,20 @@
                     'inLanguage' => 'id-ID',
                 ],
                 [
+                    '@type' => 'Service',
+                    '@id' => $h2hCanonical . '#service',
+                    'name' => "Mitra H2H & API Top Up {$brand}",
+                    'serviceType' => 'API Top Up Host to Host (H2H) Game dan Produk Digital',
+                    'description' => $h2hDescription,
+                    'url' => $h2hCanonical,
+                    'areaServed' => 'ID',
+                    'provider' => [
+                        '@type' => 'Organization',
+                        '@id' => route('storefront.home') . '#organization',
+                        'name' => $brand,
+                    ],
+                ],
+                [
                     '@type' => 'BreadcrumbList',
                     'itemListElement' => [
                         ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('storefront.home')],

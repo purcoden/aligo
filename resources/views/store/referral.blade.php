@@ -67,8 +67,8 @@
     ];
 @endphp
 
-@section('title', 'Program Referral ALIGO — Dapatkan Komisi dari Setiap Transaksi Berhasil')
-@section('description', "Bergabung dengan Program Referral ALIGO gratis. Bagikan link referral unik Anda, hitung potensi komisi dengan kalkulator simulasi, dan pantau komisi {$commissionPct}% dari margin bersih secara transparan.")
+@section('title', 'Program Referral ALIGO — Komisi Transaksi Digital')
+@section('description', "Gabung Program Referral ALIGO gratis. Bagikan link referral unik dan dapatkan komisi {$commissionPct}% dari margin bersih setiap transaksi berhasil.")
 @section('canonical', route('storefront.referral'))
 
 @push('head')

@@ -3,9 +3,7 @@
 @section('title', 'Lupa Kata Sandi — ALIGO')
 @section('description', 'Atur ulang kata sandi akun ALIGO kamu.')
 
-@push('head')
-    <meta name="robots" content="noindex,nofollow">
-@endpush
+@section('robots', 'noindex,nofollow')
 
 @section('content')
     <main class="ag-auth">
