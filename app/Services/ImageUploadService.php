@@ -46,19 +46,79 @@ class ImageUploadService
         $name        = Str::uuid()->toString();
         $disk        = $this->resolveDisk($disk);
 
-        $path = $file->storeAs($folder, "{$name}.{$this->extension($file)}", [
-            'disk'         => $disk,
-            'CacheControl' => self::CACHE_CONTROL,
-        ]);
+        // Untuk unggahan artikel (gambar utama & OG), otomatis konversi ke WebP terkompresi
+        // tanpa metadata (EXIF/IPTC/XMP dihapus oleh GD) dan tanpa pembesaran paksa.
+        $isArticleFolder = str_starts_with($folder, 'articles/');
+        $optimizedBinary = $isArticleFolder ? $this->encodeArticleWebp($file) : null;
 
-        // Derivatif WebP dibuat SEKALI di sini (bukan tiap request). Gagal => berkas asli tetap dipakai.
-        $this->optimizeOriginal($disk, $path, $folder);
+        if ($optimizedBinary !== null) {
+            $path = "{$folder}/{$name}.webp";
+            Storage::disk($disk)->put($path, $optimizedBinary, [
+                'visibility'   => 'public',
+                'ContentType'  => 'image/webp',
+                'CacheControl' => self::CACHE_CONTROL,
+            ]);
+        } else {
+            $path = $file->storeAs($folder, "{$name}.{$this->extension($file)}", [
+                'disk'         => $disk,
+                'CacheControl' => self::CACHE_CONTROL,
+            ]);
+
+            // Derivatif WebP dibuat SEKALI di sini (bukan tiap request). Gagal => berkas asli tetap dipakai.
+            $this->optimizeOriginal($disk, $path, $folder);
+        }
 
         $thumb = $thumbWidth
-            ? $this->makeThumb((string) file_get_contents($file->getRealPath()), "{$thumbFolder}/{$name}", $thumbWidth, $disk)
+            ? $this->makeThumb($optimizedBinary ?? (string) file_get_contents($file->getRealPath()), "{$thumbFolder}/{$name}", $thumbWidth, $disk)
             : null;
 
         return ['path' => $path, 'thumb' => $thumb];
+    }
+
+    /**
+     * Normalisasi & kompresi otomatis gambar artikel ke WebP (quality 82, max 1280px, tanpa upscale,
+     * metadata dihapus otomatis oleh GD). Return null jika GD/WebP tidak tersedia agar fallback aman.
+     */
+    private function encodeArticleWebp(UploadedFile $file): ?string
+    {
+        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
+            return null;
+        }
+
+        $raw = @file_get_contents($file->getRealPath());
+        if (!is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        $image = @imagecreatefromstring($raw);
+        if (!$image) {
+            return null;
+        }
+
+        $w = imagesx($image);
+        $h = imagesy($image);
+        $maxSide = 1280;
+        if ($w > $maxSide || $h > $maxSide) {
+            $ratio = min($maxSide / $w, $maxSide / $h);
+            $tw = max(1, (int) round($w * $ratio));
+            $th = max(1, (int) round($h * $ratio));
+        } else {
+            $tw = $w;
+            $th = $h;
+        }
+
+        $canvas = imagecreatetruecolor($tw, $th);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        imagecopyresampled($canvas, $image, 0, 0, 0, 0, $tw, $th, $w, $h);
+        imagedestroy($image);
+
+        ob_start();
+        imagewebp($canvas, null, 82);
+        $output = ob_get_clean();
+        imagedestroy($canvas);
+
+        return is_string($output) && $output !== '' ? $output : null;
     }
 
     /**
