@@ -27,9 +27,13 @@ final class ProductCopy
      */
     private const EQUIVALENT_REDIRECTS = [
         'mobile-legends-b'                   => ['mobile-legends'],
+        'mobile-legends-japan'               => ['mobile-legends-global'],
+        'pubg-mobile-malaysia'               => ['pubg-mobile-global'],
+        'pubg-mobile-singapore'              => ['pubg-mobile-global'],
+        'pubg-mobile-thailand'               => ['pubg-mobile-global'],
         'game-free-fire'                     => ['free-fire'],
         'game-free-fire-max-global'          => ['free-fire-max', 'free-fire'],
-        'game-pubg-mobile-global'            => ['pubg-mobile'],
+        'game-pubg-mobile-global'            => ['pubg-mobile-global', 'pubg-mobile'],
         'game-super-sus'                     => ['super-sus'],
         'game-voucher-garena-shell'          => ['garena'],
         'game-valorant'                      => ['valorant'],

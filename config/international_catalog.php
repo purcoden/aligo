@@ -15,6 +15,16 @@ return [
 
     'payment_disclaimer' => 'Pembayaran diproses dalam Rupiah (IDR) melalui QRIS, E-Wallet, dan Virtual Account ALIGO.',
 
+    'global' => [
+        'code'         => 'GLOBAL',
+        'slug'         => 'global',
+        'name'         => 'Global',
+        'short_label'  => 'GLOBAL',
+        'badge_label'  => 'Region Global (Lintas Negara)',
+        'region_alert' => 'Khusus akun game region Global / Multi-Server. Pastikan server akun Anda didukung oleh produk Global ini sebelum checkout.',
+        'enabled'      => true,
+    ],
+
     'countries' => [
         'MY' => [
             'code'         => 'MY',

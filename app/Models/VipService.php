@@ -18,8 +18,9 @@ class VipService extends Model
     public const PROVIDER_VIPAYMENT = 'vipayment';
     public const PROVIDER_DIGIFLAZZ = 'digiflazz';
 
-    public const SCOPE_ID   = 'ID';
-    public const SCOPE_INTL = 'INTL';
+    public const SCOPE_ID     = 'ID';
+    public const SCOPE_INTL   = 'INTL';
+    public const SCOPE_GLOBAL = 'GLOBAL';
 
     /** Saat sinkronisasi massal, hindari invalidasi cache per baris; flush sekali di akhir hanya jika ada perubahan. */
     public static bool $suppressCacheFlush = false;

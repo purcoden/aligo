@@ -1299,6 +1299,66 @@ body.ag-body.tgz-page {
   }
 }
 
+/* Ikon globe circular pojok kanan bawah khusus katalog produk game Global (konsisten dengan .aligo-flag-circle) */
+.aligo-global-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 4;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.42);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.aligo-global-badge__icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.product-hero__avatar .aligo-global-badge {
+  width: 24px;
+  height: 24px;
+  bottom: 8px;
+  right: 8px;
+}
+
+.ag-pcard__media .aligo-global-badge {
+  width: 20px;
+  height: 20px;
+  bottom: 5px;
+  right: 5px;
+  border-width: 1.5px;
+}
+
+.ag-pcard__media .aligo-global-badge__icon {
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 639px) {
+  .aligo-global-badge,
+  .product-hero__avatar .aligo-global-badge {
+    width: 20px;
+    height: 20px;
+    bottom: 6px;
+    right: 6px;
+  }
+  .aligo-global-badge__icon {
+    width: 12px;
+    height: 12px;
+  }
+}
+
 @media (min-width: 768px) {
   .tgz-pcard__media { aspect-ratio: 3 / 4; }
 }

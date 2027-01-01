@@ -349,7 +349,18 @@ class CheckoutController extends Controller
             }
 
             $catCountry = strtoupper(trim((string) ($checkoutCategory->country_code ?? '')));
-            if ($catCountry !== '' && $catCountry !== VipService::SCOPE_ID) {
+            if ($catCountry === VipService::SCOPE_GLOBAL) {
+                if ($requestedCountry !== '' && $requestedCountry !== VipService::SCOPE_GLOBAL) {
+                    throw ValidationException::withMessages(['country_code' => 'Kode negara tidak cocok dengan kategori produk.']);
+                }
+
+                if ((int) $service->service_category_id !== (int) $checkoutCategory->id
+                    || $service->country_scope !== VipService::SCOPE_GLOBAL) {
+                    throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia pada kategori Global yang dipilih.']);
+                }
+
+                $checkoutCountryCode = VipService::SCOPE_GLOBAL;
+            } elseif ($catCountry !== '' && $catCountry !== VipService::SCOPE_ID) {
                 if ($requestedCountry !== '' && $requestedCountry !== $catCountry) {
                     throw ValidationException::withMessages(['country_code' => 'Kode negara tidak cocok dengan kategori produk.']);
                 }
@@ -374,7 +385,7 @@ class CheckoutController extends Controller
                 }
 
                 if ((int) $service->service_category_id !== (int) $checkoutCategory->id
-                    || $service->country_scope === VipService::SCOPE_INTL) {
+                    || in_array($service->country_scope, [VipService::SCOPE_INTL, VipService::SCOPE_GLOBAL], true)) {
                     throw ValidationException::withMessages(['service_id' => 'Layanan ini tidak tersedia pada kategori yang dipilih.']);
                 }
             }
@@ -383,19 +394,31 @@ class CheckoutController extends Controller
         } else {
             $category = $service->serviceCategory;
             $catCountry = strtoupper(trim((string) ($category?->country_code ?? '')));
-            $isIntlContext = $service->country_scope === VipService::SCOPE_INTL
-                || ($catCountry !== '' && $catCountry !== VipService::SCOPE_ID);
+            $isGlobalContext = $service->country_scope === VipService::SCOPE_GLOBAL
+                && $catCountry === VipService::SCOPE_GLOBAL;
 
-            if ($isIntlContext) {
-                throw ValidationException::withMessages([
-                    'category_slug' => 'Kategori dan negara tujuan wajib dipilih untuk produk internasional.',
-                ]);
-            }
+            if ($isGlobalContext) {
+                if ($requestedCountry !== '' && $requestedCountry !== VipService::SCOPE_GLOBAL) {
+                    throw ValidationException::withMessages([
+                        'country_code' => 'Kode negara tidak cocok dengan kategori produk.',
+                    ]);
+                }
+                $checkoutCountryCode = VipService::SCOPE_GLOBAL;
+            } else {
+                $isIntlContext = $service->country_scope === VipService::SCOPE_INTL
+                    || ($catCountry !== '' && $catCountry !== VipService::SCOPE_ID);
 
-            if ($requestedCountry !== '' && $requestedCountry !== VipService::SCOPE_ID) {
-                throw ValidationException::withMessages([
-                    'country_code' => 'Kode negara tidak cocok dengan kategori produk.',
-                ]);
+                if ($isIntlContext) {
+                    throw ValidationException::withMessages([
+                        'category_slug' => 'Kategori dan negara tujuan wajib dipilih untuk produk internasional.',
+                    ]);
+                }
+
+                if ($requestedCountry !== '' && $requestedCountry !== VipService::SCOPE_ID) {
+                    throw ValidationException::withMessages([
+                        'country_code' => 'Kode negara tidak cocok dengan kategori produk.',
+                    ]);
+                }
             }
         }
 

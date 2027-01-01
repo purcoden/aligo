@@ -115,18 +115,41 @@ class ServiceCategory extends Model
             ->where('vip_services.country_scope', VipService::SCOPE_INTL);
     }
 
+    public function isGlobalCategory(): bool
+    {
+        return strtoupper(trim((string) ($this->country_code ?? ''))) === VipService::SCOPE_GLOBAL;
+    }
+
     /**
-     * Metadata badge bendera negara untuk kartu & hero produk internasional.
+     * Metadata badge bendera negara (regional) atau badge GLOBAL untuk kartu & hero produk.
      * SELALU null untuk produk Indonesia (country_code null atau 'ID') agar
      * tampilan produk Indonesia tetap 100% identik tanpa badge negara.
      *
-     * @return array{code: string, name: string, short_label: string, aria_label: string}|null
+     * @return array{code: string, name: string, short_label: string, aria_label: string, is_global?: bool}|null
      */
     public function getCountryBadgeAttribute(): ?array
     {
         $code = strtoupper(trim((string) ($this->country_code ?? '')));
-        if ($code === '' || $code === 'ID') {
+        if ($code === '' || $code === VipService::SCOPE_ID) {
             return null;
+        }
+
+        if ($code === VipService::SCOPE_GLOBAL) {
+            $globalMeta = (array) config('international_catalog.global', []);
+            if (! ($globalMeta['enabled'] ?? true)) {
+                return null;
+            }
+
+            $name = (string) ($globalMeta['name'] ?? 'Global');
+            $short = (string) ($globalMeta['short_label'] ?? 'GLOBAL');
+
+            return [
+                'code'        => VipService::SCOPE_GLOBAL,
+                'name'        => $name,
+                'short_label' => $short,
+                'aria_label'  => (string) ($globalMeta['badge_label'] ?? 'Region Global (Lintas Negara)'),
+                'is_global'   => true,
+            ];
         }
 
         $countries = (array) config('international_catalog.countries', []);
@@ -148,14 +171,15 @@ class ServiceCategory extends Model
 
     /**
      * Nama tampilan bersih untuk storefront:
-     * - Katalog internasional: nama brand bersih + kode ISO 2 huruf uppercase (MY/SG/TH/JP/KR) dari country_badge resmi.
+     * - Katalog Global: nama brand bersih (badge 🌐 GLOBAL tampil terpisah di UI).
+     * - Katalog internasional regional: nama brand bersih + kode ISO 2 huruf uppercase (MY/SG/TH/JP/KR).
      * - Katalog Indonesia: 100% identik dengan label/name existing tanpa kode negara.
      */
     public function getDisplayLabelAttribute(): string
     {
         $base = (string) ($this->label ?: $this->name);
         $badge = $this->country_badge;
-        if ($badge === null) {
+        if ($badge === null || ($badge['code'] ?? '') === VipService::SCOPE_GLOBAL) {
             return $base;
         }
 
@@ -215,10 +239,13 @@ class ServiceCategory extends Model
                             ->orWhere('country_code', '')
                             ->orWhere('country_code', VipService::SCOPE_ID);
                     });
+                } elseif ($cc === VipService::SCOPE_GLOBAL) {
+                    $q->where('country_code', VipService::SCOPE_GLOBAL);
                 } elseif ($cc === VipService::SCOPE_INTL) {
                     $q->whereNotNull('country_code')
                         ->where('country_code', '!=', '')
-                        ->where('country_code', '!=', VipService::SCOPE_ID);
+                        ->where('country_code', '!=', VipService::SCOPE_ID)
+                        ->where('country_code', '!=', VipService::SCOPE_GLOBAL);
                 } elseif (preg_match('/^[A-Z]{2}$/', $cc) === 1) {
                     $q->where('country_code', $cc);
                 }
@@ -269,10 +296,16 @@ class ServiceCategory extends Model
                     $s->whereNull('vip_services.country_scope')
                         ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
                 }));
+            })->orWhere(function ($globalCat) {
+                $globalCat->where('service_categories.country_code', VipService::SCOPE_GLOBAL)
+                    ->whereHas('services', fn ($sub) => $sub
+                        ->listable()
+                        ->where('vip_services.country_scope', VipService::SCOPE_GLOBAL));
             })->orWhere(function ($intlCat) {
                 $intlCat->whereNotNull('service_categories.country_code')
                     ->where('service_categories.country_code', '!=', '')
                     ->where('service_categories.country_code', '!=', VipService::SCOPE_ID)
+                    ->where('service_categories.country_code', '!=', VipService::SCOPE_GLOBAL)
                     ->whereHas('mappedServices', fn ($sub) => $sub
                         ->listable()
                         ->whereColumn('service_country_mappings.country_code', 'service_categories.country_code'));

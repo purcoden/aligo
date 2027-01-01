@@ -41,7 +41,8 @@ class H2hPricelistResolver
     public static function countryRegistry(): array
     {
         $registry = [
-            VipService::SCOPE_ID => 'Indonesia',
+            VipService::SCOPE_ID     => 'Indonesia',
+            VipService::SCOPE_GLOBAL => (string) config('international_catalog.global.name', 'Global'),
         ];
 
         $disabled = [];
@@ -107,6 +108,18 @@ class H2hPricelistResolver
                 return [
                     'country_code'  => VipService::SCOPE_ID,
                     'country_label' => $registry[VipService::SCOPE_ID] ?? 'Indonesia',
+                    'region_valid'  => true,
+                ];
+            }
+
+            return $invalid;
+        }
+
+        if ($rawCatCountry === VipService::SCOPE_GLOBAL) {
+            if ($serviceScope === VipService::SCOPE_GLOBAL) {
+                return [
+                    'country_code'  => VipService::SCOPE_GLOBAL,
+                    'country_label' => $registry[VipService::SCOPE_GLOBAL] ?? 'Global',
                     'region_valid'  => true,
                 ];
             }
@@ -336,10 +349,15 @@ class H2hPricelistResolver
 
             $rawCatCountry = strtoupper(trim((string) ($cat->country_code ?? '')));
             $isIndonesiaCategory = ($rawCatCountry === '' || $rawCatCountry === VipService::SCOPE_ID);
+            $isGlobalCategory = ($rawCatCountry === VipService::SCOPE_GLOBAL);
 
             $fromMapping = false;
             /** @var Collection<int, VipService> $services */
-            if (! $isIndonesiaCategory && $hasMappingsTable && $cat->relationLoaded('mappedServices') && $cat->mappedServices->isNotEmpty()) {
+            if ($isGlobalCategory) {
+                $services = $cat->services->filter(
+                    fn (VipService $s): bool => strtoupper(trim((string) ($s->country_scope ?? ''))) === VipService::SCOPE_GLOBAL
+                )->values();
+            } elseif (! $isIndonesiaCategory && $hasMappingsTable && $cat->relationLoaded('mappedServices') && $cat->mappedServices->isNotEmpty()) {
                 $services = $cat->mappedServices;
                 $fromMapping = true;
             } else {
@@ -374,7 +392,7 @@ class H2hPricelistResolver
 
             return [
                 'slug'          => $cat->slug,
-                'name'          => $cat->name,
+                'name'          => $isGlobalCategory ? $cat->display_label : $cat->name,
                 'group'         => $groupLabel,
                 'country_code'  => $brandRegion['country_code'],
                 'country_label' => $brandRegion['country_label'],

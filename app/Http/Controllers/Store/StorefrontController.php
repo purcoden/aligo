@@ -268,14 +268,15 @@ class StorefrontController extends Controller
             $hasCountryMappings = \App\Models\ServiceCountryMapping::tableExists();
             $with = [
                 'catalogFilter', // cegah N+1 filter_label atas ratusan kategori
-                // Hanya produk aktif & tersedia (displayable) non-INTL yang ikut diindeks
-                // pada kategori Indonesia agar SKU INTL tidak pernah membocorkan keyword/min_price.
+                // Hanya produk aktif & tersedia (displayable) sesuai scope kategori:
+                // ID -> scope null/ID, GLOBAL -> scope GLOBAL, INTL regional -> via mappedServices.
                 'services' => function ($q) use ($hasCountryMappings) {
                     $q->displayable();
                     if ($hasCountryMappings) {
                         $q->where(function ($w) {
                             $w->whereNull('vip_services.country_scope')
-                                ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
+                                ->orWhere('vip_services.country_scope', VipService::SCOPE_ID)
+                                ->orWhere('vip_services.country_scope', VipService::SCOPE_GLOBAL);
                         })->select(['id', 'service_category_id', 'country_scope', 'name', 'code', 'category', 'sell_price']);
                     } else {
                         $q->select(['id', 'service_category_id', 'name', 'code', 'category', 'sell_price']);
@@ -292,16 +293,23 @@ class StorefrontController extends Controller
                 ->with($with)
                 ->get()
                 ->map(function (ServiceCategory $category) use ($hasCountryMappings): array {
+                    $catCountry = strtoupper(trim((string) ($category->country_code ?? '')));
+                    $isGlobalCategory = $catCountry === VipService::SCOPE_GLOBAL;
                     $isIntlCategory = $hasCountryMappings
-                        && filled($category->country_code)
-                        && strtoupper((string) $category->country_code) !== VipService::SCOPE_ID;
+                        && $catCountry !== ''
+                        && $catCountry !== VipService::SCOPE_ID
+                        && ! $isGlobalCategory;
                     $indexedServices = $isIntlCategory
                         ? $category->mappedServices->filter(
-                            fn (VipService $s) => strtoupper((string) ($s->pivot->country_code ?? '')) === strtoupper((string) $category->country_code)
+                            fn (VipService $s) => strtoupper((string) ($s->pivot->country_code ?? '')) === $catCountry
                         )->values()
-                        : $category->services->filter(
-                            fn (VipService $s) => ($s->country_scope ?? VipService::SCOPE_ID) !== VipService::SCOPE_INTL
-                        )->values();
+                        : ($isGlobalCategory
+                            ? $category->services->filter(
+                                fn (VipService $s) => strtoupper((string) ($s->country_scope ?? '')) === VipService::SCOPE_GLOBAL
+                            )->values()
+                            : $category->services->filter(
+                                fn (VipService $s) => ! in_array($s->country_scope ?? VipService::SCOPE_ID, [VipService::SCOPE_INTL, VipService::SCOPE_GLOBAL], true)
+                            )->values());
                     $baseHaystack = ' ' . SearchKeywords::normalize(implode(' ', array_filter([
                         $category->name,
                         $category->label,
@@ -787,7 +795,13 @@ class StorefrontController extends Controller
         $countryCode = strtoupper(trim((string) ($category->country_code ?? '')));
         $hasIntlSchema = \App\Models\ServiceCountryMapping::tableExists();
 
-        if ($hasIntlSchema && $countryCode !== '' && $countryCode !== VipService::SCOPE_ID) {
+        if ($countryCode === VipService::SCOPE_GLOBAL) {
+            $services = $category->services()
+                ->listable()
+                ->where('vip_services.country_scope', VipService::SCOPE_GLOBAL)
+                ->orderBy('sell_price')
+                ->get();
+        } elseif ($hasIntlSchema && $countryCode !== '' && $countryCode !== VipService::SCOPE_ID) {
             $services = $category->mappedServices()
                 ->wherePivot('country_code', $countryCode)
                 ->listable()
@@ -974,10 +988,15 @@ class StorefrontController extends Controller
                             $s->whereNull('vip_services.country_scope')
                                 ->orWhere('vip_services.country_scope', VipService::SCOPE_ID);
                         });
+                })->orWhere(function ($globalQ) {
+                    $globalQ->where('service_categories.country_code', VipService::SCOPE_GLOBAL)
+                        ->whereColumn('vip_services.service_category_id', 'service_categories.id')
+                        ->where('vip_services.country_scope', VipService::SCOPE_GLOBAL);
                 })->orWhere(function ($intlQ) {
                     $intlQ->whereNotNull('service_categories.country_code')
                         ->where('service_categories.country_code', '!=', '')
                         ->where('service_categories.country_code', '!=', VipService::SCOPE_ID)
+                        ->where('service_categories.country_code', '!=', VipService::SCOPE_GLOBAL)
                         ->where('vip_services.country_scope', VipService::SCOPE_INTL)
                         ->whereExists(function ($sub) {
                             $sub->selectRaw('1')
@@ -1015,14 +1034,17 @@ class StorefrontController extends Controller
         $fields = $this->accountFieldsPayload($category, $services, $lookup);
 
         $countryBadge = $category->country_badge;
+        $isGlobalCategory = ($countryBadge['code'] ?? '') === VipService::SCOPE_GLOBAL;
         $countryMeta = $countryBadge !== null
-            ? config('international_catalog.countries.' . $countryBadge['code'])
+            ? ($isGlobalCategory
+                ? config('international_catalog.global')
+                : config('international_catalog.countries.' . $countryBadge['code']))
             : null;
 
         // Satu Mata Uang Sistem: IDR.
         // Harga katalog, nominal, promo, harga coret, dan tagihan SELALU IDR (`currency = null`).
-        // Khusus produk internasional, kirim `checkoutEstimate` informasional bila kurs segar & valid.
-        $checkoutEstimate = $countryBadge !== null
+        // Khusus produk internasional regional (MY/TH/SG/JP/KR), kirim `checkoutEstimate` informasional bila kurs segar & valid.
+        $checkoutEstimate = ($countryBadge !== null && ! $isGlobalCategory)
             ? \App\Support\InternationalCurrency::forCheckoutEstimate($countryBadge['code'])
             : null;
 

@@ -396,7 +396,7 @@ class DigiflazzCatalogSync
                     // Tautkan ke kategori hanya bila belum ada tautan (kurasi admin dihormati).
                     // SKU internasional (country_scope = INTL) TIDAK pernah ditautkan otomatis
                     // ke kategori Indonesia; pemetaan negara dikelola lewat whitelist resmi.
-                    if (!$svc->service_category_id && $svc->country_scope !== VipService::SCOPE_INTL && $this->linkCategory($svc, (string) ($m['meta']['provider_brand'] ?? ''), $stats)) {
+                    if (!$svc->service_category_id && !in_array($svc->country_scope, [VipService::SCOPE_INTL, VipService::SCOPE_GLOBAL], true) && $this->linkCategory($svc, (string) ($m['meta']['provider_brand'] ?? ''), $stats)) {
                         $stats['linked']++;
                     }
                 }
@@ -572,7 +572,7 @@ class DigiflazzCatalogSync
     public function reviewCatalog(bool $write): array
     {
         $rows = VipService::where('provider', VipService::PROVIDER_DIGIFLAZZ)->get();
-        $uncategorized = $rows->filter(fn (VipService $s) => $s->service_category_id === null && $s->country_scope !== VipService::SCOPE_INTL);
+        $uncategorized = $rows->filter(fn (VipService $s) => $s->service_category_id === null && !in_array($s->country_scope, [VipService::SCOPE_INTL, VipService::SCOPE_GLOBAL], true));
         $unavailable = $rows->filter(fn (VipService $s) => $s->is_active && $s->status === 'empty'
             && !self::isInquirySku((string) $s->name, (string) $s->code, (int) $s->price_basic));
         $inquiry = $rows->filter(fn (VipService $s) => $s->is_active && self::isInquirySku((string) $s->name, (string) $s->code, (int) $s->price_basic));
@@ -756,10 +756,10 @@ class DigiflazzCatalogSync
 
         $oldMeta = (array) ($svc->meta ?? []);
 
-        // SKU internasional (country_scope = INTL) tidak boleh ditimpa kolom category-nya
-        // oleh brand mentah Digiflazz (mis. "MOBILE LEGENDS"), agar isolasi negara tetap utuh.
+        // SKU internasional (country_scope = INTL) dan GLOBAL tidak boleh ditimpa kolom category-nya
+        // oleh brand mentah Digiflazz (mis. "MOBILE LEGENDS"), agar isolasi katalog tetap utuh.
         $preserveCols = ['name' => 'provider_name', 'note' => 'provider_note', 'category' => 'provider_brand'];
-        if ($svc->country_scope === VipService::SCOPE_INTL) {
+        if (in_array($svc->country_scope, [VipService::SCOPE_INTL, VipService::SCOPE_GLOBAL], true)) {
             unset($attrs['category'], $preserveCols['category']);
         }
 

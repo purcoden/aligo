@@ -6,6 +6,18 @@
     $badge = $category->country_badge ?? null;
 @endphp
 @if ($badge)
+    @if (($badge['code'] ?? '') === 'GLOBAL')
+        <span class="aligo-global-badge"
+              data-country-code="GLOBAL"
+              title="{{ $badge['aria_label'] }}"
+              aria-label="{{ $badge['aria_label'] }}">
+            <svg class="aligo-global-badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5"/>
+                <path d="M2.5 12h19"/>
+                <path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19Z"/>
+            </svg>
+        </span>
+    @else
     <span class="aligo-flag-circle aligo-flag-circle--{{ strtolower($badge['code']) }}"
           data-country-code="{{ $badge['code'] }}"
           title="{{ $badge['aria_label'] }}"
@@ -74,4 +86,5 @@
             @endswitch
         </svg>
     </span>
+    @endif
 @endif

@@ -96,6 +96,22 @@ class CatalogGroups
         return [self::LAYANAN];
     }
 
+    /**
+     * Pisahkan daftar kategori game secara saling eksklusif menjadi katalog GLOBAL vs REGIONAL.
+     *
+     * @param  Collection<int, ServiceCategory>  $categories
+     * @return array{global: Collection<int, ServiceCategory>, regional: Collection<int, ServiceCategory>}
+     */
+    public static function splitGameRegions(Collection $categories): array
+    {
+        $games = $categories->filter(fn (ServiceCategory $c): bool => $c->kind === VipService::KIND_GAME)->values();
+
+        return [
+            'global'   => $games->filter(fn (ServiceCategory $c): bool => $c->isGlobalCategory())->values(),
+            'regional' => $games->filter(fn (ServiceCategory $c): bool => ! $c->isGlobalCategory())->values(),
+        ];
+    }
+
     /** @param array<string, array<int, string>> $map */
     private function groupOfProviderCategory(string $providerCategory, array $map): string
     {
