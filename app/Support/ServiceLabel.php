@@ -303,6 +303,7 @@ class ServiceLabel
     private const GAME_PREFIX_ALIASES = [
         'arena of valor'               => ['AOV'],
         'delta force garena'           => ['Delta Force'],
+        'delta force indonesia'        => ['Delta Force'],
         'magic chess'                  => ['Magic Chess Go Go', 'MCGG'],
         'league of legends pc'         => ['League of Legends'],
         'whiteout survival frost star' => ['Whiteout Survival'],

@@ -695,11 +695,13 @@ class DigiflazzCatalogSync
         $isGame = trim((string) $row['category']) === self::GAME_CATEGORY;
         $providerCategory = trim((string) $row['category']);
         $brand = trim((string) $row['brand']);
+        $providerType = trim((string) $row['type']);
         $name = trim((string) $row['product_name']);
         $categoryName = match (true) {
             mb_strtolower($providerCategory) === mb_strtolower(self::TELPON_SMS_CATEGORY) => self::telponSmsCategoryName($brand),
             mb_strtolower($providerCategory) === 'bundling' && preg_match('/\btri\b/i', $name) === 1 => 'TRI',
             mb_strtolower($providerCategory) === 'bundling' && preg_match('/\baxis\b/i', $name) === 1 => 'AXIS',
+            $isGame && mb_strtolower($brand) === 'delta force' && mb_strtolower($providerType) === 'garena' => 'Delta Force Indonesia',
             default => $brand,
         };
         $note = trim((string) $row['desc']);
