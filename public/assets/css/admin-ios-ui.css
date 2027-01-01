@@ -377,13 +377,26 @@ button.ios-alert-btn-danger:active {
 }
 
 /* Scrollbar Tipis */
-.ui-autocomplete::-webkit-scrollbar {
-    width: 4px;
+.ui-autocomplete {
+    --scrollbar-thumb: #8e8e93;
+    --scrollbar-track: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-.ui-autocomplete::-webkit-scrollbar-thumb {
-    background: #d1d1d6;
-    border-radius: 10px;
+@supports not (scrollbar-color: auto) {
+    .ui-autocomplete {
+        scrollbar-width: auto;
+    }
+
+    .ui-autocomplete::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .ui-autocomplete::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 10px;
+    }
 }
 
 .swal2-html-container .list-group-item {

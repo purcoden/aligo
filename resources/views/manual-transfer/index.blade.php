@@ -293,7 +293,7 @@
                     },
                     columns: [
                         { data: null, className: 'text-center', render: (d, t, r, m) => (m.settings._iDisplayStart || 0) + m.row + 1 },
-                        { data: 'bank_name', render: (d, t, row) => `<img src="${esc(row.logo)}" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;margin-right:8px;vertical-align:middle;"> ${esc(d)}` },
+                        { data: 'bank_name', render: (d, t, row) => `<img src="${esc(row.logo)}" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;margin-right:8px;vertical-align:middle;"> ${esc(d)}` },
                         { data: 'account_number', render: (d) => `<span class="font-monospace">${esc(d)}</span>` },
                         { data: 'account_holder', render: (d) => esc(d) },
                         { data: null, className: 'text-center', render: (d, t, row) => orderHtml(row) },

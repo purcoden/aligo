@@ -454,7 +454,7 @@
     }
 
     function sortBrandsAlpha(list) {
-        return list.slice().sort(function (a, b) {
+        return list.toSorted(function (a, b) {
             var cmp = compareAlpha(a && a.name, b && b.name);
             return cmp !== 0 ? cmp : compareAlpha(a && a.slug, b && b.slug);
         });

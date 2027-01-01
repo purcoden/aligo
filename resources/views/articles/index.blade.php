@@ -338,7 +338,7 @@
 
             function actionsHtml(row) {
                 const view = row.detail_url ?
-                    `<a href="${esc(row.detail_url)}" target="_blank" class="icon-action text-secondary" title="Lihat di Storefront"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` :
+                    `<a href="${esc(row.detail_url)}" target="_blank" rel="noopener noreferrer" class="icon-action text-secondary" title="Lihat di Storefront" aria-label="Lihat di Storefront"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` :
                     '';
                 const edit = canEdit ?
                     `<button type="button" class="icon-action text-primary" title="Ubah" onclick="openArticleForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` :

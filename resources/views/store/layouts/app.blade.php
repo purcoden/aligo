@@ -71,9 +71,13 @@
 
 <body class="ag-body ag-scope {{ $bodyClass }}">
 
+    <a href="#ag-main-content" class="ag-skip-link">Lewati ke konten utama</a>
+
     @include('store.partials.tgz-header')
 
-    @yield('content')
+    <div id="ag-main-content" tabindex="-1">
+        @yield('content')
+    </div>
 
     @include('store.partials.tgz-footer')
 

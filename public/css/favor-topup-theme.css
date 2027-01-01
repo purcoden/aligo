@@ -917,18 +917,50 @@ footer.aligo-footer {
   color: #B7B4B4;
 }
 
+/* ---------- SKIP LINK (A11Y) ---------- */
+.ag-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #C6C62A;
+  color: #090C11;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.ag-skip-link:focus-visible {
+  top: 14px;
+  outline: 3px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
 /* ---------- SCROLLBAR ---------- */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+:root {
+  --scrollbar-thumb: #2E3B48;
+  --scrollbar-track: #090C11;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
-::-webkit-scrollbar-track {
-  background: #090C11;
-}
-::-webkit-scrollbar-thumb {
-  background: #2E3B48;
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #313C4C;
+@supports not (scrollbar-color: auto) {
+  :root {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #313C4C;
+  }
 }

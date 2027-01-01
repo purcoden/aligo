@@ -37,25 +37,25 @@
                         </div>
 
                         <div class="mt-3">
-                            <label class="field-label">Kata Sandi</label>
+                            <label class="field-label" for="in_password">Kata Sandi</label>
                             <div class="scan-box">
                                 <input type="password" name="password" id="in_password" class="form-control"
-                                    placeholder="Min. 8 karakter">
-                                <button type="button" class="btn btn-ios-secondary js-toggle-pwd" data-target="#in_password">
-                                    <i class="fa-solid fa-eye-slash"></i>
+                                    placeholder="Min. 8 karakter" autocomplete="new-password">
+                                <button type="button" class="btn btn-ios-secondary js-toggle-pwd" data-target="#in_password" aria-label="Tampilkan atau sembunyikan kata sandi">
+                                    <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
                                 </button>
                             </div>
                             <span class="field-hint">Biarkan kosong jika tidak ingin mengubah password.</span>
                         </div>
 
                         <div class="mt-3">
-                            <label class="field-label">Ulangi Kata Sandi</label>
+                            <label class="field-label" for="in_password_confirmation">Ulangi Kata Sandi</label>
                             <div class="scan-box">
                                 <input type="password" name="password_confirmation" id="in_password_confirmation"
-                                    class="form-control" placeholder="Ulangi kata sandi">
+                                    class="form-control" placeholder="Ulangi kata sandi" autocomplete="new-password">
                                 <button type="button" class="btn btn-ios-secondary js-toggle-pwd"
-                                    data-target="#in_password_confirmation">
-                                    <i class="fa-solid fa-eye-slash"></i>
+                                    data-target="#in_password_confirmation" aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi">
+                                    <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>

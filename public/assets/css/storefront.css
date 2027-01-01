@@ -1754,9 +1754,9 @@ html {
         margin-top: 10px;
     }
 
-    /* Animasi buka/tutup ringkasan: max-height + opacity (tanpa layout jump,
-       tanpa JS animation loop). scrollHeight dipakai JS untuk --pp-cta-h jadi
-       nilai clamp di sini boleh longgar. */
+    /* Animasi buka/tutup ringkasan: progressive enhancement dengan
+       interpolate-size: allow-keywords + block-size: auto (fallback max-height
+       untuk browser non-pendukung). */
     .ag-scope .pp-cta__summary {
         overflow: hidden;
         max-height: 0;
@@ -1767,6 +1767,22 @@ html {
         max-height: min(70vh, 520px);
         overflow-y: auto;
         opacity: 1;
+    }
+    @supports (interpolate-size: allow-keywords) {
+        .ag-scope .pp-cta__summary {
+            interpolate-size: allow-keywords;
+            max-height: min(70vh, 520px);
+            block-size: 0;
+            transition: block-size .28s ease, opacity .2s ease;
+        }
+        .ag-scope .pp-cta[data-state="selected"] .pp-cta__summary {
+            block-size: auto;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ag-scope .pp-cta__summary {
+            transition: none;
+        }
     }
 
     /* Ganti nominal (State 3): tiap <p> baru fade-in halus saat innerHTML

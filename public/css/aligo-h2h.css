@@ -142,6 +142,12 @@ body.aligo-h2h-standalone {
     animation: h2hSpin .85s linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .h2h-btn.is-loading svg {
+        animation: none;
+    }
+}
+
 .h2h-region-pill {
     display: inline-flex;
     align-items: center;
