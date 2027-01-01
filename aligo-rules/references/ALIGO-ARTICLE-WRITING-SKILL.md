@@ -9,6 +9,7 @@ Panduan permanen dan reusable untuk seluruh pembuatan, revisi, dan publikasi art
 Seluruh standar editorial ALIGO mengacu pada pedoman resmi Google Search Central dan Bing Webmaster:
 - Google Helpful, Reliable, People-First Content: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
 - Google SEO Starter Guide: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+- Google Crawlable Links Best Practices: https://developers.google.com/search/docs/crawling-indexing/links-crawlable
 - Google Search Essentials: https://developers.google.com/search/docs/essentials
 - Google Spam Policies: https://developers.google.com/search/docs/essentials/spam-policies
 - Google Changes to HowTo and FAQ Rich Results (Agustus 2023): https://developers.google.com/search/blog/2023/08/howto-faq-changes
@@ -73,13 +74,34 @@ Setiap artikel ALIGO **wajib** memiliki satu paragraf **CTA (Call to Action) kon
 
 ---
 
-## 6. SEO, GEO/AEO, Metadata & Internal Linking
+## 6. Standar Internal Linking, SEO, GEO/AEO & Metadata
 
+### A. Contextual Product Linking
+- Tautkan ke halaman produk ALIGO di dalam isi artikel ketika pembahasan memang secara langsung menyinggung kebutuhan top-up, mata uang dalam game, banner, atau item musiman pada game tersebut.
+- Pastikan tautan membantu navigasi pembaca secara natural dan relevan dengan konteks paragraf, bukan disisipkan secara paksa.
+
+### B. Related Product Linking
+- Tautan ke game lain hanya boleh ditambahkan bila benar-benar relevan dan bermanfaat bagi pembaca (misalnya game lain dari **publisher atau ekosistem yang sama**, seperti *Genshin Impact* dan *Honkai: Star Rail* pada artikel *Zenless Zone Zero* dari HoYoverse).
+- **Dilarang** menautkan halaman produk game dari publisher atau genre yang tidak relevan hanya demi menambah jumlah internal link.
+
+### C. Mandatory Closing CTA
+- Setiap artikel tetap **wajib** ditutup dengan CTA kontekstual yang mengarah langsung ke URL produk aktual ALIGO (jika game tersedia di katalog) atau ke `https://aligo.id` (jika game belum tersedia).
+- Kemunculan kembali URL produk pada CTA penutup setelah sebelumnya muncul secara kontekstual di isi artikel **diperbolehkan dan bermanfaat** bagi pembaca.
+
+### D. Natural Anchor Text
+- Gunakan anchor text yang deskriptif, jelas, dan menyatu secara alami dengan kalimat (hindari anchor generik seperti *"klik di sini"* dan hindari keyword stuffing).
+- Bila URL yang sama muncul lebih dari sekali (misalnya di isi artikel dan di CTA penutup), variasikan anchor text secara natural agar tidak terasa mekanis.
+
+### E. Repetition Audit
+- Tidak ada kuota jumlah internal link atau aturan kaku bahwa satu URL hanya boleh muncul sekali.
+- Fokus audit pengulangan adalah menghilangkan: (1) URL sama yang berulang dalam satu paragraf tanpa kebutuhan, (2) anchor text identik yang diulang berlebihan, (3) link produk yang tidak relevan dengan topik, dan (4) link yang hanya mengejar kepadatan keyword.
+- Seluruh URL internal wajib sesuai katalog aktual dan terverifikasi **`HTTP 200`**.
+
+### F. Metadata, External Linking & GEO/AEO
 - **Judul & Slug:** Jelas, deskriptif, spesifik, singkat, unik, dan sesuai isi artikel.
 - **SEO Meta Title:** Natural, informatif, maksimal **70 karakter** (target 50–65 karakter).
 - **Meta Description:** Merangkum nilai utama artikel secara akurat, maksimal **160 karakter**.
 - **Excerpt:** Ringkas dan informatif, maksimal **300 karakter**.
-- **Internal Linking:** Tautkan ke halaman produk ALIGO yang benar-benar relevan (`HTTP 200`) dan/atau artikel terkait di `https://aligo.id/informasi`.
 - **External Linking:** Sertakan tautan menuju sumber resmi publisher/developer yang mendasari klaim utama (`target="_blank" rel="noopener noreferrer"`).
 - **GEO / AEO Readiness:** Jawaban utama jelas di awal, entitas (nama game, versi, tanggal, zona waktu, wilayah, publisher) ditulis eksplisit dan konsisten, serta konten yang disajikan ke pengunjung identik dengan yang diterima crawler.
 
