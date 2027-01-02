@@ -24,12 +24,12 @@
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 @if ($perms->can_create ?? false)
                     <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                        onclick="openFilterForm()">
+                        data-action="open-filter-form">
                         <i class="fa-solid fa-plus me-2"></i> Tambah Filter
                     </button>
                 @endif
                 <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable()">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -102,9 +102,9 @@
             function orderHtml(row) {
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="order-control">
-                        <button type="button" class="btn-order" title="Naikkan" ${disabled} onclick="moveFilter(${row.id}, 'up')"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button type="button" class="btn-order" title="Naikkan" ${disabled} data-action="move-filter" data-id="${row.id}" data-dir="up"><i class="fa-solid fa-chevron-up"></i></button>
                         <span class="order-value">${row.sort_order}</span>
-                        <button type="button" class="btn-order" title="Turunkan" ${disabled} onclick="moveFilter(${row.id}, 'down')"><i class="fa-solid fa-chevron-down"></i></button>
+                        <button type="button" class="btn-order" title="Turunkan" ${disabled} data-action="move-filter" data-id="${row.id}" data-dir="down"><i class="fa-solid fa-chevron-down"></i></button>
                     </div>`;
             }
 
@@ -114,7 +114,7 @@
                 // supaya admin tidak menunggu request gagal untuk tahu.
                 const disabled = (canEdit && !row.is_fallback) ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
-                        <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled} onchange="toggleActive(${row.id}, this)">
+                        <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled} data-change-action="toggle-active" data-id="${row.id}">
                     </div>`;
             }
 
@@ -126,9 +126,9 @@
             }
 
             function actionsHtml(row) {
-                const edit = canEdit ? `<button type="button" class="icon-action text-primary" title="Ubah" onclick="openFilterForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
+                const edit = canEdit ? `<button type="button" class="icon-action text-primary" title="Ubah" data-action="open-filter-form" data-id="${row.id}"><i class="fa-solid fa-pen"></i></button>` : '';
                 const remove = (canDelete && !row.is_system)
-                    ? `<button type="button" class="icon-action text-danger" title="Hapus" onclick="deleteFilter(${row.id})"><i class="fa-solid fa-trash"></i></button>`
+                    ? `<button type="button" class="icon-action text-danger" title="Hapus" data-action="delete-filter" data-id="${row.id}"><i class="fa-solid fa-trash"></i></button>`
                     : '';
                 return `${edit}${remove}`;
             }
@@ -200,8 +200,8 @@
                                 <div class="mtc-row align-items-center"><span class="mtc-key">Urutan</span><span>${orderHtml(r)}</span></div>
                                 <div class="mtc-row align-items-center"><span class="mtc-key">Status</span><span>${toggleHtml(r)}</span></div>
                                 <div class="mtc-actions">
-                                    ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openFilterForm(${r.id})"><i class="fa-solid fa-pen me-1"></i> Ubah</button>` : ''}
-                                    ${(canDelete && !r.is_system) ? `<button type="button" class="btn btn-ios-secondary text-danger" onclick="deleteFilter(${r.id})"><i class="fa-solid fa-trash me-1"></i> Hapus</button>` : ''}
+                                    ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" data-action="open-filter-form" data-id="${r.id}"><i class="fa-solid fa-pen me-1"></i> Ubah</button>` : ''}
+                                    ${(canDelete && !r.is_system) ? `<button type="button" class="btn btn-ios-secondary text-danger" data-action="delete-filter" data-id="${r.id}"><i class="fa-solid fa-trash me-1"></i> Hapus</button>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -210,10 +210,27 @@
 
                 const info = api.page.info();
                 $('#mobilePager').html(`
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} onclick="filterTable.page('previous').draw('page')"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} data-action="filter-page" data-page="previous"><i class="fa-solid fa-chevron-left"></i></button>
                 <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} onclick="filterTable.page('next').draw('page')"><i class="fa-solid fa-chevron-right"></i></button>`);
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} data-action="filter-page" data-page="next"><i class="fa-solid fa-chevron-right"></i></button>`);
             }
+
+            $(document).on('click', '[data-action="open-filter-form"]', function() {
+                openFilterForm(this.dataset.id ? Number(this.dataset.id) : undefined);
+            });
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable());
+            $(document).on('click', '[data-action="move-filter"]', function() {
+                moveFilter(Number(this.dataset.id), this.dataset.dir);
+            });
+            $(document).on('click', '[data-action="delete-filter"]', function() {
+                deleteFilter(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="filter-page"]', function() {
+                if (filterTable) filterTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('change', '[data-change-action="toggle-active"]', function() {
+                toggleActive(Number(this.dataset.id), this);
+            });
 
             function rowById(id) {
                 return filterTable.rows().data().toArray().find(r => r.id === id);

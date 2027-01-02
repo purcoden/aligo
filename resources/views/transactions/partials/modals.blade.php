@@ -146,7 +146,7 @@
                     <div class="ios-row d-none" id="trxTripaySyncRow">
                         <span class="label">Duitku</span>
                         <span class="value">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;" onclick="syncGatewayPayment()">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;" data-action="sync-gateway-payment">
                                 <i class="fa-solid fa-rotate me-1"></i> Cek Status
                             </button>
                         </span>
@@ -232,7 +232,7 @@
                                 </div>
                             </div>
                             <div class="col-12">
-                                <button type="button" class="btn btn-sm btn-outline-primary w-100" id="btnSubmitManualRefund" onclick="submitManualRefund()">
+                                <button type="button" class="btn btn-sm btn-outline-primary w-100" id="btnSubmitManualRefund" data-action="submit-manual-refund">
                                     <i class="fa-solid fa-rotate-left me-1"></i> Konfirmasi Status Refund
                                 </button>
                             </div>

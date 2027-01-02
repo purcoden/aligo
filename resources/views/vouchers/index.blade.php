@@ -77,7 +77,7 @@
                                         @endif
                                         @if ($perms->can_delete ?? false)
                                             <form method="POST" action="{{ route('vouchers.destroy', $v) }}" class="d-inline"
-                                                  onsubmit="return confirm('Hapus voucher {{ $v->code }}? Riwayat pemakaian tetap tersimpan.')">
+                                                  data-confirm="Hapus voucher {{ $v->code }}? Riwayat pemakaian tetap tersimpan.">
                                                 @csrf @method('DELETE')
                                                 <button class="btn btn-sm btn-outline-danger" title="Hapus"><i class="fa-solid fa-trash"></i></button>
                                             </form>
@@ -95,4 +95,16 @@
 
         <div class="mt-3">{{ $vouchers->links() }}</div>
     </div>
+
+    @push('js')
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+            document.addEventListener('submit', function (e) {
+                const form = e.target.closest('form[data-confirm]');
+                if (!form) return;
+                if (!window.confirm(form.dataset.confirm)) {
+                    e.preventDefault();
+                }
+            });
+        </script>
+    @endpush
 </x-app-layout>

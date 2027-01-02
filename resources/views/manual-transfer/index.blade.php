@@ -30,12 +30,12 @@
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 @if ($perms->can_create ?? false)
                     <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                        onclick="openAccountForm()">
+                        data-action="open-account-form">
                         <i class="fa-solid fa-plus me-2"></i> Tambah Rekening
                     </button>
                 @endif
                 <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable()">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -252,22 +252,22 @@
             function orderHtml(row) {
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="order-control">
-                        <button type="button" class="btn-order" title="Naikkan" ${disabled} onclick="moveAccount(${row.id}, 'up')"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button type="button" class="btn-order" title="Naikkan" ${disabled} data-action="move-account" data-id="${row.id}" data-dir="up"><i class="fa-solid fa-chevron-up"></i></button>
                         <span class="order-value">${row.priority}</span>
-                        <button type="button" class="btn-order" title="Turunkan" ${disabled} onclick="moveAccount(${row.id}, 'down')"><i class="fa-solid fa-chevron-down"></i></button>
+                        <button type="button" class="btn-order" title="Turunkan" ${disabled} data-action="move-account" data-id="${row.id}" data-dir="down"><i class="fa-solid fa-chevron-down"></i></button>
                     </div>`;
             }
 
             function toggleHtml(row) {
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
-                        <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled} onchange="toggleActive(${row.id}, this)">
+                        <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled} data-change-action="toggle-active" data-id="${row.id}">
                     </div>`;
             }
 
             function actionsHtml(row) {
-                const edit = canEdit ? `<button type="button" class="icon-action text-primary" title="Ubah" onclick="openAccountForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
-                const remove = canDelete ? `<button type="button" class="icon-action text-danger" title="Hapus" onclick="deleteAccount(${row.id})"><i class="fa-solid fa-trash"></i></button>` : '';
+                const edit = canEdit ? `<button type="button" class="icon-action text-primary" title="Ubah" data-action="open-account-form" data-id="${row.id}"><i class="fa-solid fa-pen"></i></button>` : '';
+                const remove = canDelete ? `<button type="button" class="icon-action text-danger" title="Hapus" data-action="delete-account" data-id="${row.id}"><i class="fa-solid fa-trash"></i></button>` : '';
                 return `${edit}${remove}`;
             }
 
@@ -340,7 +340,7 @@
                                 <div class="mtc-row align-items-center"><span class="mtc-key">Prioritas</span><span>${orderHtml(r)}</span></div>
                                 <div class="mtc-row align-items-center"><span class="mtc-key">Status</span><span>${toggleHtml(r)}</span></div>
                                 <div class="mtc-actions">
-                                    ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openAccountForm(${r.id})"><i class="fa-solid fa-pen me-1"></i> Ubah</button>` : ''}
+                                    ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" data-action="open-account-form" data-id="${r.id}"><i class="fa-solid fa-pen me-1"></i> Ubah</button>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -349,10 +349,27 @@
 
                 const info = api.page.info();
                 $('#mobilePager').html(`
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} onclick="accountTable.page('previous').draw('page')"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} data-action="account-page" data-page="previous"><i class="fa-solid fa-chevron-left"></i></button>
                 <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} onclick="accountTable.page('next').draw('page')"><i class="fa-solid fa-chevron-right"></i></button>`);
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} data-action="account-page" data-page="next"><i class="fa-solid fa-chevron-right"></i></button>`);
             }
+
+            $(document).on('click', '[data-action="open-account-form"]', function() {
+                openAccountForm(this.dataset.id ? Number(this.dataset.id) : undefined);
+            });
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable());
+            $(document).on('click', '[data-action="move-account"]', function() {
+                moveAccount(Number(this.dataset.id), this.dataset.dir);
+            });
+            $(document).on('click', '[data-action="delete-account"]', function() {
+                deleteAccount(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="account-page"]', function() {
+                if (accountTable) accountTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('change', '[data-change-action="toggle-active"]', function() {
+                toggleActive(Number(this.dataset.id), this);
+            });
 
             function rowById(id) {
                 return accountTable.rows().data().toArray().find(r => r.id === id);

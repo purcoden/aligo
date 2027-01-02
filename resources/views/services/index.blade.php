@@ -27,17 +27,17 @@
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                    onclick="testConnection()">
+                    data-action="test-connection">
                     <i class="fa-solid fa-plug me-2"></i> Tes Koneksi
                 </button>
                 @if ($perms->can_create ?? false)
                     <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                        onclick="syncCatalog()">
+                        data-action="sync-catalog">
                         <i class="fa-solid fa-cloud-arrow-down me-2"></i> Sinkronisasi
                     </button>
                 @endif
                 <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable()">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -232,7 +232,7 @@
             function thumbHtml(url, label, w, h) {
                 w = w || 34; h = h || 44;
                 return url ?
-                    `<img src="${esc(url)}" alt="${esc(label)}" loading="lazy" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:6px;flex:0 0 auto;background:#eee" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-danger small',textContent:'gambar rusak'}))">` :
+                    `<img src="${esc(url)}" alt="${esc(label)}" loading="lazy" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:6px;flex:0 0 auto;background:#eee" data-fallback-text="gambar rusak">` :
                     `<span class="d-inline-flex align-items-center justify-content-center text-muted" style="width:${w}px;height:${h}px;border:1px dashed #cbd5e1;border-radius:6px;font-size:10px;flex:0 0 auto" title="Belum ada gambar">-</span>`;
             }
 
@@ -428,10 +428,10 @@
             function actionsHtml(row) {
                 const order = canOrder && row.is_active && row.status === 'available' ?
                     `<button type="button" class="icon-action text-pink-brand" title="Pesan"
-                        onclick="orderFromRow(${row.id})"><i class="fa-solid fa-cart-plus"></i></button>` : '';
+                        data-action="order-from-row" data-id="${row.id}"><i class="fa-solid fa-cart-plus"></i></button>` : '';
 
                 return `<button type="button" class="icon-action text-primary" title="Detail &amp; Harga"
-                            onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${order}`;
+                            data-action="open-detail" data-id="${row.id}"><i class="fa-solid fa-eye"></i></button>${order}`;
             }
 
             /** Ambil detail terbaru dulu supaya harga & batas kuantitas tidak basi. */
@@ -469,7 +469,7 @@
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
                             <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled}
-                                onchange="toggleActive(${row.id}, this)">
+                                data-change-action="toggle-active" data-id="${row.id}">
                         </div>`;
             }
 
@@ -505,11 +505,11 @@
                                     <div class="mtc-row"><span class="mtc-key">Harga Jual</span><span class="mtc-val text-pink-brand">${rupiah(r.sell_price)}</span></div>
                                     <div class="mtc-row align-items-center"><span class="mtc-key">Dijual</span><span>${toggleHtml(r)}</span></div>
                                     <div class="mtc-actions">
-                                        <button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
+                                        <button type="button" class="btn btn-ios-secondary" data-action="open-detail" data-id="${r.id}">
                                             <i class="fa-solid fa-eye me-1"></i> Detail
                                         </button>
                                         ${canOrder && r.is_active && r.status === 'available'
-                                            ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="orderFromRow(${r.id})">
+                                            ? `<button type="button" class="btn btn-ios-pink-shadow" data-action="order-from-row" data-id="${r.id}">
                                                            <i class="fa-solid fa-cart-plus me-1"></i> Pesan
                                                        </button>` : ''}
                                     </div>
@@ -521,15 +521,40 @@
                 const info = api.page.info();
                 $('#mobilePager').html(`
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''}
-                        onclick="serviceTable.page('previous').draw('page')">
+                        data-action="service-page" data-page="previous">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''}
-                        onclick="serviceTable.page('next').draw('page')">
+                        data-action="service-page" data-page="next">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>`);
             }
+
+            $(document).on('click', '[data-action="test-connection"]', () => testConnection());
+            $(document).on('click', '[data-action="sync-catalog"]', () => syncCatalog());
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable());
+            $(document).on('click', '[data-action="open-detail"]', function() {
+                openDetail(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="order-from-row"]', function() {
+                orderFromRow(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="service-page"]', function() {
+                if (serviceTable) serviceTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('change', '[data-change-action="toggle-active"]', function() {
+                toggleActive(Number(this.dataset.id), this);
+            });
+            document.addEventListener('error', function(e) {
+                const target = e.target;
+                if (target && target.tagName === 'IMG' && target.dataset.fallbackText) {
+                    const span = document.createElement('span');
+                    span.className = 'text-danger small';
+                    span.textContent = target.dataset.fallbackText;
+                    target.replaceWith(span);
+                }
+            }, true);
 
             // ============================================================
             // AKSI

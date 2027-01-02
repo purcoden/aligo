@@ -126,7 +126,7 @@
 
             $('#ordCustomerSearch').after(
                 `<span class="customer-chip"><i class="fa-solid fa-user"></i> ${escapeHtml(customer.name)}
-                 <button type="button" onclick="window.clearOrderCustomer()"><i class="fa-solid fa-xmark"></i></button></span>`
+                 <button type="button" data-action="clear-order-customer"><i class="fa-solid fa-xmark"></i></button></span>`
             );
 
             // Kontak sudah melekat pada akun, jadi field tamu tidak relevan lagi.
@@ -134,6 +134,7 @@
         }
 
         window.clearOrderCustomer = resetCustomerPicker;
+        $(document).on('click', '[data-action="clear-order-customer"]', resetCustomerPicker);
 
         function escapeHtml(v) {
             return String(v ?? '').replace(/[&<>"']/g, m => ({

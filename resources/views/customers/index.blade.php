@@ -21,12 +21,12 @@
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 @if ($perms->can_create ?? false)
                     <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                        onclick="openCustomerForm()">
+                        data-action="open-customer-form">
                         <i class="fa-solid fa-plus me-2"></i> Tambah Pelanggan
                     </button>
                 @endif
                 <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable()">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -315,7 +315,7 @@
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
                             <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled}
-                                onchange="toggleActive(${row.id}, this)">
+                                data-change-action="toggle-active" data-id="${row.id}">
                         </div>`;
             }
 
@@ -332,7 +332,7 @@
 
             function detailBtn(i) {
                 return `<button type="button" class="icon-action text-primary" title="Detail"
-                    onclick="rowDetail(${i})"><i class="fa-solid fa-eye"></i></button>`;
+                    data-action="row-detail" data-index="${i}"><i class="fa-solid fa-eye"></i></button>`;
             }
 
             // Badge status transaksi: hijau = selesai/lunas, kuning = menunggu, merah = gagal, biru = proses.
@@ -355,9 +355,9 @@
                     const cands = p.candidates.map((c, i) => {
                         let act = '';
                         if (canEdit && p.status === 'registered' && c.status === 'guest') {
-                            act = `<button class="btn btn-sm btn-ios-pink-shadow" onclick="linkGuest(${p.id}, ${i})">Tautkan ke akun ini</button>`;
+                            act = `<button class="btn btn-sm btn-ios-pink-shadow" data-action="link-guest" data-id="${p.id}" data-index="${i}">Tautkan ke akun ini</button>`;
                         } else if (canEdit && p.status === 'registered' && c.id !== null) {
-                            act = `<button class="btn btn-sm btn-ios-secondary" onclick="mergeInto(${p.id}, ${c.id})">Gabungkan ke akun ini</button>`;
+                            act = `<button class="btn btn-sm btn-ios-secondary" data-action="merge-into" data-id="${p.id}" data-source-id="${c.id}">Gabungkan ke akun ini</button>`;
                         }
                         const [kc, kl] = kindLabels[c.status] || ['empty', esc(c.status)];
                         return `<div class="cd-item">
@@ -432,11 +432,11 @@
                 if (row.status !== 'registered') return detailBtn(i);
                 const edit = canEdit ?
                     `<button type="button" class="icon-action text-primary" title="Ubah"
-                        onclick="openCustomerForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
+                        data-action="open-customer-form" data-id="${row.id}"><i class="fa-solid fa-pen"></i></button>` : '';
 
                 const remove = canDelete ?
                     `<button type="button" class="icon-action text-danger" title="Hapus"
-                        onclick="deleteCustomer(${row.id})"><i class="fa-solid fa-trash"></i></button>` : '';
+                        data-action="delete-customer" data-id="${row.id}"><i class="fa-solid fa-trash"></i></button>` : '';
 
                 return `${detailBtn(i)}${edit}${remove}`;
             }
@@ -471,11 +471,11 @@
                                     <div class="mtc-row"><span class="mtc-key">Transaksi</span><span class="mtc-val">${r.transactions_count}</span></div>
                                     <div class="mtc-row"><span class="mtc-key">Total Bayar</span><span class="mtc-val">${rupiah(r.paid_total)}</span></div>
                                     <div class="mtc-actions">
-                                        <button type="button" class="btn btn-ios-secondary" onclick="rowDetail(${i})"><i class="fa-solid fa-eye me-1"></i> Detail</button>
-                                        ${canEdit && r.status === 'registered' ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openCustomerForm(${r.id})">
+                                        <button type="button" class="btn btn-ios-secondary" data-action="row-detail" data-index="${i}"><i class="fa-solid fa-eye me-1"></i> Detail</button>
+                                        ${canEdit && r.status === 'registered' ? `<button type="button" class="btn btn-ios-pink-shadow" data-action="open-customer-form" data-id="${r.id}">
                                                         <i class="fa-solid fa-pen me-1"></i> Ubah
                                                      </button>` : ''}
-                                        ${canDelete && r.status === 'registered' ? `<button type="button" class="btn btn-ios-secondary" onclick="deleteCustomer(${r.id})">
+                                        ${canDelete && r.status === 'registered' ? `<button type="button" class="btn btn-ios-secondary" data-action="delete-customer" data-id="${r.id}">
                                                         <i class="fa-solid fa-trash me-1"></i> Hapus
                                                        </button>` : ''}
                                     </div>
@@ -487,15 +487,38 @@
                 const info = api.page.info();
                 $('#mobilePager').html(`
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''}
-                        onclick="customerTable.page('previous').draw('page')">
+                        data-action="customer-page" data-page="previous">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''}
-                        onclick="customerTable.page('next').draw('page')">
+                        data-action="customer-page" data-page="next">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>`);
             }
+
+            $(document).on('click', '[data-action="open-customer-form"]', function() {
+                openCustomerForm(this.dataset.id ? Number(this.dataset.id) : undefined);
+            });
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable());
+            $(document).on('click', '[data-action="row-detail"]', function() {
+                rowDetail(Number(this.dataset.index));
+            });
+            $(document).on('click', '[data-action="link-guest"]', function() {
+                linkGuest(Number(this.dataset.id), Number(this.dataset.index));
+            });
+            $(document).on('click', '[data-action="merge-into"]', function() {
+                mergeInto(Number(this.dataset.id), Number(this.dataset.sourceId));
+            });
+            $(document).on('click', '[data-action="delete-customer"]', function() {
+                deleteCustomer(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="customer-page"]', function() {
+                if (customerTable) customerTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('change', '[data-change-action="toggle-active"]', function() {
+                toggleActive(Number(this.dataset.id), this);
+            });
 
             function rowById(id) {
                 return customerTable.rows().data().toArray().find(r => r.id === id);

@@ -55,8 +55,8 @@
                 <span class="aligo-status-dot" title="Online"></span>
             </div>
             <div class="aligo-sidebar-identity__meta flex-grow-1 ps-2 min-w-0">
-                <a href="javascript:void(0)" class="d-block text-truncate aligo-sidebar-identity__name"
-                   onclick="editUser({{ \Illuminate\Support\Js::from($userData) }})" title="Profil Saya">
+                <a href="#" class="d-block text-truncate aligo-sidebar-identity__name"
+                   data-sidebar-action="profile" title="Profil Saya">
                     {{ $currentUser->name ?? 'Admin' }}
                 </a>
                 <p class="aligo-sidebar-identity__role text-truncate mb-0">
@@ -306,13 +306,13 @@
                             <div class="dropdown-divider my-1"></div>
 
                             <button type="button" class="dropdown-item aligo-profile-dropdown__item"
-                                    onclick="editUser({{ \Illuminate\Support\Js::from($userData) }})">
+                                    data-sidebar-action="profile">
                                 <x-admin-icon name="profile" :size="17" class="aligo-dropdown-icon" />
                                 <span>Profil Saya</span>
                             </button>
 
                             <button type="button" class="dropdown-item aligo-profile-dropdown__item"
-                                    onclick="editUser({{ \Illuminate\Support\Js::from($userData) }}, true)">
+                                    data-sidebar-action="account-settings">
                                 <x-admin-icon name="account-settings" :size="17" class="aligo-dropdown-icon" />
                                 <span>Pengaturan Akun</span>
                             </button>
@@ -320,7 +320,7 @@
                             <div class="dropdown-divider my-1"></div>
 
                             <button type="button" class="dropdown-item aligo-profile-dropdown__item aligo-profile-dropdown__item--danger"
-                                    onclick="document.getElementById('logout-form').submit();">
+                                    data-sidebar-action="logout">
                                 <x-admin-icon name="logout" :size="17" class="aligo-dropdown-icon" />
                                 <span>Keluar</span>
                             </button>
@@ -346,6 +346,23 @@
                 const tooltipEl = document.getElementById('aligoNavTooltip');
 
                 const rootEl = document.documentElement;
+                const currentUserData = {{ \Illuminate\Support\Js::from($userData) }};
+
+                document.addEventListener('click', function (e) {
+                    const trigger = e.target.closest('[data-sidebar-action]');
+                    if (!trigger) return;
+                    const action = trigger.dataset.sidebarAction;
+                    if (action === 'profile') {
+                        e.preventDefault();
+                        if (typeof window.editUser === 'function') window.editUser(currentUserData);
+                    } else if (action === 'account-settings') {
+                        e.preventDefault();
+                        if (typeof window.editUser === 'function') window.editUser(currentUserData, true);
+                    } else if (action === 'logout') {
+                        e.preventDefault();
+                        document.getElementById('logout-form')?.submit();
+                    }
+                });
 
                 function isDesktop() {
                     return window.innerWidth >= DESKTOP_BP;

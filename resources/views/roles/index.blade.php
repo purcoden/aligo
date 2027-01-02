@@ -20,12 +20,12 @@
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 <button type="button" id="btnDeleteSelected" class="btn btn-ios-danger d-none align-items-center shadow-sm px-3"
-                    style="border-radius:10px;" onclick="bulkDelete()">
+                    style="border-radius:10px;" data-action="bulk-delete">
                     <i class="fa-solid fa-trash-can me-2"></i>
                     <span class="text-nowrap">Hapus (<span id="selectedCount">0</span>)</span>
                 </button>
                 <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                    onclick="addRole()">
+                    data-action="add-role">
                     <i class="fa-solid fa-plus me-2"></i> Tambah Role
                 </button>
             </div>
@@ -282,7 +282,7 @@
                 function actionsHtml(r) {
                     let html = '<div class="d-flex justify-content-center align-items-center gap-1">';
                     if (rolePerms.canEdit) {
-                        html += `<button type="button" class="icon-action text-primary" title="Ubah" onclick="editRole(${r.id})"><i class="fa-solid fa-pen-to-square"></i></button>`;
+                        html += `<button type="button" class="icon-action text-primary" title="Ubah" data-action="edit-role" data-id="${r.id}"><i class="fa-solid fa-pen-to-square"></i></button>`;
                     }
                     if (rolePerms.canDelete) {
                         html += `<button type="button" class="icon-action text-danger" title="Hapus" data-role-id="${esc(r.id)}" data-role-name="${esc(r.name)}"><i class="fa-solid fa-trash js-role-delete-icon"></i></button>`;
@@ -299,7 +299,7 @@
                     data.each(function(r) {
                         let actions = '';
                         if (rolePerms.canEdit) {
-                            actions += `<button type="button" class="btn btn-ios-secondary" onclick="editRole(${r.id})">
+                            actions += `<button type="button" class="btn btn-ios-secondary" data-action="edit-role" data-id="${r.id}">
                                             <i class="fa-solid fa-pen-to-square me-1"></i> Ubah</button>`;
                         }
                         if (rolePerms.canDelete) {
@@ -325,6 +325,11 @@
                 // Delegated handler: nama role tidak pernah disisipkan ke atribut JavaScript inline.
                 $(document).on('click', '[data-role-id][data-role-name]', function() {
                     confirmDeleteRole(Number(this.dataset.roleId), this.dataset.roleName);
+                });
+                $(document).on('click', '[data-action="bulk-delete"]', () => bulkDelete());
+                $(document).on('click', '[data-action="add-role"]', () => addRole());
+                $(document).on('click', '[data-action="edit-role"]', function() {
+                    editRole(Number(this.dataset.id));
                 });
 
                 $('#selectAllRows').on('click', function() {

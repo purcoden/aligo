@@ -24,12 +24,12 @@
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 @if ($perms->can_create ?? false)
                     <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                        onclick="openArticleForm()">
+                        data-action="open-article-form">
                         <i class="fa-solid fa-plus me-2"></i> Tambah Artikel
                     </button>
                 @endif
                 <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable()">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -316,23 +316,23 @@
 
             function thumbHtml(row) {
                 return row.thumb ?
-                    `<img src="${esc(row.thumb)}" class="row-thumb banner" alt="${esc(row.title)}" loading="lazy" role="button" onclick="previewArticle(${row.id})">` :
+                    `<img src="${esc(row.thumb)}" class="row-thumb banner" alt="${esc(row.title)}" loading="lazy" role="button" data-action="preview-article" data-id="${row.id}">` :
                     '<span class="thumb-empty row-thumb banner"><i class="fa-regular fa-image"></i></span>';
             }
 
             function orderHtml(row) {
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="order-control">
-                        <button type="button" class="btn-order" title="Naikkan" ${disabled} onclick="moveArticle(${row.id}, 'up')"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button type="button" class="btn-order" title="Naikkan" ${disabled} data-action="move-article" data-id="${row.id}" data-dir="up"><i class="fa-solid fa-chevron-up"></i></button>
                         <span class="order-value">${row.priority}</span>
-                        <button type="button" class="btn-order" title="Turunkan" ${disabled} onclick="moveArticle(${row.id}, 'down')"><i class="fa-solid fa-chevron-down"></i></button>
+                        <button type="button" class="btn-order" title="Turunkan" ${disabled} data-action="move-article" data-id="${row.id}" data-dir="down"><i class="fa-solid fa-chevron-down"></i></button>
                     </div>`;
             }
 
             function toggleHtml(row) {
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
-                        <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled} onchange="toggleActive(${row.id}, this)">
+                        <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled} data-change-action="toggle-active" data-id="${row.id}">
                     </div>`;
             }
 
@@ -341,13 +341,13 @@
                     `<a href="${esc(row.detail_url)}" target="_blank" rel="noopener noreferrer" class="icon-action text-secondary" title="Lihat di Storefront" aria-label="Lihat di Storefront"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` :
                     '';
                 const edit = canEdit ?
-                    `<button type="button" class="icon-action text-primary" title="Ubah" onclick="openArticleForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` :
+                    `<button type="button" class="icon-action text-primary" title="Ubah" data-action="open-article-form" data-id="${row.id}"><i class="fa-solid fa-pen"></i></button>` :
                     '';
                 const remove = canDelete ?
-                    `<button type="button" class="icon-action text-danger" title="Hapus" onclick="deleteArticle(${row.id})"><i class="fa-solid fa-trash"></i></button>` :
+                    `<button type="button" class="icon-action text-danger" title="Hapus" data-action="delete-article" data-id="${row.id}"><i class="fa-solid fa-trash"></i></button>` :
                     '';
 
-                return `<button type="button" class="icon-action text-secondary" title="Pratinjau" onclick="previewArticle(${row.id})"><i class="fa-solid fa-eye"></i></button>${view}${edit}${remove}`;
+                return `<button type="button" class="icon-action text-secondary" title="Pratinjau" data-action="preview-article" data-id="${row.id}"><i class="fa-solid fa-eye"></i></button>${view}${edit}${remove}`;
             }
 
             // ============================================================
@@ -380,8 +380,8 @@
                                 <div class="mtc-row align-items-center"><span class="mtc-key">Prioritas</span><span>${orderHtml(r)}</span></div>
                                 <div class="mtc-row align-items-center"><span class="mtc-key">Status</span><span>${toggleHtml(r)}</span></div>
                                 <div class="mtc-actions">
-                                    <button type="button" class="btn btn-ios-secondary" onclick="previewArticle(${r.id})"><i class="fa-solid fa-eye me-1"></i> Pratinjau</button>
-                                    ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openArticleForm(${r.id})"><i class="fa-solid fa-pen me-1"></i> Ubah</button>` : ''}
+                                    <button type="button" class="btn btn-ios-secondary" data-action="preview-article" data-id="${r.id}"><i class="fa-solid fa-eye me-1"></i> Pratinjau</button>
+                                    ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" data-action="open-article-form" data-id="${r.id}"><i class="fa-solid fa-pen me-1"></i> Ubah</button>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -391,11 +391,31 @@
                 const info = api.page.info();
                 $('#mobilePager').html(
                     `
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} onclick="articleTable.page('previous').draw('page')"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''} data-action="article-page" data-page="previous"><i class="fa-solid fa-chevron-left"></i></button>
                 <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
-                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} onclick="articleTable.page('next').draw('page')"><i class="fa-solid fa-chevron-right"></i></button>`
+                <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''} data-action="article-page" data-page="next"><i class="fa-solid fa-chevron-right"></i></button>`
                     );
             }
+
+            $(document).on('click', '[data-action="open-article-form"]', function() {
+                openArticleForm(this.dataset.id ? Number(this.dataset.id) : undefined);
+            });
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable());
+            $(document).on('click', '[data-action="preview-article"]', function() {
+                previewArticle(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="move-article"]', function() {
+                moveArticle(Number(this.dataset.id), this.dataset.dir);
+            });
+            $(document).on('click', '[data-action="delete-article"]', function() {
+                deleteArticle(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="article-page"]', function() {
+                if (articleTable) articleTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('change', '[data-change-action="toggle-active"]', function() {
+                toggleActive(Number(this.dataset.id), this);
+            });
 
             // ============================================================
             // AKSI BARIS

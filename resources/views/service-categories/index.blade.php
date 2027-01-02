@@ -25,16 +25,16 @@
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 @if ($perms->can_create ?? false)
                     <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                        onclick="generateCategories()">
+                        data-action="generate-categories">
                         <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Tarik dari Layanan
                     </button>
                     <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                        onclick="openCategoryForm()">
+                        data-action="open-category-form">
                         <i class="fa-solid fa-plus me-2"></i> Tambah Kategori
                     </button>
                 @endif
                 <button type="button" class="btn btn-ios-secondary shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable()">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -326,18 +326,18 @@
                 const disabled = canEdit ? '' : 'disabled';
                 return `<div class="form-check form-switch d-flex justify-content-center m-0">
                             <input class="form-check-input" type="checkbox" ${row.is_active ? 'checked' : ''} ${disabled}
-                                onchange="toggleActive(${row.id}, this)">
+                                data-change-action="toggle-active" data-id="${row.id}">
                         </div>`;
             }
 
             function actionsHtml(row) {
                 const edit = canEdit ?
                     `<button type="button" class="icon-action text-primary" title="Ubah"
-                        onclick="openCategoryForm(${row.id})"><i class="fa-solid fa-pen"></i></button>` : '';
+                        data-action="open-category-form" data-id="${row.id}"><i class="fa-solid fa-pen"></i></button>` : '';
 
                 const remove = canDelete ?
                     `<button type="button" class="icon-action text-danger" title="Hapus"
-                        onclick="deleteCategory(${row.id})"><i class="fa-solid fa-trash"></i></button>` : '';
+                        data-action="delete-category" data-id="${row.id}"><i class="fa-solid fa-trash"></i></button>` : '';
 
                 return `${edit}${remove}` || '<span class="text-muted">-</span>';
             }
@@ -374,10 +374,10 @@
                                     <div class="mtc-row"><span class="mtc-key">Urutan</span><span class="mtc-val">${r.sort_order}</span></div>
                                     <div class="mtc-row align-items-center"><span class="mtc-key">Aktif</span><span>${toggleHtml(r)}</span></div>
                                     <div class="mtc-actions">
-                                        ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" onclick="openCategoryForm(${r.id})">
+                                        ${canEdit ? `<button type="button" class="btn btn-ios-pink-shadow" data-action="open-category-form" data-id="${r.id}">
                                                                                                 <i class="fa-solid fa-pen me-1"></i> Ubah
                                                                                              </button>` : ''}
-                                        ${canDelete ? `<button type="button" class="btn btn-ios-secondary" onclick="deleteCategory(${r.id})">
+                                        ${canDelete ? `<button type="button" class="btn btn-ios-secondary" data-action="delete-category" data-id="${r.id}">
                                                                                                 <i class="fa-solid fa-trash me-1"></i> Hapus
                                                                                                </button>` : ''}
                                     </div>
@@ -389,15 +389,30 @@
                 const info = api.page.info();
                 $('#mobilePager').html(`
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''}
-                        onclick="categoryTable.page('previous').draw('page')">
+                        data-action="category-page" data-page="previous">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''}
-                        onclick="categoryTable.page('next').draw('page')">
+                        data-action="category-page" data-page="next">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>`);
             }
+
+            $(document).on('click', '[data-action="generate-categories"]', () => generateCategories());
+            $(document).on('click', '[data-action="open-category-form"]', function() {
+                openCategoryForm(this.dataset.id ? Number(this.dataset.id) : undefined);
+            });
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable());
+            $(document).on('click', '[data-action="delete-category"]', function() {
+                deleteCategory(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="category-page"]', function() {
+                if (categoryTable) categoryTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('change', '[data-change-action="toggle-active"]', function() {
+                toggleActive(Number(this.dataset.id), this);
+            });
 
             // ============================================================
             // AKSI

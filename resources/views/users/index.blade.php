@@ -21,7 +21,7 @@
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 @if ($userPerms->can_create ?? false)
                     <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                        onclick="addUser()">
+                        data-action="add-user">
                         <i class="fa-solid fa-plus me-2"></i> Tambah User
                     </button>
                 @endif
@@ -386,6 +386,8 @@
                     });
                 });
             }
+
+            $(document).on('click', '[data-action="add-user"]', () => addUser());
         </script>
     @endpush
 </x-app-layout>

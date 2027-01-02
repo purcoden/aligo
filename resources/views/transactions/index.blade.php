@@ -227,7 +227,7 @@
             </div>
             <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 btn-group-wrapper">
                 <button type="button" class="btn btn-ios-pink-shadow shadow-sm px-3" style="border-radius:10px;"
-                    onclick="reloadTable(true)">
+                    data-action="reload-table">
                     <i class="fa-solid fa-rotate me-2"></i> Muat Ulang
                 </button>
             </div>
@@ -520,12 +520,12 @@
              */
             function actionsHtml(row) {
                 const retryBtn = (canRefresh && row.issue_category)
-                    ? `<button type="button" class="btn btn-kirim-ulang ms-1" onclick="openIssuePopup(${row.id})">Kirim Ulang</button>`
+                    ? `<button type="button" class="btn btn-kirim-ulang ms-1" data-action="open-issue-popup" data-id="${row.id}">Kirim Ulang</button>`
                     : '';
 
                 return `<div class="d-inline-flex align-items-center justify-content-center gap-1">
                     <button type="button" class="icon-action text-primary" title="Detail"
-                            onclick="openDetail(${row.id})"><i class="fa-solid fa-eye"></i></button>${retryBtn}
+                            data-action="open-detail" data-id="${row.id}"><i class="fa-solid fa-eye"></i></button>${retryBtn}
                 </div>`;
             }
 
@@ -541,9 +541,9 @@
 
                 data.each(function(r) {
                     const retryBtn = (canRefresh && r.issue_category)
-                        ? `<button type="button" class="btn btn-kirim-ulang flex-fill" onclick="openIssuePopup(${r.id})">Kirim Ulang</button>`
+                        ? `<button type="button" class="btn btn-kirim-ulang flex-fill" data-action="open-issue-popup" data-id="${r.id}">Kirim Ulang</button>`
                         : '';
-                    const mobileActions = `<button type="button" class="btn btn-ios-secondary" onclick="openDetail(${r.id})">
+                    const mobileActions = `<button type="button" class="btn btn-ios-secondary" data-action="open-detail" data-id="${r.id}">
                             <i class="fa-solid fa-eye me-1"></i> Detail
                         </button>${retryBtn}`;
 
@@ -569,15 +569,28 @@
                 const info = api.page.info();
                 $('#mobilePager').html(`
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page === 0 ? 'disabled' : ''}
-                        onclick="trxTable.page('previous').draw('page')">
+                        data-action="trx-page" data-page="previous">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <span class="text-muted small">Halaman ${info.page + 1} dari ${Math.max(info.pages, 1)}</span>
                     <button type="button" class="btn btn-ios-secondary px-3" ${info.page + 1 >= info.pages ? 'disabled' : ''}
-                        onclick="trxTable.page('next').draw('page')">
+                        data-action="trx-page" data-page="next">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>`);
             }
+
+            $(document).on('click', '[data-action="reload-table"]', () => reloadTable(true));
+            $(document).on('click', '[data-action="open-issue-popup"]', function() {
+                openIssuePopup(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="open-detail"]', function() {
+                openDetail(Number(this.dataset.id));
+            });
+            $(document).on('click', '[data-action="trx-page"]', function() {
+                if (trxTable) trxTable.page(this.dataset.page).draw('page');
+            });
+            $(document).on('click', '[data-action="sync-gateway-payment"]', () => syncGatewayPayment());
+            $(document).on('click', '[data-action="submit-manual-refund"]', () => submitManualRefund());
 
             function openDetail(id) {
                 $.ajax({

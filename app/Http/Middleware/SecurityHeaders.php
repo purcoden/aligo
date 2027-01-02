@@ -94,13 +94,14 @@ class SecurityHeaders
             && $request->is('masuk', 'daftar', 'lupa-password', 'admin/login');
 
         if ($admin) {
-            // Panel admin: inline handler & CDN ber-SRI masih dipakai.
+            // Panel admin: seluruh inline handler sudah dimigrasi ke delegated
+            // event listener dan seluruh <script> inline menggunakan csp_nonce.
             $cdn = 'https://code.jquery.com https://cdn.datatables.net https://cdnjs.cloudflare.com';
             $turnstileScript = $turnstileRoute ? ' https://challenges.cloudflare.com' : '';
 
             $directives = [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' {$cdn}{$turnstileScript}",
+                "script-src 'self' 'nonce-{$nonce}' {$cdn}{$turnstileScript}",
                 "style-src 'self' 'unsafe-inline' {$cdn} https://fonts.googleapis.com https://fonts.bunny.net",
                 "img-src {$img}",
                 "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdnjs.cloudflare.com",
