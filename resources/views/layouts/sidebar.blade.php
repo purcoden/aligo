@@ -229,6 +229,12 @@
                             <span>Hak Akses</span>
                         </a>
                     </li>
+                    <li class="aligo-nav-item no-sub {{ request()->routeIs('security.checkout-guard.*') ? 'active' : '' }}">
+                        <a href="{{ route('security.checkout-guard.index') }}" data-tooltip="Checkout Guard" aria-label="Checkout Guard">
+                            <x-admin-icon name="hak-akses" class="aligo-nav-icon" />
+                            <span>Checkout Guard</span>
+                        </a>
+                    </li>
                 @endif
 
                 @if ($currentUser->hasAccess('seo', 'view'))

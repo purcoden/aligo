@@ -323,6 +323,19 @@ class CheckoutController extends Controller
         $fingerprint = $this->fingerprint($data, $contact);
 
         if ($keyHash !== null && ($replay = $this->replayFor($request, $keyHash, $fingerprint, false)) !== null) {
+            if ($replay->getStatusCode() === 200) {
+                app(\App\Support\Checkout\CheckoutGuardEventRecorder::class)->recordDeferred(
+                    $request,
+                    \App\Models\CheckoutGuardEvent::TYPE_IDEMPOTENT_REPLAY,
+                    null,
+                    trim((string) ($data['target'] ?? '')),
+                    0,
+                    200,
+                    $customer !== null,
+                    $preService?->code
+                );
+            }
+
             return $replay;
         }
 
@@ -526,9 +539,21 @@ class CheckoutController extends Controller
         // Anti-fraud velocity guard (IP, perangkat, dan target+IP) untuk mencegah
         // banjir invoice unpaid/pending dengan rotasi email/HP.
         $velocityGuard = app(\App\Support\Checkout\CheckoutVelocityGuard::class);
+        $guardRecorder = app(\App\Support\Checkout\CheckoutGuardEventRecorder::class);
         $velocityTarget = trim((string) ($data['target'] ?? ''));
         $velocityStatus = $velocityGuard->check($request, $velocityTarget);
         if ($velocityStatus['blocked']) {
+            $guardRecorder->recordDeferred(
+                $request,
+                \App\Models\CheckoutGuardEvent::TYPE_BLOCKED,
+                $velocityStatus['limiter'],
+                $velocityTarget,
+                (int) $velocityStatus['retry_after'],
+                429,
+                $customer !== null,
+                $service->code
+            );
+
             return response()->json([
                 'message' => 'Terlalu banyak transaksi belum dibayar dalam waktu singkat. Silakan selesaikan pembayaran sebelumnya atau coba lagi dalam beberapa menit.',
             ], 429)->header('Retry-After', (string) $velocityStatus['retry_after']);
@@ -691,11 +716,33 @@ class CheckoutController extends Controller
                 RateLimiter::decrement($limitKey, 600);
             }
 
+            $guardRecorder->recordDeferred(
+                $request,
+                \App\Models\CheckoutGuardEvent::TYPE_CHECKOUT_FAILED,
+                null,
+                $velocityTarget,
+                0,
+                422,
+                $customer !== null,
+                $service->code
+            );
+
             throw ValidationException::withMessages(['voucher_code' => $e->getMessage()]);
         } catch (UniqueConstraintViolationException $e) {
             // Dua permintaan dengan kunci yang sama lolos bersamaan: pemenangnya
             // sudah menyimpan pesanan. Yang kalah tidak membuat apa pun.
             report($e);
+
+            $guardRecorder->recordDeferred(
+                $request,
+                \App\Models\CheckoutGuardEvent::TYPE_CHECKOUT_FAILED,
+                null,
+                $velocityTarget,
+                0,
+                422,
+                $customer !== null,
+                $service->code
+            );
 
             return response()->json(['message' => self::IN_PROGRESS], 429);
         } catch (Throwable $e) {
@@ -719,6 +766,17 @@ class CheckoutController extends Controller
 
             report($e);
 
+            $guardRecorder->recordDeferred(
+                $request,
+                \App\Models\CheckoutGuardEvent::TYPE_CHECKOUT_FAILED,
+                null,
+                $velocityTarget,
+                0,
+                422,
+                $customer !== null,
+                $service->code
+            );
+
             return response()->json([
                 'message' => SafeMessage::forCustomer(
                     $e,
@@ -739,6 +797,17 @@ class CheckoutController extends Controller
         } catch (Throwable $e) {
             report($e);
         }
+
+        $guardRecorder->recordDeferred(
+            $request,
+            \App\Models\CheckoutGuardEvent::TYPE_ALLOWED,
+            null,
+            $velocityTarget,
+            0,
+            201,
+            $customer !== null,
+            $service->code
+        );
 
         return $this->created($transaction, 201);
     }

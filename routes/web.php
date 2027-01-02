@@ -511,6 +511,14 @@ Route::prefix('admin')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\SeasonalThemeController::class, 'edit'])->name('edit')->middleware('checkAccess:seo,view');
             Route::put('/', [\App\Http\Controllers\Admin\SeasonalThemeController::class, 'update'])->name('update')->middleware('checkAccess:seo,edit');
         });
+
+        // --- MODUL KEAMANAN: CHECKOUT VELOCITY GUARD MONITORING (READ-ONLY REDIS + HISTORI DB) ---
+        Route::prefix('security/checkout-guard')->name('security.checkout-guard.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\CheckoutGuardController::class, 'index'])
+                ->name('index')->middleware('checkAccess:roles,view');
+            Route::post('/{event}/review', [\App\Http\Controllers\Admin\CheckoutGuardController::class, 'review'])
+                ->whereNumber('event')->name('review')->middleware('checkAccess:roles,edit');
+        });
     });
 
     // routes/auth.php (Breeze/Fortify bawaan): login, register, forgot-password,
