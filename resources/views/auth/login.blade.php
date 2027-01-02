@@ -370,6 +370,8 @@
                                         @enderror
                                     </div>
 
+                                    <x-turnstile-widget action="admin_login" theme="dark" />
+
                                     <div class="mt-4">
                                         <button type="submit" class="btn btn-primary w-100">MASUK</button>
                                     </div>
@@ -389,7 +391,7 @@
     {{-- SweetAlert2 dilayani lokal (dipin v11.7.20), bukan dari CDN floating @11. --}}
     <script src="{{ asset('vendor/sweetalert/sweetalert.all.js') }}"></script>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         /* 1. Fungsi Toggle Password (Eye Icon) */
         const togglePassword = document.querySelector('#togglePassword');
         const passwordInput = document.querySelector('#password');

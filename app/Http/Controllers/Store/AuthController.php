@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Services\Auth\EmailOtpService;
 use App\Services\Auth\StaleUnverifiedCustomers;
+use App\Services\Security\TurnstileVerifier;
 use App\Support\Phone\RegistrationPhone;
 use App\Support\Registration\ClientKey;
 use App\Support\Registration\EmailPolicy;
@@ -60,6 +61,8 @@ class AuthController extends Controller
             'login'    => 'required|string|max:190',
             'password' => 'required|string',
         ], CustomerValidation::messages(), CustomerValidation::attributes());
+
+        app(TurnstileVerifier::class)->verify($request, 'customer_login', 'login');
 
         $normalizedLogin = Customer::normalizePhone($data['login']) ?? mb_strtolower(trim($data['login']));
         $key = 'storefront-login:' . sha1($normalizedLogin . '|' . $request->ip());
@@ -149,6 +152,8 @@ class AuthController extends Controller
             'username.regex'     => 'Username hanya boleh berisi huruf, angka, titik, dan garis bawah.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]), CustomerValidation::attributes());
+
+        app(TurnstileVerifier::class)->verify($request, 'customer_register', 'cf-turnstile-response');
 
         // Kebijakan email (disposable/MX/domain). Diperiksa di sini, BUKAN sebagai objek aturan:
         // pesan aturan kustom bentrok dengan pesan generik 'email' di CustomerValidation::messages()

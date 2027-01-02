@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Services\Security\TurnstileVerifier;
 use App\Support\CustomerValidation;
 use App\Support\SafeMailLog;
 use Illuminate\Auth\Events\PasswordReset;
@@ -42,6 +43,8 @@ class PasswordResetController extends Controller
         $data = $request->validate([
             'email' => 'required|email|max:190',
         ], CustomerValidation::messages(), CustomerValidation::attributes());
+
+        app(TurnstileVerifier::class)->verify($request, 'customer_forgot_password', 'email');
 
         // Rate limit di level request, terpisah dari throttle bawaan broker
         // (yang membatasi PEMBUATAN TOKEN per email). Ini membatasi per IP,

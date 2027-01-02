@@ -189,7 +189,7 @@
     </div>
 
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             const rolePerms = {
                 canCreate: {{ $rolePerms->can_create ?? false ? 'true' : 'false' }},
                 canEdit: {{ $rolePerms->can_edit ?? false ? 'true' : 'false' }},

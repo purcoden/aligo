@@ -90,18 +90,26 @@ class SecurityHeaders
 
         $img = trim("'self' data: blob: " . implode(' ', $imgOrigins));
 
+        $turnstileRoute = app(\App\Services\Security\TurnstileVerifier::class)->isEnabled()
+            && $request->is('masuk', 'daftar', 'lupa-password', 'admin/login');
+
         if ($admin) {
             // Panel admin: inline handler & CDN ber-SRI masih dipakai.
             $cdn = 'https://code.jquery.com https://cdn.datatables.net https://cdnjs.cloudflare.com';
+            $turnstileScript = $turnstileRoute ? ' https://challenges.cloudflare.com' : '';
 
             $directives = [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' {$cdn}",
+                "script-src 'self' 'unsafe-inline' {$cdn}{$turnstileScript}",
                 "style-src 'self' 'unsafe-inline' {$cdn} https://fonts.googleapis.com https://fonts.bunny.net",
                 "img-src {$img}",
                 "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdnjs.cloudflare.com",
                 "connect-src 'self'",
             ];
+
+            if ($turnstileRoute) {
+                $directives[] = "frame-src 'self' https://challenges.cloudflare.com";
+            }
         } else {
             // Storefront: tanpa event handler inline; skrip inline eksekusi
             // hanya lewat nonce. style= inline masih dipakai (atribut style).
@@ -109,7 +117,9 @@ class SecurityHeaders
             $ga4Enabled = config('storefront.ga4_enabled');
             $ga4Active = $ga4Id !== '' && ($ga4Enabled === null ? app()->environment('production') : (bool) $ga4Enabled);
 
-            $scriptSrc = "script-src 'self' 'nonce-{$nonce}'" . ($ga4Active ? ' https://www.googletagmanager.com' : '');
+            $scriptSrc = "script-src 'self' 'nonce-{$nonce}'"
+                . ($ga4Active ? ' https://www.googletagmanager.com' : '')
+                . ($turnstileRoute ? ' https://challenges.cloudflare.com' : '');
             $connectSrc = "connect-src 'self'" . ($ga4Active ? ' https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com' : '');
             $imgSrc = "img-src {$img}" . ($ga4Active ? ' https://www.google-analytics.com https://*.google-analytics.com' : '');
 
@@ -125,6 +135,10 @@ class SecurityHeaders
                 $fontSrc,
                 $connectSrc,
             ];
+
+            if ($turnstileRoute) {
+                $directives[] = "frame-src 'self' https://challenges.cloudflare.com";
+            }
         }
 
         $directives[] = "frame-ancestors 'self'";

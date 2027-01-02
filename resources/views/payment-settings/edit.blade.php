@@ -422,7 +422,7 @@
         </form>
     </div>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         /*
          * Pemisah ribuan gaya Indonesia untuk kolom nominal ("200.000") dan
          * desimal berkoma untuk biaya persentase ("0,7"). Nilai dikembalikan ke

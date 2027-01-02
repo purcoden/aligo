@@ -1,6 +1,6 @@
 {{-- Logika pemesanan, dipakai halaman Layanan dan halaman Transaksi.
      Membutuhkan: jQuery, SweetAlert2 + helper iOS, dan window.vipRoutes. --}}
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (function() {
         let orderService = null;
 

@@ -214,7 +214,7 @@
     </div>
 
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             document.addEventListener('DOMContentLoaded', function() {
                 @if (session('success') || session('sweet_alert'))
                     setTimeout(function() {

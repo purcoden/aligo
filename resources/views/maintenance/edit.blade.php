@@ -270,7 +270,7 @@
     </div>
 
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             (function () {
                 const previewBtn = document.getElementById('btnPreviewPopup');
                 if (previewBtn) {

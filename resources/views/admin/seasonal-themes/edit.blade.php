@@ -171,7 +171,7 @@
         </form>
     </div>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.querySelectorAll('input[name="active_theme"]').forEach(function (radio) {
             radio.addEventListener('change', function () {
                 document.querySelectorAll('[data-theme-card]').forEach(function (card) {

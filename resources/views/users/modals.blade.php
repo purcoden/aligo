@@ -74,7 +74,7 @@
 </div>
 
 @push('js')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         $(document).ready(function() {
             $(document).off('click', '.js-toggle-pwd').on('click', '.js-toggle-pwd', function(e) {
                 e.preventDefault();

@@ -181,7 +181,7 @@
     @include('vipayment.partials.order-modal')
 
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             const csrfToken = "{{ csrf_token() }}";
             const routes = {
                 index: "{{ route('services.index', $kind) }}",

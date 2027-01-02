@@ -106,6 +106,8 @@
                     <p class="ag-form-error" data-role="confirm-error" hidden></p>
                 </label>
 
+                <x-turnstile-widget action="customer_register" />
+
                 <button type="submit" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg">Daftar</button>
             </form>
 

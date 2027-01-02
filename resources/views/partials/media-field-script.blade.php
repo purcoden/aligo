@@ -7,7 +7,7 @@
      pembulatan pixel), bukan dimensi pixel persis — dipakai kategori
      katalog. Field lain (banner/artikel) tidak mengisi ini sama sekali,
      jadi tetap jalur lama: exact width/height match, tidak berubah. --}}
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     window.MediaField = function(selector, spec) {
         const root = document.querySelector(selector);
         const input = root.querySelector('input[type="file"]');

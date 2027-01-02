@@ -150,7 +150,7 @@
     @push('js')
         @include('partials.media-field-script')
 
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             const csrfToken = "{{ csrf_token() }}";
             const routes = {
                 index: "{{ route('service-categories.index', $kind) }}",

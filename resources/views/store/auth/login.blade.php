@@ -67,6 +67,8 @@
                     </p>
                 @endif
 
+                <x-turnstile-widget action="customer_login" />
+
                 <button type="submit" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg">Masuk</button>
             </form>
 

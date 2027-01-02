@@ -32,6 +32,8 @@
                     </p>
                 @endif
 
+                <x-turnstile-widget action="customer_forgot_password" />
+
                 <button type="submit" class="ag-btn ag-btn--primary ag-btn--block ag-btn--lg">Kirim Tautan Reset</button>
             </form>
 

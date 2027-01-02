@@ -113,7 +113,7 @@
     @include('users.modals')
 
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             const userPerms = {
                 canCreate: {{ $userPerms->can_create ?? false ? 'true' : 'false' }},
                 canEdit: {{ $userPerms->can_edit ?? false ? 'true' : 'false' }},

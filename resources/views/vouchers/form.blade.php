@@ -75,7 +75,7 @@
     </div>
 
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             (function () {
                 var type = document.querySelector('[data-role="type"]');
                 var label = document.querySelector('[data-role="value-label"]');

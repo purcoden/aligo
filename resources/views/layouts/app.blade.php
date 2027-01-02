@@ -47,7 +47,7 @@
         <script src="{{ asset('assets/js/ecommerce_dashboard.js') }}"></script>
     @endif
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         $(function() {
             // Notifikasi Sukses
             @if (session('success'))

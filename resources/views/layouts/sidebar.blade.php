@@ -36,7 +36,7 @@
         || $currentUser->hasAccess('seo', 'view')
         || $currentUser->hasAccess('maintenance', 'view');
 @endphp
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     // Terapkan preferensi sidebar desktop di <html> sebelum first paint (kebal reset body.className dari customizer.js)
     (function () {
         try {
@@ -335,7 +335,7 @@
         @csrf
     </form>
     @push('js')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             (function () {
                 const DESKTOP_BP = 1024;
                 const STORAGE_KEY = 'aligo_admin_sidebar';
