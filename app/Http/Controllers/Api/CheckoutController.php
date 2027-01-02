@@ -523,6 +523,18 @@ class CheckoutController extends Controller
             RateLimiter::hit($limitKey, 600);
         }
 
+        // Anti-fraud velocity guard (IP, perangkat, dan target+IP) untuk mencegah
+        // banjir invoice unpaid/pending dengan rotasi email/HP.
+        $velocityGuard = app(\App\Support\Checkout\CheckoutVelocityGuard::class);
+        $velocityTarget = trim((string) ($data['target'] ?? ''));
+        $velocityStatus = $velocityGuard->check($request, $velocityTarget);
+        if ($velocityStatus['blocked']) {
+            return response()->json([
+                'message' => 'Terlalu banyak transaksi belum dibayar dalam waktu singkat. Silakan selesaikan pembayaran sebelumnya atau coba lagi dalam beberapa menit.',
+            ], 429)->header('Retry-After', (string) $velocityStatus['retry_after']);
+        }
+        $velocityGuard->hit($request, $velocityTarget);
+
         // Klik ganda pada tombol bayar adalah cara termudah membuat tagihan kembar.
         $lock = Cache::lock(
             'checkout:' . sha1(($contact['customer_phone'] ?? $request->ip()) . '|' . $service->id . '|' . ($data['target'] ?? '')),

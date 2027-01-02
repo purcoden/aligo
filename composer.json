@@ -14,7 +14,7 @@
         "laravel/sanctum": "*",
         "laravel/tinker": "^2.10.1",
         "league/flysystem-aws-s3-v3": "^3.35",
-        "propaganistas/laravel-disposable-email": "^2.5",
+        "propaganistas/laravel-disposable-email": "3.0.2",
         "propaganistas/laravel-phone": "^6.1",
         "realrashid/sweet-alert": "^7.3"
     },
